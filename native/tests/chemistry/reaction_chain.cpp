@@ -1,5 +1,6 @@
 #include "battery_native/simulation/simulation.hpp"
 #include "battery_native/chemistry/conversion.hpp"
+#include "battery_native/io/checkpoint_io.hpp"
 #include "battery_native/thermal/state_geometry.hpp"
 #include <algorithm>
 #include <cmath>
@@ -14,7 +15,7 @@ void balance(const ProcessDiagnostics& d) {
     require(std::abs(d.oxidizer_residual_kg)<1e-11,"R123 oxygen balance");
 }
 Scenario fixture(double temperature=500.) {
-    Scenario s;s.settings={2.,.01,.1,.4};s.gas_model.reference_temperature_k=300.;
+    Scenario s;s.settings={.duration_s=2.,.max_dt_s=.01,.output_interval_s=.1,.stability_factor=.4};s.gas_model.reference_temperature_k=300.;
     s.gas_model.split_transport=true;s.gas_model.cuda_network_transport=true;
     CellConfig c;c.id="B";c.dimensions_m={.02,.02,.02};c.thermal_divisions={1,1,1};
     c.heat_capacity_j_per_k=10.;c.initial_temperature_k=temperature;
@@ -51,6 +52,58 @@ void initially_charged_is_not_aged() {
     hot.cells[0].conversion.initial_charged_fraction=.95;
     bool rejected=false;try {build_thermal_mesh(hot);}catch(const std::runtime_error&) {rejected=true;}
     require(rejected,"Overfull initial charged/aged inventory accepted");
+}
+void charged_r1_gate_cuda() {
+    auto fresh=fixture(700.);auto& p=fresh.cells[0].conversion;
+    p.initial_precursor_fraction=0.;p.initial_charged_fraction=1.;
+    p.degradation_rate_per_s=0.;p.reaction_rate_per_s=1e8;p.reaction_activation_j_per_mol=0.;
+    Simulation intact(fresh);
+    require(intact.thermal_states()[0].chemical_power_w==0.,"CUDA reports protected energy as R2 power");
+    intact.run_to_end();balance(intact.process_diagnostics());
+    const auto& state=intact.thermal_states()[0];
+    require(state.r2_reacted_kg==0. && state.released_energy_j==0. && state.runaway_started_s<0.,
+            "CUDA R2 bypassed R1 in fresh charged cell");
+    require(std::abs(state.healthy_charged_kg-p.mass_kg)<1e-15 &&
+            std::abs(state.temperature_k-700.)<1e-9,"Protected stock/heat changed without R1");
+    // Same-version restart is valid; old chemistry cannot be silently reinterpreted.
+    const auto bytes=intact.save_checkpoint("r1-gate-test");
+    Simulation restored(fresh);restored.restore_checkpoint(bytes,"r1-gate-test");
+    balance(restored.process_diagnostics());
+    CudaSolver device(fresh,build_thermal_mesh(fresh));
+    auto old=device.save_state();const auto version=old.find("cuda-state-v6");
+    require(version!=std::string::npos,"Missing chemistry checkpoint version");
+    old.replace(version,13,"cuda-state-v4");
+    old.resize(old.size()-sizeof(std::uint64_t));
+    const auto hash=checkpoint::checksum(old.data(),old.size());
+    old.append(reinterpret_cast<const char*>(&hash),sizeof(hash));
+    bool rejected=false;try{device.restore_state(old);}
+    catch(const std::runtime_error& e){rejected=std::string(e.what()).find("R1-gated")!=std::string::npos;}
+    require(rejected,"Old R2-direct checkpoint accepted by R1-gated chemistry");
+    for(bool r1:{false,true}) {
+        auto invalid=fresh;
+        if(r1) invalid.cells[0].conversion.degradation_rate_per_s=-1.;
+        else invalid.cells[0].conversion.reaction_rate_per_s=-1.;
+        rejected=false;try{build_thermal_mesh(invalid);}catch(const std::runtime_error&){rejected=true;}
+        require(rejected,"Negative chemical rate accepted");
+    }
+    // Neutral fixed-temperature fixture: compare full CUDA chain to analytic
+    // H -> phi*B -> products for both fresh charged and initially aged stock.
+    for(double tau:{0.,30.})for(double raw:{0.,.1,100.})for(double b:{0.,.1,10.}) {
+        auto scene=fixture(300.);auto& c=scene.cells[0].conversion;
+        c.initial_precursor_fraction=.1;c.initial_charged_fraction=.8;c.precursor_yield=.42;
+        c.degradation_rate_per_s=raw;c.reaction_rate_per_s=b;c.degradation_access_time_s=tau;
+        const double r=raw/(1.+tau*raw);
+        c.degradation_activation_j_per_mol=c.reaction_activation_j_per_mol=0.;
+        c.net_heat_j_per_kg=c.gas_yield=c.gas_chemical_fraction=0.;
+        Simulation sim(scene);sim.run_to_end();balance(sim.process_diagnostics());
+        const auto& v=sim.thermal_states()[0];const double t=scene.settings.duration_s;
+        const double healthy=.9*c.mass_kg*std::exp(-r*t);
+        const double accessible=.1*c.mass_kg*std::exp(-b*t)+.42*r*.9*c.mass_kg*decay_feed(r,b,t);
+        require(std::abs(healthy_mass(v)-healthy)<1e-14 &&
+                std::abs(available_precursor_mass(v)-accessible)<1e-14,
+                "CUDA gated chain differs from analytic solution");
+        require(std::abs(v.temperature_k-300.)<1e-9,"Neutral gated chain generated heat");
+    }
 }
 void exact_neutral_r1() {
     auto p=fixture().cells[0].conversion;GasModel g;g.reference_temperature_k=300.;
@@ -168,6 +221,17 @@ void volatile_full_solver() {
     s.gas_compartments[0].residue_density_kg_m3=2000.;
     const auto mesh=build_thermal_mesh(s);RuntimeParameters runtime;
     CudaSolver control(s,mesh,64),retry(s,mesh,256);
+    auto old_volume=control.save_state();
+    const auto version=old_volume.find("cuda-state-v6");
+    require(version!=std::string::npos,"Missing occupied-volume checkpoint version");
+    old_volume.replace(version,13,"cuda-state-v5");
+    old_volume.resize(old_volume.size()-sizeof(std::uint64_t));
+    const auto hash=checkpoint::checksum(old_volume.data(),old_volume.size());
+    old_volume.append(reinterpret_cast<const char*>(&hash),sizeof(hash));
+    bool rejected=false;
+    try { retry.restore_state(old_volume); }
+    catch(const std::runtime_error& e) { rejected=std::string(e.what()).find("occupied-volume")!=std::string::npos; }
+    require(rejected,"Old pore pressure history silently accepted");
     const auto initial=retry.process_diagnostics();balance(initial);
     std::vector<ThermalState> before,after;retry.download_field(before);
     const double dt=retry.prepare_step(0.,.001,.4,runtime);
@@ -180,7 +244,143 @@ void volatile_full_solver() {
     const auto d=sim.process_diagnostics();require(d.gas[0].vapor_kg>0 && d.gas[0].latent_j>0 && d.gas[0].chemical_j>0,"Phase payload missing from full solver");
     std::cout<<"volatile full CUDA solver: latent/mass/chemical closure and exact transactional retry pass\n";
 }
-int main(){try {
-    initially_charged_is_not_aged();exact_neutral_r1();gas_yield_and_mesh();rupture_and_oxygen();initial_capacity_and_tiles();r1_byproduct_branch();tensor_without_length();volatile_full_solver();
+void independent_short_cuda() {
+    for(bool shared:{false,true}) for(bool decoupled:{false,true}) for(bool aging:{false,true}) for(int n:{1,3}) {
+        if(shared && !decoupled)continue;
+        auto scene=fixture(300.);auto& p=scene.cells[0].conversion;
+        if(decoupled) {p.full_charge_energy_j=1234.;p.activated_cp=1400.;}
+        scene.cells[0].thermal_divisions={n,n,n};
+        p.initial_precursor_fraction=aging?0.:.4;p.initial_charged_fraction=aging?1.:.6;
+        p.degradation_rate_per_s=aging?.2:0.;p.degradation_activation_j_per_mol=0.;
+        if(decoupled && !aging)p.net_heat_j_per_kg=0.; // Charge heats even with zero intrinsic chemistry.
+        p.reaction_rate_per_s=aging?.01:0.;p.reaction_activation_j_per_mol=0.;
+        p.gas_yield=0.;p.gas_chemical_fraction=0.;
+        p.internal_short_enabled=true;p.internal_short_onset=.1;p.internal_short_full=.3;p.internal_short_time_s=.2;
+        p.internal_short_shared_cell=shared;
+        Simulation sim(scene);sim.set_thermal_monte_carlo(true);
+        const double initial_capacity=sim.cells()[0].heat_capacity_j_per_k;
+        while(sim.time_s()<.5)sim.step(.5-sim.time_s());
+        auto midpoint=sim.save_checkpoint("isc-test");
+        Simulation continued(scene);continued.restore_checkpoint(midpoint,"isc-test");
+        sim.run_to_end();balance(sim.process_diagnostics());
+        continued.run_to_end();balance(continued.process_diagnostics());
+        require(continued.thermal_states()[0].precursor_charge_energy_j==sim.thermal_states()[0].precursor_charge_energy_j,
+                "ISC continuation changed charge trajectory");
+        require(continued.thermal_states()[0].temperature_k==sim.thermal_states()[0].temperature_k,
+                "ISC continuation changed thermal trajectory");
+        double reserve=0.,short_heat=0.;const auto& mesh=sim.thermal_mesh();const auto& states=sim.thermal_states();
+        for(std::size_t i=0;i<states.size();++i){reserve+=states[i].precursor_charge_energy_j;
+            short_heat+=internal_short_released(p,states[i],mesh.volumes[i].capacity_j_per_k/scene.cells[0].heat_capacity_j_per_k);}
+        const double initial=p.mass_kg*p.initial_charged_fraction*charge_energy_per_kg(p);
+        const double expected=initial*std::exp(-internal_short_exposure(p,p.initial_precursor_fraction,
+            1.-p.initial_precursor_fraction,p.degradation_rate_per_s,scene.settings.duration_s));
+        require(std::abs(reserve-expected)<1e-7,"CUDA ISC differs from analytic charge decay");
+        require(std::abs(short_heat+reserve-initial)<1e-8,"CUDA ISC energy diagnostic");
+        require(short_heat>1. && sim.cells()[0].temperature_k>300.,"CUDA ISC did not heat contents");
+        if(!aging)require(states[0].r2_reacted_kg==0.,"ISC consumed R2 reagent");
+        if(decoupled && !aging)require(std::abs(sim.cells()[0].heat_capacity_j_per_k-initial_capacity)<1e-9,
+                                       "CUDA ISC changed heat capacity without chemistry or mass loss");
+        auto bytes=sim.save_checkpoint("isc-test");Simulation restored(scene);
+        restored.restore_checkpoint(bytes,"isc-test");balance(restored.process_diagnostics());
+        require(restored.thermal_states()[0].precursor_charge_energy_j==states[0].precursor_charge_energy_j,"ISC restart loses charge");
+        CudaSolver original(scene,build_thermal_mesh(scene));auto raw=original.save_state();
+        if(shared) {
+            const auto mesh2=build_thermal_mesh(scene);CudaSolver retried(scene,mesh2),control(scene,mesh2);
+            RuntimeParameters runtime;
+            retried.prepare_step(0.,.001,.4,runtime);retried.discard_step();
+            retried.step(0.,.001,.4,runtime);control.step(0.,.001,.4,runtime);
+            std::vector<ThermalState> a,b;retried.download_field(a);control.download_field(b);
+            for(std::size_t k=0;k<a.size();++k)
+                require(a[k].precursor_charge_energy_j==b[k].precursor_charge_energy_j &&
+                        a[k].stored_energy_j==b[k].stored_energy_j,"Discarded shared short leaked into committed state");
+        }
+        if(decoupled) {
+            auto other=scene;other.cells[0].conversion.full_charge_energy_j+=1.;
+            CudaSolver changed_energy(other,build_thermal_mesh(other));bool bad=false;
+            try{changed_energy.restore_state(raw);}catch(const std::runtime_error&){bad=true;}
+            require(bad,"Changed electrical reserve accepted checkpoint");
+            other.cells[0].conversion.full_charge_energy_j=-1.;
+            other.cells[0].conversion.internal_short_shared_cell=false;
+            CudaSolver old_capacity(other,build_thermal_mesh(other));bad=false;
+            try{old_capacity.restore_state(raw);}catch(const std::runtime_error&){bad=true;}
+            require(bad,"Old SOC-dependent capacity accepted new checkpoint");
+        }
+        scene.cells[0].conversion.internal_short_time_s*=2.;
+        CudaSolver changed(scene,build_thermal_mesh(scene));bool rejected=false;
+        try{changed.restore_state(raw);}catch(const std::runtime_error&){rejected=true;}
+        require(rejected,"Changed ISC law accepted old checkpoint");
+        scene.cells[0].conversion.internal_short_enabled=false;
+        scene.cells[0].conversion.internal_short_shared_cell=false;
+        CudaSolver legacy(scene,build_thermal_mesh(scene));rejected=false;
+        try{legacy.restore_state(raw);}catch(const std::runtime_error&){rejected=true;}
+        require(rejected,"Legacy chemistry accepted ISC checkpoint");
+    }
+    std::cout<<"Internal short CUDA: analytic charge decay, mesh refinement, ledgers and restart pass\n";
+}
+void localized_shared_short_cuda() {
+    double first_result=-1.;
+    for(int n:{4,8}) {
+        auto scene=fixture(300.);auto& cell=scene.cells[0];auto& p=cell.conversion;
+        scene.settings.duration_s=.4;scene.settings.max_dt_s=.001;
+        cell.thermal_divisions={n,1,1};cell.conductivity_w_per_m_k={1e-20,1e-20,1e-20};
+        cell.initial_temperature_field_k.assign(n,300.);
+        for(int i=0;i<n/4;++i)cell.initial_temperature_field_k[i]=600.;
+        p.full_charge_energy_j=1.;p.initial_precursor_fraction=0.;p.initial_charged_fraction=1.;
+        p.net_heat_j_per_kg=0.;p.reaction_rate_per_s=0.;p.gas_yield=0.;p.gas_chemical_fraction=0.;
+        p.degradation_reference_k=600.;p.degradation_rate_per_s=100.;p.degradation_activation_j_per_mol=200000.;
+        p.internal_short_enabled=true;p.internal_short_shared_cell=true;
+        p.internal_short_onset=.1;p.internal_short_full=.3;p.internal_short_time_s=.2;
+        Simulation sim(scene);sim.run_to_end();balance(sim.process_diagnostics());
+        double reserve=0.,hot_heat=0.,cold_heat=0.,cold_charge=0.;
+        for(int i=0;i<n;++i) {
+            const auto& s=sim.thermal_states()[i];reserve+=s.precursor_charge_energy_j;
+            if(i<n/4)hot_heat+=s.released_energy_j;
+            else {cold_heat+=s.released_energy_j;cold_charge+=s.precursor_charge_energy_j;}
+        }
+        const double x=.25*internal_short_exposure(p,0.,1.,100.,.4);
+        require(std::abs(reserve-std::exp(-x))<2e-5,"Localized shared ISC differs from frozen-path analytic decay");
+        require(cold_charge<.75-.1,"Intact volumes did not supply charge to remote short");
+        require(cold_heat<1e-8 && hot_heat>.1,"Shared ISC heat was smeared into intact volumes");
+        require(std::abs(reserve+hot_heat+cold_heat-1.)<1e-10,"Shared ISC debit/heat mismatch");
+        if(first_result>=0.)require(std::abs(reserve-first_result)<1e-10,"Shared ISC depends on thermal subdivision");
+        first_result=reserve;
+    }
+    std::cout<<"Shared-cell ISC: localized heating, remote charge draw and spatial refinement pass\n";
+}
+void shared_short_charging_cuda() {
+    double previous=-1.;
+    for(bool shared:{false,true}) {
+        auto scene=fixture(300.);scene.settings.duration_s=.2;
+        auto& cell=scene.cells[0];auto& p=cell.conversion;
+        cell.thermal_divisions={2,2,2};
+        p.initial_precursor_fraction=.4;p.initial_charged_fraction=.2;
+        p.full_charge_energy_j=100.;p.net_heat_j_per_kg=0.;
+        p.degradation_rate_per_s=0.;p.reaction_rate_per_s=0.;p.gas_yield=0.;p.gas_chemical_fraction=0.;
+        p.charge_conversion_per_nominal_charge=1.;
+        p.internal_short_enabled=true;p.internal_short_shared_cell=shared;
+        p.internal_short_onset=.1;p.internal_short_full=.3;p.internal_short_time_s=.2;
+        auto& e=cell.electrical;e.enabled=true;e.current_a=1.;e.resistance_ohm=.01;
+        e.charge_acceptance_fraction=1.;e.nominal_capacity_coulomb=1.;
+        cell.voltage_profile_v={{{0.,200.}},{{1.,200.}}};
+        Simulation sim(scene);sim.run_to_end();const auto d=sim.process_diagnostics();balance(d);
+        double reserve=0.,heat=0.;
+        for(const auto& v:sim.thermal_states()){reserve+=v.precursor_charge_energy_j;heat+=v.released_energy_j;}
+        require(d.electrical_chemical_input_j>1.,"Shared ISC test did not receive paid charging");
+        require(d.electrical_chemical_input_j+sim.joule_energy_j()<=40.+1e-8,"ISC charging exceeded supplied work");
+        require(std::abs(reserve+heat-20.-d.electrical_chemical_input_j)<1e-8,"Concurrent charging/short energy closure");
+        if(previous>=0.)require(std::abs(reserve-previous)<1e-8,"Uniform common/local ISC with charging differ");
+        previous=reserve;
+    }
+    std::cout<<"Shared-cell ISC: concurrent paid charging, local-limit equivalence and balances pass\n";
+}
+#include "degradation_short_checks.hpp"
+int main(int argc,char** argv){try {
+    degradation_short_cuda();
+    if(argc==2 && std::string(argv[1])=="--degradation-short-only")return 0;
+    shared_short_charging_cuda();
+    localized_shared_short_cuda();
+    independent_short_cuda();
+    if(argc==2 && std::string(argv[1])=="--short-only")return 0;
+    initially_charged_is_not_aged();charged_r1_gate_cuda();exact_neutral_r1();gas_yield_and_mesh();rupture_and_oxygen();initial_capacity_and_tiles();r1_byproduct_branch();tensor_without_length();volatile_full_solver();
     std::cout<<"R1/R2/R3: analytic chain, balances, oxygen/casing, density, refinement and CUDA tiles pass\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

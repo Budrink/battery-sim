@@ -8,6 +8,39 @@
 #include <stdexcept>
 
 namespace battery {
+// Preserve every local pore, receiver, valve, threshold and material property.
+nlohmann::json set_explicit_face_randomness(const nlohmann::json& input, const std::string& bid,
+    const std::string& face, bool stochastic, double weakening, double fragment, std::uint64_t seed) {
+    if (!std::isfinite(weakening) || weakening < 0. || weakening >= 1. ||
+        !std::isfinite(fragment) || fragment < 1e-4 || fragment > 1.)
+        throw std::invalid_argument("Weakening must be in [0,1); event area must be 0.01 to 100 percent");
+    auto out = input;
+    const std::string port = bid + ":case:" + face + ":outer";
+    int count = 0;
+    for (auto& ch : out.at("assembly").at("gas_network").at("channels")) {
+        if (ch.value("port_id", "") != port || !ch.contains("damage_opening")) continue;
+        auto& law = ch["damage_opening"];
+        const auto mode = law.value("mode", "");
+        if (mode != "deterministic_aperture" && mode != "stochastic_plate")
+            throw std::invalid_argument("This face uses a legacy rupture law; no implicit conversion");
+        law["mode"] = stochastic ? "stochastic_plate" : "deterministic_aperture";
+        law["whole_plate"] = true;
+        if (stochastic) {
+            law["neighbor_weakening"] = weakening;
+            law["front_fragment_fraction"] = fragment;
+            law["seed"] = seed;
+        } else {
+            law.erase("neighbor_weakening");law.erase("front_fragment_fraction");law.erase("seed");
+        }
+        ++count;
+    }
+    if (!count) throw std::invalid_argument("No explicit rupture channels on selected face");
+    if (out["provenance"].value("status", "") != "synthetic") out["provenance"]["status"] = "mixed";
+    out["metadata"]["editor_changes"].push_back({{"kind", "shell_randomness"}, {"battery_id", bid}, {"face", face}});
+    // Contract compilation validates the law without replacing the routing.
+    compile_experiment(out);
+    return out;
+}
 nlohmann::json set_shell_face(const nlohmann::json& input, const std::string& bid, const std::string& face,
                               const nlohmann::json& material, const nlohmann::json& channel,
                               const std::string& destination) {

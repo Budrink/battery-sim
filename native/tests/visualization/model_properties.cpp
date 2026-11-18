@@ -3,6 +3,7 @@
 #include "battery_native/scenario_document.hpp"
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "shared/field_changes.hpp"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -18,7 +19,8 @@ void open_sections() {
         storage->SetInt(ImGui::GetID(title), 1);
     ImGui::PushID("conversion");
     for (const char* title :
-         {"Component heat storage", "R1: degradation", "R2: runaway", "Liquid and evaporation"})
+         {"Component heat storage", "R1: degradation", "R2: runaway", "Liquid and evaporation",
+          "Internal short (R1)"})
         storage->SetInt(ImGui::GetID(title), 1);
     ImGui::PopID();
 }
@@ -38,7 +40,12 @@ int main(int argc, char** argv) {
         unsigned char* pixels;
         int width, height;
         io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+        std::vector<std::string> events;
         auto frame = [&](float pane_width, bool focus = false) {
+            battery::ui::form::FieldChanges fields([&](std::string_view field) {
+                events.emplace_back(field);
+                document.field_changed(field);
+            });
             ImGui::NewFrame();
             ImGui::SetNextWindowPos({0, 0});
             ImGui::SetNextWindowSize({pane_width, 1500});
@@ -58,6 +65,15 @@ int main(int argc, char** argv) {
             frame(pane);
         }
         require(document.draft == original, "Viewing properties changed contract values");
+        require(events.empty() && !document.has_changes(), "Drawing generated field events");
+        model["contents"]["conversion"]["full_charge_energy_j"]=46000.;
+        const auto independent=document.draft;
+        for(float pane:{280.f,420.f,620.f}) {frame(pane);frame(pane);}
+        require(document.draft==independent && events.empty(),"Drawing independent energy mutates model");
+        const auto independent_scene=battery::scenario_from_json(document.compile());
+        for(const auto& cell:independent_scene.cells)if(cell.is_battery)
+            require(cell.conversion.full_charge_energy_j==46000.,"Editor dropped electrical energy");
+        model["contents"]["conversion"].erase("full_charge_energy_j");
         frame(420, true);
         frame(420);
         io.AddKeyEvent(ImGuiMod_Ctrl, true);
@@ -76,6 +92,9 @@ int main(int argc, char** argv) {
         auto expected = original;
         expected["battery_models"][0]["contents"]["thermal"]["heat_capacity_j_per_k"] = 60.;
         require(document.draft == expected, "Capacity edit affected unrelated parameters");
+        require(!events.empty() && std::all_of(events.begin(), events.end(), [](const auto& field) {
+                    return field == "heat_capacity_j_per_k";
+                }), "Capacity input did not notify exactly its field");
         const auto scene = battery::scenario_from_json(document.compile());
         int matched = 0;
         for (const auto& cell : scene.cells)
@@ -85,7 +104,7 @@ int main(int argc, char** argv) {
                 ++matched;
             }
         require(matched == 16, "Expected 16 batteries sharing the starter model");
-        document.record(original);
+        require(document.commit_changes(), "Field event did not create Undo history");
         document.undo();
         require(document.draft == original, "Capacity Undo failed");
         document.redo();

@@ -48,7 +48,7 @@ std::vector<double> snapshot(CudaSolver& solver) {
     return out;
 }
 Scenario fixture() {
-    Scenario s;s.settings={1.,.01,.1,.4};s.gas_model.reference_temperature_k=300;
+    Scenario s;s.settings={.duration_s=1.,.max_dt_s=.01,.output_interval_s=.1,.stability_factor=.4};s.gas_model.reference_temperature_k=300;
     CellConfig c;c.id="contents";c.dimensions_m={.02,.02,.02};c.thermal_divisions={3,3,3};
     c.heat_capacity_j_per_k=10.;c.initial_temperature_k=500.;
     auto& p=c.conversion;p.enabled=true;p.mass_kg=.004;p.gas_compartment=0;

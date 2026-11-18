@@ -75,17 +75,30 @@ KG_HD inline double cap(const Node& donor, const Node& receiver, const Settings&
     }
     return lo;
 }
-KG_HD inline double flow(const Node& a, const Node& b, const Edge& e, const Settings& s) {
+struct FlowConstants {
+    double gamma, critical_ratio, sonic_factor, sonic_power;
+};
+KG_HD inline FlowConstants flow_constants(const Settings& s) {
+    const double gamma = 1 + s.R / s.cv;
+    const double power = pow(2 / (gamma + 1), (gamma + 1) / (gamma - 1));
+    return {gamma, pow(2 / (gamma + 1), gamma / (gamma - 1)), gamma * power, power};
+}
+KG_HD inline double flow(const Node& a, const Node& b, const Edge& e, const Settings& s,
+                         const FlowConstants* c = nullptr) {
     const double pa = pressure(a, s), pb = pressure(b, s);
     if (pa <= pb || e.area == 0 || e.cd == 0)
         return 0;
-    const double gamma = 1 + s.R / s.cv, ratio = pb / pa;
-    const double critical = pow(2 / (gamma + 1), gamma / (gamma - 1));
-    const double lr = log1p((pb - pa) / pa);
-    const double f2 = ratio <= critical ? gamma * pow(2 / (gamma + 1), (gamma + 1) / (gamma - 1))
-                                        : 2 * gamma / (gamma - 1) * exp(2 / gamma * lr) *
-                                              (-expm1((gamma - 1) / gamma * lr));
-    return e.cd * e.area * pa * sqrt(f2 / (s.R * temperature(a, s) * e.hydraulic_resistance_factor));
+    const double gamma = c ? c->gamma : 1 + s.R / s.cv, ratio = pb / pa;
+    const double critical = c ? c->critical_ratio : pow(2 / (gamma + 1), gamma / (gamma - 1));
+    double f2;
+    if (ratio <= critical) {
+        f2 = c ? c->sonic_factor : gamma * pow(2 / (gamma + 1), (gamma + 1) / (gamma - 1));
+    } else {
+        // No logarithm (including log(0) for vacuum) is needed in the choked branch.
+        const double lr = log1p((pb - pa) / pa);
+        f2 = 2 * gamma / (gamma - 1) * exp(2 / gamma * lr) * (-expm1((gamma - 1) / gamma * lr));
+    }
+    return e.stencil_weight * e.cd * e.area * pa * sqrt(f2 / (s.R * temperature(a, s) * e.hydraulic_resistance_factor));
 }
 KG_HD inline bool transfer(Node& donor, Node& receiver, double dm, const Settings& s) {
     if (!(dm > 0 && dm < donor.mass))

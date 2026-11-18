@@ -3,6 +3,9 @@
 #include <map>
 #include <string>
 #include <optional>
+#include <cstdint>
+#include <utility>
+#include <vector>
 
 namespace battery::ui {
 // Invalid/incomplete form input must not poison the shared experiment document.
@@ -17,6 +20,7 @@ class ModelEdits {
     Entry& edit_gas(const nlohmann::json& network);
     void apply_global_gas() {
         gas_apply_ = true;
+        request_validation();
     }
     void discard_gas() {
         gas_.reset();
@@ -24,9 +28,17 @@ class ModelEdits {
         gas_apply_ = false;
     }
     void synchronize(const nlohmann::json& document);
-    void commit_valid(nlohmann::json& document);
+    // UI revisions let unchanged rejected input skip document copies/preflight.
+    // Callers without a revision retain full-document change detection.
+    bool commit_valid(nlohmann::json& document, std::optional<std::uint64_t> revision = std::nullopt);
+    void request_validation() { validation_requested_ = true; }
+    bool take_validation_request() {
+        return std::exchange(validation_requested_, false);
+    }
     bool pending() const;
+    std::vector<std::string> errors() const;
     void clear() {
+        validation_requested_ = false;
         entries_.clear();
         gas_.reset();
         gas_signature_ = nullptr;
@@ -38,5 +50,6 @@ class ModelEdits {
     std::optional<Entry> gas_;
     nlohmann::json gas_signature_;
     bool gas_apply_ = false;
+    bool validation_requested_ = false;
 };
 } // namespace battery::ui

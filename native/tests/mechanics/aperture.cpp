@@ -14,6 +14,9 @@ void add_target(Scenario& s,const std::string& id,Vec3 position,std::vector<doub
 }
 Scenario fixture(double damage=.6,double pressure=300000.) {
     Scenario s;s.gas_model.reference_temperature_k=300.;
+    // These millisecond-scale work/pressure feedback checks require an
+    // instantaneous load; the pressure-history filter has its own tests.
+    s.gas_model.shell_pressure_average_s=0.;
     CellConfig c;c.id="B";c.dimensions_m={.02,.02,.02};c.thermal_divisions={3,3,3};
     c.heat_capacity_j_per_k=10.;c.initial_temperature_k=300.;s.cells={c};
     ShellConfig shell;shell.contents_id="B";shell.material_id="test-shell";shell.thickness_m=.001;
@@ -61,7 +64,7 @@ Run evolve(const Scenario& s,double duration=.002,double cap=.0001,int tile=128,
     }
     return result;
 }
-void geometry() {
+void aperture_geometry() {
     auto s=fixture();auto m=build_thermal_mesh(s);double fraction=0.;
     for(const auto& p:m.gas_patches)if(p.channel>=0) {
         require(s.cells[m.volumes[p.volume].object].id=="near","Not the first visible surface");fraction+=p.aperture_area_fraction;
@@ -193,5 +196,5 @@ void dynamic_step_bound() {
     std::cout<<"aperture CFL: closed="<<shut_dt<<" s, active="<<dt<<" s\n";
 }
 } // namespace
-int main() { try {conductance();geometry();validation();transfer();fracture();insufficient_work();dynamic_step_bound();std::cout<<"Aperture connections passed\n";}
+int main() { try {conductance();aperture_geometry();validation();transfer();fracture();insufficient_work();dynamic_step_bound();std::cout<<"Aperture connections passed\n";}
     catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;} }

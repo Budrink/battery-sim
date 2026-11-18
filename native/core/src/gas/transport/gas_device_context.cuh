@@ -1,5 +1,6 @@
 #pragma once
 #include "gas_work_types.cuh"
+#include "battery_native/numerics/device_value.hpp"
 #include "battery_native/simulation/cuda_solver.hpp"
 #include "battery_native/gas/transport/kawasaki_gas_math.hpp"
 #include "battery_native/chemistry/gas_combustion.hpp"

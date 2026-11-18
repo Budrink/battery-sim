@@ -136,7 +136,7 @@ __device__ inline double mix_restart_cg(cooperative_groups::grid_group grid, int
     for (int i = tid; i < count; i += stride)
         for (int f = 0; f < 5; ++f) {
             auto& v = work[i];
-            v.d[f] = v.r[f] / mix_diagonal(v, f);
+            v.d[f] = mix_precondition(v, f, v.r[f]);
             dot += v.r[f] * v.d[f];
         }
     return average_reduce_sum(grid, dot, shared, control);

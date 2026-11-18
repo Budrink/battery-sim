@@ -118,28 +118,46 @@ bool ModelEdits::pending() const {
             return true;
     return false;
 }
-void ModelEdits::commit_valid(nlohmann::json& document) {
+std::vector<std::string> ModelEdits::errors() const {
+    std::vector<std::string> result;
+    if (gas_ && !gas_->error.empty() && (gas_apply_ || gas_->value != gas_->source))
+        result.push_back("Gas model / R3: " + gas_->error);
+    for (const auto& [index, entry] : entries_)
+        if (!entry.error.empty() && entry.value != entry.source)
+            result.push_back("Battery model " + entry.source.value("id", std::to_string(index)) + ": " + entry.error);
+    return result;
+}
+bool ModelEdits::commit_valid(nlohmann::json& document, std::optional<std::uint64_t> revision) {
+    bool applied = false;
     synchronize(document);
     if (gas_ && (gas_apply_ || gas_->value != gas_->source)) {
-        auto candidate = document;
-        auto& network = candidate.at("assembly").at("gas_network");
-        network["combustion"] = gas_->value.at("combustion");
-        network["vapor_fuel_heat_j_kg"] = gas_->value.at("vapor_fuel_heat_j_kg");
-        // A heterogeneous legacy file is not silently homogenized while typing.
-        const bool mixed = gas_combustion_variants(document.at("assembly").at("gas_network")).size() > 1;
-        if (mixed && !gas_apply_)
-            gas_->error = "Imported R3 laws differ. Use Unify imported R3 laws to confirm replacement.";
-        else if (candidate != gas_->attempted) {
-            gas_->attempted = candidate;
-            try {
-                (void)scenario_from_json(compile_experiment(candidate));
-                auto& target = document.at("assembly").at("gas_network");
-                target["combustion"] = network.at("combustion");
-                target["vapor_fuel_heat_j_kg"] = network.at("vapor_fuel_heat_j_kg");
-                gas_.reset();
-                gas_apply_ = false;
-            } catch (const std::exception& e) {
-                gas_->error = e.what();
+        const nlohmann::json signature = revision
+            ? nlohmann::json{gas_->value, *revision, gas_apply_} : nlohmann::json();
+        if (!revision || signature != gas_->attempted) {
+            // A heterogeneous legacy file is not silently homogenized while typing.
+            const bool mixed = gas_combustion_variants(document.at("assembly").at("gas_network")).size() > 1;
+            if (mixed && !gas_apply_) {
+                gas_->attempted = signature;
+                gas_->error = "Imported R3 laws differ. Use Unify imported R3 laws to confirm replacement.";
+            } else {
+                auto candidate = document;
+                auto& network = candidate.at("assembly").at("gas_network");
+                network["combustion"] = gas_->value.at("combustion");
+                network["vapor_fuel_heat_j_kg"] = gas_->value.at("vapor_fuel_heat_j_kg");
+                if (revision || candidate != gas_->attempted) {
+                    gas_->attempted = revision ? signature : candidate;
+                    try {
+                        (void)scenario_from_json(compile_experiment(candidate));
+                        auto& target = document.at("assembly").at("gas_network");
+                        target["combustion"] = network.at("combustion");
+                        target["vapor_fuel_heat_j_kg"] = network.at("vapor_fuel_heat_j_kg");
+                        applied = true;
+                        gas_.reset();
+                        gas_apply_ = false;
+                    } catch (const std::exception& e) {
+                        gas_->error = e.what();
+                    }
+                }
             }
         }
     }
@@ -148,11 +166,15 @@ void ModelEdits::commit_valid(nlohmann::json& document) {
             entry.error.clear();
             continue;
         }
+        const nlohmann::json signature = revision
+            ? nlohmann::json{entry.value, *revision} : nlohmann::json();
+        if (revision && signature == entry.attempted)
+            continue;
         auto candidate = document;
         candidate.at("battery_models").at(index) = entry.value;
-        if (candidate == entry.attempted)
+        if (!revision && candidate == entry.attempted)
             continue;
-        entry.attempted = candidate;
+        entry.attempted = revision ? signature : candidate;
         try {
             const bool shape_changed = entry.value.at("geometry") != entry.source.at("geometry");
             prepare_shape(candidate, document, index);
@@ -167,11 +189,13 @@ void ModelEdits::commit_valid(nlohmann::json& document) {
                 document["metadata"] = candidate["metadata"];
             }
             entry.source = entry.value;
+            applied = true;
             entry.error.clear();
             entry.attempted = nullptr;
         } catch (const std::exception& e) {
             entry.error = e.what();
         }
     }
+    return applied;
 }
 } // namespace battery::ui

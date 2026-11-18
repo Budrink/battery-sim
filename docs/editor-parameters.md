@@ -112,11 +112,11 @@ Fraction of degraded reactive material that becomes R2 precursor rather than ine
 
 R2 precursor already present before the run; distinct from material charged electrically.
 
-### Initial charged material fraction [0..1]
+### Initial protected charged fraction [0..1]
 
 Ключ: `initial_charged_fraction`.
 
-Initial chemical reserve associated with charge. Fractions share a finite material inventory; they are not extra mass.
+Stored electrical energy, protected from R2 until R1 releases the material. Distinct from already degraded precursor; fractions share one finite mass inventory.
 
 ### R2 / R3 reference reaction rate [1/s]
 
@@ -460,11 +460,11 @@ Rotation in assembly coordinates; identity is 0,0,0,1. Not Euler angles. Use a n
 
 Initial accumulated degradation of the selected element, not a requested rupture area.
 
-### Initial state of charge [0..1]
+### Initial protected charged fraction [0..1]
 
 Ключ: `charged_fraction`.
 
-Initial charged fraction override for the selected battery, distinct from thermal damage.
+Charged material in the selected battery. R1 must release it before R2 can consume it. Not automatically a measured SOC; distinct from initial degraded precursor.
 
 ### Ambient temperature
 
@@ -704,7 +704,7 @@ Upper bound on the physical integrator step. Not frame rate or replay speed; the
 
 Ключ: `minimum_dt_s`.
 
-Numerical lower bound required by the configured run. Do not relax it to conceal balance or convergence failures.
+Solver lower bound, not a measurement interval. Zero selects reference mode; otherwise use >=0.005 s and <= maximum timestep. A valid range can still be too large for the physical stability limit: the solver reports failure rather than taking an unsafe step.
 
 ### Recording interval [s]
 

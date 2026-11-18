@@ -1,9 +1,13 @@
+#include "battery_native/gas/transport/orifice.hpp"
 #include "battery_native/simulation/cuda_solver.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include "battery_native/chemistry/reaction_step_bounds.hpp"
 #include "battery_native/numerics/time_step_policy.hpp"
+#include "battery_native/numerics/device_value.hpp"
 #include "battery_native/io/checkpoint_io.hpp"
 #include "battery_native/simulation/simulation.hpp"
 #include "battery_native/thermal/state_geometry.hpp"
+#include "battery_native/thermal/kawasaki_heat.hpp"
 #include "battery_native/gas/mixing/gas_thermal_contact.hpp"
 #include "battery_native/mechanics/failure.hpp"
 #include "battery_native/chemistry/reaction.hpp"
@@ -13,16 +17,21 @@
 #include "battery_native/electrical/circuit_solve.hpp"
 #include "battery_native/electrical/circuit_validation.hpp"
 #include "battery_native/gas/transport/gas_timestep.hpp"
+#include "battery_native/mechanics/pressure_history.hpp"
 #include "battery_native/mechanics/shell_opening.hpp"
 #include "battery_native/mechanics/deterministic_aperture.hpp"
 #include "battery_native/mechanics/plate_fracture.hpp"
+#include "battery_native/mechanics/stochastic_plate.hpp"
+#include "battery_native/mechanics/fracture_mesh.hpp"
 #include "battery_native/mechanics/aperture_transfer.hpp"
 #include "battery_native/gas/transport/mass_mesh.hpp"
 #include "battery_native/gas/transport/local_gas_transport.hpp"
 #include "battery_native/gas/transport/cuda_gas_transport.hpp"
 #include "battery_native/chemistry/gas_combustion.hpp"
 #include "battery_native/chemistry/mixture_equilibrium.hpp"
+#include "battery_native/chemistry/mixture_volume.hpp"
 #include <cuda_runtime.h>
+#include <cooperative_groups.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -30,6 +39,9 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+#include <cstring>
+
+#include "../mechanics/stochastic_plate_parallel.cuh"
 
 namespace battery {
 namespace {
@@ -67,7 +79,47 @@ struct DeviceRows {
 struct StepResult {
     double dt;
     unsigned invalid;
+    int gas_error;
 };
+__global__ void collect_gas_status(const int* error, StepResult* result) {
+    result->gas_error = *error;
+}
+struct ObservationLayout {
+    std::size_t cells, edges, gas, channels;
+    std::size_t edge_offset() const { return cells * sizeof(CellState); }
+    std::size_t gas_offset() const { return edge_offset() + edges * sizeof(InterfaceState); }
+    std::size_t channel_offset() const { return gas_offset() + gas * sizeof(double); }
+    std::size_t bytes() const { return channel_offset() + channels * sizeof(ChannelObservation); }
+};
+__global__ void pack_step_observations(int cells, const CellState* c, CellState* out_c,
+        int edges, const InterfaceState* e, InterfaceState* out_e,
+        int gases, const GasState* g, double* out_g,
+        int channels, const GasChannelState* ch, ChannelObservation* out_ch) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < cells) out_c[i] = c[i];
+    if (i < edges) out_e[i] = e[i];
+    if (i < gases) out_g[i] = g[i].temperature_k;
+    if (i < channels) out_ch[i] = {ch[i].opened_s, ch[i].open};
+}
+// Scalar controls travel in kernel arguments, not synchronous host uploads.
+__global__ void set_step_controls(double* dt, double* hard, DeviceScalar cap_input) {
+    const double cap = cap_input;
+    *dt = cap;
+    if (hard) *hard = cap;
+}
+struct StepSelection {
+    double duration;
+    int floor_activated, fracture_active;
+};
+__global__ void select_step_controls(double* dt, const double* hard, double cap, double floor,
+                                     const int* active, StepSelection* result) {
+    const double requested = *dt;
+    const double selected = floor > 0. ? bounded_time_step(requested, *hard, cap, floor) : requested;
+    result->duration = isfinite(requested) && requested > 0. ? selected : -1.;
+    result->floor_activated = selected > requested;
+    result->fracture_active = active ? *active : 0;
+    *dt = result->duration;
+}
 // Stable CSR incidence lists: gather touches neighbours only, in input order.
 // No device-side searching, appending, sorting or floating-point atomics.
 struct Incidence {
@@ -103,6 +155,14 @@ struct Material {
     CurrentView current;
     CurrentView voltage;
 };
+__global__ void update_heater_drive(Material* materials, CurrentPoint* points, int object,
+                                     double current, double voltage) {
+    points[object] = {0., voltage};
+    auto& m = materials[object];
+    m.electrical.current_a = current;
+    m.current = {nullptr, 0};
+    m.voltage = {points + object, 1};
+}
 __device__ double maximum_structure(const Material& m, int axis) {
     if (m.conversion.enabled)
         return fmax(1., m.conversion.residue_conductivity[axis]);
@@ -120,23 +180,29 @@ struct DeviceVolume {
 #include "../electrical/circuit_kernels.cuh"
 // Close derived constitutive fields from authoritative energy/composition.
 // Used after thermal evolution AND after discrete structural events.
-__device__ void close_thermal_state(const Material& m, const DeviceVolume& v, ThermalState& s, double speed) {
+__device__ void close_thermal_temperature(const Material& m, const DeviceVolume& v, ThermalState& s) {
     if (m.conversion.enabled) {
         const double tref = m.gas_model.reference_temperature_k;
         s.temperature_k = tref + (s.stored_energy_j - v.capacity_j_per_k * tref) /
                                      conversion_capacity(m.conversion, s, v.capacity_j_per_k,
                                                          v.capacity_j_per_k / m.capacity);
-        refresh_conversion(m.conversion, s, v.capacity_j_per_k / m.capacity, speed);
     } else {
         if (m.capacity_law.factor.count)
             s.temperature_k =
                 thermal_temperature(m.capacity_law, v.capacity_j_per_k, s.stored_energy_j, s.damage);
-        if (m.pulse.profile == RunawayProfile::Kinetic)
-            refresh_reaction(m.kinetics, m.structure, s, m.energy * v.capacity_j_per_k / m.capacity, speed);
     }
 }
+__device__ void close_thermal_state(const Material& m, const DeviceVolume& v, ThermalState& s, double speed) {
+    close_thermal_temperature(m, v, s);
+    if (m.conversion.enabled)
+        refresh_conversion(m.conversion, s, v.capacity_j_per_k / m.capacity, speed);
+    else if (m.pulse.profile == RunawayProfile::Kinetic)
+        refresh_reaction(m.kinetics, m.structure, s, m.energy * v.capacity_j_per_k / m.capacity, speed);
+}
 #include "../thermal/solid_transport_kernels.cuh"
+#include "../thermal/kawasaki_heat_kernels.cuh"
 #include "../gas/transport/gas_kernels.cuh"
+#include "../mechanics/pressure_history_kernels.cuh"
 #include "../chemistry/mixture_kernels.cuh"
 #include "../mechanics/shell_kernels.cuh"
 #include "../mechanics/shell_feedback.cuh"
@@ -145,7 +211,9 @@ __device__ void close_thermal_state(const Material& m, const DeviceVolume& v, Th
 #include "../mechanics/shell_event_kernels.cuh"
 #include "../mechanics/leading_shell_kernels.cuh"
 #include "../mechanics/plate_front_kernels.cuh"
+#include "../mechanics/fracture_pixel_kernels.cuh"
 #include "../chemistry/solid_reaction_kernels.cuh"
+#include "../chemistry/shared_short_kernels.cuh"
 #include "macro_reduction_kernels.cuh"
 int blocks(std::size_t count) {
     return static_cast<int>((count + 127) / 128);
@@ -195,13 +263,23 @@ __global__ void validate_candidate_kernel(int nn, const ThermalState* nodes, int
 }
 } // namespace
 
+#include "device_batch_types.cuh"
 #include "solver_storage.cuh"
+#include "diagnostics/failure.cuh"
+#include "../mechanics/fracture_pixel_step.cuh"
+#include "../thermal/kawasaki_heat_step.cuh"
 #include "cuda_step.cuh"
 #include "../mechanics/leading_shell_step.cuh"
 #include "mass_transfer_stages.cuh"
 #include "mass_step.cuh"
+#include "device_batch.cuh"
 CudaSolver::CudaSolver(const Scenario& s, const ThermalMesh& m, int tile)
     : impl_(std::make_unique<Impl>(s, m, tile)) {
+    if (s.settings.monte_carlo_only) {
+        if (!s.gas_compartments.empty() && !colored_kawasaki())
+            throw std::invalid_argument("Application runs require Kawasaki gas transport");
+        set_thermal_monte_carlo(true);
+    }
     reset();
 }
 CudaSolver::~CudaSolver() = default;
@@ -211,121 +289,32 @@ const std::string& CudaSolver::device_name() const {
 const ThermalState* CudaSolver::device_field() const {
     return impl_->state_a.p;
 }
-void CudaSolver::reset() {
-    auto& p = *impl_;
-    p.prepared = false;
-    p.profiling = {};
-    std::vector<ThermalState> state;
-    p.materials.upload(p.reference_materials);
-    if (p.cuda_gas)
-        p.cuda_gas->reset();
-    for (const auto& v : p.mesh.volumes) {
-        ThermalState s;
-        s.temperature_k = v.initial_temperature_k;
-        s.damage = shell_material_damage(
-            initial_shell_state(p.scenario, v.object,
-                                static_cast<int>(state.size()) - p.mesh.object_offsets[v.object]),
-            0.);
-        s.stored_energy_j = thermal_energy(p.scenario.cells[v.object].heat_capacity_law, v.capacity_j_per_k,
-                                           s.temperature_k, s.damage);
-        const auto& c = p.scenario.cells[v.object];
-        s.chemical_energy_remaining_j = c.runaway_energy_j * v.capacity_j_per_k / c.heat_capacity_j_per_k;
-        if (s.damage >= (c.runaway_pulse.profile == RunawayProfile::Kinetic
-                             ? c.reaction_kinetics.activation_damage
-                             : 1.)) {
-            if (p.scenario.cells[v.object].is_battery) {
-                s.mode = CellMode::Runaway;
-                s.runaway_started_s = 0;
-            } else
-                s.mode = CellMode::Spent;
-        }
-        if (c.runaway_pulse.profile == RunawayProfile::Kinetic)
-            refresh_reaction(c.reaction_kinetics, c.reaction_structure, s, s.chemical_energy_remaining_j, 1.);
-        if (c.conversion.enabled) {
-            const double fraction = v.capacity_j_per_k / c.heat_capacity_j_per_k;
-            const double mass = c.conversion.mass_kg * fraction;
-            s.healthy_charged_kg = mass * c.conversion.initial_charged_fraction;
-            s.degraded_mass_kg = mass * c.conversion.initial_precursor_fraction;
-            s.activated_kg = s.degraded_mass_kg + s.healthy_charged_kg;
-            // Energy stored BEFORE the modeled experiment is initial reserve,
-            // not electrical work received during this trajectory.
-            s.precursor_charge_energy_j = s.healthy_charged_kg * c.conversion.net_heat_j_per_kg;
-            s.reactant_kg = mass - s.activated_kg;
-            s.liquid_kg = c.conversion.volatile_phase.initial_mass_kg * fraction;
-            const double cap = conversion_capacity(c.conversion, s, v.capacity_j_per_k, fraction);
-            s.stored_energy_j = v.capacity_j_per_k * p.scenario.gas_model.reference_temperature_k +
-                                cap * (s.temperature_k - p.scenario.gas_model.reference_temperature_k);
-            refresh_conversion(c.conversion, s, v.capacity_j_per_k / c.heat_capacity_j_per_k, 1.);
-        }
-        state.push_back(s);
-    }
-    p.state_a.upload(state);
-    if (p.electrical_objects.n) {
-        p.electrical_potential_a.upload(p.electrical_mesh.initial_potential);
-        p.electrical_power.upload(std::vector<double>(p.electrical_power.n, 0.));
-    }
-    p.electrical_a.upload(std::vector<ElectricalState>(p.scenario.cells.size()));
-    p.electrical_b.upload(std::vector<ElectricalState>(p.scenario.cells.size()));
-    std::vector<GasState> gas;
-    for (const auto& c : p.scenario.gas_compartments) {
-        GasState g;
-        g.mass_kg = c.initial_mass_kg;
-        g.temperature_k = c.initial_temperature_k;
-        g.chemical_j = c.initial_chemical_j;
-        g.oxidizer_kg = c.initial_mass_kg * c.initial_oxidizer_mass_fraction;
-        g.energy_j = g.mass_kg * p.scenario.gas_model.cv_j_per_kg_k *
-                     (g.temperature_k - p.scenario.gas_model.reference_temperature_k);
-        g.free_volume_m3 = c.volume_m3;
-        g.pressure_pa =
-            g.mass_kg * p.scenario.gas_model.specific_r_j_per_kg_k * g.temperature_k / c.volume_m3;
-        gas.push_back(g);
-    }
-    p.gas_a.upload(gas);
-    p.channel_state.upload(std::vector<GasChannelState>(p.channels.n));
-    if (p.scenario.gas_model.split_transport)
-        p.equilibrate(p.state_a.p, p.gas_a.p, 1.);
-    std::vector<InterfaceState> edges;
-    for (const auto& e : p.mesh.links)
-        edges.push_back(e.initial);
-    p.edge_state.upload(edges);
-    p.dt.upload({0});
-    if (p.shell_patches) {
-        std::vector<ShellDamageState> damage;
-        for (const auto& v : p.mesh.volumes)
-            damage.push_back(initial_shell_state(
-                p.scenario, v.object, static_cast<int>(damage.size()) - p.mesh.object_offsets[v.object]));
-        p.shell_damage->upload(damage);
-        shell_aperture_kernel<<<p.work_blocks(p.channels.n), p.work_threads>>>(
-            p.channels.n, p.channels.p, p.object_offsets.p, p.shell_patches->p, p.shell_damage->p,
-            p.channel_state.p, 0., p.dt.p);
-    }
-    p.propose_edges(RuntimeParameters{}, 0);
-    std::swap(p.edge_state.p, p.edge_next.p);
-    check(cudaGetLastError(), "CUDA reset");
-    p.aggregate();
-}
-void CudaSolver::ignite(std::size_t object, int local_volume, double time) {
-    discard_step();
-    if (!impl_->scenario.cells.at(object).is_battery)
-        throw std::runtime_error("Cannot ignite a passive material");
-    auto& p = *impl_;
-    int begin = p.mesh.object_offsets.at(object), end = p.mesh.object_offsets.at(object + 1);
-    if (local_volume >= 0) {
-        begin += local_volume;
-        end = begin + 1;
-    }
-    ignition_kernel<<<p.work_blocks(end - begin), p.work_threads>>>(p.state_a.p, p.volumes.p, p.materials.p,
-                                                                    begin, end, time);
-    check(cudaGetLastError(), "CUDA ignition");
-    p.aggregate();
-}
+#include "lifecycle/initialization.cuh"
 bool CudaSolver::can_switch_gas_transport() const {
     return impl_->cuda_gas && impl_->cuda_gas->can_switch_transport();
+}
+bool CudaSolver::thermal_monte_carlo() const {
+    return impl_->thermal_mc;
+}
+void CudaSolver::set_thermal_monte_carlo(bool enabled, std::uint64_t seed) {
+    if (!enabled && impl_->scenario.settings.monte_carlo_only)
+        throw std::logic_error("Deterministic heat is not an application transport mode");
+    impl_->batch.reset();
+    auto& p = *impl_;
+    if (p.prepared || p.prefix_inputs_active)
+        throw std::logic_error("Switch heat transport only between committed steps");
+    if (enabled)
+        p.initialize_heat_colors();
+    p.thermal_mc = enabled;
+    p.heat_seed = seed;
 }
 bool CudaSolver::colored_kawasaki() const {
     return impl_->cuda_gas && impl_->cuda_gas->colored_kawasaki();
 }
 void CudaSolver::set_colored_kawasaki(bool enabled) {
+    if (!enabled && impl_->scenario.settings.monte_carlo_only)
+        throw std::logic_error("Deterministic gas is not an application transport mode");
+    impl_->batch.reset();
     if (impl_->prepared)
         throw std::logic_error("Switch gas transport only between committed steps");
     if (!can_switch_gas_transport())
@@ -334,6 +323,7 @@ void CudaSolver::set_colored_kawasaki(bool enabled) {
 }
 double CudaSolver::prepare_step(double time, double cap, double safety, const RuntimeParameters& runtime) {
     auto& p = *impl_;
+    p.batch.reset();
     p.prepared = false;
     struct Timer {
         double& total;
@@ -360,6 +350,11 @@ double CudaSolver::prepare_step(double time, double cap, double safety, const Ru
                      accepted < p.profiling.minimum_regular_step_s)
                 p.profiling.minimum_regular_step_s = accepted;
         }
+        if (p.gas_a.n)
+            shell_pressure_history_kernel<<<p.work_blocks(p.gas_a.n), p.work_threads>>>(
+                p.gas_a.n, p.gas_b.p, p.shell_pressure_a->p, p.shell_pressure_b->p,
+                accepted, p.scenario.gas_model.shell_pressure_average_s);
+        check(cudaGetLastError(), "mechanical pressure history candidate");
         p.prepared = true;
         return accepted;
     };
@@ -388,197 +383,13 @@ void CudaSolver::set_resistive_heater_power(std::size_t object, double power) {
         e.temperature_log_response.count || e.charge_log_slope != 0. || e.resistance_ohm <= 0. ||
         e.min_resistance_ohm != e.resistance_ohm || e.max_resistance_ohm != e.resistance_ohm)
         throw std::invalid_argument("Controlled heater must be a fixed-R passive resistor");
-    auto m = p.reference_materials[object];
     const double current = std::sqrt(power / e.resistance_ohm);
-    const CurrentPoint voltage{0., current * e.resistance_ohm};
-    check(cudaMemcpy(p.heater_voltage_points->p + object, &voltage, sizeof(voltage), cudaMemcpyHostToDevice),
-          "heater voltage");
-    m.electrical.current_a = current;
-    m.current = {nullptr, 0};
-    m.voltage = {p.heater_voltage_points->p + object, 1};
-    check(cudaMemcpy(p.materials.p + object, &m, sizeof(m), cudaMemcpyHostToDevice), "heater material drive");
+    update_heater_drive<<<1, 1>>>(p.materials.p, p.heater_voltage_points->p, int(object),
+                                  current, current * e.resistance_ohm);
+    check(cudaGetLastError(), "heater drive update");
 }
-std::string CudaSolver::save_state() const {
-    const auto& p = *impl_;
-    if (p.prepared || p.prefix_inputs_active || p.cpu_gas)
-        throw std::runtime_error("Restart requires committed CUDA state");
-    checkpoint::Writer w;
-    w.text("cuda-state-v2");
-    const auto save = [&](const auto& buffer) {
-        using T = std::remove_pointer_t<decltype(buffer.p)>;
-        std::vector<T> values;
-        buffer.download(values);
-        w.vector(values);
-    };
-    save(p.state_a);
-    save(p.edge_state);
-    save(p.gas_a);
-    save(p.channel_state);
-    if (p.shell_damage)
-        save(*p.shell_damage);
-    else
-        w.vector(std::vector<ShellDamageState>{});
-    save(p.electrical_a);
-    save(p.electrical_potential_a);
-    w.text(p.cuda_gas ? p.cuda_gas->save_state() : std::string{});
-    return w.finish();
-}
-void CudaSolver::restore_state(const std::string& bytes) {
-    auto& p = *impl_;
-    if (p.cpu_gas)
-        throw std::runtime_error("CPU transport restart is unsupported");
-    checkpoint::Reader r(bytes);
-    if (r.text() != "cuda-state-v2")
-        throw std::runtime_error("Unsupported CUDA restart version");
-    auto field = r.vector<ThermalState>(p.state_a.n);
-    auto edges = r.vector<InterfaceState>(p.edge_state.n);
-    auto gas = r.vector<GasState>(p.gas_a.n);
-    auto channels = r.vector<GasChannelState>(p.channel_state.n);
-    auto shell = r.vector<ShellDamageState>(p.shell_damage ? p.shell_damage->n : 0);
-    auto electrical = r.vector<ElectricalState>(p.electrical_a.n);
-    auto potential = r.vector<double>(p.electrical_potential_a.n);
-    const auto transport = r.text();
-    r.finish();
-    for (const auto& v : field)
-        if (!std::isfinite(v.temperature_k) || v.temperature_k <= 0. || !std::isfinite(v.stored_energy_j))
-            throw std::runtime_error("Invalid thermal restart state");
-    for (const auto& v : gas)
-        if (!std::isfinite(v.temperature_k) || v.temperature_k <= 0. || !std::isfinite(v.mass_kg) ||
-            v.mass_kg <= 0.)
-            throw std::runtime_error("Invalid gas restart state");
-    if (bool(p.cuda_gas) != !transport.empty())
-        throw std::runtime_error("Restart gas backend mismatch");
-    if (p.cuda_gas)
-        p.cuda_gas->restore_state(transport);
-    p.prepared = false;
-    p.state_a.upload(field);
-    p.state_b.upload(field);
-    p.edge_state.upload(edges);
-    p.edge_next.upload(edges);
-    p.gas_a.upload(gas);
-    p.gas_b.upload(gas);
-    p.channel_state.upload(channels);
-    p.channel_next.upload(channels);
-    if (p.shell_damage) {
-        p.shell_damage->upload(shell);
-        p.shell_next->upload(shell);
-    }
-    p.electrical_a.upload(electrical);
-    p.electrical_b.upload(electrical);
-    p.electrical_potential_a.upload(potential);
-    p.electrical_potential_b.upload(potential);
-    p.profiling = {};
-    p.cached_interface_scale = p.cached_ambient_scale = p.cached_safety = -1.;
-    p.aggregate();
-}
-void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vector<GasRemap>& map) {
-    const auto& old = *source.impl_;
-    auto& p = *impl_;
-    if (old.scenario.gas_model.directional_inertia || p.scenario.gas_model.directional_inertia)
-        throw std::runtime_error("Gas graph rebase requires an explicit directional-memory remap");
-    if (old.prepared || p.prepared || old.prefix_inputs_active || old.cpu_gas || p.cpu_gas ||
-        !old.scenario.gas_model.cuda_network_transport || !p.scenario.gas_model.cuda_network_transport)
-        throw std::runtime_error("Unvented rebase requires committed deterministic CUDA networks");
-    std::vector<GasState> original;
-    old.gas_a.download(original);
-    std::vector<GasChannelState> previous;
-    old.channel_state.download(previous);
-    for (std::size_t i = 0; i < previous.size(); ++i)
-        if (old.scenario.gas_channels[i].rupture &&
-            (previous[i].open || previous[i].opening_fraction != 0. || previous[i].transferred_kg != 0.))
-            throw std::runtime_error("Cannot rebase gas geometry after a rupture");
-    std::vector<GasState> gas(p.gas_a.n);
-    std::vector<double> fractions(original.size()), volumes(gas.size());
-    for (const auto& e : map) {
-        if (e.from >= original.size() || e.to >= gas.size() || !std::isfinite(e.fraction) ||
-            e.fraction <= 0. || e.fraction > 1. + 1e-10)
-            throw std::runtime_error("Invalid gas remap fraction");
-        const auto& a = old.scenario.gas_compartments[e.from];
-        const auto& b = p.scenario.gas_compartments[e.to];
-        if (a.owner_cell != b.owner_cell || a.thermal_cell != b.thermal_cell ||
-            a.thermal_volume != b.thermal_volume ||
-            (a.thermal_cell >= 0 && (a.id != b.id || e.fraction != 1.)))
-            throw std::runtime_error("Gas remap changes local solid binding");
-        fractions[e.from] += e.fraction;
-        volumes[e.to] += e.fraction * a.volume_m3;
-        auto& g = gas[e.to];
-        const auto& v = original[e.from];
-        const double f = e.fraction;
-        g.mass_kg += f * v.mass_kg;
-        g.energy_j += f * v.energy_j;
-        g.chemical_j += f * v.chemical_j;
-        g.oxidizer_kg += f * v.oxidizer_kg;
-        g.consumed_oxidizer_kg += f * v.consumed_oxidizer_kg;
-        g.released_energy_j += f * v.released_energy_j;
-        g.vapor_kg += f * v.vapor_kg;
-        g.latent_j += f * v.latent_j;
-        g.free_volume_m3 += f * v.free_volume_m3;
-        g.ambient_mass_out_kg += f * v.ambient_mass_out_kg;
-        g.ambient_energy_out_j += f * v.ambient_energy_out_j;
-        g.ambient_chemical_out_j += f * v.ambient_chemical_out_j;
-        g.ambient_oxidizer_out_kg += f * v.ambient_oxidizer_out_kg;
-        g.ambient_gross_in_kg += f * v.ambient_gross_in_kg;
-        g.ambient_gross_out_kg += f * v.ambient_gross_out_kg;
-        g.ambient_entropy_j_k += f * v.ambient_entropy_j_k;
-    }
-    for (double f : fractions)
-        if (std::abs(f - 1.) > 1e-10)
-            throw std::runtime_error("Gas remap loses source inventory");
-    for (std::size_t i = 0; i < gas.size(); ++i) {
-        const auto& c = p.scenario.gas_compartments[i];
-        auto& g = gas[i];
-        if (std::abs(volumes[i] - c.volume_m3) > 1e-10 * c.volume_m3 + 1e-16 || g.mass_kg <= 0.)
-            throw std::runtime_error("Gas remap does not cover receiver volume");
-        g.temperature_k = p.scenario.gas_model.reference_temperature_k +
-                          g.energy_j / (g.mass_kg * p.scenario.gas_model.cv_j_per_kg_k);
-        g.pressure_pa =
-            g.mass_kg * p.scenario.gas_model.specific_r_j_per_kg_k * g.temperature_k / g.free_volume_m3;
-    }
-    // Direct one-to-one nodes (especially LTE pores) retain every derived bit.
-    for (const auto& e : map)
-        if (e.fraction == 1. &&
-            old.scenario.gas_compartments[e.from].id == p.scenario.gas_compartments[e.to].id &&
-            old.scenario.gas_compartments[e.from].volume_m3 == p.scenario.gas_compartments[e.to].volume_m3)
-            gas[e.to] = original[e.from];
-    std::vector<GasChannelState> channels;
-    p.channel_state.download(channels);
-    for (std::size_t j = 0; j < p.scenario.gas_channels.size(); ++j) {
-        const auto& c = p.scenario.gas_channels[j];
-        if (c.id.rfind("void-face-", 0) == 0)
-            continue;
-        for (std::size_t i = 0; i < old.scenario.gas_channels.size(); ++i)
-            if (old.scenario.gas_channels[i].id == c.id) {
-                channels[j] = previous[i];
-                break;
-            }
-    }
-    checkpoint::Writer w;
-    w.text("cuda-state-v2");
-    const auto copy = [&](const auto& buffer, std::size_t expected) {
-        if (buffer.n != expected)
-            throw std::runtime_error("Gas rebase changed solid mesh");
-        using T = std::remove_pointer_t<decltype(buffer.p)>;
-        std::vector<T> v;
-        buffer.download(v);
-        w.vector(v);
-    };
-    copy(old.state_a, p.state_a.n);
-    copy(old.edge_state, p.edge_state.n);
-    w.vector(gas);
-    w.vector(channels);
-    if (old.shell_damage && p.shell_damage)
-        copy(*old.shell_damage, p.shell_damage->n);
-    else if (!old.shell_damage && !p.shell_damage)
-        w.vector(std::vector<ShellDamageState>{});
-    else
-        throw std::runtime_error("Gas rebase changed shell mesh");
-    copy(old.electrical_a, p.electrical_a.n);
-    copy(old.electrical_potential_a, p.electrical_potential_a.n);
-    // Deterministic network has no stochastic clocks to retain across new
-    // edges. Fresh adapter clocks/caches are explicit; no hidden RNG re-seed.
-    w.text(p.cuda_gas ? p.cuda_gas->save_state() : std::string{});
-    restore_state(w.finish());
-}
+#include "persistence/checkpoint.cuh"
+#include "persistence/rebase.cuh"
 SolverProfile CudaSolver::profile() const {
     auto result = impl_->profiling;
     if (impl_->cuda_gas)
@@ -595,6 +406,9 @@ void CudaSolver::commit_step() {
     if (!p.prepared)
         throw std::logic_error("No prepared CUDA substep");
     p.prepared = false;
+    std::swap(p.shell_pressure_a->p, p.shell_pressure_b->p);
+    if (p.thermal_mc)
+        ++p.heat_sequence;
     std::swap(p.state_a.p, p.state_b.p);
     std::swap(p.gas_a.p, p.gas_b.p);
     std::swap(p.edge_state.p, p.edge_next.p);
@@ -612,132 +426,8 @@ double CudaSolver::step(double time, double cap, double safety, const RuntimePar
     commit_step();
     return dt;
 }
-void CudaSolver::download_macros(std::vector<CellState>& cells, std::vector<InterfaceState>& edges) {
-    impl_->macro_cells.download(cells);
-    impl_->macro_edges.download(edges);
-}
-void CudaSolver::download_field(std::vector<ThermalState>& state) const {
-    impl_->state_a.download(state);
-}
-void CudaSolver::download_electrical_states(std::vector<ElectricalState>& state) const {
-    impl_->electrical_a.download(state);
-}
-void CudaSolver::download_shell_states(std::vector<ShellDamageState>& state) const {
-    if (impl_->shell_damage)
-        impl_->shell_damage->download(state);
-    else
-        state.clear();
-}
-void CudaSolver::download_link_states(std::vector<InterfaceState>& state) const {
-    impl_->edge_state.download(state);
-}
-ProcessDiagnostics CudaSolver::process_diagnostics() const {
-    const auto& p = *impl_;
-    ProcessDiagnostics out;
-    p.gas_a.download(out.gas);
-    p.channel_state.download(out.channels);
-    for (std::size_t i = 0; i < out.channels.size(); ++i) {
-        const auto& c = p.scenario.gas_channels[i];
-        if (!c.opening.deterministic_aperture)
-            continue;
-        const auto& patch = p.shell_geometry[p.mesh.object_offsets[c.shell_object] + c.shell_thermal_volume];
-        auto& d = out.channels[i];
-        if (patch.seam_fraction > 0)
-            opened_strips(patch.rectangle, d.opening_fraction, d.aperture_strips_m.data());
-        else
-            d.aperture_radius_m =
-                clipped_disk_radius(patch.rectangle.width, patch.rectangle.height, c.opening.valve_u_m,
-                                    c.opening.valve_v_m, d.opening_fraction);
-    }
-    std::vector<ThermalState> field;
-    p.state_a.download(field);
-    double initial_thermal = 0, current_thermal = 0, released = 0, boundary = 0, vent = 0, chemical = 0,
-           initial_chemical = 0, initial_mass = 0, current_mass = 0, legacy_ejected = 0;
-    double initial_oxidizer = 0, accounted_oxidizer = 0;
-    for (std::size_t i = 0; i < field.size(); ++i) {
-        const auto& v = p.mesh.volumes[i];
-        const auto& c = p.scenario.cells[v.object];
-        const auto& st = field[i];
-        const double fraction = v.capacity_j_per_k / c.heat_capacity_j_per_k;
-        double initial_node_energy = thermal_energy(
-            c.heat_capacity_law, v.capacity_j_per_k, v.initial_temperature_k,
-            shell_material_damage(initial_shell_state(p.scenario, v.object,
-                                                      static_cast<int>(i) - p.mesh.object_offsets[v.object]),
-                                  0.));
-        if (c.conversion.enabled)
-            initial_node_energy +=
-                c.conversion.mass_kg * fraction *
-                (c.conversion.initial_precursor_fraction + c.conversion.initial_charged_fraction) *
-                (c.conversion.activated_cp - c.conversion.reactant_cp) *
-                (v.initial_temperature_k - p.scenario.gas_model.reference_temperature_k);
-        initial_thermal += initial_node_energy;
-        current_thermal += st.stored_energy_j;
-        released += st.released_energy_j;
-        boundary += st.boundary_energy_out_j;
-        vent += st.vent_heat_out_j;
-        out.joule_energy_j += st.joule_energy_j;
-        out.electrical_chemical_input_j += st.electrical_chemical_input_j;
-        chemical += st.chemical_energy_remaining_j + st.sterilized_chemical_j;
-        legacy_ejected += st.ejected_chemical_energy_j;
-        initial_chemical +=
-            fraction * (c.conversion.enabled ? c.conversion.mass_kg * c.conversion.net_heat_j_per_kg
-                                             : c.runaway_energy_j);
-        if (c.conversion.enabled)
-            initial_chemical += fraction * c.conversion.mass_kg * c.conversion.initial_charged_fraction *
-                                c.conversion.net_heat_j_per_kg;
-        if (c.conversion.enabled)
-            initial_chemical += fraction * c.conversion.volatile_phase.initial_mass_kg *
-                                c.conversion.volatile_phase.chemical_j_per_kg;
-        if (c.conversion.enabled) {
-            initial_mass += (c.conversion.mass_kg + c.conversion.volatile_phase.initial_mass_kg) * fraction;
-            current_mass += st.reactant_kg + st.activated_kg + st.residue_kg + st.liquid_kg;
-            if (st.reactant_kg < 0 || st.activated_kg < 0 || st.residue_kg < 0)
-                throw std::runtime_error("Negative reacting inventory");
-        }
-    }
-    for (std::size_t i = 0; i < out.gas.size(); ++i) {
-        const auto& g = out.gas[i];
-        const auto& c = p.scenario.gas_compartments[i];
-        if (!std::isfinite(g.temperature_k) || g.temperature_k <= 0 || !std::isfinite(g.pressure_pa) ||
-            g.mass_kg <= 0 || g.chemical_j < -1e-10 || !std::isfinite(g.chemical_j) ||
-            !std::isfinite(g.oxidizer_kg) || g.oxidizer_kg < -1e-14 || g.oxidizer_kg > g.mass_kg + 1e-14)
-            throw std::runtime_error("Nonphysical gas state");
-        initial_mass += c.initial_mass_kg;
-        current_mass += g.mass_kg;
-        chemical += g.chemical_j;
-        current_thermal += g.energy_j + g.latent_j;
-        initial_chemical += c.initial_chemical_j;
-        released += g.released_energy_j;
-        initial_oxidizer += c.initial_mass_kg * c.initial_oxidizer_mass_fraction;
-        accounted_oxidizer += g.oxidizer_kg + g.consumed_oxidizer_kg;
-        initial_thermal += c.initial_mass_kg * p.scenario.gas_model.cv_j_per_kg_k *
-                           (c.initial_temperature_k - p.scenario.gas_model.reference_temperature_k);
-        out.escaped_mass_kg += g.ambient_mass_out_kg;
-        out.escaped_energy_j += g.ambient_energy_out_j;
-        out.escaped_chemical_j += g.ambient_chemical_out_j;
-        out.escaped_oxidizer_kg += g.ambient_oxidizer_out_kg;
-    }
-    for (std::size_t i = 0; i < out.channels.size(); ++i)
-        if (p.scenario.gas_channels[i].to < 0) {
-            const auto& ch = out.channels[i];
-            out.escaped_mass_kg += ch.transferred_kg;
-            out.escaped_energy_j += ch.transferred_energy_j;
-            out.escaped_chemical_j += ch.transferred_chemical_j;
-            out.escaped_oxidizer_kg += ch.transferred_oxidizer_kg;
-        }
-    out.mass_residual_kg = current_mass + out.escaped_mass_kg - initial_mass;
-    out.oxidizer_residual_kg = accounted_oxidizer + out.escaped_oxidizer_kg - initial_oxidizer;
-    for (const auto& channel : out.channels)
-        out.fracture_work_j += channel.fracture_work_j;
-    if (p.cuda_gas && p.scenario.gas_model.directional_inertia)
-        for (const auto& m : p.cuda_gas->directional_memory())
-            out.gas_kinetic_j += m.kinetic_j;
-    out.thermal_residual_j = current_thermal + out.gas_kinetic_j + out.fracture_work_j - initial_thermal -
-                             (released + out.joule_energy_j - boundary - vent - out.escaped_energy_j);
-    out.chemical_residual_j = chemical + released + legacy_ejected + out.escaped_chemical_j -
-                              initial_chemical - out.electrical_chemical_input_j;
-    return out;
-}
+#include "diagnostics/observations.cuh"
+#include "diagnostics/energy_ledger.cuh"
 void CudaSolver::download_gas_states(std::vector<GasState>& gas,
                                      std::vector<GasChannelState>& channels) const {
     impl_->gas_a.download(gas);

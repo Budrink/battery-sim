@@ -34,6 +34,7 @@ void draw_heater_controller(nlohmann::json& protocol) {
         protocol["sensor_id"] = sensor;
     bool sensor_initial = !protocol.contains("initial_temperature_k");
     if (ImGui::Checkbox("Initial target from sensor", &sensor_initial)) {
+        form::changed("initial_temperature_k");
         if (sensor_initial)
             protocol.erase("initial_temperature_k");
         else

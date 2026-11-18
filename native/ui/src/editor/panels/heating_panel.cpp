@@ -50,9 +50,9 @@ void ExperimentEditor::Impl::draw_heating() {
             // Preserve the previous creation defaults, but expose their entire
             // protocol immediately in the same card used for imported heaters.
             const char* mounts[]{"wrap", "+z", "-z"};
-            document.draft =
+            document.replace(
                 add_external_heater(document.draft, heater_target, cylinder ? mounts[mounting] : faces[face],
-                                    5., 500., 5., false, .1, 773.15, 0., true);
+                                    5., 500., 5., false, .1, 773.15, 0., true), "add heater");
             created = selected = document.draft["assembly"]["passive_cells"].back().at("id");
             case_opening_selection.id.clear();
             message = "Heater added. Edit its power, contact, controller and cutoff in its card.";
@@ -117,8 +117,10 @@ void ExperimentEditor::Impl::draw_heating() {
                     if (m.at("id") == b.at("model_id") && m.at("revision") == b.at("model_revision") &&
                         m.at("geometry").at("kind") == "cylinder") {
                         ImGui::TextWrapped("Cylinder mounting (keeps this controller and total power)");
-                        const auto mounts =
-                            document.draft.value("metadata", J::object()).value("heater_mounts", J::object());
+                        static const J empty = J::object();
+                        const auto& mounts = document.draft.contains("metadata") &&
+                            document.draft.at("metadata").contains("heater_mounts")
+                            ? document.draft.at("metadata").at("heater_mounts") : empty;
                         const auto current =
                             mounts.contains(id) ? mounts.at(id).at("face").get<std::string>() : "legacy";
                         const char* names[]{"Wrap side", "Top disk", "Bottom disk"};
@@ -136,6 +138,7 @@ void ExperimentEditor::Impl::draw_heating() {
             if (enabled)
                 enable_control = id;
             else {
+                document.field_changed("heating_protocols");
                 protocols.erase(std::remove_if(protocols.begin(), protocols.end(),
                                                [&](const auto& p) { return p.at("heater_id") == id; }),
                                 protocols.end());
@@ -165,7 +168,7 @@ void ExperimentEditor::Impl::draw_heating() {
     }
     if (!enable_control.empty()) {
         try {
-            document.draft = set_heater_cutoff(document.draft, enable_control, 773.15, 0.);
+            document.replace(set_heater_cutoff(document.draft, enable_control, 773.15, 0.), "heater cutoff");
             message = "Controller enabled for this heater; constant power preserved (gain 0).";
         } catch (const std::exception& e) {
             message = e.what();
@@ -173,7 +176,7 @@ void ExperimentEditor::Impl::draw_heating() {
     }
     if (!remount_heater.empty()) {
         try {
-            document.draft = set_heater_mount(document.draft, remount_heater, remount_battery, remount_face);
+            document.replace(set_heater_mount(document.draft, remount_heater, remount_battery, remount_face), "heater mount");
             message = "Heater mounting changed. Same controller/power; contact area follows the cylinder.";
         } catch (const std::exception& e) {
             message = e.what();

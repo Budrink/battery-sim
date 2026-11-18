@@ -55,6 +55,9 @@ void Simulation::reset() {
     gpu_->download_macros(cells_, interfaces_);
     collect_events(before, interfaces_);
     field_dirty_ = true;
+    std::vector<GasState> initial_gas;
+    gpu_->download_gas_states(initial_gas, gas_channels_);
+    observe_temperatures(initial_gas, true);
     record_history();
 }
 void Simulation::apply_scheduled() {
@@ -141,22 +144,19 @@ bool Simulation::step(double dt_cap_s) {
                 {proposed_heating[i].cutoff_time_s, "heater_cutoff", scenario_.heating_protocols[i].id});
     heating_states_ = std::move(proposed_heating);
     apply_scheduled();
-    gpu_->download_macros(cells_, interfaces_);
+    std::vector<double> observed_gas;
+    std::vector<ChannelObservation> channels;
+    // Inventories were validated on-device before commit. Observers need only
+    // temperatures and opening transitions, not the entire transport state.
+    gpu_->download_step_observations(cells_, interfaces_, observed_gas, channels);
     field_dirty_ = true;
-    if (!scenario_.gas_compartments.empty()) {
-        std::vector<GasState> gas;
-        std::vector<GasChannelState> channels;
-        gpu_->download_gas_states(gas, channels);
-        for (const auto& g : gas)
-            if (!std::isfinite(g.temperature_k) || g.temperature_k <= 0 || !std::isfinite(g.pressure_pa) ||
-                g.mass_kg <= 0 || g.chemical_j < -1e-10)
-                throw std::runtime_error("Nonphysical gas state");
-        for (std::size_t i = 0; i < channels.size(); ++i)
-            if (channels[i].open && !gas_channels_[i].open)
+    for (std::size_t i = 0; i < channels.size(); ++i) {
+        if (channels[i].open && !gas_channels_[i].open)
                 events_.push_back({channels[i].opened_s,
                                    scenario_.gas_channels[i].rupture ? "shell_rupture" : "vent_open",
                                    scenario_.gas_channels[i].id});
-        gas_channels_ = channels;
+        gas_channels_[i].open = channels[i].open;
+        gas_channels_[i].opened_s = channels[i].opened_s;
     }
     boundary_energy_out_j_ = 0;
     for (const auto& c : cells_) {
@@ -165,10 +165,57 @@ bool Simulation::step(double dt_cap_s) {
         boundary_energy_out_j_ += c.boundary_energy_out_j;
     }
     collect_events(old, old_edges);
+    observe_temperature_values(observed_gas);
     if (next_history_s_ <= time_s_ + 1e-10) {
         record_history();
         next_history_s_ += scenario_.settings.output_interval_s;
     }
+    return true;
+}
+bool Simulation::advance_batch(unsigned maximum_steps, double horizon_s) {
+    if (finished()) return false;
+    if (!maximum_steps || std::isnan(horizon_s) || horizon_s <= 0.)
+        throw std::invalid_argument("Invalid simulation batch");
+    if (!gpu_->supports_device_batch()) return step(horizon_s);
+    double end = std::min({scenario_.settings.duration_s, next_history_s_, time_s_+horizon_s});
+    if (next_failure_ < scenario_.primary_failures.size())
+        end = std::min(end, scenario_.primary_failures[next_failure_].time_s);
+    auto observed = gpu_->advance_device_batch(time_s_, end, maximum_steps,
+        scenario_.settings.stability_factor, runtime_, heating_states_);
+    for (auto& sample : observed.steps) {
+        auto old = std::move(cells_);
+        auto old_edges = std::move(interfaces_);
+        time_s_ = sample.time_s; last_dt_s_ = sample.dt_s; ++step_count_;
+        for (std::size_t i = 0; i < sample.heating.size(); ++i)
+            if (sample.heating[i].stopped && !heating_states_[i].stopped)
+                events_.push_back({sample.heating[i].cutoff_time_s, "heater_cutoff", scenario_.heating_protocols[i].id});
+        heating_states_ = std::move(sample.heating);
+        // The GPU batch ends at prescribed discontinuities. Apply the external
+        // event before publishing that final sample, exactly as step() does.
+        if (next_failure_ < scenario_.primary_failures.size() &&
+            scenario_.primary_failures[next_failure_].time_s <= time_s_+1e-10) {
+            apply_scheduled();
+            gpu_->download_step_observations(sample.cells, sample.interfaces, sample.gas_temperature_k, sample.channels);
+        }
+        cells_ = std::move(sample.cells); interfaces_ = std::move(sample.interfaces);
+        field_dirty_ = true;
+        for (std::size_t i = 0; i < sample.channels.size(); ++i) {
+            const auto& ch = sample.channels[i];
+            if (ch.open && !gas_channels_[i].open)
+                events_.push_back({ch.opened_s, scenario_.gas_channels[i].rupture ? "shell_rupture" : "vent_open",
+                                   scenario_.gas_channels[i].id});
+            gas_channels_[i].open = ch.open; gas_channels_[i].opened_s = ch.opened_s;
+        }
+        boundary_energy_out_j_ = 0.;
+        for (const auto& c : cells_) boundary_energy_out_j_ += c.boundary_energy_out_j;
+        collect_events(old, old_edges);
+        observe_temperature_values(sample.gas_temperature_k);
+        if (next_history_s_ <= time_s_+1e-10) {
+            record_history(); next_history_s_ += scenario_.settings.output_interval_s;
+        }
+    }
+    if (!observed.error.empty()) throw std::runtime_error(observed.error);
+    if (observed.steps.empty()) throw std::runtime_error("Device batch made no progress");
     return true;
 }
 bool Simulation::advance(const std::function<bool()>& stop_after_substep) {
@@ -185,7 +232,7 @@ bool Simulation::advance(const std::function<bool()>& stop_after_substep) {
         throw std::runtime_error("Outer step clock collapsed");
     const auto before = step_count_;
     while (!finished() && time_s_ < end) {
-        if (!step(end - time_s_))
+        if (!(stop_after_substep ? step(end-time_s_) : advance_batch(64, end-time_s_)))
             break;
         if (stop_after_substep && stop_after_substep())
             break;

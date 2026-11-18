@@ -60,6 +60,7 @@ void ExperimentEditor::Impl::draw_models() {
     }
     ImGui::PushID(static_cast<int>(model_index));
     auto& edit = model_edits.edit(model_index, model);
+    form::FieldChanges model_fields([&](std::string_view) { model_edits.request_validation(); });
     if (edit.value != edit.source) {
         ImGui::TextWrapped("Unapplied input; the last valid model remains active.");
         if (!edit.error.empty()) {
@@ -77,6 +78,7 @@ void ExperimentEditor::Impl::draw_models() {
     ImGui::TextWrapped("Shape (all batteries using this model)");
     ImGui::SetNextItemWidth(-1);
     if (ImGui::Combo("##model_shape", &kind, "Rectangular prism\0Cylinder\0")) {
+        form::changed("geometry.kind");
         const auto d = shape.at("dimensions_m").get<std::vector<double>>();
         shape["kind"] = kind ? "cylinder" : "prismatic";
         shape["dimensions_m"] =

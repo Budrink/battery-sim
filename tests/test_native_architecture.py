@@ -50,6 +50,31 @@ class NativeArchitectureTests(unittest.TestCase):
                 self.assertNotIn("visual_frame.hpp", path.read_text())
                 self.assertNotIn("battery_ui/", path.read_text())
 
+    def test_physical_state_and_chemistry_do_not_import_solver_api(self):
+        public = NATIVE / "core/include/battery_native"
+        roots = [public / "simulation/state.hpp", *sorted((public / "chemistry").glob("*.hpp")),
+                 public / "gas/transport/orifice.hpp", public / "gas/mixing/gas_surface_exchange.hpp"]
+        visited = set()
+
+        def visit(path):
+            if path in visited:
+                return
+            visited.add(path)
+            self.assertNotIn(path.name, {"cuda_solver.hpp", "simulation.hpp"}, str(path))
+            for header in re.findall(r'#include\s+"battery_native/([^"]+)"', path.read_text()):
+                visit(public / header)
+
+        for path in roots:
+            visit(path)
+
+    def test_orifice_law_is_owned_by_transport_not_chemistry(self):
+        public = NATIVE / "core/include/battery_native"
+        chemistry = (public / "chemistry/conversion.hpp").read_text()
+        transport = (public / "gas/transport/orifice.hpp").read_text()
+        for name in ("gas_orifice_flow", "gas_enthalpy"):
+            self.assertNotIn(name, chemistry)
+            self.assertIn(name, transport)
+
     def test_no_old_layout_references_in_active_build(self):
         paths = [ROOT / "CMakeLists.txt", *(ROOT / "cmake").glob("*.cmake")]
         for path in paths:

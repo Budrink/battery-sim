@@ -6,6 +6,7 @@
 
 namespace battery::ui {
 bool ExperimentEditor::Impl::draw_battery_shape() {
+    form::FieldChanges fields({}); // isolated dimensions, committed by their validated command
     const auto& batteries = document.draft.at("assembly").at("batteries");
     const nlohmann::json* geometry = nullptr;
     for (const auto& b : batteries)
@@ -56,9 +57,11 @@ bool ExperimentEditor::Impl::draw_battery_shape() {
     }
     ImGui::TextWrapped("Selected battery only. Dimensions exclude the shell. Mass and total heat capacity "
                        "are retained; review them and external contacts after resizing.");
-    if (shape_kind)
-        ImGui::TextWrapped("Rendered as a cylinder; current solver uses an explicit equal-volume prism. "
-                           "This does not preserve cylindrical contact areas automatically.");
+    if (shape_kind) {
+        const bool proxy=document.draft.at("numerics").at("batteries").at(selected).contains("geometry_approximation");
+        ImGui::TextWrapped(proxy ? "Legacy equal-volume prism mesh. Cylinder rendering only; a physical mesh requires explicit gas/contact remapping."
+                                : "Physical cylindrical mesh: radial / angular / axial sectors. Shell areas and pore volumes follow the curved geometry.");
+    }
     shape_dirty |= changed;
     return false; // the editor commits validated dimensions after leaving the field
 }

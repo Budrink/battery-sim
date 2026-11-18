@@ -64,7 +64,10 @@ std::vector<Patch> patches(const J& boxes, int axis, int sign, double plane, con
 
 J editable_enclosures(const J& e) {
     auto result = e.at("assembly").value("gas_meshes", J::object());
-    const auto registry = e.value("metadata", J::object()).value("editor_enclosures", J::object());
+    // Listing cases must not copy the archived mesh/contact metadata each frame.
+    static const J empty = J::object();
+    const auto& registry = e.contains("metadata") && e.at("metadata").contains("editor_enclosures")
+        ? e.at("metadata").at("editor_enclosures") : empty;
     for (const auto& [id, entry] : registry.items())
         if (entry.contains("explicit_mesh")) result[id] = entry.at("explicit_mesh");
     return result;

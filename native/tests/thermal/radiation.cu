@@ -1,5 +1,6 @@
 #include "battery_native/thermal/radiation.hpp"
 #include "battery_native/simulation/simulation.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include <cuda_runtime.h>
 #include <algorithm>
 #include <cmath>
@@ -31,7 +32,8 @@ double independent(const Case& c) {
     return g/(1+c.resistance*g);
 }
 Scenario fixture(double emissivity,double initial=900.) {
-    Scenario s;s.settings={10.,.01,1.,.25};
+    Scenario s;s.settings.duration_s=10.;s.settings.max_dt_s=.01;
+    s.settings.output_interval_s=1.;s.settings.stability_factor=.25;
     CellConfig c;c.id="ABS";c.is_battery=false;c.dimensions_m={.0045,.01,.01};
     c.thermal_divisions={1,1,1};c.heat_capacity_j_per_k=1.;c.initial_temperature_k=initial;
     c.conductivity_w_per_m_k={.18,.18,.18};s.cells={c};
@@ -83,7 +85,72 @@ void finite_pairs() {
     require(rejected,"View factor above unity was accepted");
     std::cout<<input.size()<<" finite-pair CUDA/oracle, reciprocity, finite capacities and geometry guards OK\n";
 }
+void curved_pairs() {
+    constexpr double pi=3.14159265358979323846,r=.009,h=.065;
+    for (bool monte_carlo : {false,true})
+    for (bool planar_receiver : {false,true}) for (int angular : {8,16}) {
+        Scenario s;s.settings.duration_s=1.;s.settings.max_dt_s=.001;
+        s.settings.output_interval_s=1.;s.settings.stability_factor=.25;
+        CellConfig a; a.id="curved";a.is_battery=false;a.shape=ShapeKind::Cylinder;
+        a.dimensions_m={r,h};a.thermal_divisions={1,angular,1};
+        a.control_volumes=std::make_shared<geometry::ControlVolumes>(geometry::cylinder(r,h,1,angular,1));
+        a.heat_capacity_j_per_k=1.;a.initial_temperature_k=900.;a.isothermal=true;
+        auto b=a;b.id="receiver";b.position_m={.04,0,0};b.heat_capacity_j_per_k=2.;b.initial_temperature_k=300.;
+        if(planar_receiver){b.control_volumes.reset();b.shape=ShapeKind::Prismatic;b.dimensions_m={.002,.02,.065};b.thermal_divisions={1,1,1};}
+        s.cells={a,b};
+        s.ports.push_back({"emitter","curved",0,"contact","outer",2*pi*r*h,{r,0,0},{1,0,0}});
+        s.ports.push_back({"receiver","receiver",1,"contact",planar_receiver?"-x":"outer",
+            planar_receiver?.02*.065:2*pi*r*h,planar_receiver?Vec3{.039,0,0}:Vec3{.04-r,0,0},{-1,0,0}});
+        InterfaceConfig e;e.id="curved-view";e.cell_a=0;e.cell_b=1;e.port_a="emitter";e.port_b="receiver";
+        e.radiative=true;e.effective_emissivity=.7;e.radiation_exchange_area_m2=.0005;s.interfaces={e};
+        const auto mesh=build_thermal_mesh(s);double coefficient=0.;
+        for(int k=mesh.interface_offsets[0];k<mesh.interface_offsets[1];++k){
+            const auto& link=mesh.links[mesh.interface_links[k]];
+            coefficient+=link.weight*link.law.radiation_coefficient_w_per_k4;
+        }
+        const double exact=stefan_boltzmann_w_m2_k4*.7*.0005;
+        require(std::abs(coefficient/exact-1.)<1e-12,"Curved radiation loses/duplicates exchange area");
+        // One noisy realization is not a deterministic ODE regression.
+        // Give independent pairs independent edge RNG lanes, then test the mean.
+        const int count=monte_carlo?512:1;
+        const Scenario pair=s;
+        for(int copy=1;copy<count;++copy) {
+            const int first=int(s.cells.size());
+            const auto suffix="-"+std::to_string(copy);
+            for(int side=0;side<2;++side) {
+                auto cell=pair.cells[side];cell.id+=suffix;
+                cell.position_m.y+=.1*copy;s.cells.push_back(cell);
+                auto port=pair.ports[side];port.id+=suffix;port.cell_id=cell.id;
+                port.cell_index=first+side;port.centroid_m.y+=.1*copy;s.ports.push_back(port);
+            }
+            auto edge=pair.interfaces[0];edge.id+=suffix;
+            edge.cell_a=first;edge.cell_b=first+1;edge.port_a+=suffix;edge.port_b+=suffix;
+            s.interfaces.push_back(edge);
+        }
+        Simulation sim(s);sim.set_thermal_monte_carlo(monte_carlo);sim.run_to_end();
+        double ta=0.,square=0.;
+        for(int copy=0;copy<count;++copy) {
+            const double a=sim.cells()[2*copy].temperature_k,b=sim.cells()[2*copy+1].temperature_k;
+            require(a<=900. && b>=300.,"Separated curved radiation reverses heat flow");
+            require(std::abs(a+2*b-1500.)<1e-7,"Curved radiation violates finite-pair balance");
+            ta+=a/count;square+=a*a/count;
+        }
+        const double standard_error=count>1?std::sqrt(std::max(0.,square-ta*ta)/(count-1)):0.;
+        double reference=900.;const double dt=1e-5;
+        auto rate=[&](double t){double other=(1500.-t)/2.;return -exact*(std::pow(t,4)-std::pow(other,4));};
+        for(int i=0;i<100000;++i){double k1=rate(reference),k2=rate(reference+dt*k1/2),k3=rate(reference+dt*k2/2),k4=rate(reference+dt*k3);reference+=dt*(k1+2*k2+2*k3+k4)/6;}
+        std::cout<<"curved radiation MC="<<monte_carlo<<" planar="<<planar_receiver<<" angular="<<angular
+                 <<" T="<<ta<<" RK4="<<reference<<" error="<<ta-reference<<" SE="<<standard_error<<'\n';
+        require(std::abs(ta-reference)<(monte_carlo?.7:.02),"Curved radiation differs from independent two-capacity RK4");
+        require(!monte_carlo || std::abs(ta-reference)<5*standard_error+.02,"Curved radiation has statistically significant mean bias");
+        s=pair;s.interfaces[0].effective_emissivity=0.;Simulation dark(s);
+        dark.set_thermal_monte_carlo(monte_carlo);dark.run_to_end();
+        require(std::abs(dark.cells()[0].temperature_k-900.)<1e-9,"Zero curved emissivity changes temperature");
+    }
+    std::cout<<"curved/curved and curved/planar separated radiation, mesh area, deterministic/MC CUDA balance and RK4 OK\n";
+}
 int main(){try {
+    curved_pairs();
     finite_pairs();
     std::vector<Case> cases;
     for(double a:{100.,298.15,300.,600.,900.,2000.,3999.})

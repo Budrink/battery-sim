@@ -7,8 +7,10 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace battery {
+namespace geometry { struct ControlVolumes; }
 
 struct Vec3 {
     double x = 0.0;
@@ -75,11 +77,25 @@ struct ConversionLaw {
     bool enabled = false;
     double mass_kg = 0., reactant_cp = 1000., activated_cp = 1000., residue_cp = 1000.;
     double net_heat_j_per_kg = 0.;
+    // Whole-cell electrical capacity at full charge; independent of R2 heat.
+    // -1 is legacy compatibility (q_charge=q_R2 and SOC-dependent capacity).
+    double full_charge_energy_j = -1.;
     double degradation_rate_per_s = .1, reaction_rate_per_s = .1;
     double reaction_reference_k = 500., reaction_activation_j_per_mol = 0.;
     double degradation_reference_k = 298.15, degradation_activation_j_per_mol = 40000.;
+    // Effective access time: k1 = kArr / (1 + tau*kArr). Zero preserves Arrhenius.
+    // This limits the fractional release rate, not the total reactive stock.
+    double degradation_access_time_s = 0.;
+    // Opt-in separation of stored charge from the chemical R2 reservoir.
+    // D1 is cumulative degraded mass / original local reactant mass.
+    bool internal_short_enabled = false;
+    bool internal_short_shared_cell = false; // common electrical reserve, local parallel short paths
+    double internal_short_onset = .3, internal_short_full = .5;
+    bool internal_short_degradation_limited = false; // stochastic onset, R1-accessible charge only
+    std::uint64_t internal_short_seed = 20261116ULL; // numerical ensemble seed, not a material fit
+    double internal_short_time_s = 3.; // full-conductance charge-energy decay time
     double initial_precursor_fraction = 0.;
-    // Pre-existing healthy charged Bc, distinct from aged Bd above. Fractions
+    // Pre-existing protected charged Bc (not available to R2 until R1), distinct from aged Bd. Fractions
     // refer to the original reactive mass and their sum must not exceed one.
     double initial_charged_fraction = 0.;
     double charge_conversion_per_nominal_charge = 0.; // charging formation per nominal charge; NOT thermal R1
@@ -141,6 +157,13 @@ struct GasModel {
     bool reactive_transit = false; // opt-in: integrate R3 while advecting, not only at resident endpoints
     // Optional lumped channel momentum. No fitted memory strength or lifetime.
     bool directional_inertia = false;
+    bool kinetic_angular_connectivity = false; // diagnostic Gaussian closure, replaces turn-loss closure
+    // Negative disables impacts. [0,1] is an explicit DIAGNOSTIC assumption,
+    // not a calibrated shell property. Zero means elastic reflection.
+    double diagnostic_wall_loss_mean = -1.;
+    // Mechanical pressure load average. Seconds, not MC trials. Provisional
+    // diagnostic default, not a calibrated material strength; zero disables.
+    double shell_pressure_average_s = 1.;
     double dynamic_viscosity_pa_s = 0.;    // required material property when inertia is enabled
     bool implicit_network_mixing = false;  // joint finite-volume counterexchange, no pairwise mass cap
     bool joint_gas_surface_mixing = false; // simultaneous mixing and finite surface heat uptake
@@ -163,7 +186,22 @@ struct GasModel {
     double thermal_stirring_coefficient = 0., mixing_length_cap_m = .05, thermal_stirring_length_m = .02;
     double vapor_fuel_heat_j_kg = 0.; // common volatile pseudo-species
     double batch_pressure_fraction = .2, batch_mean_threshold = 32.;
-    double kawasaki_packet_fraction = .03125, kawasaki_tail_atol_pa = 100.;
+    // Preferred random-parcel granularity, NOT a physical transport coefficient.
+    // 1/512 qualifies the one-second analytical observation tests; 1/32 biased
+    // the ensemble temperature. One matching visit still adapts its support to
+    // the finite interval, so this is not a universal local error guarantee.
+    double kawasaki_packet_fraction = 1. / 512., kawasaki_tail_atol_pa = 100.;
+    // Numerical work budget; 1 executes one scheduled set of matching visits.
+    // Extra sweeps repeat only gas transport, never chemistry or solid heat.
+    int kawasaki_max_transport_sweeps = 1;
+    // Statistical nonintersecting maps. Zero partitions keeps the legacy
+    // complete-color sweep for numerical comparisons, NOT another gas law.
+    int kawasaki_map_bank_partitions = 32;
+    int kawasaki_map_draws = 26;
+    // Explicit numerical opt-in. The symbolic bundle contains topology only;
+    // all physical coefficients and states are recomputed for each window.
+    int global_endpoint_max_stages = 0, global_endpoint_strata = 65536;
+    double global_endpoint_accuracy_factor = 1.;
     double kawasaki_tail_rtol = .001;
     std::uint64_t kawasaki_seed = 20261015;
     bool implicit_local_transport = false; // opt-in conservative backward Euler
@@ -205,8 +243,11 @@ struct GasCompartment {
 };
 struct ShellOpeningLaw {
     bool enabled = false;
-    bool deterministic_aperture = false; // leading, continuous area operator; no random events
+    bool deterministic_aperture = false; // leading aperture family; continuous unless stochastic_front
     bool whole_plate = false; // connected rupture front across a face's thermal tiles
+    bool stochastic_front = false; // leading random-time-change plate operator
+    double neighbor_weakening = .5; // maximum relative loss of neighbour pressure threshold
+    double front_fragment_fraction = .005; // fraction of original tile area per event
     double area_rate_per_s = 1., pressure_exponent = 1.;
     // Optional circular weak valve, coordinates relative to its local shell patch.
     double valve_radius_m = 0., valve_u_m = 0., valve_v_m = 0., valve_pressure_factor = 1.;
@@ -254,6 +295,7 @@ struct GasChannel {
     bool passage = false;                    // free-space connection; area=0 explicitly blocks it
     double mixing_length_m = .01;            // geometric transport distance, not grid count
     double hydraulic_resistance_factor = 1.; // distributed passage length / reference length
+    double stencil_weight = 1.; // angular quadrature, NEVER obstacle open-area fraction
     int mixing_axis = 0;                     // principal direction for the instantaneous gas metric
     Vec3 flow_direction;                     // explicit signed A->B direction; zero means unspecified
     double inertial_length_m = 0.;           // physical dual-channel length, required for directional inertia
@@ -342,6 +384,14 @@ struct GasContact {
     // altering the solid's bulk law or its contacts with other solids.
     bool has_solid_surface_connectivity = false;
     SurfaceConnectivity solid_surface_connectivity;
+    // Geometric overlap of this gas region with the selected solid face.
+    // Scales heat conductance AND kinetic collision area, not a fitted law.
+    double surface_fraction = 1.;
+    // Explicit effective surface law; replaces directed connectivity when set.
+    // q/A = h*(Tgas-Tsolid) + c4*(Tgas^4-Tsolid^4), temperatures in kelvin.
+    // No ray tracing, view factor, gas opacity, or new adjacency is implied.
+    bool has_heat_exchange = false;
+    double quartic_heat_transfer_w_per_m2_k4 = 0.;
 };
 
 struct CellConfig {
@@ -349,6 +399,12 @@ struct CellConfig {
     bool is_battery = true; // passive solids carry heat/damage but never initiate runaway
     std::string material_id = "unspecified";
     ShapeKind shape = ShapeKind::Prismatic;
+    // Optional physical mesh supplied by a geometry generator. Algorithms
+    // consume volumes/faces; display bounds are not physical volume measures.
+    std::shared_ptr<const geometry::ControlVolumes> control_volumes;
+    // Surface fracture pixels are geometry only: no thermal capacity, heat
+    // graph endpoint or gas inventory is allocated for these volumes.
+    std::shared_ptr<const geometry::ControlVolumes> fracture_volumes;
     std::vector<double> dimensions_m;
     Vec3 position_m;
     std::array<double, 4> orientation_xyzw{0.0, 0.0, 0.0, 1.0};
@@ -445,6 +501,9 @@ struct FailureEvent {
 };
 
 struct SimulationSettings {
+    // Run adapters lock production runs to MC. False is reserved for native
+    // numerical reference fixtures, not a user-selectable transport mode.
+    bool monte_carlo_only = false;
     double duration_s = 1.0;
     double max_dt_s = 0.01;
     double output_interval_s = 0.1;

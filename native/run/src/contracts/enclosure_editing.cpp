@@ -1,5 +1,6 @@
 #include "battery_native/contracts/experiment_editing.hpp"
 #include "battery_native/contracts/experiment_contract.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include "battery_native/scenario_document.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -74,6 +75,18 @@ J set_enclosure(const J& input, const std::string& id, const std::string& gas_id
         if (c.orientation_xyzw != std::array<double, 4>{0, 0, 0, 1})
             throw std::invalid_argument("Case wizard currently supports axis-aligned contents only");
         const std::array<double, 3> pos{c.position_m.x, c.position_m.y, c.position_m.z};
+        if(c.control_volumes) {
+            for(const auto& v:c.control_volumes->volumes) {
+                const std::array<double,3> low{v.bounds_low.x,v.bounds_low.y,v.bounds_low.z};
+                const std::array<double,3> high{v.bounds_high.x,v.bounds_high.y,v.bounds_high.z};
+                for(int axis=0;axis<3;++axis)
+                    if(pos[axis]+low[axis]<center[axis]-size[axis]/2-1e-10 ||
+                       pos[axis]+high[axis]>center[axis]+size[axis]/2+1e-10)
+                        throw std::invalid_argument("Case does not contain curved object: "+c.id);
+                displaced+=v.measure_m3;
+            }
+            continue;
+        }
         for (int axis = 0; axis < 3; ++axis)
             if (std::abs(pos[axis] - center[axis]) + c.dimensions_m[axis] / 2 > size[axis] / 2 + 1e-10)
                 throw std::invalid_argument("Case does not contain object: " + c.id);

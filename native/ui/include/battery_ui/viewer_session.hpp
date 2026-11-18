@@ -2,6 +2,7 @@
 #include "battery_ui/options.hpp"
 #include "battery_native/data/visual_frame.hpp"
 #include <memory>
+#include "battery_native/data/visual_recording.hpp"
 
 namespace battery::ui {
 enum class AutoPause { Never, EachRupture, EachSpentCell, AllSpent };
@@ -22,14 +23,25 @@ struct SessionTiming {
 class ViewerSession {
   public:
     explicit ViewerSession(const viewer::Options&);
+    ~ViewerSession();
+    bool start_recording(const std::string& directory);
+    void stop_recording();
+    bool open_recording(const std::string& manifest);
+    bool start_live_from_recording(); // saved scenario, fresh physical state at t=0
+    bool recording() const { return bool(recorder_); }
+    const std::string& recording_path() const { return recording_path_; }
+    const std::string& recording_error() const { return recording_error_; }
+    double start_time() const { return replay_ ? replay_->times().front() : 0.; }
     void advance(double elapsed_wall_s, double wall_budget_ms = 8);
-    bool start_snapshot(const nlohmann::json&); // failed candidate leaves old session intact
+    bool start_snapshot(const nlohmann::json&); // stop old solver before validating/allocating new one
+    void stop(); // release CUDA state; retain only the last CPU display snapshot
+    void pause_for_editor();
+    bool has_session() const { return bool(simulation_) || bool(replay_); }
     void restart();
     void seek(double seconds); // recordings only
     void next_rupture();
-    void set_kawasaki(bool enabled);
-    bool can_switch_gas() const;
     bool kawasaki() const;
+    bool thermal_monte_carlo() const;
     std::vector<ElectricalState> electrical_states() const;
 
     PlaybackControls playback;
@@ -62,6 +74,7 @@ class ViewerSession {
     bool recorded() const {
         return bool(replay_);
     }
+    bool approximate_recording() const { return replay_ && replay_->approximate(); }
     double time() const {
         return time_;
     }
@@ -74,9 +87,14 @@ class ViewerSession {
 
   private:
     void refresh_frame();
+    void record_frame();
+    void update_last_spent_time();
     void advance_live(double elapsed_wall_s, double wall_budget_ms);
     void advance_replay(double elapsed_wall_s);
     RunConfiguration run_;
+    nlohmann::json document_;
+    std::unique_ptr<VisualRecorder> recorder_;
+    std::string recording_path_, recording_error_;
     Scenario scenario_;
     ThermalMesh mesh_;
     VisualGeometry geometry_;
@@ -87,6 +105,7 @@ class ViewerSession {
     SessionTiming timing_;
     std::string source_path_, error_;
     double time_ = 0, duration_ = 0, last_spent_time_ = -1;
+    double observation_age_s_ = 0;
     bool all_spent_paused_ = false;
     std::size_t generation_ = 0;
 };

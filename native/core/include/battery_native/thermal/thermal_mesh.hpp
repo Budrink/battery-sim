@@ -13,6 +13,11 @@ struct GasThermalPatch {
     ConnectivityLaw law;
     int geometry_axis = 0;
     double geometry_weight = 1.;
+    Vec3 solid_outward_normal; // physical surface, not the thermal tensor axis
+    double surface_area_m2 = 0.;
+    bool has_heat_exchange = false;
+    double linear_heat_transfer_w_per_m2_k = 0.;
+    double quartic_heat_transfer_w_per_m2_k4 = 0.;
 };
 // Numerical regions, NOT a claim about physical casing thickness or material.
 enum class ThermalRegion { Core, Shell };
@@ -30,6 +35,7 @@ struct ThermalVolume {
     double capacity_j_per_k = 0;
     double initial_temperature_k = 0;
     ThermalRegion region = ThermalRegion::Shell;
+    double physical_volume_m3 = 0.; // zero only for legacy Cartesian builders
 };
 struct ThermalLink {
     int a = 0, b = -1; // b=-1 is a prescribed-temperature boundary

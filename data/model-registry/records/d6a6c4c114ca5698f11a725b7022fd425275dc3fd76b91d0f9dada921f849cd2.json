@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "fsri30-selfheat031-fixture",
+  "parameters": {
+    "weak_valve_pressure_factor": 0.22,
+    "plate_reference_opening_pressure_pa": 3000000.0,
+    "weak_valve_reference_threshold_pa": 660000,
+    "source_contract": "/home/konstantin/work/battery-sim/examples/contracts/fsri30-selfheat-first-two-031.json",
+    "assembly_sha256": "0225c8b47bea31574d9d6bc48ff012a89d89d37184e1fcda377199af83cdd619",
+    "conditions_sha256": "e0d0c67947b28c90b2a70b5328300a782176cac9a24a97cfa4a3f3c0cc1428d0",
+    "fitted_gas_routes_transferable": false,
+    "changes_from076": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-031-short-conductive-pulse/parameter-changes-from076.json"
+  },
+  "evidence": {
+    "full_warmup_validation": true,
+    "conditioned_transport_diagnostic": false,
+    "numerical_checks": {
+      "accepted": true,
+      "report": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-037-selected031-gas-quarter-ms/numerical-comparison.json"
+    },
+    "heater_off_check": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-036-selected031-cut165/qualification-audit.json",
+    "isolated_check": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-031-short-conductive-pulse/isolated-check.json",
+    "selection": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/selected031-priority-assessment.json",
+    "strict_exploratory_report": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-031-short-conductive-pulse/first-two-report.json",
+    "independent_validation": {
+      "accepted": false
+    },
+    "interpretation": "Selected approximate fit under user priorities; auxiliary errors retained. Not universal material data or independent validation."
+  },
+  "compatibility": {
+    "fixture": "FSRI30 explicit 30-cylinder reconstruction, no bottom purge",
+    "stage": "fresh-from-zero, original physical time, first two events",
+    "geometry_sha256": "0225c8b47bea31574d9d6bc48ff012a89d89d37184e1fcda377199af83cdd619",
+    "boundary_sha256": "e0d0c67947b28c90b2a70b5328300a782176cac9a24a97cfa4a3f3c0cc1428d0",
+    "numerical_contract_sha256": "4f564ed7c801bcfa996b059be3f4520571837865eb84b53f6dfd4d14e13aadb1"
+  },
+  "qualification": "numerically_verified",
+  "producer_core": "c5e6f3a5e7251b51b44241c420dcde0d5a24e372bc4e7d5754fc2ed409998d03",
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

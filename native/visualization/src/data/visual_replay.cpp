@@ -1,4 +1,6 @@
 #include "battery_native/data/visual_frame.hpp"
+#include "battery_native/data/visual_recording.hpp"
+#include "recording_spatial.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <bit>
@@ -9,19 +11,28 @@
 
 namespace battery {
 using Json = nlohmann::json;
+VisualReplay::~VisualReplay() = default;
+double VisualReplay::event_observation_time(double event_time) const {
+    if (!archive_) return event_time;
+    const auto found = std::lower_bound(times_.begin(), times_.end(), event_time);
+    return found == times_.end() ? times_.back() : *found;
+}
 VisualReplay::VisualReplay(const std::string& path) {
     std::ifstream input(path);
     const auto j = Json::parse(input);
-    if ((j.at("format") != "BATTVIEW1" && j.at("format") != "BATTVIEW2") ||
+    compact_ = j.at("format") == "BATTVIEW4";
+    const bool indexed = compact_ || j.at("format") == "BATTVIEW3";
+    if ((j.at("format") != "BATTVIEW1" && j.at("format") != "BATTVIEW2" && !indexed) ||
         std::endian::native != std::endian::little)
         throw std::runtime_error("Unsupported visual recording format");
     scenario_path_ = j.at("scenario_path");
+    if (indexed && std::filesystem::path(scenario_path_).is_relative())
+        scenario_path_ = (std::filesystem::path(path).parent_path() / scenario_path_).string();
     source_label_ = j.at("source_label");
+    mesh_scale_ = j.value("mesh_scale", 1);
+    isothermal_ = j.value("isothermal_batteries", false);
     times_ = j.at("time_s").get<std::vector<double>>();
-    objects_ = j.at("objects").get<std::vector<std::string>>();
-    channels_ = j.at("channels").get<std::vector<std::string>>();
-    gas_ = j.at("gas").get<std::vector<std::string>>();
-    if (times_.size() < 2)
+    if (times_.empty())
         throw std::runtime_error("Empty visual recording");
     for (std::size_t i = 0; i < times_.size(); ++i)
         if (!std::isfinite(times_[i]) || (i && times_[i] <= times_[i - 1]))
@@ -29,6 +40,18 @@ VisualReplay::VisualReplay(const std::string& path) {
     for (const auto& e : j.at("events"))
         events_.push_back({e.at("time_s"), e.at("kind"), e.at("id")});
     std::stable_sort(events_.begin(), events_.end(), [](auto& a, auto& b) { return a.time_s < b.time_s; });
+    if (indexed) {
+        if (compact_ && j.at("approximation").at("spatial") != "object-octants-v1")
+            throw std::runtime_error("Unknown recording spatial approximation");
+        if (compact_ && j.at("approximation").at("gas_codec") != "gas18-channel23-f32le-column-v1")
+            throw std::runtime_error("Unknown recording gas approximation");
+        archive_ = std::make_unique<RecordedFrames>(path, j);
+        if (j.value("partial", false)) source_label_ += " / PARTIAL capture";
+        return;
+    }
+    objects_ = j.at("objects").get<std::vector<std::string>>();
+    channels_ = j.at("channels").get<std::vector<std::string>>();
+    gas_ = j.at("gas").get<std::vector<std::string>>();
     channel_fields_ = j.value("channel_fields", 8);
     gas_fields_ = j.value("gas_fields", 3);
     if ((channel_fields_ != 8 && channel_fields_ != 12) || (gas_fields_ != 3 && gas_fields_ != 6))
@@ -52,10 +75,27 @@ VisualReplay::VisualReplay(const std::string& path) {
 VisualFrame VisualReplay::sample(double time, const Scenario& s, const ThermalMesh& mesh) const {
     VisualFrame f;
     f.time_s = std::clamp(time, times_.front(), times_.back());
-    const auto high = std::clamp<std::size_t>(
+    if (archive_) {
+        const auto end = std::upper_bound(times_.begin(), times_.end(), f.time_s);
+        const auto index = std::size_t(end - times_.begin() - 1);
+        auto saved = archive_->sample(index);
+        if (compact_) {
+            if (!spatial_) spatial_ = std::make_unique<RecordingSpatial>(mesh);
+            spatial_->expand(saved);
+        }
+        if (saved.time_s != times_[index] || saved.cells.size() != s.cells.size() ||
+            saved.samples.size() != mesh.volumes.size() || saved.interfaces.size() != s.interfaces.size() ||
+            saved.process.gas.size() != s.gas_compartments.size() ||
+            saved.process.channels.size() != s.gas_channels.size() ||
+            saved.heaters.size() != s.heating_protocols.size() ||
+            (!saved.known_channels.empty() && saved.known_channels.size() != s.gas_channels.size()))
+            throw std::runtime_error("Recorded frame does not match scenario or timeline");
+        return saved;
+    }
+    const auto high = times_.size() == 1 ? 0 : std::clamp<std::size_t>(
         std::upper_bound(times_.begin(), times_.end(), f.time_s) - times_.begin(), 1, times_.size() - 1);
-    const auto low = high - 1;
-    const float t = (f.time_s - times_[low]) / (times_[high] - times_[low]);
+    const auto low = high ? high - 1 : 0;
+    const float t = high == low ? 0 : (f.time_s - times_[low]) / (times_[high] - times_[low]);
     auto value = [&](std::size_t offset) {
         return std::lerp(frames_[low * stride_ + offset], frames_[high * stride_ + offset], t);
     };
@@ -136,7 +176,7 @@ VisualFrame VisualReplay::sample(double time, const Scenario& s, const ThermalMe
             // for tracers, consistent with their interpolated cumulative mass.
             // Otherwise an endpoint sign reversal could make the glyph say
             // "left" while its recorded parcel actually moves to the right.
-            c.mass_flow_kg_s = (double(frames_[high * stride_ + o + 8]) - frames_[low * stride_ + o + 8]) /
+            if (high != low) c.mass_flow_kg_s = (double(frames_[high * stride_ + o + 8]) - frames_[low * stride_ + o + 8]) /
                                (times_[high] - times_[low]);
         }
     }

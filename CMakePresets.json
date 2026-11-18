@@ -28,6 +28,19 @@
       }
     },
     {
+      "name": "release-native",
+      "displayName": "Release — O3, native CPU/GPU and host LTO",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BATTERY_SIM_BUILD_VIEWER": "ON",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -march=native -mtune=native",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -march=native -mtune=native -flto=3",
+        "CMAKE_CUDA_FLAGS_RELEASE": "-O3 -DNDEBUG -Xcompiler=-O3,-march=native,-mtune=native",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-flto=3"
+      }
+    },
+    {
       "name": "debug",
       "displayName": "Debug — host C++ debugging",
       "inherits": "base",
@@ -75,6 +88,12 @@
         "battery_sim_viewer",
         "battery_sim_calibration_monitor"
       ],
+      "jobs": 3
+    },
+    {
+      "name": "viewer-release",
+      "configurePreset": "release-native",
+      "targets": ["battery_sim_viewer"],
       "jobs": 3
     },
     {

@@ -8,6 +8,7 @@ void ExperimentEditor::draw() {
     if (!open)
         return;
     auto& p = *impl_;
+    form::FieldChanges fields([&](std::string_view field) { p.document.field_changed(field); });
     if (ImGui::IsKeyPressed(ImGuiKey_Escape) && p.place_case_opening) {
         p.place_case_opening = false;
         p.case_opening_error.clear();
@@ -24,7 +25,9 @@ void ExperimentEditor::draw() {
         try {
             fn();
         } catch (const std::exception& e) {
-            p.message = e.what();
+            p.message = p.stop_requested
+                ? std::string("Simulation NOT started; previous run will be released. ") + e.what()
+                : e.what();
         }
     };
     auto pending = [&] {
@@ -32,10 +35,7 @@ void ExperimentEditor::draw() {
                p.opening_dirty;
     };
     auto finish_input = [&] {
-        const auto before = p.document.draft;
-        p.commit_panel_edits();
-        p.model_edits.commit_valid(p.document.draft);
-        p.document.record(before);
+        p.commit_editor_changes(true);
         if (pending())
             throw std::runtime_error("Correct the marked input or discard it before saving/running.");
     };
@@ -48,8 +48,10 @@ void ExperimentEditor::draw() {
     ImGui::SetNextItemWidth(std::max(140.f, ImGui::GetContentRegionAvail().x - 175));
     ImGui::InputText("##path", &p.file_path); // typing a path never imports it implicitly
     ImGui::SameLine();
-    if (toolbar_button("Browse"))
+    if (toolbar_button("Browse")) {
+        p.files.refresh(p.files.path());
         p.browser = true;
+    }
     if (toolbar_button("Import"))
         p.import_requested = true;
     ImGui::NewLine();
@@ -83,7 +85,6 @@ void ExperimentEditor::draw() {
     p.document.sidecar["layout"]["preview_orbit"] = {
         {"yaw_rad", p.camera.yaw}, {"pitch_rad", p.camera.pitch}, {"distance_scale", p.camera.distance}};
     p.document.sidecar["layout"]["selected_object"] = p.selected;
-    p.model_edits.synchronize(p.document.draft);
     if (toolbar_button("Save"))
         action([&] {
             finish_input();
@@ -115,9 +116,8 @@ void ExperimentEditor::draw() {
         p.document.redo();
     ImGui::BeginDisabled(p.selected.empty() && p.case_opening_selection.id.empty());
     if (toolbar_button("Delete selected")) {
-        const auto before = p.document.draft;
         p.delete_selected();
-        p.document.record(before);
+        p.commit_editor_changes();
     }
     ImGui::EndDisabled();
     if (toolbar_button("Check"))
@@ -127,19 +127,17 @@ void ExperimentEditor::draw() {
             p.message = "Contract valid. Preview also validates the computational mesh.";
         });
     if (toolbar_button("Run simulation"))
-        action([&] {
-            finish_input();
-            p.refresh_preview();
-            p.pending = p.document.compile();
-            p.message = "Validated snapshot queued. Existing simulation will be replaced.";
-        });
-    if (toolbar_button("Simulation window"))
+        request_run();
+    if (toolbar_button("Simulation window")) {
+        open = false;
         viewer_focus_requested = true;
+    }
     ImGui::NewLine();
     ImGui::TextColored({.3f, .9f, .8f, 1}, "%s", p.document.dirty ? "Unsaved changes" : "Saved");
     ImGui::SameLine();
     ImGui::TextWrapped(
         "Edit, then Tab or click elsewhere. Preview updates automatically; no Apply / Enter required.");
+    form::hint("Draft stays in memory until Save. Simulation paused; its last frame is retained.");
     if (!p.message.empty())
         ImGui::TextWrapped("%s", p.message.c_str());
     if (!p.import_error.empty()) {
@@ -155,6 +153,11 @@ void ExperimentEditor::draw() {
             ImGui::TextWrapped("%s: %s", panel.c_str(), error.c_str());
             ImGui::PopStyleColor();
         }
+        for (const auto& error : p.model_edits.errors()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1, .45f, .3f, 1});
+            ImGui::TextWrapped("NOT APPLIED: %s", error.c_str());
+            ImGui::PopStyleColor();
+        }
         if (ImGui::Button("Discard unapplied input")) {
             p.model_edits.clear();
             p.shell_dirty = p.enclosure_dirty = p.shape_dirty = p.opening_dirty = false;
@@ -165,16 +168,24 @@ void ExperimentEditor::draw() {
             p.panel_errors.clear();
         }
     }
+    if (!p.preview_error.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1, .45f, .3f, 1});
+        ImGui::TextWrapped("PREVIEW NOT UPDATED: %s", p.preview_error.c_str());
+        ImGui::TextWrapped("The last valid scene is shown. Correct the marked input or Undo.");
+        ImGui::PopStyleColor();
+    }
     ImGui::EndChild();
+    if (p.stop_requested) {
+        ImGui::End();
+        return; // let the application release the old solver before any preview rebuild
+    }
     ImGui::Separator();
-    const auto before = p.document.draft;
     ImGui::BeginChild("section navigation", {190, 0}, true);
     form::hint("EXPERIMENT");
     for (int i = 0; i < int(std::size(editor_sections)); ++i) {
         ImGui::PushID(i);
         if (ImGui::Selectable(editor_sections[i].title, int(p.section) == i, 0, {0, 30})) {
-            p.commit_panel_edits();
-            p.model_edits.commit_valid(p.document.draft);
+            p.commit_editor_changes();
             p.section = EditorSection(i);
         }
         ImGui::PopID();
@@ -231,8 +242,9 @@ void ExperimentEditor::draw() {
     }
     ImGui::EndChild();
     if (!ImGui::IsAnyItemActive()) {
-        p.commit_panel_edits();
-        p.model_edits.commit_valid(p.document.draft);
+        p.commit_editor_changes();
+        // Validation feedback must remain visible even with Side preview hidden.
+        p.update_preview();
     }
     if (split) {
         ImGui::SameLine();
@@ -247,7 +259,7 @@ void ExperimentEditor::draw() {
         !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) &&
         ImGui::IsKeyPressed(ImGuiKey_Delete, false))
         p.delete_selected();
-    p.document.record(before);
+    p.document.commit_changes();
     ImGui::End();
     p.draw_browser();
 }

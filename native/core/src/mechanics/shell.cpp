@@ -1,5 +1,6 @@
 #include "battery_native/model/model.hpp"
 #include "battery_native/thermal/state_geometry.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include <cmath>
 #include <stdexcept>
 #include <algorithm>
@@ -16,7 +17,7 @@ void add_physical_shell(Scenario& s, const ShellConfig& spec) {
                      spec.seam_contact_h, spec.damage_scale_k, spec.destroyed_conductance_factor})
         if (!std::isfinite(x) || x <= 0)
             throw std::runtime_error("Physical shell requires positive material/contact data");
-    if (c.shape == ShapeKind::Cylinder || c.dimensions_m.size() != 3 || !c.is_battery ||
+    if ((c.shape != ShapeKind::Cylinder && c.dimensions_m.size() != 3) || !c.is_battery ||
         spec.material_id.empty() || c.orientation_xyzw != std::array<double, 4>{0, 0, 0, 1})
         throw std::runtime_error("Shell builder currently requires axis-aligned prismatic/pouch contents and "
                                  "an explicit material");
@@ -26,6 +27,10 @@ void add_physical_shell(Scenario& s, const ShellConfig& spec) {
     if (!std::isfinite(spec.initial_temperature_k) ||
         (spec.initial_temperature_k != -1 && spec.initial_temperature_k <= 0))
         throw std::runtime_error("Invalid shell initial temperature");
+    if (c.shape == ShapeKind::Cylinder) {
+        geometry::add_cylindrical_shell(s, spec);
+        return;
+    }
     const bool own_grid = spec.surface_divisions != std::array<int, 3>{0, 0, 0};
     if (own_grid && std::any_of(spec.surface_divisions.begin(), spec.surface_divisions.end(),
                                 [](int n) { return n <= 0; }))

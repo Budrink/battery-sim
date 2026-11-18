@@ -45,13 +45,7 @@ __global__ void mixture_equilibrium_kernel(int count, const MassBinding* binding
         refresh_conversion(m.conversion, s, v.capacity_j_per_k / m.capacity, speed);
     else if (m.pulse.profile == RunawayProfile::Kinetic)
         refresh_reaction(m.kinetics, m.structure, s, m.energy * v.capacity_j_per_k / m.capacity, speed);
-    g.free_volume_m3 = config[i].volume;
-    if (b.reactant_density > 0)
-        g.free_volume_m3 += b.initial_reactant_kg / b.reactant_density -
-                            (s.reactant_kg + s.activated_kg) / b.reactant_density -
-                            s.residue_kg / b.residue_density;
-    if (b.initial_liquid_kg > 0.)
-        g.free_volume_m3 += (b.initial_liquid_kg - s.liquid_kg) / b.liquid_density;
+    g.free_volume_m3 = mixture_free_volume(b, s, config[i].volume);
     // Invalid mixture geometry fails validation, never clamps away inventory.
     g.pressure_pa = (g.free_volume_m3 > 0 && g.free_volume_m3 <= b.geometric_volume_m3 * (1 + 1e-10))
                         ? g.mass_kg * model.specific_r_j_per_kg_k * temperature / g.free_volume_m3
@@ -81,8 +75,9 @@ __global__ void volatile_phase_kernel(int count, const MassBinding* bindings, co
 // is replaced, not accumulated twice. No source-bearing volume is eligible.
 __global__ void finalize_film_aging_kernel(int count, const int* ids, const DeviceVolume* volumes,
                                            const Material* materials, const ThermalState* old,
-                                           ThermalState* next, RuntimeParameters runtime, double time,
+                                           ThermalState* next, RuntimeParameters runtime, DeviceScalar time_input,
                                            const double* step) {
+    const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;
@@ -107,7 +102,8 @@ __global__ void finalize_film_aging_kernel(int count, const int* ids, const Devi
 // Chemical conversion has its own inventory-based damage; do not age it twice.
 __global__ void mixture_aging_kernel(int count, const MassBinding* bindings, const DeviceVolume* volumes,
                                      const Material* materials, const ThermalState* old, ThermalState* next,
-                                     RuntimeParameters runtime, double time, const double* step) {
+                                     RuntimeParameters runtime, DeviceScalar time_input, const double* step) {
+    const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;

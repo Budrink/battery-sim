@@ -1,5 +1,6 @@
 #include "battery_native/thermal/thermal_mesh.hpp"
 #include "battery_native/thermal/object_grid.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include "battery_native/model/validation.hpp"
 #include "battery_native/chemistry/reaction.hpp"
 #include "battery_native/chemistry/conversion.hpp"
@@ -19,6 +20,14 @@ double gas_channel_area(const Scenario& s, const GasChannel& ch) {
     if (p == s.ports.end())
         throw std::runtime_error("Progressive rupture has no panel port");
     const auto& panel = s.cells.at(ch.shell_object);
+    if(panel.control_volumes){
+        double area=0.;
+        for(const auto& f:panel.control_volumes->faces)
+            if(f.b<0 && f.boundary==p->surface && (ch.shell_thermal_volume<0 || f.a==ch.shell_thermal_volume))area+=f.area_m2;
+        if(!(area>0) || (ch.area_m2!=0 && std::abs(ch.area_m2-area)>area*1e-9))
+            throw std::runtime_error("Invalid physical curved aperture area");
+        return area;
+    }
     const int count = panel.thermal_divisions[0] * panel.thermal_divisions[1] * panel.thermal_divisions[2];
     if (ch.shell_thermal_volume < -1 || ch.shell_thermal_volume >= count)
         throw std::runtime_error("Invalid shell thermal volume");
@@ -89,11 +98,31 @@ ThermalLink reference_link(int a, int b, double g) {
 struct Patch {
     int volume, axis;
     double lo[3], hi[3], area, half_resistance;
+    const geometry::Face* physical_face = nullptr;
 };
 // Named planar face. Port area alone has no aspect ratio: full-face ports use
 // the actual rectangle, smaller ports use an explicitly documented square.
 std::vector<Patch> face_patches(const Scenario& s, const ThermalMesh& m, const PortConfig& p) {
     const auto& c = s.cells[p.cell_index];
+    if (c.control_volumes) {
+        std::vector<Patch> result;
+        for (const auto& f : c.control_volumes->faces) {
+            if (f.b >= 0 || f.boundary != p.surface) continue;
+            Patch patch{};patch.volume=m.object_offsets[p.cell_index]+f.a;
+            patch.physical_face=&f;
+            patch.axis=f.material_axis;patch.area=f.area_m2;
+            patch.half_resistance=c.isothermal?0.:f.distance_a_m/c.conductivity_w_per_m_k[f.material_axis];
+            const auto& volume=c.control_volumes->volumes[f.a];
+            const double lo[]{volume.bounds_low.x,volume.bounds_low.y,volume.bounds_low.z};
+            const double hi[]{volume.bounds_high.x,volume.bounds_high.y,volume.bounds_high.z};
+            for(int k=0;k<3;++k){patch.lo[k]=lo[k];patch.hi[k]=hi[k];}
+            result.push_back(patch);
+        }
+        double area=0.;for(const auto& p:result)area+=p.area;
+        if(result.empty() || std::abs(area-p.area_m2)>1e-8*p.area_m2)
+            throw std::runtime_error("Explicit mesh port must name a complete physical surface: "+p.id);
+        return result;
+    }
     if (p.surface.size() != 2 || (p.surface[0] != '+' && p.surface[0] != '-') || p.surface[1] < 'x' ||
         p.surface[1] > 'z')
         throw std::runtime_error("CUDA mesh needs a named planar face (+x/-x/+y/-y/+z/-z): " + p.id);
@@ -217,6 +246,57 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
     m.object_offsets.push_back(0);
     for (std::size_t object = 0; object < s.cells.size(); ++object) {
         const auto& c = s.cells[object];
+        if (!c.is_battery && c.runaway_energy_j != 0)
+            throw std::runtime_error("Passive material cannot have a runaway energy source: " + c.id);
+        if (c.isothermal && c.has_bulk_connectivity)
+            throw std::runtime_error("Isothermal constraint conflicts with finite bulk connectivity: " + c.id);
+        if (c.isothermal && !c.initial_temperature_field_k.empty() &&
+            std::any_of(c.initial_temperature_field_k.begin(), c.initial_temperature_field_k.end(),
+                        [&](double t) { return t != c.initial_temperature_field_k.front(); }))
+            throw std::runtime_error("Isothermal object requires a uniform initial field: " + c.id);
+        if (c.control_volumes) {
+            if(c.orientation_xyzw!=std::array<double,4>{0,0,0,1})
+                throw std::runtime_error("Physical control-volume poses currently require identity orientation: "+c.id);
+            const auto& geometry=*c.control_volumes;
+            auto checked=geometry;checked.validate_and_index();
+            if (geometry.volumes.size() + m.volumes.size() > 4000000)
+                throw std::runtime_error("Thermal mesh exceeds 4M-volume safety limit");
+            double total=0.;for(const auto& v:geometry.volumes)total+=v.measure_m3;
+            positive(c.heat_capacity_j_per_k,"object capacity");
+            for(double k:c.conductivity_w_per_m_k)positive(k,"conductivity");
+            if(!c.initial_temperature_field_k.empty() && c.initial_temperature_field_k.size()!=geometry.volumes.size())
+                throw std::runtime_error("Initial field does not match physical mesh: "+c.id);
+            const int base=m.volumes.size();
+            std::vector<bool> surface(geometry.volumes.size(),false);
+            for(const auto& f:geometry.faces)if(f.b<0)surface[f.a]=true;
+            for(std::size_t i=0;i<geometry.volumes.size();++i){
+                const auto& v=geometry.volumes[i];
+                const double t=c.initial_temperature_field_k.empty()?c.initial_temperature_k:c.initial_temperature_field_k[i];
+                positive(t,"temperature");
+                m.volumes.push_back({int(object),v.center,
+                    {v.bounds_high.x-v.bounds_low.x,v.bounds_high.y-v.bounds_low.y,v.bounds_high.z-v.bounds_low.z},
+                    c.heat_capacity_j_per_k*v.measure_m3/total,t,
+                    surface[i]?ThermalRegion::Shell:ThermalRegion::Core,v.measure_m3});
+            }
+            if(!c.isothermal)for(const auto& f:geometry.faces)if(f.b>=0){
+                const double g=c.conductivity_w_per_m_k[f.material_axis]*f.area_m2/(f.distance_a_m+f.distance_b_m);
+                auto link=reference_link(base+f.a,base+f.b,g);link.geometry_axis=f.material_axis;
+                if(c.has_bulk_connectivity){
+                    link.law=c.bulk_connectivity;
+                    link.law.background_conductance_w_per_k*=g;link.law.active_conductance_w_per_k*=g;
+                    link.law.destroyed_background_conductance_w_per_k*=g;link.law.destroyed_active_conductance_w_per_k*=g;
+                    link.initial.l0_m=link.law.l0_m;link.initial.l_m=link.law.l_low_m;
+                }
+                link.law.endpoint_a=link.law.endpoint_b=c.has_bulk_response?c.bulk_response:c.surface_connectivity;
+                add_link(m,link);
+                m.links.back().maximum_g*=maximum_reaction_factor(c,f.material_axis);
+                if(c.bulk_failure_transient.relaxation_time_s>0)
+                    m.links.back().maximum_g=std::max(m.links.back().maximum_g,g*c.bulk_failure_transient.peak_factor);
+                if(c.conversion.enabled)m.links.back().maximum_g*=std::max(1.,c.conversion.residue_conductivity[f.material_axis]);
+            }
+            m.object_offsets.push_back(m.volumes.size());
+            continue;
+        }
         if (c.shape == ShapeKind::Cylinder)
             throw std::runtime_error(
                 "CUDA v1 mesh supports prismatic/pouch volumes; cylinder mesher not implemented: " + c.id);
@@ -304,6 +384,8 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
         ports.emplace(p.id, &p);
     if (!s.gas_compartments.empty()) {
         const auto& g = s.gas_model;
+        if (!std::isfinite(g.shell_pressure_average_s) || g.shell_pressure_average_s < 0.)
+            throw std::runtime_error("Invalid shell pressure averaging time");
         positive(g.local_exchange_interval_s, "local gas exchange interval");
         if (g.cuda_batched_transport && !g.cuda_kawasaki_transport)
             throw std::runtime_error("Batched gas requires the CUDA mixture adapter");
@@ -408,8 +490,9 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
                 if (!compartment_owners.emplace(c.owner_cell, true).second)
                     throw std::runtime_error("One internal plenum per battery is supported");
                 double envelope = 1;
-                for (double d : s.cells[c.owner_cell].dimensions_m)
-                    envelope *= d;
+                const auto& owner=s.cells[c.owner_cell];
+                if(owner.control_volumes){envelope=0;for(const auto& v:owner.control_volumes->volumes)envelope+=v.measure_m3;}
+                else for (double d : owner.dimensions_m)envelope *= d;
                 if (c.volume_m3 > envelope)
                     throw std::runtime_error("Internal free gas volume exceeds the contents envelope");
             }
@@ -418,6 +501,9 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
         for (const auto& ch : s.gas_channels) {
             positive(ch.mixing_length_m, "gas mixing length");
             positive(ch.hydraulic_resistance_factor, "gas hydraulic resistance");
+            positive(ch.stencil_weight,"gas stencil weight");
+            if(ch.stencil_weight>1. || (ch.stencil_weight!=1. && (!ch.passage || !g.cuda_network_transport)))
+                throw std::runtime_error("Directional stencil weights require a CUDA free-gas passage");
             if (ch.hydraulic_resistance_factor != 1. && (!ch.passage || !g.cuda_network_transport))
                 throw std::runtime_error("Distributed hydraulic resistance requires a CUDA free-gas passage");
             if (!channel_ids.emplace(ch.id, true).second || ch.id.empty() || ch.from < 0 || ch.to < -1 ||
@@ -490,6 +576,12 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
             face_patches(s, m, p);
             if (ch.opening.enabled) {
                 const auto& o = ch.opening;
+                if (o.stochastic_front &&
+                    (!o.whole_plate || !o.deterministic_aperture ||
+                     !std::isfinite(o.neighbor_weakening) || o.neighbor_weakening < 0. || o.neighbor_weakening >= 1. ||
+                     !std::isfinite(o.front_fragment_fraction) || o.front_fragment_fraction < 1e-4 ||
+                     o.front_fragment_fraction > 1.))
+                    throw std::runtime_error("Invalid stochastic plate: weakening [0,1), fragment [0.0001,1]");
                 if (o.deterministic_aperture) {
                     if (!g.split_transport || ch.shell_thermal_volume < 0 || o.binary_pixels ||
                         o.stochastic_area || o.stochastic_pixels)
@@ -506,9 +598,9 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
                     const auto size = xyz(
                         m.volumes.at(m.object_offsets.at(ch.shell_object) + ch.shell_thermal_volume).size_m);
                     const double w = size[u], h = size[v];
-                    if (std::abs(o.valve_u_m) >= w / 2 || std::abs(o.valve_v_m) >= h / 2 ||
+                    if (!shell.control_volumes && (std::abs(o.valve_u_m) >= w / 2 || std::abs(o.valve_v_m) >= h / 2 ||
                         (o.valve_radius_m > 0 && (std::abs(o.valve_u_m) + o.valve_radius_m > w / 2 ||
-                                                  std::abs(o.valve_v_m) + o.valve_radius_m > h / 2)))
+                                                  std::abs(o.valve_v_m) + o.valve_radius_m > h / 2))))
                         throw std::runtime_error("Valve must fit inside its local shell patch");
                     for (const auto& other : s.gas_channels)
                         if (other.rupture && !other.opening.deterministic_aperture)
@@ -534,9 +626,10 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
                         throw std::runtime_error(
                             "Progressive shell opening requires its internal gas compartment");
                     const auto core = s.cells[owner].position_m;
-                    if (p.normal.x * (shell.position_m.x - core.x) +
-                            p.normal.y * (shell.position_m.y - core.y) +
-                            p.normal.z * (shell.position_m.z - core.z) <=
+                    const auto location=shell.control_volumes?p.centroid_m:shell.position_m;
+                    if (p.normal.x * (location.x - core.x) +
+                            p.normal.y * (location.y - core.y) +
+                            p.normal.z * (location.z - core.z) <=
                         0)
                         throw std::runtime_error(
                             "Progressive shell opening requires the outward-facing panel port");
@@ -553,10 +646,15 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
                     o.seam_strength_factor > 1)
                     throw std::runtime_error("Invalid progressive shell opening law");
                 const int axis = p.surface[1] - 'x';
-                const double full = shell.dimensions_m[(axis + 1) % 3] * shell.dimensions_m[(axis + 2) % 3];
-                if (shell.thermal_divisions[axis] != 1 ||
+                double full = shell.dimensions_m[(axis + 1) % 3] * shell.dimensions_m[(axis + 2) % 3];
+                if (shell.control_volumes) {
+                    full=0.;
+                    for(const auto& f:shell.control_volumes->faces)if(f.b<0 && f.boundary==p.surface)full+=f.area_m2;
+                    if(o.seam_width_m>0.)throw std::runtime_error("Curved seams require an explicit surface weak-region map");
+                }
+                if (!shell.control_volumes && (shell.thermal_divisions[axis] != 1 ||
                     o.seam_width_m >=
-                        .5 * std::min(shell.dimensions_m[(axis + 1) % 3], shell.dimensions_m[(axis + 2) % 3]))
+                        .5 * std::min(shell.dimensions_m[(axis + 1) % 3], shell.dimensions_m[(axis + 2) % 3])))
                     throw std::runtime_error(
                         "Opening needs a thin panel and a seam narrower than half the face");
                 if (std::abs(p.area_m2 - full) > full * 1e-9)
@@ -576,7 +674,13 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
                 !ports.contains(contact.port_id))
                 throw std::runtime_error("Invalid gas thermal contact");
             const auto& p = *ports.at(contact.port_id);
-            if (!contact.has_connectivity)
+            if (contact.has_heat_exchange) {
+                const double h = contact.h_w_per_m2_k;
+                const double c4 = contact.quartic_heat_transfer_w_per_m2_k4;
+                if (contact.has_connectivity || !std::isfinite(h) || !std::isfinite(c4) ||
+                    h < 0. || c4 < 0. || !(h > 0. || c4 > 0.))
+                    throw std::runtime_error("Invalid linear/quartic gas surface heat exchange");
+            } else if (!contact.has_connectivity)
                 positive(contact.h_w_per_m2_k, "gas contact reference h");
             auto law = contact.has_connectivity
                            ? contact.connectivity
@@ -616,6 +720,9 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
             if (s.cells[p.cell_index].isothermal)
                 throw std::runtime_error("Gas exposure requires a spatial receiving solid");
             bool found = false;
+            if (!std::isfinite(contact.surface_fraction) || contact.surface_fraction <= 0. ||
+                contact.surface_fraction > 1. + 1e-12)
+                throw std::runtime_error("Gas contact surface_fraction must be in (0,1]");
             if (contact.thermal_volume < -1)
                 throw std::runtime_error("Invalid gas contact thermal volume");
             for (const auto& patch : face_patches(s, m, p))
@@ -626,7 +733,12 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
                     q.compartment = contact.compartment;
                     q.law = law;
                     q.geometry_axis = patch.axis;
-                    q.geometry_weight = patch.area / p.area_m2;
+                    q.geometry_weight = patch.area * contact.surface_fraction / p.area_m2;
+                    q.solid_outward_normal = patch.physical_face ? patch.physical_face->normal : p.normal;
+                    q.surface_area_m2 = patch.area * contact.surface_fraction;
+                    q.has_heat_exchange = contact.has_heat_exchange;
+                    q.linear_heat_transfer_w_per_m2_k = contact.h_w_per_m2_k;
+                    q.quartic_heat_transfer_w_per_m2_k4 = contact.quartic_heat_transfer_w_per_m2_k4;
                     q.conductance_w_per_k =
                         gas_contact_conductance(q, law.endpoint_a.reference_temperature_k,
                                                 law.endpoint_b.reference_temperature_k, 0.);
@@ -722,6 +834,62 @@ ThermalMesh build_thermal_mesh(const Scenario& s) {
             }
             m.interface_offsets.push_back(static_cast<int>(m.interface_links.size()));
             continue;
+        }
+        if (e.radiative && (ca.control_volumes || cb.control_volumes)) {
+            // Radiation connects separated, possibly curved surfaces: their
+            // material faces must NOT overlap like a conductive contact.
+            // The caller supplies a reciprocal, visibility-qualified exchange
+            // area. Within each named port use an area-lumped view factor.
+            const auto a = face_patches(s, m, pa), b = face_patches(s, m, pb);
+            double area_a = 0., area_b = 0.;
+            for (const auto& p : a) area_a += p.area;
+            for (const auto& p : b) area_b += p.area;
+            for (const auto& aa : a) for (const auto& bb : b) {
+                ThermalLink link;
+                link.a = aa.volume; link.b = bb.volume;
+                link.interface_index = static_cast<int>(j);
+                link.weight = (aa.area / area_a) * (bb.area / area_b);
+                link.geometry_axis = aa.axis;
+                link.law = reference_directed_connectivity(0.);
+                link.law.radiation_coefficient_w_per_k4 = stefan_boltzmann_w_m2_k4 *
+                    e.effective_emissivity * e.radiation_exchange_area_m2;
+                link.law.radiation_temperature_limit_k = e.radiation_temperature_limit_k;
+                // Divide each physical half-cell resistance among partner
+                // patches, not by the optical exchange area (which includes F).
+                link.series_resistance_a_k_per_w = aa.half_resistance /
+                    (aa.area * bb.area / area_b);
+                link.series_resistance_k_per_w = link.series_resistance_a_k_per_w +
+                    bb.half_resistance / (bb.area * aa.area / area_a);
+                link.maximum_g = maximum_g(link.law) * link.weight;
+                m.interface_links.push_back(static_cast<int>(m.links.size()));
+                m.links.push_back(link);
+            }
+            m.interface_offsets.push_back(static_cast<int>(m.interface_links.size()));
+            continue;
+        }
+        if (ca.control_volumes || cb.control_volumes) {
+            if(!ca.control_volumes || !cb.control_volumes)
+                throw std::runtime_error("Curved-to-planar contact needs explicit intersection geometry: "+e.id);
+            const auto a=face_patches(s,m,pa),b=face_patches(s,m,pb);
+            const int first=m.links.size();double area_sum=0.;
+            for(const auto& aa:a)for(const auto& bb:b){
+                const double area=geometry::cylindrical_face_overlap(*aa.physical_face,ca.position_m,*bb.physical_face,cb.position_m);
+                if(area<=1e-18)continue;
+                ThermalLink link;link.a=aa.volume;link.b=bb.volume;link.interface_index=j;link.law=e.law;
+                link.weight=area;link.geometry_axis=aa.axis;
+                link.series_resistance_a_k_per_w=aa.half_resistance/area;
+                link.series_resistance_k_per_w=(aa.half_resistance+bb.half_resistance)/area;
+                if(!e.has_endpoint_response){link.law.endpoint_a=ca.surface_connectivity;link.law.endpoint_b=cb.surface_connectivity;}
+                link.initial.l0_m=e.law.l0_m;link.initial.l_m=e.initial_l_m;
+                link.initial.damage=e.initial_damage;link.initial.phase=e.initial_phase;
+                m.links.push_back(link);area_sum+=area;
+            }
+            if(!(area_sum>0))throw std::runtime_error("Empty curved contact: "+e.id);
+            for(int k=first;k<int(m.links.size());++k){
+                m.links[k].weight/=area_sum;m.links[k].maximum_g=maximum_g(m.links[k].law)*m.links[k].weight;
+                m.interface_links.push_back(k);
+            }
+            m.interface_offsets.push_back(m.interface_links.size());continue;
         }
         // Parallel aligned material frames, including a shared rigid rotation.
         for (int k = 0; k < 3; ++k) {

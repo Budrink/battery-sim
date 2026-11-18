@@ -32,6 +32,7 @@ struct DeviceChannel {
     bool rupture;
     ShellOpeningLaw opening;
     int shell_thermal_volume = -1;
+    bool fracture_pixels = false;
 };
 __device__ int shell_begin(const DeviceChannel& c, const int* offsets) {
     return offsets[c.shell] + (c.shell_thermal_volume < 0 ? 0 : c.shell_thermal_volume);
@@ -80,9 +81,10 @@ __device__ double gas_pressure_mass_cap(const DeviceChannel& c, const GasState* 
 }
 __global__ void gas_channel_kernel(int count, const DeviceChannel* channels, const GasChannelState* old,
                                    GasChannelState* states, const GasState* gas, const CellState* solid,
-                                   GasModel model, double time, const DeviceGas* config, DeviceRows rows,
+                                   GasModel model, DeviceScalar time_input, const DeviceGas* config, DeviceRows rows,
                                    double* mass_cap, const ThermalState* thermal, const DeviceVolume* volumes,
-                                   const Material* materials) {
+                                   const Material* materials, const double* shell_pressure) {
+    const double time = time_input;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;
@@ -100,7 +102,8 @@ __global__ void gas_channel_kernel(int count, const DeviceChannel* channels, con
     }
     if (!c.opening.enabled) {
         const bool unobstructed = model.split_transport && !c.rupture && c.threshold == 0;
-        if (!s.open && (unobstructed || a.pressure_pa - pb >= strength)) {
+        const double load = c.rupture ? shell_pressure_difference(c, gas, shell_pressure) : a.pressure_pa - pb;
+        if (!s.open && (unobstructed || load >= strength)) {
             s.open = true;
             s.opened_s = time;
         }
@@ -202,7 +205,8 @@ __global__ void gas_limit_kernel(int count, const GasState* gas, DeviceRows chan
                                  const Material* materials, const ThermalState* solid, GasModel model,
                                  double* step, double speed, double safety, const DeviceGas* config,
                                  const double* mass_cap, const double* fracture_power,
-                                 bool mass_stage = false, double time = 0., double horizon = 0.) {
+                                 bool mass_stage = false, DeviceScalar time_input = 0., double horizon = 0.) {
+    const double time = time_input;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     double limit = 1e300;
     if (i < count) {
@@ -224,17 +228,10 @@ __global__ void gas_limit_kernel(int count, const GasState* gas, DeviceRows chan
                 const int j = source_rows.ids[k];
                 const auto& m = materials[volumes[j].object];
                 const auto& c = m.conversion;
-                const double current =
-                    m.electrical.enabled
-                        ? maximum_charging_current(m.electrical, m.current, time, time + fmax(horizon, *step))
-                        : 0.;
-                const double fraction = volumes[j].capacity_j_per_k / m.capacity;
-                const double charging = charging_precursor_rate(
-                    c, m.electrical, current, charge_capacity_fraction(c, solid[j], fraction));
                 const double aging = degradation_rate(c, solid[j].temperature_k);
                 const double phi = precursor_branch(c, solid[j].temperature_k);
-                power += (completion_rate(c, solid[j].temperature_k) * solid[j].activated_kg +
-                          phi * aging * healthy_mass(solid[j]) + charging * solid[j].reactant_kg) *
+                power += (completion_rate(c, solid[j].temperature_k) * available_precursor_mass(solid[j]) +
+                          phi * aging * healthy_mass(solid[j])) *
                          speed * maximum_gas_yield(c) * model.cv_j_per_kg_k *
                          fabs(solid[j].temperature_k - s.temperature_k);
             }

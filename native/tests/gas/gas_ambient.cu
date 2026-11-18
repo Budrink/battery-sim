@@ -11,6 +11,33 @@ void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why);
 void close(double a, double b, double eps, const char* why) { require(std::abs(a-b)<=eps,why); }
 struct Case { kg::Node n; battery::GasAmbientBoundary b; double dt; };
 struct Result { kg::Node n; ga::Transfer q; bool ok; };
+// Frozen pre-optimization bisection, independent of the Newton implementation.
+double reference_amount(const Case& c, const kg::Settings& s) {
+    const auto& n=c.n; const auto& b=c.b;
+    if (!(b.area_m2>0 && b.discharge_coefficient>0)) return 0.;
+    const double p=kg::pressure(n,s), gamma=1.+s.R/s.cv;
+    if(p==b.pressure_pa) return 0.;
+    const bool outward=p>b.pressure_pa;
+    const double cap=outward ? -n.mass*expm1(log(b.pressure_pa/p)/gamma)
+        : (b.pressure_pa*n.volume/s.R-n.energy/s.cv)/(gamma*b.temperature_k);
+    if(!(cap>0))return 0.;
+    const auto bath=ga::reservoir(b,s); kg::Edge edge;edge.area=b.area_m2;edge.cd=b.discharge_coefficient;
+    double lo=0,hi=cap;
+    for(int k=0;k<48;++k){
+        const double dm=(lo+hi)/2.;auto probe=n;
+        if(outward){probe.mass-=dm;probe.energy-=kg::packet_energy(n,dm,s);}
+        else{probe.mass+=dm;probe.energy+=(s.cv+s.R)*b.temperature_k*dm;}
+        const double q=outward?kg::flow(probe,bath,edge,s):kg::flow(bath,probe,edge,s);
+        if(dm<c.dt*q)lo=dm;else hi=dm;
+    }
+    return (lo+hi)/2.;
+}
+void reference_root(const Case& c) {
+    kg::Settings s;s.cv=1000.;s.R=287.;
+    auto n=c.n;ga::Transfer q;ga::pressure_exchange(n,c.b,s,c.dt,q);
+    const double expected=reference_amount(c,s),actual=q.gross_in+q.gross_out;
+    close(actual,expected,5e-13*std::max(c.n.mass,expected),"Ambient Newton differs from 48-step root");
+}
 Result evaluate(const Case& c) {
     Result r{c.n,{},false}; kg::Settings s; s.cv=1000.; s.R=287.;
     r.ok=ga::apply(r.n,c.b,s,298.15,c.dt,r.q); return r;
@@ -117,6 +144,7 @@ int main() { try {
     device_evaluate<<<(cases.size()+127)/128,128>>>(in,out,cases.size());std::vector<Result> gpu(cases.size());
     require(cudaMemcpy(gpu.data(),out,gpu.size()*sizeof(Result),cudaMemcpyDeviceToHost)==cudaSuccess,"Boundary CUDA failure");
     for(std::size_t i=0;i<cases.size();++i) {
+        reference_root(cases[i]);
         const auto host=evaluate(cases[i]);require(host.ok && gpu[i].ok,"Boundary positivity/entropy failure");
         close(host.n.energy,gpu[i].n.energy,1e-9*std::max(1.,host.n.energy),"Boundary CPU/CUDA energy");
         close(host.n.mass,gpu[i].n.mass,1e-12*std::max(1.,host.n.mass),"Boundary CPU/CUDA mass");

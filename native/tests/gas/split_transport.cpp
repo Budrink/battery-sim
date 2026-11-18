@@ -24,7 +24,7 @@ void balance(const Simulation& s) {
     }
 }
 Scenario base(double temperature=300) {
-    Scenario s;s.settings={1.,.001,.1,.4};s.gas_model.split_transport=true;s.gas_model.reference_temperature_k=300;
+    Scenario s;s.settings={.duration_s=1.,.max_dt_s=.001,.output_interval_s=.1,.stability_factor=.4};s.gas_model.split_transport=true;s.gas_model.reference_temperature_k=300;
     s.gas_model.cpu_local_transport=cpu_backend;
     s.gas_model.cuda_kawasaki_transport=mc_backend;
     s.gas_model.cuda_batched_transport=batched_backend;
@@ -64,7 +64,7 @@ void analytic() {
     require(std::abs(blow.cells()[0].temperature_k-exact)<.02,"LTE enthalpy blowdown analytic solution");
     require(blow.cells()[0].heat_capacity_j_per_k<11,"lost mass must reduce capacity");
     std::cout<<"blowdown: T="<<d.gas[0].temperature_k<<" analytic="<<exact<<" mass="<<d.gas[0].mass_kg<<'\n';
-    auto heating=base();heating.settings={.1,.1,.1,.4};
+    auto heating=base();heating.settings={.duration_s=.1,.max_dt_s=.1,.output_interval_s=.1,.stability_factor=.4};
     heating.cells[0].conductivity_w_per_m_k={1e12,1e12,1e12};
     heating.cells[0].damage_onset_k=304.7;heating.cells[0].damage_rate_at_onset_per_s=1;
     heating.boundaries.push_back({"heater","out",0,400,10});
@@ -151,7 +151,7 @@ void invalid_geometry() {
 // Internal heat conduction equalizes final T; pressure-only advection by itself
 // can stop with different temperatures and need not produce equal masses.
 Scenario equalization_fixture(double area,double cap=.02) {
-    auto s=base(300);s.settings={40.,cap,.1,.4};
+    auto s=base(300);s.settings={.duration_s=40.,.max_dt_s=cap,.output_interval_s=.1,.stability_factor=.4};
     s.cells[0].thermal_divisions={2,1,1};s.cells[0].conductivity_w_per_m_k={10,10,10};
     s.gas_compartments[0].initial_mass_kg=.001;
     auto g=s.gas_compartments[0];g.id="empty";g.thermal_volume=1;g.initial_mass_kg=1e-12;

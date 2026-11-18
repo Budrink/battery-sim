@@ -7,6 +7,9 @@ using namespace battery;
 void require(bool ok,const char* msg) {if(!ok)throw std::runtime_error(msg);}
 Scenario fixture(double cd=1e-20,double pressure=200000.) {
     Scenario s;s.gas_model.split_transport=true;s.gas_model.reference_temperature_k=300.;
+    // Instantaneous-pressure event fixture; pressure-history filtering has its
+    // own test and would intentionally keep loading after raw pressure drops.
+    s.gas_model.shell_pressure_average_s=0.;
     CellConfig c;c.id="B";c.dimensions_m={.02,.02,.02};c.thermal_divisions={3,3,3};
     c.heat_capacity_j_per_k=100.;c.initial_temperature_k=300.;s.cells={c};
     ShellConfig sh;sh.contents_id="B";sh.material_id="test";sh.thickness_m=.00015;

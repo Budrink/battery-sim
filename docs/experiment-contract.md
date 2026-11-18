@@ -1,5 +1,28 @@
 # Контракт батареи и эксперимента
 
+### Усреднённая нагрузка на оболочку
+
+`assembly.gas_network.shell_pressure_average_s` (native:
+`gas_network.shell_pressure_average_s`) задаёт время экспоненциального
+усреднения давления для механического повреждения и вскрытия. Значение по
+умолчанию **1 с — диагностическое допущение**, не измеренная характеристика
+оболочки; `0` включает прежнюю мгновенную нагрузку. В редакторе поле находится
+в Connections → Gas transport → Shell pressure averaging time.
+
+На принятом шаге: `p_avg += (p - p_avg) * (1 - exp(-dt/tau))`.
+Механика следующего шага использует разность средних давлений по сторонам
+оболочки. Давление не обрезается до усреднения. Газоперенос, EOS, теплообмен
+и бюджет работы разрушения используют настоящее состояние, не фильтр.
+Начальное среднее равно начальному давлению; checkpoint сохраняет историю,
+отклонённые шаги её не меняют. Старые checkpoint без истории инициализируют
+её восстановленным давлением; прошлую нагрузку из них восстановить нельзя.
+
+Это причинное экспоненциальное среднее, не прямоугольное окно. В текущей
+дискретизации давление в конце принятого общего шага представляет нагрузку
+за этот интервал; отдельные внутренние MC-пробы не считаются независимыми
+физическими ударами. Влияние общего шага на шумный процесс нужно проверять
+отдельно от точного интегрирования фильтра при постоянной нагрузке.
+
 ## Версия 2: вход редактора и сервиса
 
 Исполняемый документ — JSON `format: "battery-sim.experiment", version: 2`.
@@ -208,6 +231,11 @@ opening` или общая Delete удаляет выбранное отверс
 Полностью занятые элементы не получают газового состояния. Частично занятые
 хранят только свободный объём. Несвязанные полости одного элемента остаются
 раздельными: иначе тонкая прокладка превратилась бы в скрытый газовый проход.
+Связные свободные фрагменты внутри одной позиции объединяются в один газовый
+объём (`subvolume_merge: connected_components`), даже если их объединение
+не прямоугольное. Это обычное приближение смешения внутри конечного объёма,
+а не мгновенное смешение всего кейса. Узкий извилистый проход внутри одного
+элемента эта сетка не разрешает — для него нужно уточнение геометрии.
 Соседние элементы соединяются по **открытому пересечению** граней, газ—твёрдое получает
 порт на реальном пересечении поверхности. Даже прокладка тоньше шага сетки
 блокирует сквозной газовый путь; огибание возможно только через свободное место.
@@ -226,6 +254,12 @@ opening` или общая Delete удаляет выбранное отверс
 газовых элементов для renderer — в `metadata.gas_volume_geometry`. `low_m/high_m`
 задают регулярную опору, `fluid_fragments` — её свободные части для отрисовки;
 `lattice_index` идентифицирует позицию решётки.
+`support_volume_m3`, `free_volume_m3` и `void_fraction` показывают полный размер,
+реальный свободный объём компоненты и их отношение. Давление вычисляется по
+свободному объёму, не по размеру пустого куба. `fluid_centroid_m` — объёмно-взвешенный
+центр свободных фрагментов; он задаёт длину межъячеечного пути вдоль грани.
+Метаданные не заменяют маску: renderer рисует именно `fluid_fragments`.
+Явно импортированная газовая сеть не перестраивается этим генератором.
 
 **Shell / vents** задаёт материал, k и закон повреждений каждой из шести граней
 выбранной батареи, а также закрытую грань, разрыв, круглый клапан или ослабленный
@@ -390,6 +424,16 @@ CSV измерений и профили-артефакты хранятся о�
 исходные измеренные значения можно сохранить в `metadata`. `aging_fraction`
 также не подменяет процент потерянной ёмкости. v1 задаёт однородное начальное
 состояние батареи; неоднородное продолжение — через checkpoint, не по температурам.
+
+Заряженный запас защищён: `charged_fraction` сам по себе не создаёт доступного
+реагента R2. R1 превращает здоровое вещество (включая заряженное) в доступный
+реагент с выходом `precursor_yield`; только затем R2 выделяет его химическую
+энергию и соответствующую долю оплаченной электрической энергии. Новая батарея
+имеет `precursor_fraction = 0`, но может иметь ненулевой заряд. Ненулевой
+`precursor_fraction` задаёт уже доступный деградировавший реагент. R1 остаётся
+теплонейтральной; неактивная ветвь сохраняет прежний учёт недоступной энергии.
+Цена зарядки, UI-баланс и температурные законы R1/R2 не изменены.
+Checkpoint старой химии нельзя продолжать как траекторию этой модели.
 
 `shell` — отдельный материал. `null` означает сознательное отсутствие оболочки.
 `vents` содержит локальные клапаны: `id`, `port_suffix` (например,
@@ -666,6 +710,56 @@ logit = −ln(59), background = 0,2 и active = 1188 на м². Это явны�
 Перекомпилированный контракт с новым общим фронтом — новая модель расчёта,
 не подтверждение старой калибровки.
 
+### Стохастическое раскрытие физической грани
+
+`damage_opening.mode: "stochastic_plate"` — отдельная ведущая механика,
+выполняемая до переноса тепла и массы. `deterministic_aperture` сохраняет прежний
+закон для воспроизведения старых опытов; переключение не является перекалибровкой.
+Стохастический режим требует полной грани `whole_plate: true` с согласованными
+плитками и локальными газовыми маршрутами. Тепловое разбиение не меняется.
+
+- `front_fragment_fraction`: доля исходной площади плитки за событие, по
+  умолчанию 0,005 (0,5%). Допустимо 0,0001…1. Остаток клапана или плитки
+  раскрывается меньшим последним фрагментом.
+- `neighbor_weakening`: максимальное снижение местного порога из-за открытого
+  соседа, по умолчанию 0,5; диапазон [0,1). Это эффективный, пока не
+  откалиброванный параметр, не известная константа прочности.
+- `seed`: целое неотрицательное число для воспроизводимой реализации.
+  Независимые последовательности привязаны к ID канала и локальной плитке.
+- Прежние `area_rate_per_s`, `pressure_exponent`, локальные клапан/шов,
+  термическое повреждение и `fracture_energy_j_per_m2` сохраняют смысл.
+
+Для плитки i с раскрытием a_i: `Pcrit = P0 * max(0.01, 1-Dthermal) * weak *
+(1-neighbor_weakening*max(a_neighbor))`. Соседи — плитки той же физической
+пластины, имеющие общее ребро. При `dp <= Pcrit` новых разрывов нет. Иначе
+интенсивность событий `lambda = area_rate * (dp/Pcrit-1)^pressure_exponent *
+(1-a_i)/delta_a`. За время dt вероятность события при постоянной интенсивности
+равна `1-exp(-lambda*dt)`. Реализация интегрирует риск `H += lambda*dt` до
+случайного порога Exp(1), после события обновляет соседние интенсивности.
+При постоянном давлении последовательность не зависит от разбиения времени.
+При меняющемся давлении остаётся обычная погрешность межоператорного сопряжения.
+
+Порог давления и геометрия слабого клапана действуют и в случайном режиме:
+после раскрытия слабой части применяется порог основного материала. Энергия
+всех запросов проверяется совместно для каждого газового донора. Если бюджет
+недостаточен, пакет событий грани откладывается; порции не уменьшаются задним
+числом, счётчики RNG не расходуются, достигнутый риск сохраняется до порога.
+Откат шага и checkpoint сохраняют риск и номер события. Случайные времена
+событий не уменьшают общий временной шаг: внутри него обрабатываются часы грани.
+
+В **Shell / vents** есть переключатель, доля фрагмента, ослабление соседей,
+seed и **New rupture realization**. У импортированной грани редактируется
+только случайный закон, без объединения её локальных газовых маршрутов и
+перемещения клапанов. Одинаковый seed намеренно повторяет результат.
+Контуры ещё закрытых клапанов относятся к **Ports**, а не к **Shell openings**.
+Отдельный пример: `examples/contracts/fsri30-stochastic-shell.json`.
+В этом **диагностическом** примере усреднение механического давления равно 5 с:
+при 1 с шумный MC способен ложно открыть холодный клапан. Это не измеренная
+постоянная материала и не подтверждённая калибровка времени прорыва.
+Доля фрагмента задана относительно плитки: при изменении сетки физический
+размер случайного фрагмента меняется; сеточная независимость дисперсии
+разрушения пока не установлена.
+
 ### Общая модель горения R3 и формы редактора
 
 В начале вкладки **Models** находится **Global R3 combustion**. Это один закон
@@ -777,3 +871,149 @@ circular disk. У существующего нагревателя можно �
 создавать, перемещать и изменять отверстия. Теплопроводность и объёмная теплоёмкость
 стенок доступны отдельно; плотность и удельная теплоёмкость не выдумываются, если
 из импорта известна только их комбинация.
+
+### Грубая газовая сетка с частично открытыми гранями
+
+`maximum_cell_size_m` задаёт равномерную опорную сетку кейса (лимит 5000
+слотов). Твёрдые тела точно вычитаются из каждого слота. Связные свободные
+фрагменты объединяются в один газовый объём; разделённые сплошной стенкой
+полости остаются разными. Плотность и давление используют свободный объём,
+а не объём опорного параллелепипеда. Это приближение быстрого перемешивания
+внутри связной части крупной ячейки, не разрешённая газодинамика вокруг преграды.
+
+Для соседей `area_m2 = A_грани × открытая_доля` — сумма реально общих
+свободных участков. Полностью закрытая грань не создаёт канал. Уже уменьшенная
+площадь поступает в graph и MC; повторно умножать `Cd` или `S` на ту же долю
+нельзя. `metadata.gas_face_apertures` сохраняет полную/открытую площадь и долю.
+Тепловые контакты со стенкой сохраняют свою настоящую площадь независимо
+от площади прохода газа.
+
+`assembly.gas_meshes.<case>.neighborhood` принимает 6 или 26. Без явного
+значения gaussian-режим направленной памяти выбирает 26; старый turn-loss — 6.
+Диагональ требует свободной прямой и всех кратчайших маршрутов по граням;
+углы преград не срезаются. Её эффективная площадь дополнительно ограничена
+узким проходом этих маршрутов (минимум по порядкам обхода, максимум по
+альтернативным компонентам, минимум по граням каждого пути). Это консервативное
+геометрическое приближение, не аналитическое решение течения в щели.
+`stencil_weight` в скомпилированном канале —
+численный вес направления, не открытая доля физической грани. Площади
+тепловых контактов с твёрдым телом этот вес не изменяет.
+
+Известные ограничения: осевые тела; цилиндры пока сохраняют объявленную
+эквивалентно-призматическую газовую геометрию. Закон постепенного раскрытия
+оболочки и интегральная площадь заданных наружных отверстий остаются
+отдельными механизмами. Импортированные готовые газовые графы не
+перестраиваются автоматически.
+
+Диагностические неупругие удары включаются полем
+`gas_network.directional_memory.diagnostic_wall_loss_mean` вместе с
+`enabled=true`, `angular_closure="gaussian"` и положительной вязкостью.
+Значение [0,1] задаёт среднюю потерю нормальной кинетической энергии;
+0 означает упругую стенку. Отсутствие поля выключает оператор. Это не
+табличное свойство материала. Подробности: [направленная память](gas-direction-memory.md).
+
+### Physical cylindrical control volumes (2026-11-12)
+
+A cylinder without `numerics.batteries.<id>.geometry_approximation` now uses
+physical radial/azimuthal/axial control volumes, not a square prism. Geometry
+dimensions remain **[radius, height] in metres**. `divisions` means
+**[radial rings, angular sectors, axial slices]**. The closed-shell generator
+currently requires at least 8 angular sectors, divisible by four, and identity
+orientation. The new example uses `[2,16,2]` (64 contents volumes per battery).
+
+The shell has four curved material sectors and two circular caps, retaining the
+existing `:case:±x/±y/±z` identifiers. Side labels select material quadrants, not
+flat Cartesian walls. Cap thermal volumes remain annular sectors; independent
+fracture pixels are square (see below). Actual volumes and surface
+areas determine capacities, thermal contacts, pore envelopes and aperture areas.
+Side sectors share a continuous mechanical fracture group; caps are independent
+plates. Thermal materials and conductivities remain separate. Curved material
+tensor axes are radial/tangential/axial; `normal_tangential` shell inputs map to
+that frame. A centred circular cap valve is intersected with every cap pixel;
+its total weak area is not multiplied by the number of pixels.
+
+The current generator supports upright cylinders and conforming shell divisions.
+Off-centre valves, curved weak seams, independently refined shell grids and
+arbitrary solid-to-solid intersection contacts are not implemented. These cases
+must be rejected, not silently approximated by old rectangular formulas.
+The graph interface (`geometry::ControlVolumes`) separates physical measures,
+faces and neighbours from solver state, but is not an arbitrary CAD importer.
+
+`examples/contracts/fsri30-curved-shell.json` is an **uncalibrated geometry
+variant**, generated explicitly from `fsri30-stochastic-shell.json` by
+`battery_sim_cylinder_remesh SOURCE NEW_DESTINATION`. The tool refuses overwrite.
+It conserves initial pore inventories and retains chemistry/heating parameters.
+External chamber volumes and routing remain the previous coarse hypothesis;
+nearest previous face tiles assign their external gas regions. Conductance laws
+keep their per-area values, using actual new surface areas. This does **not**
+establish that the complete chamber has an exact cylindrical cut-cell mesh.
+
+The existing rectangular enclosure CSG wizard cannot remesh physical cylinders;
+it now fails explicitly instead of using their bounding boxes. Likewise, the
+editor refuses to resize a native cylinder without conservative gas/contact
+remapping. Existing legacy prism-approximation documents retain their workflow.
+Neither source example nor the user's `module-4x4.json` is rewritten by this feature.
+
+`battery_sim_cylinder_remesh SOURCE NEW_DESTINATION [ANGULAR]` also supports
+native-cylinder resolution studies (default remains 16). For a native source it
+intersects the old and new curved faces, conserves gas-contact areas/conductances
+by exterior compartment, and rejects a merged rupture patch if its source tiles
+have different destinations or rupture laws. Internal pore channels retain their
+physical area fraction, with lengths recalculated from the new geometry.
+`gas_network.thermal_contacts[].surface_fraction` (default 1, range (0,1]) is the
+geometric overlap with a solid face: it scales **both** the connectivity geometry
+weight and the kinetic wall collision area. It is not a new fitted conductivity.
+The tool checks volumes, capacities, gas inventories, port/contact/aperture areas
+before writing; its numerical audit is stored under `metadata.cylindrical_remesh`.
+A successful geometry audit alone does not qualify rupture timing or MC dynamics.
+
+An individual `gas_network.thermal_contacts[]` may instead specify an explicit
+effective surface law:
+
+```json
+"heat_exchange": {"h_w_per_m2_k": 0.5, "c4_w_per_m2_k4": 2e-10}
+```
+
+This replaces `connectivity`, the top-level reference `h_w_per_m2_k`, and both
+contact surface responses; supplying them together is rejected. With temperatures
+in kelvin, the instantaneous heat flux is
+`A * [h*(Tgas-Tsolid) + c4*(Tgas^4-Tsolid^4)]`. Coefficients must be finite and
+nonnegative, with at least one positive. `A` includes `surface_fraction` exactly
+once. The same conductance feeds the existing conservative finite-capacity heat
+exchange; it is reevaluated at the existing integration stages. It does not make
+the finite-time nonlinear evolution exact: step convergence still needs checking.
+No new adjacency, ray tracing, transparency model, or environmental sink is added.
+This is an effective gas-to-volume-centre constitutive law, not a resolved
+radiation model. The numbers above are an uncalibrated example. Existing contacts
+retain their previous law when `heat_exchange` is absent.
+
+### Square casing pixels (2026-11-13)
+
+Both electrolyte and casing retain their original THERMAL grids. A separate
+`fracture_volumes` surface carries mechanical pixels only: no heat capacity,
+thermal links or gas inventories. Caps use an odd Cartesian grid clipped to
+the actual circle, including an ordinary finite square at the centre. On the
+barrel, arc-length × height pixels are approximately square. Material quadrants
+are not fracture boundaries. The existing stochastic, neighbour-weakened law
+operates on this independent mechanical graph.
+
+For the 18 × 65 mm example with 16 angular divisions, each cap has 45 retained
+pixels on a 7 × 7 bounding grid (2.57 mm pitch); the barrel has 16 × 18 tiles
+(about 3.53 × 3.63 mm). Circular edge pixels are clipped, not full squares
+outside the cylinder. Areas, volumes, valve overlap and solid-contact overlap
+are analytic; only cut-cell centroids use a fine polygon approximation.
+
+`FractureMesh` stores exact area intersections between each square and the
+original thermal-face/channel tiles. A square can intersect multiple thermal
+volumes and multiple gas routes, including all central sectors. Local pressure
+load and irreversible thermal weakening are sampled through these bindings;
+opening area and fracture work are gathered back conservatively. Gas work is
+budgeted per donor, including all its pixels, before the front is committed.
+No runtime graph remeshing or CPU exchange is needed for this operator.
+
+The previous short-lived implementation refined the thermal mesh as well; that
+was incorrect for this feature and has been replaced. Original JSON bindings
+are now used unchanged. Pixel hazard clocks/opening are included in transactional
+CUDA state and checkpoints, and downloaded for live rendering only at observation
+cadence. Old checkpoints without pixel state must not be reused: start a new run.
+Legacy visual recordings without pixel observations retain their coarse overlay.

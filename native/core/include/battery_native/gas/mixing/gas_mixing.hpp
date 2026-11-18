@@ -36,7 +36,7 @@ GM_HD inline double reference_mixing_rate(const kawasaki::Node& a, const kawasak
     if (!(edge.area > 0. && edge.cd > 0.))
         return 0.;
     const double ra = a.mass / a.volume, rb = b.mass / b.volume;
-    return diffusivity * edge.area * (2 * ra * rb / (ra + rb)) / edge.mixing_length +
+    return diffusivity * edge.stencil_weight * edge.area * (2 * ra * rb / (ra + rb)) / edge.mixing_length +
            entrainment * fabs(pressure_mass_flow);
 }
 // One conservative counterexchange packet carries sensible heat AND composition.

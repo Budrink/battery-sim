@@ -39,6 +39,40 @@ void check_contract(const J& e, J old) {
     require(e.dump() == immutable, "Compilation mutated input");
     require(compiled == battery::compile_experiment(e), "Compilation is nondeterministic");
     require(compiled.at("metadata").at("experiment_contract") == e, "Incomplete provenance snapshot");
+    auto capped = e;
+    auto shorted=e;
+    shorted["battery_models"][0]["contents"]["conversion"]["internal_short"]=
+        {{"enabled",true},{"onset_degradation",.3},{"full_degradation",.5},{"discharge_time_s",3.}};
+    auto short_native=battery::compile_experiment(shorted);
+    require(short_native["cells"][0]["conversion"]["internal_short"]["enabled"]==true,"Contract dropped internal short");
+    shorted["battery_models"][0]["contents"]["conversion"]["full_charge_energy_j"]=46000.;
+    require(battery::compile_experiment(shorted)["cells"][0]["conversion"]["full_charge_energy_j"]==46000.,
+            "Contract dropped independent charge energy");
+    shorted["battery_models"][0]["contents"]["conversion"]["internal_short"]["shared_cell_reservoir"]=true;
+    require(battery::compile_experiment(shorted)["cells"][0]["conversion"]["internal_short"]["shared_cell_reservoir"]==true,
+            "Contract dropped shared-cell reservoir");
+    shorted["battery_models"][0]["contents"]["conversion"]["internal_short"]["degradation_limited"]=true;
+    shorted["battery_models"][0]["contents"]["conversion"]["internal_short"]["seed"]=42;
+    auto stochastic_native=battery::compile_experiment(shorted);
+    const auto& stochastic_law=stochastic_native["cells"][0]["conversion"]["internal_short"];
+    require(stochastic_law["degradation_limited"]==true && stochastic_law["seed"]==42,"Contract lost stochastic short law");
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["degradation_limited"]="yes";});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["shared_cell_reservoir"]=false;});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["seed"]=-1;});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["seed"]=1.25;});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["shared_cell_reservoir"]="yes";});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"].erase("full_charge_energy_j");});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["full_charge_energy_j"]=-1.;});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["full_degradation"]=.2;});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["discharge_time_s"]=0.;});
+    rejects(shorted,[](J& j){j["battery_models"][0]["contents"]["conversion"]["internal_short"]["extra"]=1.;});
+    capped["battery_models"][0]["contents"]["conversion"]["degradation_access_time_s"] = 30.;
+    auto capped_native = battery::compile_experiment(capped);
+    require(capped_native["cells"][0]["conversion"]["degradation_access_time_s"] == 30.,
+            "Contract drops R1 access ceiling");
+    rejects(e, [](J& j) {
+        j["battery_models"][0]["contents"]["conversion"]["degradation_access_time_s"] = -1.;
+    });
     auto& original = old["cells"][0];
     original["pose"] = {{"position_m", {0, 0, 0}}, {"orientation_xyzw", {0, 0, 0, 1}}};
     original["degradation"] = {{"initial_damage", 0}, {"aging_fraction", 0}};

@@ -33,6 +33,7 @@ void ExperimentEditor::try_load(const std::string& path) {
         p.model_index = 0;
         p.heater_target.clear();
         p.model_edits.clear();
+        p.synchronized_model_revision.reset();
         p.shell_dirty = p.enclosure_dirty = p.shape_dirty = p.opening_dirty = false;
         p.panel_errors.clear();
         p.panel_attempt = nullptr;

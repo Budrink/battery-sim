@@ -76,7 +76,8 @@ bool in_gas_region(const GasVisualRegion& g, Vec3 p) {
 }
 GasDisplayModel::GasDisplayModel(const Scenario& s, const ThermalMesh& mesh, const VisualGeometry& geometry)
     : geometry_(geometry) {
-    for (const auto& gas : s.gas_compartments) reference_volume_m3_.push_back(gas.volume_m3);
+    for (const auto& gas : s.gas_compartments)
+        reference_volume_m3_.push_back(gas.volume_m3);
     // Cache topology once, independently of changing temperatures and flows.
     gas_to_region_.assign(s.gas_compartments.size(), -1);
     std::vector<std::vector<int>> pieces(s.gas_compartments.size());
@@ -140,14 +141,15 @@ GasDisplayModel::GasDisplayModel(const Scenario& s, const ThermalMesh& mesh, con
         if (reference > 0)
             link.display_mass_kg = std::clamp(reference, 5e-6, 5e-4);
     }
+    build_flame_support();
 }
 GasDisplayState GasDisplayModel::sample(const VisualFrame& frame, bool include_markers) {
     // Reaction ledgers stay with the control volume, unlike transported heat.
     // Never use the cumulative total itself as flame brightness. On a seek or
     // the first observation the rate is unknown; do not fabricate ignition.
     const auto gases = frame.process.gas.size();
-    const bool reset = combustion_time_s_ < 0 || frame.time_s < combustion_time_s_ ||
-                       previous_release_j_.size() != gases;
+    const bool reset =
+        combustion_time_s_ < 0 || frame.time_s < combustion_time_s_ || previous_release_j_.size() != gases;
     if (reset) {
         previous_release_j_.resize(gases);
         combustion_power_w_.assign(gases, 0);
@@ -197,9 +199,12 @@ GasDisplayState GasDisplayModel::sample(const VisualFrame& frame, bool include_m
     for (std::size_t i = 0; i < geometry_.gas.size(); ++i) {
         const auto index = geometry_.gas[i].compartment;
         const auto& gas = frame.process.gas.at(index);
+        out.regions[i].temperature_k = gas.temperature_k;
+        out.regions[i].mass_kg = gas.mass_kg;
         const double volume = gas.free_volume_m3 > 0 ? gas.free_volume_m3 : reference_volume_m3_.at(index);
         out.regions[i].combustion_power_w = combustion_power_w_.at(index);
-        out.regions[i].combustion_power_density_w_m3 = volume > 0 ? combustion_power_w_.at(index) / volume : 0;
+        out.regions[i].combustion_power_density_w_m3 =
+            volume > 0 ? combustion_power_w_.at(index) / volume : 0;
         out.regions[i].minimum_k = out.regions[i].maximum_k =
             float(frame.process.gas.at(geometry_.gas[i].compartment).temperature_k);
     }
@@ -288,6 +293,43 @@ GasDisplayState GasDisplayModel::sample(const VisualFrame& frame, bool include_m
         g = {sum.gradient.x / std::max(sum.weights[0], 1.), sum.gradient.y / std::max(sum.weights[1], 1.),
              sum.gradient.z / std::max(sum.weights[2], 1.)};
     }
+    reconstruct_flame(frame, out);
     return out;
+}
+const GasDisplayState& GasDisplaySmoother::sample(const GasDisplayState& target, double physical_time,
+                                                  double display_time) {
+    if (display_time_ < 0 || display_time < display_time_ || physical_time < physical_time_ ||
+        (display_time == display_time_ && physical_time > physical_time_) ||
+        visible_.regions.size() != target.regions.size()) {
+        visible_ = target;
+    } else {
+        // Frame-rate independent, monotone approach. 95% settling in 0.36 s;
+        // no extrapolated heat, no random phase reset on a solver update.
+        const double a = -std::expm1(-(display_time - display_time_) / .12);
+        const auto scalar = [a](auto& x, auto y) { x += a * (y - x); };
+        const auto vector = [&](Vec3& x, Vec3 y) {
+            scalar(x.x, y.x);
+            scalar(x.y, y.y);
+            scalar(x.z, y.z);
+        };
+        for (std::size_t i = 0; i < target.regions.size(); ++i) {
+            auto& x = visible_.regions[i];
+            const auto& y = target.regions[i];
+            scalar(x.temperature_k, y.temperature_k);
+            scalar(x.mass_kg, y.mass_kg);
+            scalar(x.minimum_k, y.minimum_k);
+            scalar(x.maximum_k, y.maximum_k);
+            scalar(x.combustion_power_w, y.combustion_power_w);
+            scalar(x.combustion_power_density_w_m3, y.combustion_power_density_w_m3);
+            vector(x.displacement, y.displacement);
+            vector(x.temperature_gradient, y.temperature_gradient);
+            for (int c = 0; c < 8; ++c)
+                scalar(x.flame_corners[c], y.flame_corners[c]);
+            x.flame_open_faces = y.flame_open_faces;
+        }
+    }
+    display_time_ = display_time;
+    physical_time_ = physical_time;
+    return visible_;
 }
 } // namespace battery

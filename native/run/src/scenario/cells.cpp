@@ -1,6 +1,7 @@
 #include "scenario_internal.hpp"
 #include "battery_native/thermal/constitutive.hpp"
 #include "battery_native/thermal/state_geometry.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -205,6 +206,12 @@ void parse_cells(const json& root, Scenario& scenario, CellIndex& cell_index) {
             throw std::runtime_error("Pulse shape parameters require burst_tail");
         if (cell.heat_capacity_j_per_k <= 0.0 || cell.runaway_duration_s <= 0.0) {
             throw std::runtime_error("invalid thermal parameters for cell " + cell.id);
+        }
+        if (cell.shape == ShapeKind::Cylinder) {
+            const auto n=cell.thermal_divisions;
+            cell.control_volumes=std::make_shared<geometry::ControlVolumes>(
+                geometry::cylinder(cell.dimensions_m[0],cell.dimensions_m[1],n[0],n[1],n[2],0.,
+                                   -std::acos(-1.)/4,7*std::acos(-1.)/4));
         }
         scenario.cells.push_back(std::move(cell));
     }

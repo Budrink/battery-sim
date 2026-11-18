@@ -8,6 +8,7 @@ void ViewerWindow::draw_transport() {
     const bool replay = session.recorded();
     const double time = session.time();
     const double duration = session.duration();
+    const double start = session.start_time();
     auto& paused = session.playback.paused;
     auto& rate = session.playback.rate;
     auto& visual = state.visual;
@@ -16,6 +17,7 @@ void ViewerWindow::draw_transport() {
     ImGui::SetNextWindowPos({0, io.DisplaySize.y - bottom});
     ImGui::SetNextWindowSize({io.DisplaySize.x, bottom});
     ImGui::Begin("transport", nullptr, fixed);
+    ImGui::BeginDisabled(!session.has_session());
     if (ImGui::Button(paused ? "PLAY  [Space]" : "PAUSE [Space]", {145, 0}))
         paused = !paused;
     ImGui::SameLine();
@@ -39,17 +41,19 @@ void ViewerWindow::draw_transport() {
     float scrub = float(time);
     ImGui::SetNextItemWidth(io.DisplaySize.x - 40);
     ImGui::BeginDisabled(!replay);
-    if (ImGui::SliderFloat("##time", &scrub, 0, float(duration), "%.1f s")) {
+    if (ImGui::SliderFloat("##time", &scrub, float(start), float(duration), "%.1f s")) {
         session.seek(scrub);
     }
     ImGui::EndDisabled();
+    ImGui::EndDisabled(); // no playback controls when the solver was released
     // Tick marks are exact saved event timestamps, not threshold guesses.
     const auto lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
     auto* draw = ImGui::GetWindowDrawList();
     const auto& events = session.events();
     for (const auto& e : events)
-        if (e.kind == "runaway_complete" || e.kind == "shell_rupture") {
-            const float x = lo.x + (hi.x - lo.x) * float(e.time_s / duration);
+        if (duration > start && e.time_s >= start && e.time_s <= duration &&
+            (e.kind == "runaway_complete" || e.kind == "shell_rupture")) {
+            const float x = lo.x + (hi.x - lo.x) * float((e.time_s - start) / (duration - start));
             draw->AddLine({x, hi.y + 1}, {x, hi.y + 5},
                           e.kind == "shell_rupture" ? IM_COL32(80, 210, 240, 200)
                                                     : IM_COL32(90, 130, 255, 200));
@@ -75,6 +79,7 @@ void ViewerWindow::draw_transport() {
         ImGui::SameLine();
         ImGui::TextColored({1, .65f, .25f, 1}, "PARTIAL RECORDING");
     }
+    draw_recording();
     ImGui::End();
 }
 } // namespace battery::ui

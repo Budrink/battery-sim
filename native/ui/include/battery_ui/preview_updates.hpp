@@ -1,11 +1,26 @@
 #pragma once
 #include <nlohmann/json.hpp>
+#include <cstdint>
+#include <optional>
 
 namespace battery::ui {
 // UI-only throttling. Coalesce continuous edits without rebuilding CUDA every
 // frame; retry an invalid draft only when it changes, or on an explicit retry.
 class PreviewUpdates {
   public:
+    bool observe(std::uint64_t revision, double now) {
+        if (revision_ == revision)
+            return false;
+        revision_ = revision;
+        if (!pending_)
+            due_ = attempted_ ? now + .15 : now;
+        pending_ = true;
+        return true;
+    }
+    void completed(std::uint64_t revision) {
+        revision_ = revision;
+        attempted();
+    }
     bool observe(const nlohmann::json& draft, double now) {
         if (draft == observed_)
             return false;
@@ -28,12 +43,14 @@ class PreviewUpdates {
     }
     void reset() {
         observed_ = nullptr;
+        revision_.reset();
         pending_ = false;
         attempted_ = false;
     }
 
   private:
     nlohmann::json observed_;
+    std::optional<std::uint64_t> revision_;
     double due_ = 0;
     bool pending_ = false, attempted_ = false;
 };

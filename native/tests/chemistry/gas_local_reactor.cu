@@ -1,4 +1,5 @@
 #include "battery_native/chemistry/gas_local_reactor.hpp"
+#include "battery_native/chemistry/gas_reaction_splitting.hpp"
 #include "battery_native/simulation/simulation.hpp"
 #include "battery_native/gas/mixing/gas_thermal_contact.hpp"
 #include <cuda_runtime.h>
@@ -159,7 +160,84 @@ void directed_surface_exchange() {
     require(exchange(false,0.,0.,.8)>1.1*reverse,"CUDA gas exchange ignores solid damage");
     std::cout<<"directed gas/surface: donor reversal, anisotropy, damage, CUDA heat and energy closure pass\n";
 }
+__global__ void fast_adiabatic(Pair* p, GasCombustionLaw law, double dt) {
+    unsigned used;
+    if(!advance_adiabatic_reactor(p->n,law,{},dt,.01,&used))p->n.energy=-1.;
+}
+void multirate_reactor_check() {
+    close(mc_reaction_coupling_step(1e-8,.02,.005),.005,0.,"coarse gas coupling floor");
+    close(mc_reaction_coupling_step(1e-8,.02,0.),1e-8,0.,"reference coupling changed");
+    for(double activation:{0.,40000.,80000.}){
+        const GasCombustionLaw law{20.,0.,13.1e6,600.,activation};
+        Pair p{initial(),{}},host=p;
+        unsigned used=0;
+        require(advance_adiabatic_reactor(host.n,law,{},.02,.01,&used),"multirate local reactor failed");
+        // Independent scalar RK4 reference: released heat is the only unknown.
+        const double capacity=.0004, stock=.1, dt=.02/100000;
+        const auto rhs=[&](double heat){return combustion_rate(law,600.+heat/capacity)*(stock-heat);};
+        double heat=0.;
+        for(int i=0;i<100000;++i){
+            double k1=rhs(heat),k2=rhs(heat+.5*dt*k1),k3=rhs(heat+.5*dt*k2),k4=rhs(heat+dt*k3);
+            heat+=dt/6*(k1+2*k2+2*k3+k4);
+        }
+        std::cout<<"local R3 Ea="<<activation<<" T="<<kawasaki::temperature(host.n,{})
+                 <<" RK4="<<600.+heat/capacity<<" iterations="<<used<<std::endl;
+        close(kawasaki::temperature(host.n,{}),600.+heat/capacity,.5,"fast R3 differs from RK4");
+        close(host.n.energy+host.n.chemical,p.n.energy+p.n.chemical,1e-12,"fast R3 thermal/chemical ledger");
+        close(host.n.oxidizer,p.n.oxidizer-(p.n.chemical-host.n.chemical)/law.oxidizer_heat_j_per_kg,
+              1e-16,"fast R3 oxygen ledger");
+        require(host.n.mass==p.n.mass,"fast R3 changes mass");
+        Pair* device;require(cudaMalloc(&device,sizeof(Pair))==cudaSuccess,"allocate fast reactor");
+        cudaMemcpy(device,&p,sizeof(Pair),cudaMemcpyHostToDevice);
+        fast_adiabatic<<<1,1>>>(device,law,.02);
+        require(cudaMemcpy(&p,device,sizeof(Pair),cudaMemcpyDeviceToHost)==cudaSuccess,"fast reactor GPU");
+        cudaFree(device);
+        close(p.n.energy,host.n.energy,1e-10,"fast R3 CPU/CUDA mismatch");
+    }
+    std::cout<<"multirate R3: RK4 reference, CUDA and all inventories pass\n";
+}
+void multirate_surface_check() {
+    auto run=[](double interval){
+        auto config=fixture(.02);config.settings.minimum_dt_s=.005;
+        config.settings.output_interval_s=.005;
+        config.gas_model.averaged_network_transport=true;
+        config.gas_model.coupled_transport_interval_s=interval;
+        Simulation simulation(config);simulation.set_colored_kawasaki(true);
+        std::vector<std::array<double,3>> samples;
+        while(simulation.step()){
+            const auto d=simulation.process_diagnostics();
+            require(std::abs(d.thermal_residual_j)<1e-9 && std::abs(d.chemical_residual_j)<1e-9,
+                    "multirate full solver balance");
+            samples.push_back({d.gas[0].temperature_k,simulation.cells()[0].temperature_k,
+                               d.gas[0].released_energy_j});
+        }
+        return samples;
+    };
+    const auto coarse=run(.02),reference=run(.0003125);
+    require(coarse.size()==reference.size(),"multirate sample clocks differ");
+    double worst_temperature=0., worst_heat_budget=0., worst_relative_release=0.;
+    for(std::size_t i=0;i<coarse.size();++i)
+        for(int field=0;field<3;++field){
+            const double difference=std::abs(coarse[i][field]-reference[i][field]);
+            const double relative=difference/std::max(1e-10,std::abs(reference[i][field]));
+            if(field<2){
+                worst_temperature=std::max(worst_temperature,relative);
+                require(relative<.01,"multirate surface temperature exceeds 1% reference");
+            }else{
+                // Explicit coarse-coupling allowance: up to 5% of already
+                // released heat, AND <0.1% of the available chemical stock.
+                // Do not mislabel this as 1% R3 release-rate convergence.
+                worst_relative_release=std::max(worst_relative_release,relative);
+                worst_heat_budget=std::max(worst_heat_budget,difference/.1);
+                require(relative<.05 && difference/.1<.001,"multirate R3 coupling error budget");
+            }
+        }
+    std::cout<<"multirate surface errors: T="<<worst_temperature<<" released_heat="<<worst_relative_release
+             <<" heat/initial_stock="<<worst_heat_budget<<'\n';
+}
 int main(){try {
+    multirate_reactor_check();
+    multirate_surface_check();
     directed_surface_exchange();
     analytic(3.,.1);analytic(250.,.1);analytic(0.,1000.);
     const auto coarse=simulate(.02),fine=simulate(.01),ref=simulate(.0005);

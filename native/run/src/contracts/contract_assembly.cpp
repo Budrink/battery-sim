@@ -33,8 +33,6 @@ void append_instances(const J& a, const J& n, const ModelCatalog& models, J& out
                 fail(bid, "geometry approximation must preserve contents volume (1e-6 relative)");
             geometry = approx.at("geometry");
         }
-        if (geometry.at("kind") == "cylinder")
-            fail(bid, "native cylinder mesh unavailable; declare a volume-preserving geometry_approximation");
         const auto& state = b.at("initial_state");
         object(
             state, "initial_state",

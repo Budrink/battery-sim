@@ -1,3 +1,4 @@
+#include "battery_native/gas/transport/orifice.hpp"
 #include "battery_native/simulation/simulation.hpp"
 #include "battery_native/thermal/constitutive.hpp"
 #include "battery_native/numerics/capped_budget.hpp"

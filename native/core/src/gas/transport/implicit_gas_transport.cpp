@@ -1,3 +1,4 @@
+#include "battery_native/gas/transport/orifice.hpp"
 #include "battery_native/gas/transport/local_gas_transport.hpp"
 #include "battery_native/chemistry/mixture_equilibrium.hpp"
 #include <array>

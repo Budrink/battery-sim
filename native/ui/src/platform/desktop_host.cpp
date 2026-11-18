@@ -5,6 +5,7 @@
 #include "imgui_impl_opengl3.h"
 #include "implot.h"
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -57,6 +58,15 @@ DesktopHost::DesktopHost(bool hidden, DesktopHost* parent) : parent_(parent), hi
             throw std::runtime_error("GLFW initialization failed");
         glfw_ready_ = !parent_;
         glfwDefaultWindowHints();
+        // Stable desktop identity, shared by the viewer and editor. Window
+        // titles are presentation text and cannot distinguish pinned fixtures.
+        const char* desktop_id = std::getenv("BATTERY_DESKTOP_ID");
+        if (!desktop_id || !*desktop_id) desktop_id = "battery-sim-laboratory";
+        glfwWindowHintString(GLFW_X11_CLASS_NAME, desktop_id);
+        glfwWindowHintString(GLFW_X11_INSTANCE_NAME, desktop_id);
+#ifdef GLFW_WAYLAND_APP_ID
+        glfwWindowHintString(GLFW_WAYLAND_APP_ID, desktop_id);
+#endif
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -102,6 +112,8 @@ DesktopHost::~DesktopHost() {
 }
 void DesktopHost::close() {
     activate();
+    if (frozen_fbo_) glDeleteFramebuffers(1, &frozen_fbo_);
+    if (frozen_color_) glDeleteRenderbuffers(1, &frozen_color_);
     if (gl_backend_)
         ImGui_ImplOpenGL3_Shutdown();
     if (glfw_backend_)
@@ -124,13 +136,20 @@ void DesktopHost::poll_events() {
     glfwPollEvents();
     activate();
 }
+void DesktopHost::discard_input() {
+    activate();
+    auto& io = ImGui::GetIO();
+    io.ClearEventsQueue();
+    io.ClearInputKeys();
+    io.ClearInputMouse();
+}
 void DesktopHost::begin_frame() {
     activate();
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 }
-void DesktopHost::present(const std::string& capture) {
+void DesktopHost::present(const std::string& capture, bool retain_frame) {
     activate();
     ImGui::Render();
     int width, height;
@@ -139,9 +158,48 @@ void DesktopHost::present(const std::string& capture) {
     glClearColor(.02f, .025f, .035f, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    frozen_valid_ = false;
+    if (retain_frame && width > 0 && height > 0) retain_back_buffer(width, height);
     if (!capture.empty())
         screenshot(window_, capture);
     glfwSwapBuffers(window_);
+}
+void DesktopHost::retain_back_buffer(int width, int height) {
+    glDisable(GL_SCISSOR_TEST);
+    if (!frozen_fbo_) glGenFramebuffers(1, &frozen_fbo_);
+    if (!frozen_color_) glGenRenderbuffers(1, &frozen_color_);
+    glBindRenderbuffer(GL_RENDERBUFFER, frozen_color_);
+    if (width != frozen_width_ || height != frozen_height_)
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, width, height);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, frozen_fbo_);
+    glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, frozen_color_);
+    if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        throw std::runtime_error("Cannot retain the paused viewer frame");
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glReadBuffer(GL_BACK);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    frozen_width_ = width; frozen_height_ = height;
+    frozen_valid_ = true; frozen_dirty_ = false;
+}
+void DesktopHost::present_frozen(const std::string& capture) {
+    if (!frozen_valid_ || (!frozen_dirty_ && capture.empty())) return;
+    activate();
+    int width, height;
+    glfwGetFramebufferSize(window_, &width, &height);
+    if (width <= 0 || height <= 0) return;
+    // Repaint only on expose/resize. No ImGui frame, CUDA work or CPU readback.
+    glDisable(GL_SCISSOR_TEST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, frozen_fbo_);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glDrawBuffer(GL_BACK);
+    glBlitFramebuffer(0, 0, frozen_width_, frozen_height_, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (!capture.empty()) screenshot(window_, capture);
+    glfwSwapBuffers(window_);
+    frozen_dirty_ = false;
 }
 void DesktopHost::activate() {
     if (window_)
@@ -167,6 +225,12 @@ void DesktopHost::route_input(GLFWwindow* window) {
 }
 void DesktopHost::install_input_callbacks() {
     glfwSetWindowUserPointer(window_, this);
+    glfwSetWindowRefreshCallback(window_, [](GLFWwindow* w) {
+        static_cast<DesktopHost*>(glfwGetWindowUserPointer(w))->frozen_dirty_ = true;
+    });
+    glfwSetFramebufferSizeCallback(window_, [](GLFWwindow* w, int, int) {
+        static_cast<DesktopHost*>(glfwGetWindowUserPointer(w))->frozen_dirty_ = true;
+    });
     glfwSetWindowFocusCallback(window_, [](GLFWwindow* w, int v) {
         route_input(w);
         ImGui_ImplGlfw_WindowFocusCallback(w, v);

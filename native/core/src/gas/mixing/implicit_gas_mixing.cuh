@@ -8,21 +8,68 @@ namespace battery::batched_gas {
 struct MixSolveState {
     double x[5]{}, origin[5]{}, r[5]{}, d[5]{}, ad[5]{};
     double mobile = 0., thermal = 0., sum = 0., film_sum = 0.;
+    double reduced_diagonal = 0.;
+    double inverse_diagonal[2]{}, inverse_tolerance[2]{};
     struct Enthalpy {
         double rhs = 0., diagonal = 0., r = 0., shadow = 0., p = 0., v = 0., s = 0., t = 0., z = 0.;
     } h;
 };
+// PCG already reduces r.M^-1.r each iteration. Carry the convergence norm
+// alongside it, instead of waiting for an arbitrary eight-iteration boundary.
+// This is only a candidate stop: the full b-Ax and conservative positivity
+// checks below remain mandatory, at the SAME tolerances.
+struct MixNorm { double dot, maximum; };
+__device__ inline MixNorm mix_reduce_norm(cooperative_groups::grid_group grid, double dot,
+                                          double maximum, double* shared, Control* control) {
+    const int lane = threadIdx.x % 32, warp = threadIdx.x / 32;
+    for (int shift = 16; shift; shift /= 2) {
+        dot += __shfl_down_sync(0xffffffff, dot, shift);
+        maximum = fmax(maximum, __shfl_down_sync(0xffffffff, maximum, shift));
+    }
+    if (lane == 0) { shared[2 * warp] = dot; shared[2 * warp + 1] = maximum; }
+    __syncthreads();
+    if (threadIdx.x == 0) {
+        double sum = 0., high = 0.;
+        for (int w = 0; w < int(blockDim.x) / 32; ++w) {
+            sum += shared[2*w]; high = fmax(high, shared[2*w+1]);
+        }
+        control->pressure_gap_by_block[blockIdx.x] = sum;
+        control->entropy_by_block[blockIdx.x] = high;
+    }
+    grid.sync();
+    if (blockIdx.x == 0 && threadIdx.x == 0) {
+        double sum = 0., high = 0.;
+        for (int b = 0; b < int(gridDim.x); ++b) {
+            sum += control->pressure_gap_by_block[b]; high = fmax(high, control->entropy_by_block[b]);
+        }
+        control->reduction_result = sum; control->reduction_maximum = high;
+    }
+    grid.sync();
+    const MixNorm result{control->reduction_result, control->reduction_maximum};
+    grid.sync();
+    return result;
+}
 __device__ inline double mix_capacity(const MixSolveState& v, int f) {
     return f == 0 ? v.thermal : v.mobile;
 }
 __device__ inline double mix_diagonal(const MixSolveState& v, int f) {
+    if (f == 0 && v.reduced_diagonal > 0.)
+        return v.reduced_diagonal;
     return mix_capacity(v, f) + v.sum + (f == 0 ? v.film_sum : 0.);
+}
+__device__ inline double mix_precondition(const MixSolveState& v, int f, double r) {
+    const double inverse = v.inverse_diagonal[f == 0 ? 0 : 1];
+    return inverse > 0. ? r * inverse : r / mix_diagonal(v, f);
 }
 __device__ inline double mix_scale(int f) {
     return f == 0 ? 1000. : ((f == 1 || f == 4) ? 1e6 : 1.);
 }
 __device__ inline double mix_tolerance(const GasModel& m, int f) {
     return f == 0 ? m.implicit_temperature_tolerance_k / 1000. : m.implicit_tracer_relative_tolerance;
+}
+__device__ inline double mix_scaled_residual(const MixSolveState& v, int f, double r, const GasModel& m) {
+    const double inverse = v.inverse_tolerance[f == 0 ? 0 : 1];
+    return inverse > 0. ? fabs(r) * inverse : fabs(r) / (mix_capacity(v, f) * mix_tolerance(m, f));
 }
 __device__ inline double mix_payload(const kg::Node& n, const kg::Settings& s, int f) {
     if (f == 0)
@@ -51,7 +98,11 @@ __device__ inline void mix_products(int i, int gas_count, const MixSolveState* w
             for (int f = 0; f < 5; ++f)
                 result[f] += m * (own[f] - neighbour[f]);
         }
-        if (film_weight > 0.)
+        if (direction && film_weight > 0. && films.schur.offsets) {
+            result[0] += work[i].film_sum * own[0];
+            for (int j = films.schur.offsets[i]; j < films.schur.offsets[i+1]; ++j)
+                result[0] -= films.schur.coefficients[j] * work[films.schur.columns[j]].d[0];
+        } else if (film_weight > 0.)
             for (int j = films.offsets[i]; j < films.offsets[i + 1]; ++j) {
                 const int p = films.ids[j], other = gas_count + films.patches[p].volume;
                 result[0] += film_weight * films.conductance[p] *
@@ -67,13 +118,80 @@ __device__ inline void mix_products(int i, int gas_count, const MixSolveState* w
 }
 #include "implicit_mixing_bounds.cuh"
 #include "advective_surface_energy.cuh"
-__device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid, int tid, int stride,
-                                             int gas_count, int edge_count, const int* offsets,
-                                             const int* incidence, const kg::Edge* edges, kg::Node* nodes,
-                                             Proposal* flux, GasChannelState* channels,
-                                             const kg::Settings& settings, const GasModel& model, double dt,
-                                             MixSolveState* work, Control* control, double* shared,
-                                             int* error, GasFilmView films = {}) {
+// Long contact rows appear when one gas volume touches many small shell
+// sectors. Give those rows a warp instead of making an entire grid wait for
+// one thread to visit hundreds of faces. Short rows retain the scalar path.
+template <bool direction>
+__device__ inline void mix_products_batch(cooperative_groups::grid_group grid, int tid, int stride,
+                                          int gas_count, MixSolveState* work, const int* offsets,
+                                          const int* incidence, const kg::Edge* edges, const Proposal* flux,
+                                          const GasFilmView& films, double weight) {
+    const auto degree = [&](int i) {
+        const auto* rows = direction && films.schur.offsets ? films.schur.offsets : films.offsets;
+        return offsets[i + 1] - offsets[i] + (weight > 0 ? rows[i + 1] - rows[i] : 0);
+    };
+    for (int i = tid; i < gas_count; i += stride)
+        if (degree(i) <= 32)
+            mix_products<direction>(i, gas_count, work, offsets, incidence, edges, flux, films, weight,
+                                    work[i].ad);
+    const int lane = threadIdx.x % 32;
+    for (int i = tid / 32; i < gas_count; i += stride / 32) {
+        if (degree(i) <= 32)
+            continue;
+        const auto& own = direction ? work[i].d : work[i].x;
+        double result[5]{};
+        for (int j = offsets[i] + lane; j < offsets[i + 1]; j += 32) {
+            const int e = incidence[j], other = edges[e].a == i ? edges[e].b : edges[e].a;
+            const auto& neighbour = direction ? work[other].d : work[other].x;
+            for (int f = 0; f < 5; ++f)
+                result[f] += flux[e].mixing.mass_each_way * (own[f] - neighbour[f]);
+        }
+        if (direction && weight > 0. && films.schur.offsets) {
+            if (lane == 0) result[0] += work[i].film_sum * own[0];
+            for (int j = films.schur.offsets[i] + lane; j < films.schur.offsets[i+1]; j += 32)
+                result[0] -= films.schur.coefficients[j] * work[films.schur.columns[j]].d[0];
+        } else if (weight > 0)
+            for (int j = films.offsets[i] + lane; j < films.offsets[i + 1]; j += 32) {
+                const int p = films.ids[j], other = gas_count + films.patches[p].volume;
+                result[0] += weight * films.conductance[p] *
+                             (own[0] - (direction ? work[other].d[0] : work[other].x[0]));
+            }
+        for (int f = 0; f < 5; ++f) {
+            for (int shift = 16; shift; shift /= 2)
+                result[f] += __shfl_down_sync(0xffffffff, result[f], shift);
+            if (lane == 0)
+                work[i].ad[f] = mix_capacity(work[i], f) * own[f] + result[f];
+        }
+    }
+    grid.sync();
+}
+// Eliminate finite solid temperatures algebraically from the gas/film system.
+// Solids have no species unknowns or solid-solid links in THIS operator; those
+// links belong to the separate conduction stage. This is an exact Schur
+// complement, not an isothermal-wall approximation or a changed time step.
+template <bool direction>
+__device__ inline void mix_condense_solids(cooperative_groups::grid_group grid, int tid, int stride,
+                                           int gas_count, int count, MixSolveState* work,
+                                           const GasFilmView& films, double weight) {
+    for (int i = gas_count + tid; i < count; i += stride) {
+        auto& v = work[i];
+        double rhs = direction ? 0. : v.thermal * v.origin[0];
+        const int volume = i - gas_count;
+        for (int j = films.solid_offsets[volume]; j < films.solid_offsets[volume + 1]; ++j) {
+            const int p = films.solid_ids[j], other = films.patches[p].compartment;
+            rhs += weight * films.conductance[p] * (direction ? work[other].d[0] : work[other].x[0]);
+        }
+        (direction ? v.d[0] : v.x[0]) = rhs / (v.thermal + v.film_sum);
+    }
+    grid.sync();
+}
+template <bool Colored = false>
+__device__ inline bool
+implicit_mix_snapshot(cooperative_groups::grid_group grid, int tid, int stride, int gas_count, int edge_count,
+                      const int* offsets, const int* incidence, const kg::Edge* edges, kg::Node* nodes,
+                      Proposal* flux, GasChannelState* channels, const kg::Settings& settings,
+                      const GasModel& model, double dt, MixSolveState* work, Control* control, double* shared,
+                      int* error, const GasFilmView& films = {}) {
     const bool joint = model.joint_gas_surface_mixing && films.patches;
     const int count = gas_count + (joint ? films.solid_count : 0);
     const double film_weight = joint ? dt / settings.cv : 0.;
@@ -107,14 +225,13 @@ __device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid
     }
     grid.sync();
     if (joint)
-        for (int i = tid; i < gas_count; i += stride)
-            for (int j = films.offsets[i]; j < films.offsets[i + 1]; ++j) {
-                const int p = films.ids[j];
-                const auto& patch = films.patches[p];
-                films.conductance[p] = gas_contact_conductance(
-                    patch, 1000. * work[i].origin[0], 1000. * work[gas_count + patch.volume].origin[0],
-                    films.solid[patch.volume].damage);
-            }
+        for (int j = tid; j < films.offsets[gas_count]; j += stride) {
+            const int p = films.ids[j];
+            const auto& patch = films.patches[p];
+            films.conductance[p] = gas_contact_conductance(patch, 1000. * work[patch.compartment].origin[0],
+                                                           1000. * work[gas_count + patch.volume].origin[0],
+                                                           films.solid[patch.volume].damage);
+        }
     grid.sync();
     double dot = 0.;
     for (int i = tid; i < count; i += stride) {
@@ -128,11 +245,49 @@ __device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid
         } else
             for (int j = films.solid_offsets[i - gas_count]; j < films.solid_offsets[i - gas_count + 1]; ++j)
                 v.film_sum += film_weight * films.conductance[films.solid_ids[j]];
-        double product[5];
-        mix_products<false>(i, gas_count, work, offsets, incidence, edges, flux, films, film_weight, product);
+    }
+    grid.sync();
+    if (joint && films.schur.offsets) {
+        for (int j = tid; j < films.schur.count; j += stride) {
+            double coefficient = 0.;
+            for (int k = films.schur.term_offsets[j]; k < films.schur.term_offsets[j+1]; ++k) {
+                const auto& t = films.schur.terms[k];
+                const auto& solid = work[gas_count + t.solid];
+                coefficient += (film_weight * films.conductance[t.first]) *
+                               (film_weight * films.conductance[t.second]) /
+                               (solid.thermal + solid.film_sum);
+            }
+            films.schur.coefficients[j] = coefficient;
+        }
+        grid.sync();
+    }
+    mix_condense_solids<false>(grid, tid, stride, gas_count, count, work, films, film_weight);
+    for (int i = tid; i < gas_count; i += stride) {
+        auto& v = work[i];
+        v.reduced_diagonal = v.thermal + v.sum + v.film_sum;
+        if (joint && films.schur.offsets) {
+            for (int j = films.schur.offsets[i]; j < films.schur.offsets[i+1]; ++j)
+                if (films.schur.columns[j] == i) v.reduced_diagonal -= films.schur.coefficients[j];
+        } else if (joint)
+            for (int j = films.offsets[i]; j < films.offsets[i + 1]; ++j) {
+                const int p = films.ids[j];
+                const auto& solid = work[gas_count + films.patches[p].volume];
+                const double h = film_weight * films.conductance[p];
+                v.reduced_diagonal -= h * h / (solid.thermal + solid.film_sum);
+            }
+        for (int f = 0; f < 2; ++f) {
+            const double diagonal = mix_diagonal(v, f), tolerance = mix_capacity(v, f) * mix_tolerance(model, f);
+            v.inverse_diagonal[f] = diagonal > DBL_MIN ? 1. / diagonal : 0.;
+            v.inverse_tolerance[f] = tolerance > DBL_MIN ? 1. / tolerance : 0.;
+        }
+    }
+    mix_products_batch<false>(grid, tid, stride, gas_count, work, offsets, incidence, edges, flux, films,
+                              film_weight);
+    for (int i = tid; i < gas_count; i += stride) {
+        auto& v = work[i];
         for (int f = 0; f < 5; ++f) {
-            v.r[f] = mix_capacity(v, f) * v.origin[f] - product[f];
-            v.d[f] = v.r[f] / mix_diagonal(v, f);
+            v.r[f] = mix_capacity(v, f) * v.origin[f] - v.ad[f];
+            v.d[f] = mix_precondition(v, f, v.r[f]);
             dot += v.r[f] * v.d[f];
         }
     }
@@ -142,10 +297,13 @@ __device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid
     double accuracy = 1.;
     bool bounded = false;
     for (int iteration = 0; iteration < 1024 && rho > 1e-290; ++iteration) {
+        if (!(joint && films.schur.offsets))
+            mix_condense_solids<true>(grid, tid, stride, gas_count, count, work, films, film_weight);
+        mix_products_batch<true>(grid, tid, stride, gas_count, work, offsets, incidence, edges, flux, films,
+                                 film_weight);
         dot = 0.;
-        for (int i = tid; i < count; i += stride) {
+        for (int i = tid; i < gas_count; i += stride) {
             auto& v = work[i];
-            mix_products<true>(i, gas_count, work, offsets, incidence, edges, flux, films, film_weight, v.ad);
             for (int f = 0; f < 5; ++f)
                 dot += v.d[f] * v.ad[f];
         }
@@ -154,30 +312,28 @@ __device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid
             break;
         const double alpha = rho / divisor;
         dot = 0.;
-        for (int i = tid; i < count; i += stride) {
+        double maximum = 0.;
+        for (int i = tid; i < gas_count; i += stride) {
             auto& v = work[i];
             for (int f = 0; f < 5; ++f) {
                 v.x[f] += alpha * v.d[f];
                 v.r[f] -= alpha * v.ad[f];
-                dot += v.r[f] * v.r[f] / mix_diagonal(v, f);
+                dot += v.r[f] * mix_precondition(v, f, v.r[f]);
+                const double r = mix_scaled_residual(v, f, v.r[f], model);
+                maximum = isfinite(r) ? fmax(maximum, r) : INFINITY;
             }
         }
-        const double next_rho = average_reduce_sum(grid, dot, shared, control), beta = next_rho / rho;
-        for (int i = tid; i < count; i += stride)
+        const auto norm = mix_reduce_norm(grid, dot, maximum, shared, control);
+        const double next_rho = norm.dot, beta = next_rho / rho;
+        for (int i = tid; i < gas_count; i += stride)
             for (int f = 0; f < 5; ++f)
-                work[i].d[f] = work[i].r[f] / mix_diagonal(work[i], f) + beta * work[i].d[f];
+                work[i].d[f] = mix_precondition(work[i], f, work[i].r[f]) + beta * work[i].d[f];
         grid.sync();
         rho = next_rho;
         used = iteration + 1;
-        if (used % 8 == 0 || rho < initial_rho * 1e-20 || rho < 1e-290) {
-            double maximum = 0.;
-            for (int i = tid; i < count; i += stride)
-                for (int f = 0; f < 5; ++f) {
-                    const double r =
-                        fabs(work[i].r[f]) / (mix_capacity(work[i], f) * mix_tolerance(model, f));
-                    maximum = isfinite(r) ? fmax(maximum, r) : INFINITY;
-                }
-            residual = -average_reduce_min(grid, -maximum, shared, control);
+        if (norm.maximum <= accuracy || rho < initial_rho * 1e-20 || rho < 1e-290) {
+            mix_condense_solids<false>(grid, tid, stride, gas_count, count, work, films, film_weight);
+            residual = norm.maximum;
             if (residual <= accuracy) {
                 // Recursive PCG residuals can drift on near-empty gas volumes.
                 // Re-evaluate b-Ax before accepting, then inspect the exact
@@ -192,11 +348,12 @@ __device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid
                         break;
                     accuracy *= .1;
                 }
-                rho = mix_restart_cg(grid, tid, stride, count, work, shared, control);
+                rho = mix_restart_cg(grid, tid, stride, gas_count, work, shared, control);
             }
         }
     }
     if (!bounded) {
+        mix_condense_solids<false>(grid, tid, stride, gas_count, count, work, films, film_weight);
         residual = mix_true_residual(grid, tid, stride, count, gas_count, work, offsets, incidence, edges,
                                      flux, films, film_weight, model, shared, control);
         if (residual <= 1.)
@@ -220,7 +377,7 @@ __device__ inline bool implicit_mix_snapshot(cooperative_groups::grid_group grid
     // The throughflow correction belongs to the simultaneous pressure solve.
     // Kawasaki packets have already crossed and deposited their enthalpy;
     // correcting them again would double-count a fictitious steady flow.
-    if (joint && model.averaged_network_transport && !model.colored_kawasaki_transport) {
+    if (!Colored && joint && model.averaged_network_transport && !model.colored_kawasaki_transport) {
         if (!advective_surface_energy(grid, tid, stride, count, gas_count, edge_count, offsets, incidence,
                                       edges, nodes, flux, settings, model, dt, work, films, control, shared,
                                       error))

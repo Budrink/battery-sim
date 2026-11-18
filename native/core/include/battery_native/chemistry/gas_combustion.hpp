@@ -13,6 +13,21 @@ namespace battery {
 struct GasFilmState;
 struct GasThermalPatch;
 struct ThermalState;
+// Optional sparse Schur-complement cache. Geometry only; coefficients are
+// rebuilt from current contact conductances and finite solid capacities.
+struct GasFilmSchurTerm { int first, second, solid; };
+struct GasFilmSchurView {
+    const int *offsets = nullptr, *columns = nullptr, *term_offsets = nullptr;
+    const GasFilmSchurTerm* terms = nullptr;
+    double* coefficients = nullptr;
+    int count = 0;
+};
+struct GasFilmStarView {
+    const int *offsets = nullptr, *solids = nullptr, *patch_offsets = nullptr, *patch_ids = nullptr;
+    const int *color_offsets = nullptr, *color_ids = nullptr;
+    double* coefficients = nullptr;
+    int colors = 0;
+};
 struct GasFilmView {
     const GasThermalPatch* patches = nullptr;
     const int* offsets = nullptr;
@@ -24,6 +39,8 @@ struct GasFilmView {
     const int* solid_offsets = nullptr;
     const int* solid_ids = nullptr;
     int solid_count = 0;
+    GasFilmSchurView schur;
+    GasFilmStarView stars;
 };
 // Local effective chemistry. Laws belong to volumes; fuel/oxidizer move with gas.
 struct GasCombustionLaw {

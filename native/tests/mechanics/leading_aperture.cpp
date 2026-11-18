@@ -53,7 +53,7 @@ ProcessDiagnostics run(const Scenario& s,double end,double cap,int tile=128,bool
     require(std::abs(d.thermal_residual_j)<1e-7 && std::abs(d.mass_residual_kg)<1e-13,"leading fracture violates balance");
     return d;
 }
-void geometry() {
+void aperture_geometry_checks() {
     require(std::abs(clipped_disk_area(2,2,0,0,1)-std::acos(-1.))<1e-12,"disk area");
     for(double a:{0.,.01,.5,.9,1.})for(double u:{0.,.4}) {
         const double r=clipped_disk_radius(2,1,u,.1,a);
@@ -198,7 +198,9 @@ void plate_front_regression() {
                 "Connected-front checkpoint lost crack history");}
     std::cout<<"plate front: local nucleation, connected gradient, arrest, dt/mesh invariance, CUDA rollback and budgets pass\n";
 }
+#include "stochastic_plate_checks.hpp"
 int main(int argc,char** argv){try {
+    for(int i=1;i<argc;++i)if(std::string(argv[i])=="--stochastic-plate") {stochastic_plate_regression();return 0;}
     for(int i=1;i<argc;++i)if(std::string(argv[i])=="--plate-front") {plate_front_regression();return 0;}
     for(int i=1;i<argc;++i)if(std::string(argv[i])=="--coarse-retry") {coarse_fracture_retry();return 0;}
     for(int i=1;i<argc;++i) {
@@ -206,7 +208,7 @@ int main(int argc,char** argv){try {
         cpu_backend|=arg=="--cpu-local";implicit_backend|=arg=="--implicit";mc_backend|=arg=="--cuda-kawasaki";
         batched_backend|=arg=="--cuda-batched";mc_backend|=batched_backend;
     }
-    geometry();auto s=fixture();const auto a=run(s,.05,.01,64),b=run(s,.05,.003,256,true);
+    aperture_geometry_checks();auto s=fixture();const auto a=run(s,.05,.01,64),b=run(s,.05,.003,256,true);
     require(std::abs(a.channels[0].opening_fraction-(-std::expm1(-.1)))<1e-10,"frozen pressure analytic area");
     require(std::abs(a.channels[0].opening_fraction-b.channels[0].opening_fraction)<1e-12,"dt/tile/retry mismatch");
     auto shut=fixture(.7,140000.);require(!run(shut,.01,.001).channels[0].open,"subthreshold opening");

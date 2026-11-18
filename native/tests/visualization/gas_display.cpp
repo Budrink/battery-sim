@@ -148,11 +148,44 @@ int main() {
                 std::abs(flame.regions[0].combustion_power_density_w_m3-1e5)<1e-8,
                 "R3 optical rate ignores physical time or free gas volume");
         require(flame.regions[1].combustion_power_w==0,"R3 glow leaks to a hot neighbour");
+        // Optical interpolation may reach an OPEN common face, but never
+        // changes the actual local R3 ledger, and a closed barrier isolates it.
+        flow.effective_area_m2=.0001;
+        frame.time_s=2.5; frame.process.gas[0].released_energy_j+=1;
+        const auto joined=burning.sample(frame,false);
+        for(int c:{0,2,4,6})
+            require(joined.regions[0].flame_corners[c|1]==joined.regions[1].flame_corners[c] &&
+                    joined.regions[0].flame_corners[c|1]>0,"Flame field has a cube-face seam");
+        require((joined.regions[0].flame_open_faces&2) && (joined.regions[1].flame_open_faces&1),
+                "Open face fades as a disconnected cube");
+        flow.effective_area_m2=0;
+        const auto separated=burning.sample(frame,false);
+        for(float p:separated.regions[1].flame_corners) require(p==0,"Flame interpolation crosses closed wall");
+        require(separated.regions[0].flame_open_faces==0,"Closed wall has open flame support");
         require(burning.sample(frame,false).regions[0].combustion_power_w==2,"Pause loses flame rate");
         frame.time_s=3;
         require(burning.sample(frame,false).regions[0].combustion_power_w==0,"Spent gas keeps burning visually");
         frame.time_s=1;
         require(burning.sample(frame,false).regions[0].combustion_power_w==0,"Backward seek reuses future flame");
+        GasDisplayState cold, hot;
+        cold.regions.resize(1); hot.regions.resize(1);
+        cold.regions[0].temperature_k=300; hot.regions[0].temperature_k=900;
+        hot.regions[0].displacement={1,2,3}; hot.regions[0].mass_kg=.01;
+        GasDisplaySmoother smooth, subdivided;
+        smooth.sample(cold,0,0); subdivided.sample(cold,0,0);
+        const auto middle=smooth.sample(hot,1,.12).regions[0];
+        require(middle.temperature_k>300 && middle.temperature_k<900 &&
+                middle.displacement.x>0 && middle.displacement.x<1,
+                "Gas presentation jumps to a new physical sample");
+        require(smooth.sample(hot,1,.12).regions[0].temperature_k==middle.temperature_k,
+                "Paused presentation moves");
+        for (int i=1;i<=12;++i) subdivided.sample(hot,1,i*.01);
+        require(std::abs(subdivided.sample(hot,1,.12).regions[0].temperature_k-middle.temperature_k)<1e-10,
+                "Gas smoothing depends on render frame rate");
+        require(smooth.sample(cold,0,.2).regions[0].temperature_k==300,
+                "Seek retains future gas temperature");
+        require(hot.regions[0].temperature_k==900 && hot.regions[0].displacement.x==1,
+                "Gas presentation modified source fields");
         std::cout << "Gas display: pause, signed accepted motion, bounded gradients, unknown flows and "
                      "solid/barrier masking passed\n";
     } catch (const std::exception& e) {

@@ -6,6 +6,7 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <stdexcept>
+#include <chrono>
 
 namespace battery::ui {
 struct ExperimentEditorTestAccess {
@@ -22,7 +23,8 @@ void require(bool ok, const std::string& message) {
 } // namespace
 int main(int argc, char** argv) {
     try {
-        require(argc == 2, "Expected starter contract");
+        require(argc == 2 || (argc == 3 && std::string(argv[2]) == "--profile-idle"),
+                "Expected starter contract [--profile-idle]");
         using namespace battery::ui;
         DesktopHost main(true);
         auto* main_context = ImGui::GetCurrentContext();
@@ -49,6 +51,38 @@ int main(int argc, char** argv) {
             };
             frame();
             frame();
+            if (argc == 3) {
+                // Large imported contracts expose accidental per-frame copies
+                // that small UI fixtures cannot. Timings are diagnostic, not CI limits.
+                for (int section = 0; section < int(std::size(editor_sections)); ++section) {
+                    p.section = EditorSection(section);
+                    frame();
+                    const auto snapshot = p.document.snapshot();
+                    const auto revision = p.document.revision();
+                    const auto checks = p.document.history_checks();
+                    const auto start = std::chrono::steady_clock::now();
+                    for (int i = 0; i < 30; ++i) frame();
+                    const auto ms = std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - start).count() / 30.;
+                    require(p.document.snapshot() == snapshot && p.document.revision() == revision,
+                            "Idle editor copied or revised its document");
+                    require(p.document.history_checks() == checks, "Idle editor scanned the document for Undo");
+                    std::cout << editor_sections[section].title << ": " << ms << " ms/frame" << std::endl;
+                }
+                p.section = EditorSection::Models;
+                frame();
+                auto& invalid = p.model_edits.edit(p.model_index, p.document.draft.at("battery_models")[p.model_index]);
+                invalid.value["contents"]["thermal"]["heat_capacity_j_per_k"] = 0.;
+                p.model_edits.request_validation();
+                frame(); // one actual validation failure, not included in idle time
+                require(!invalid.error.empty(), "Invalid capacity was accepted");
+                const auto start = std::chrono::steady_clock::now();
+                for (int i = 0; i < 30; ++i) frame();
+                std::cout << "Rejected model input: " << std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - start).count() / 30. << " ms/frame" << std::endl;
+                require(p.document.draft == original, "Rejected input changed the document");
+                return 0;
+            }
             require(desktop.native_window() != main.native_window(), "Editor is not a native window");
             // GLFW dispatches all windows in one poll. Simulate events delivered
             // while a different ImGui context is current, as happens in real use.
@@ -105,10 +139,30 @@ int main(int argc, char** argv) {
             require(p.shell_dirty && !p.panel_errors.empty() && p.document.draft == valid,
                     "Invalid shell input poisoned the document or silently disappeared");
             auto& duration = p.document.draft["numerics"]["simulation"]["duration_s"];
+            p.document.field_changed("run.duration_s");
             duration = duration.get<double>() + 10.;
             frame();
             require(p.document.draft != valid, "Rejected shell input blocked unrelated editing");
             require(!editor.take_run(), "Editing implicitly launched a simulation");
+            editor.request_run();
+            require(editor.take_stop_request() && !editor.take_stop_request() && !editor.take_run(),
+                    "Invalid input failed to request stop or queued a run");
+            require(p.message.find("NOT started") != std::string::npos, "Run validation error invisible");
+            p.shell_dirty = false;
+            p.document.replace(original, "test reset");
+            p.document.draft["numerics"]["simulation"]["minimum_dt_s"] = .005;
+            p.document.draft["numerics"]["simulation"]["max_dt_s"] = .2;
+            editor.request_run();
+            auto run = editor.take_run();
+            require(editor.take_stop_request() && run.has_value(), "Valid edit did not queue replacement");
+            require(run->at("simulation").at("minimum_dt_s") == .005 &&
+                        run->at("simulation").at("max_dt_s") == .2,
+                    "Editor Run lost timestep changes");
+            require(p.preview_frame.device_samples == nullptr,
+                    "Static preview retained live CUDA pointers");
+            editor.report_run_error("test allocation failure");
+            require(editor.open && p.message.find("test allocation failure") != std::string::npos,
+                    "Solver startup failure was not reported in the editor");
             // Native close hides the editor but retains its unsaved draft.
             const auto unsaved = p.document.draft;
             glfwSetWindowShouldClose(desktop.native_window(), GLFW_TRUE);

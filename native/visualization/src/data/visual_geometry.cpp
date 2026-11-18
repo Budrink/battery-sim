@@ -35,6 +35,8 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
     }
     result.solid_proxies = scenario.cells;
     result.hidden_planar_shells.resize(scenario.cells.size(), false);
+    for(std::size_t i=0;i<scenario.cells.size();++i)
+        result.hidden_planar_shells[i]=bool(scenario.cells[i].control_volumes) && !scenario.cells[i].shell_contents_id.empty();
     result.solid_materials.resize(scenario.cells.size(), VisualMaterialKind::Unspecified);
     result.heater_shapes.resize(scenario.cells.size(), 0);
     const auto materials = meta.value("visual_materials", nlohmann::json::object());
@@ -280,6 +282,7 @@ VisualShellPoint map_visual_shell_point(const Scenario& s, const VisualGeometry&
     };
     if (shell < 0 || g.solid_proxies.empty()) return finish();
     const auto& panel = s.cells.at(shell);
+    if (panel.control_volumes) return finish(); // already in physical curved coordinates
     const auto parent = std::find_if(g.solid_proxies.begin(), g.solid_proxies.end(), [&](const auto& c) {
         return c.id == panel.shell_contents_id && c.is_battery && c.shape == ShapeKind::Cylinder;
     });

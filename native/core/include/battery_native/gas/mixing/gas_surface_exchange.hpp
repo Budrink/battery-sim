@@ -1,5 +1,5 @@
 #pragma once
-#include "battery_native/simulation/cuda_solver.hpp"
+#include "battery_native/simulation/state.hpp"
 #include "battery_native/chemistry/gas_local_reactor.hpp"
 #include "battery_native/gas/mixing/gas_thermal_contact.hpp"
 

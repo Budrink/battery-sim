@@ -26,6 +26,7 @@ uniform vec3 uFirstCut, uGridSpacing;
 uniform int uOffset;
 uniform int uLayer;
 uniform bool uCylinder;
+uniform bool uCylindricalGrid;
 uniform vec3 uLocalEye;
 uniform vec3 uDestroyed;
 uniform vec2 uRange;
@@ -49,6 +50,7 @@ bool opening(vec3 p) {
     return false;
 }
 vec4 sampleAt(ivec3 p) {
+    if(uCylindricalGrid)p.y=(p.y%uGrid.y+uGrid.y)%uGrid.y;
     p=clamp(p,ivec3(0),uGrid-1);
     return texelFetch(uSamples,uOffset+p.x+uGrid.x*(p.y+uGrid.y*p.z));
 }
@@ -57,21 +59,25 @@ vec4 field(vec3 p) {
     // and classify destruction at actual cuts, not a stretched uniform grid.
     vec3 physical=p*uDimensions;
     vec3 q=vec3(0);
-    for(int d=0;d<3;++d) if(uGrid[d]>1) {
+    if(uCylindricalGrid) {
+        q=vec3(length(p.xy)*2.0,mod(atan(p.y,p.x)+.7853981634,6.2831853072)/6.2831853072,p.z+.5)*vec3(uGrid)-.5;
+        q.x=clamp(q.x,0.0,float(uGrid.x-1));
+        q.z=clamp(q.z,0.0,float(uGrid.z-1));
+    } else for(int d=0;d<3;++d) if(uGrid[d]>1) {
         q[d]=1.0+(physical[d]-uSecondCenter[d])/uGridSpacing[d];
         if(physical[d]<uSecondCenter[d])
             q[d]=(physical[d]-uFirstCenter[d])/(uSecondCenter[d]-uFirstCenter[d]);
         if(physical[d]>uPenultimateCenter[d])
             q[d]=float(uGrid[d]-2)+(physical[d]-uPenultimateCenter[d])/(uLastCenter[d]-uPenultimateCenter[d]);
     }
-    q=clamp(q,vec3(0),vec3(uGrid-1));
+    if(!uCylindricalGrid)q=clamp(q,vec3(0),vec3(uGrid-1));
     ivec3 a=ivec3(floor(q));vec3 f=fract(q);
     vec4 c=mix(mix(mix(sampleAt(a),sampleAt(a+ivec3(1,0,0)),f.x),
                    mix(sampleAt(a+ivec3(0,1,0)),sampleAt(a+ivec3(1,1,0)),f.x),f.y),
                mix(mix(sampleAt(a+ivec3(0,0,1)),sampleAt(a+ivec3(1,0,1)),f.x),
                    mix(sampleAt(a+ivec3(0,1,1)),sampleAt(a+ivec3(1,1,1)),f.x),f.y),f.z);
     // Destruction is categorical, not another point on either scalar palette.
-    c.z=sampleAt(ivec3(floor(vec3(1)+(physical-uFirstCut)/uGridSpacing))).z;
+    c.z=uCylindricalGrid?sampleAt(ivec3(floor(q+.5))).z:sampleAt(ivec3(floor(vec3(1)+(physical-uFirstCut)/uGridSpacing))).z;
     return c;
 }
 void main() {

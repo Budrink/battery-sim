@@ -111,6 +111,12 @@
             "degradation_rate_per_s": {
               "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/degradation_rate_per_s"
             },
+            "degradation_access_time_s": {
+              "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/degradation_access_time_s"
+            },
+            "internal_short": {
+              "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/internal_short"
+            },
             "degradation_reference_k": {
               "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/degradation_reference_k"
             },
@@ -161,6 +167,9 @@
             },
             "net_heat_j_per_kg": {
               "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/net_heat_j_per_kg"
+            },
+            "full_charge_energy_j": {
+              "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/full_charge_energy_j"
             },
             "reaction_rate_per_s": {
               "$ref": "scenario-v0.schema.json#/$defs/conversion/properties/reaction_rate_per_s"

@@ -2,7 +2,11 @@
 #include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <vector>
+#include <cstdint>
 namespace battery {
+// Imported patch routes stay local: change only the rupture randomness on one face.
+nlohmann::json set_explicit_face_randomness(const nlohmann::json&, const std::string& battery_id,
+    const std::string& face, bool stochastic, double weakening, double fragment_fraction, std::uint64_t seed);
 // Explicit apparatus creation, never a fitted material change. Returns a validated copy.
 nlohmann::json add_external_heater(const nlohmann::json&, const std::string& battery_id,
                                    const std::string& face, double power_w, double contact_h,

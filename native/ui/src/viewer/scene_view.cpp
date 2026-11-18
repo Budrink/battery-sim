@@ -11,7 +11,7 @@ void ViewerWindow::draw_scene() {
     const auto& mesh = session.mesh();
     const auto& geometry = session.geometry();
     const bool replay = session.recorded();
-    const double time = session.time();
+    const double time = frame.time_s;
     auto& selected = state.selected;
     auto& visual = state.visual;
     auto& orbit = state.orbit;
@@ -29,14 +29,20 @@ void ViewerWindow::draw_scene() {
         orbit = initial_camera;
     const auto origin = ImGui::GetCursorScreenPos(), available = ImGui::GetContentRegionAvail();
     const int w = std::max(64, int(available.x)), h = std::max(64, int(available.y));
-    if (!scene_texture || rendered_w != w || rendered_h != h || rendered_time != time ||
-        rendered_selected != selected || rendered_camera != orbit || rendered_settings != visual) {
-        scene_texture = renderer.render(w, h, scenario, mesh, frame, geometry, orbit, visual, selected);
+    const bool interaction = !scene_texture || rendered_w != w || rendered_h != h ||
+        rendered_selected != selected || rendered_camera != orbit || rendered_settings != visual;
+    const bool animated = (visual.show_gas || visual.show_combustion) && rendered_animation_time != animation_time;
+    const double wall_time=ImGui::GetTime();
+    if (interaction || ((rendered_time != time || animated) &&
+        (session.playback.paused || wall_time-last_scene_wall_time >= 1./30.))) {
+        scene_texture = renderer.render(w, h, scenario, mesh, frame, geometry, orbit, visual, selected, {}, animation_time);
         if (hidden && glGetError() != GL_NO_ERROR)
             throw std::runtime_error("OpenGL error in hidden renderer verification");
         rendered_w = w;
         rendered_h = h;
         rendered_time = time;
+        rendered_animation_time=animation_time;
+        last_scene_wall_time=wall_time;
         rendered_selected = selected;
         rendered_camera = orbit;
         rendered_settings = visual;
@@ -55,7 +61,7 @@ void ViewerWindow::draw_scene() {
     }
     auto* overlay = ImGui::GetWindowDrawList();
     overlay->AddText({origin.x + 18, origin.y + 18}, IM_COL32(210, 224, 235, 255),
-                     replay ? "RECORDED FIELDS  /  time-interpolated" : "LIVE FIELDS  /  CUDA");
+                     replay ? "RECORDED FIELDS  /  presentation replay" : "LIVE FIELDS  /  CUDA");
     overlay->AddText({origin.x + 18, origin.y + 42}, IM_COL32(133, 157, 178, 255),
                      "Volumetric gas / colour: temperature / black spots: shell rupture");
     if (!visual.show_far_gas)

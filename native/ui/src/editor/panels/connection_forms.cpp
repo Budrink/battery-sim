@@ -60,6 +60,12 @@ void ExperimentEditor::Impl::draw_connections() {
     form::number(gas, "thermal_stirring_length_m", "Buoyancy mixing length [mm]", 1000.);
     form::number(gas, "mixing_length_cap_m", "Maximum mixing length [mm]", 1000.);
     form::number(gas, "dynamic_viscosity_pa_s", "Gas dynamic viscosity [Pa s]");
+    double pressure_time = gas.value("shell_pressure_average_s", 1.);
+    if (form::input("Shell pressure averaging time [s]", &pressure_time, "%.6g",
+                    "shell_pressure_average_s") && std::isfinite(pressure_time) && pressure_time >= 0.)
+        gas["shell_pressure_average_s"] = pressure_time;
+    form::hint("Mechanical load only; gas flow uses instantaneous pressure. "
+               "1 s is diagnostic, not calibrated. 0 disables averaging.");
     form::number(gas, "cv_j_per_kg_k", "Gas specific heat at constant volume [J/(kg K)]");
     form::number(gas, "specific_r_j_per_kg_k", "Gas specific constant [J/(kg K)]");
     ImGui::TextWrapped(

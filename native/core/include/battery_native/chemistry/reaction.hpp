@@ -1,5 +1,5 @@
 #pragma once
-#include "battery_native/simulation/cuda_solver.hpp"
+#include "battery_native/simulation/state.hpp"
 #include <cmath>
 #ifdef __CUDACC__
 #define BATTERY_REACTION_HD __host__ __device__

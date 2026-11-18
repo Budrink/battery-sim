@@ -1,6 +1,7 @@
 #include "contract_internal.hpp"
 #include "battery_native/scenario_document.hpp"
 #include "battery_native/thermal/object_grid.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -23,7 +24,8 @@ void connect_complete_faces(J& document) {
         const auto& face = scene.cells[object];
         if (face.shell_contents_id.empty()) continue;
         const auto n = face.thermal_divisions;
-        std::vector<bool> covered(n[0] * n[1] * n[2], false);
+        std::vector<bool> covered(face.control_volumes ? face.control_volumes->volumes.size()
+                                                     : n[0] * n[1] * n[2], false);
         bool compatible = indices.size() == covered.size();
         for (auto i : indices) {
             const auto& ch = scene.gas_channels[i];
@@ -74,8 +76,9 @@ std::string pore_source(const Scenario& scene, const CellConfig& shell, int axis
 void resolve_vent_patches(J& out) {
     auto& channels = out["gas_network"]["channels"];
     const auto needs_patch = [](const J& ch) {
+        const auto mode = ch.value("damage_opening", J::object()).value("mode", "");
         return ch.value("shell_thermal_volume", -1) < 0 && ch.contains("damage_opening") &&
-               ch.at("damage_opening").value("mode", "") == "deterministic_aperture";
+               (mode == "deterministic_aperture" || mode == "stochastic_plate");
     };
     if (std::none_of(channels.begin(), channels.end(), needs_patch)) {
         connect_complete_faces(out);
@@ -93,6 +96,43 @@ void resolve_vent_patches(J& out) {
         if (port == scene.ports.end())
             fail("aperture", "Missing shell port");
         const auto& cell = scene.cells[port->cell_index];
+        if (cell.control_volumes) {
+            const auto core = std::find_if(scene.cells.begin(), scene.cells.end(),
+                [&](const auto& c) { return c.id == cell.shell_contents_id; });
+            if (core == scene.cells.end() || !core->control_volumes)
+                fail("aperture", "Curved shell requires its physical contents mesh");
+            const int object = int(core-scene.cells.begin());
+            const bool bound = std::any_of(scene.gas_compartments.begin(), scene.gas_compartments.end(),
+                [&](const auto& g) { return g.thermal_cell == object; });
+            for (const auto& face : cell.control_volumes->faces) {
+                if (face.b >= 0 || face.boundary != port->surface) continue;
+                auto patch=ch;
+                patch["id"]=ch.at("id").get<std::string>()+"-patch-"+std::to_string(face.a);
+                patch["shell_thermal_volume"]=face.a;
+                patch["area_m2"]=0.;
+                if (bound) {
+                    // The largest exact inner contact intersection identifies
+                    // the material pore behind this shell pixel.
+                    int local=-1; double largest=0.;
+                    for (const auto& inner:cell.control_volumes->faces) {
+                        if(inner.a!=face.a || inner.b>=0 || inner.material_axis!=face.material_axis ||
+                           inner.boundary==face.boundary)continue;
+                        for(const auto& cf:core->control_volumes->faces)if(cf.b<0) {
+                            const double area=geometry::cylindrical_face_overlap(inner,cell.position_m,cf,core->position_m);
+                            if(area>largest){largest=area;local=cf.a;}
+                        }
+                    }
+                    const auto pore=std::find_if(scene.gas_compartments.begin(),scene.gas_compartments.end(),
+                        [&](const auto& g){return g.thermal_cell==object && g.thermal_volume==local;});
+                    if(local<0 || pore==scene.gas_compartments.end())fail("aperture","Missing conforming cylindrical pore");
+                    patch["from"]=pore->id;
+                }
+                // A centred round valve may cross square pixel boundaries;
+                // the native patch stores its exact disk/pixel intersection.
+                resolved.push_back(std::move(patch));
+            }
+            continue;
+        }
         const auto n = cell.thermal_divisions;
         const int axis = port->surface[1] - 'x', u = (axis + 1) % 3, v = (axis + 2) % 3;
         if (n[axis] != 1)

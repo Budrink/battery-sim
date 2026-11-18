@@ -22,29 +22,90 @@ int main(int argc, char** argv) {
         options.scenario_path = argv[1];
         ViewerSession session(options);
         const auto document = load_scenario_document(argv[1]);
-        Simulation reference(scenario_from_json(document));
+        Simulation reference(configure_run(scenario_from_json(document), {}));
+        require(session.thermal_monte_carlo(), "Application did not start with MC heat");
+        require(session.scenario().gas_compartments.empty() || session.kawasaki(),
+                "Application did not start with MC gas");
+        if (!session.scenario().gas_compartments.empty()) {
+            auto deterministic=scenario_from_json(document);
+            Simulation old(deterministic);
+            const auto old_state=old.save_checkpoint("reference-mode-check");
+            bool rejected=false;
+            try { reference.restore_checkpoint(old_state, "reference-mode-check"); }
+            catch(const std::exception&) { rejected=true; }
+            require(rejected && reference.thermal_monte_carlo() && reference.colored_kawasaki(),
+                    "A deterministic checkpoint silently changed application mode");
+        }
         session.advance(.1, 0);
         require(session.time() == 0, "Paused session advanced the solver");
         session.playback.paused = false;
         for (int i = 0; i < 5; ++i) {
             reference.step();
-            session.advance(.01, 0); // one committed physical step
+            session.advance(.1, 0); // one committed step and a due observation
             require(session.time() == reference.time_s(), "UI batching changed physical time");
             for (std::size_t j = 0; j < reference.cells().size(); ++j)
-                require(session.frame().cells[j].temperature_k == reference.cells()[j].temperature_k &&
+                require(session.frame().cells[j].temperature_k == reference.cell_temperature_observation().mean_k()[j] &&
                             session.frame().cells[j].damage == reference.cells()[j].damage,
                         "Application session changed solver trajectory");
         }
         require(session.timing().steps == 5, "Wrong session step counter");
+        const auto observed=session.frame().time_s;
+        const auto samples=session.frame().samples;
+        session.advance(.01, 0);
+        require(session.time()>observed && session.frame().time_s==observed &&
+                session.frame().samples==samples && session.frame().device_samples==nullptr,
+                "Display throttling skipped physics or retained mutable device state");
+        session.playback.paused=true;
+        session.advance(0,0);
+        require(session.frame().time_s==session.time(), "Pause did not flush final observation");
+        bool rejected=false;
+        try { reference.set_thermal_monte_carlo(false); } catch(const std::logic_error&) { rejected=true; }
+        require(rejected && reference.thermal_monte_carlo(), "Application enabled deterministic heat");
+        if (!reference.scenario().gas_compartments.empty()) {
+            rejected=false;
+            try { reference.set_colored_kawasaki(false); } catch(const std::logic_error&) { rejected=true; }
+            require(rejected && reference.colored_kawasaki(), "Application enabled deterministic gas");
+        }
         const auto before = session.time();
+        session.playback.paused = false;
+        session.pause_for_editor();
+        session.advance(1., 0);
+        require(session.playback.paused && session.time() == before && !session.timing().running,
+                "Opening the editor did not suspend simulation");
         require(!session.start_snapshot(J::object()) && session.time() == before && session.generation() == 0,
-                "Failed snapshot destroyed the running session");
+                "Failed snapshot changed the retained CPU observation");
+        require(!session.has_session() && session.frame().device_samples == nullptr,
+                "Failed Run retained the previous solver / CUDA pointers");
         require(session.playback.paused && !session.error().empty(), "Invalid snapshot not reported");
+        session.restart();
+        session.playback.paused = false;
+        session.advance(.1, 0);
+        require(!session.has_session() && session.playback.paused && session.time() == before,
+                "Stopped solver was resurrected by playback controls");
+        require(session.start_snapshot(document) && session.generation() == 1 && !session.playback.paused,
+                "Valid snapshot did not replace session");
+        require(session.thermal_monte_carlo() && (session.scenario().gas_compartments.empty() || session.kawasaki()),
+                "Imported snapshot reverted to deterministic transport");
+        auto edited = document;
+        edited["simulation"]["minimum_dt_s"] = .005;
+        edited["simulation"]["max_dt_s"] = .2;
+        for (int i = 0; i < 3; ++i) {
+            const bool started = session.start_snapshot(edited);
+            require(started, session.error().c_str());
+            require(session.time() == 0 && session.scenario().settings.minimum_dt_s == .005 &&
+                        session.scenario().settings.max_dt_s == .2,
+                    "Run ignored edited timestep settings");
+            session.advance(.1, 0);
+            require(session.time() > 0 && session.error().empty(), "Edited timestep run did not advance");
+        }
         session.restart();
         require(session.time() == 0 && session.frame().time_s == 0 && session.timing().steps == 0,
                 "Restart leaves stale displayed time or counters");
-        require(session.start_snapshot(document) && session.generation() == 1 && !session.playback.paused,
-                "Valid snapshot did not replace session");
+        auto invalid_dt = edited;
+        invalid_dt["simulation"]["minimum_dt_s"] = .3;
+        require(!session.start_snapshot(invalid_dt) && !session.has_session() && !session.error().empty(),
+                "Invalid numerical settings retained a live CUDA simulation");
+        require(session.start_snapshot(document), "Cannot recover after failed Run");
 
         const auto directory = std::filesystem::temp_directory_path() /
                                ("battery-viewer-session-" +
@@ -108,10 +169,10 @@ int main(int argc, char** argv) {
         replay.playback.paused = false;
         replay.advance(.1);
         require(replay.time() == 1.25 && replay.playback.paused, "Replay all-spent pause changed");
-        require(!replay.start_snapshot(J::object()) && replay.recorded(), "Failed load discarded recording");
+        require(!replay.start_snapshot(J::object()) && !replay.has_session(), "Run failed to stop old replay");
         require(replay.start_snapshot(document) && !replay.recorded(),
                 "Cannot switch recording to live snapshot");
-        std::cout << "Session: identical CUDA steps, pause/reset, atomic snapshot replacement and exact "
+        std::cout << "Session: identical CUDA steps, editor pause, stop-before-replace, edited timesteps and exact "
                      "replay events pass\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

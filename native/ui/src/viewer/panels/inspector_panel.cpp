@@ -27,12 +27,9 @@ void ViewerWindow::draw_inspector() {
     ImGui::SetNextWindowPos({0, top});
     ImGui::SetNextWindowSize({side, io.DisplaySize.y - top - bottom});
     ImGui::Begin("inspector", nullptr, fixed);
-    if (session.can_switch_gas()) {
-        int method = session.kawasaki() ? 1 : 0;
-        if (ImGui::Combo("Gas solver", &method, "Network (deterministic)\0Kawasaki MC (experimental)\0")) {
-            session.set_kawasaki(method == 1);
-        }
-        ImGui::TextDisabled("Live switch / same gas inventory");
+    if (!replay) {
+        ImGui::TextUnformatted("Kawasaki MC / CUDA");
+        ImGui::TextWrapped("Heat and gas transport in physical time. Conservative pair exchange; one-second temperature observations.");
         if (session.timing().solver_s > 0. && session.timing().steps) {
             ImGui::Text("Compute: %.2fx realtime", session.timing().simulated_s / session.timing().solver_s);
             ImGui::Text("With UI: %.2fx realtime", session.timing().simulated_s / session.timing().wall_s);
@@ -40,9 +37,7 @@ void ViewerWindow::draw_inspector() {
                                 1000 * session.timing().solver_s / session.timing().steps,
                                 session.timing().simulated_s);
         }
-        if (method)
-            ImGui::TextWrapped("Bounded pair sweeps; physical time. Reaction/transport splitting "
-                               "differs from network solver.");
+        ImGui::TextWrapped("Random disjoint-pair maps with physical-time weights. Large-window flow and directional accuracy remain experimental.");
         ImGui::TextDisabled("Flow memory: %s", scenario.gas_model.directional_inertia
                                                    ? "physical momentum"
                                                    : "off in this scenario");
@@ -140,6 +135,27 @@ void ViewerWindow::draw_inspector() {
         }
     if (shell_max > 0)
         ImGui::Text("Shell range %.1f - %.1f C", shell_min - 273.15, shell_max - 273.15);
+    // Keep the same observed shell temperatures used by calibration. Contents
+    // and casing are distinct physical objects, especially during a fast pulse.
+    for (std::size_t i = 0; i < scenario.cells.size(); ++i) {
+        const auto& shell = scenario.cells[i];
+        if (shell.shell_contents_id != scenario.cells[selected].id) continue;
+        const auto face = shell.id.substr(shell.id.find_last_of(':') + 1);
+        ImGui::Text("Shell %s: %.1f C", face.c_str(), frame.cells[i].temperature_k - 273.15);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s: trailing %.1f s mean.\nFSRI calibration compares the +x shell; sensor mapping is provisional.",
+                              shell.id.c_str(), frame.temperature_window_s);
+    }
+    if (frame.charge_energy_j.size() == frame.cells.size()) {
+        const auto& law = scenario.cells[selected].conversion;
+        const double full = law.full_charge_energy_j >= 0. ? law.full_charge_energy_j
+                                                          : law.mass_kg * law.net_heat_j_per_kg;
+        const double charge = frame.charge_energy_j[selected];
+        if (full > 0.) ImGui::Text("Charge %.1f %% | %.0f J", 100. * charge / full, charge);
+        else ImGui::Text("Charge energy %.0f J", charge);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Remaining electrical energy reserve / full-charge energy.\nSeparate from the chemical reserve below.");
+    } else ImGui::TextDisabled("Charge: not recorded");
     ImGui::Text("R1 degradation   %.2f %%", chosen.damage * 100);
     if (!replay && scenario.cells[selected].electrical.enabled &&
         ImGui::CollapsingHeader("Electrical state")) {

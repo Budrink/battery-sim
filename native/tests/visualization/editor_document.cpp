@@ -23,6 +23,57 @@ int main(int argc, char** argv) {
         battery::ui::EditorDocument doc;
         doc.load(argv[1]);
         const auto original = doc.draft;
+        const auto snapshot = doc.snapshot();
+        const auto revision = doc.revision();
+        doc.record(*snapshot);
+        require(doc.snapshot() == snapshot && doc.revision() == revision,
+                "Idle frame must reuse its immutable snapshot");
+        doc.draft["name"] = "Revision test";
+        doc.record(*snapshot);
+        require(doc.revision() > revision && doc.snapshot() != snapshot && *snapshot == original,
+                "Edit did not advance revision or mutated the old snapshot");
+        auto changed_revision = doc.revision();
+        doc.undo();
+        require(doc.revision() > changed_revision && doc.draft == original, "Undo revision not advanced");
+        changed_revision = doc.revision();
+        doc.redo();
+        require(doc.revision() > changed_revision && doc.draft.at("name") == "Revision test",
+                "Redo revision not advanced");
+        doc.load(argv[1]);
+        require(doc.revision() > changed_revision && *doc.snapshot() == original,
+                "Import retained a stale snapshot");
+        const auto checks = doc.history_checks();
+        for (int i = 0; i < 100; ++i) require(!doc.commit_changes(), "Idle document committed");
+        require(doc.history_checks() == checks, "Idle commits scanned the document");
+        const auto preview_revision = doc.preview_revision();
+        doc.field_changed("run.duration_s");
+        doc.draft["numerics"]["simulation"]["duration_s"] = 1234.;
+        require(doc.changed_fields().contains("run.duration_s"), "Field event lost its identity");
+        require(doc.commit_changes() && doc.preview_revision() == preview_revision,
+                "Run-only edit invalidated geometry");
+        require(!doc.has_changes(), "Committed events were not consumed");
+        doc.undo();
+        require(doc.draft == original, "Event-driven Undo failed");
+        auto replacement = original;
+        replacement["name"] = "Structural command";
+        doc.replace(replacement, "replace geometry");
+        const auto before_structure = doc.preview_revision();
+        require(doc.commit_changes() && doc.preview_revision() > before_structure,
+                "Structural command did not invalidate preview");
+        doc.undo();
+        require(doc.draft == original, "Structural Undo failed");
+        battery::ui::PreviewUpdates revision_updates;
+        require(revision_updates.observe(std::uint64_t(1), 0) && revision_updates.ready(0),
+                "Initial revision preview not automatic");
+        revision_updates.completed(std::uint64_t(1));
+        require(!revision_updates.observe(std::uint64_t(1), 1), "Idle revision rebuilt preview");
+        require(revision_updates.observe(std::uint64_t(2), 1) && !revision_updates.ready(1) &&
+                    revision_updates.ready(1.16), "Changed revision not debounced");
+        revision_updates.attempted();
+        require(!revision_updates.observe(std::uint64_t(2), 2), "Rejected revision retried");
+        revision_updates.reset();
+        require(revision_updates.observe(std::uint64_t(2), 3) && revision_updates.ready(3),
+                "Reset retained a stale preview revision");
         battery::ui::PreviewUpdates updates;
         require(updates.observe(original, 0) && updates.ready(0), "Initial preview not automatic");
         updates.completed(original);

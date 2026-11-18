@@ -24,6 +24,7 @@ void ExperimentEditor::Impl::select_case_opening(const J& hole) {
     }
 }
 void ExperimentEditor::Impl::draw_case_openings() {
+    form::FieldChanges fields({}); // opening draft has its own changed/validation flag
     const auto meshes = editable_enclosures(document.draft);
     if (!meshes.contains(enclosure_id)) {
         form::hint("Create the case first to place openings.");
@@ -113,7 +114,7 @@ void ExperimentEditor::Impl::draw_case_openings() {
             return;
         }
         openings.erase(it);
-        document.draft = set_enclosure_openings(document.draft, enclosure_id, openings);
+        document.replace(set_enclosure_openings(document.draft, enclosure_id, openings), "delete opening");
         case_opening_selection.id.clear();
         opening_dirty = false;
         panel_errors.erase("Opening");
@@ -143,7 +144,7 @@ bool ExperimentEditor::Impl::commit_case_opening(const std::string& case_id, con
              {case_opening_size_mm[0] / 1000,
               (case_opening_shape == 0 ? case_opening_size_mm[0] : case_opening_size_mm[1]) / 1000}}};
         list.push_back(hole);
-        document.draft = set_enclosure_openings(document.draft, case_id, list);
+        document.replace(set_enclosure_openings(document.draft, case_id, list), "add opening");
         enclosure_id = case_id;
         select_case_opening(hole);
         place_case_opening = false;

@@ -24,7 +24,7 @@ void validate(const Network& n) {
         if (e.a < 0 || e.b < 0 || e.a == e.b || e.a >= int(n.initial.size()) ||
             e.b >= int(n.initial.size()) || !std::isfinite(e.area) || e.area < 0 || !std::isfinite(e.cd) ||
             e.cd < 0 || !positive(e.mixing_length) || !positive(e.hydraulic_resistance_factor) ||
-            e.geometry_axis < 0 || e.geometry_axis > 2)
+            !positive(e.stencil_weight) || e.stencil_weight>1. || e.geometry_axis < 0 || e.geometry_axis > 2)
             throw std::invalid_argument("Invalid Kawasaki edge");
     std::vector<int> seen(n.edges.size());
     for (const auto& color : n.colors) {

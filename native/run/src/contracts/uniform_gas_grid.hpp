@@ -1,37 +1,41 @@
 #pragma once
 
-// Included inside enclosure_gas_mesh.cpp's anonymous namespace. Geometry stays
-// local to the contract compiler: the solver receives volumes and open faces.
+// Uniform background lattice with exact solid subtraction. Connected free
+// fragments in a slot form one reservoir; a sealed wall keeps them separate.
+// The solver receives FREE volumes and OPEN areas, never support-box volumes.
 struct UniformGasGrid {
     std::vector<Box> fragments;
     std::vector<int> voxel;
     std::vector<Box> supports;
     std::array<int, 3> divisions{};
+    std::array<std::vector<double>, 3> planes;
 };
 
 UniformGasGrid uniform_gas_grid(const Box& enclosure, const Scenario& scene, double step) {
     UniformGasGrid result;
+    for (const auto& cell : scene.cells)
+        if (cell.orientation_xyzw != std::array<double, 4>{0, 0, 0, 1})
+            fail("gas_mesh", "Rotated solids require a different mesher");
     for (int d = 0; d < 3; ++d) {
         const double count = std::ceil((enclosure.hi[d] - enclosure.lo[d]) / step - 1e-9);
         if (count > 5000)
             fail("gas_mesh", "Too many uniform cells along an axis");
         result.divisions[d] = std::max(1, int(count));
+        auto& planes = result.planes[d];
+        for (int k = 0; k <= result.divisions[d]; ++k)
+            planes.push_back(enclosure.lo[d] + (enclosure.hi[d] - enclosure.lo[d]) * k / result.divisions[d]);
     }
     const auto& n = result.divisions;
     if (double(n[0]) * n[1] * n[2] > 5000)
         fail("gas_mesh", "Too many uniform gas cells (limit 5000)");
-    for (const auto& cell : scene.cells)
-        if (cell.orientation_xyzw != std::array<double, 4>{0, 0, 0, 1})
-            fail("gas_mesh", "Rotated solids require a different mesher");
     for (int z = 0; z < n[2]; ++z)
         for (int y = 0; y < n[1]; ++y)
             for (int x = 0; x < n[0]; ++x) {
                 const int ijk[]{x, y, z};
                 Box support;
                 for (int d = 0; d < 3; ++d) {
-                    const double width = (enclosure.hi[d] - enclosure.lo[d]) / n[d];
-                    support.lo[d] = enclosure.lo[d] + width * ijk[d];
-                    support.hi[d] = enclosure.lo[d] + width * (ijk[d] + 1);
+                    support.lo[d] = result.planes[d][ijk[d]];
+                    support.hi[d] = result.planes[d][ijk[d] + 1];
                 }
                 const int slot = int(result.supports.size());
                 result.supports.push_back(support);
@@ -52,10 +56,8 @@ UniformGasGrid uniform_gas_grid(const Box& enclosure, const Scenario& scene, dou
     return result;
 }
 
-// Keep a regular background lattice, but not a single mixed reservoir around
-// every obstacle. Only rectangular unions are well represented by one gas
-// temperature and one centroid. In particular, a narrow gap must not instantly
-// mix around a corner into the large volume above/below the battery.
+// Collapse only connected components inside each background slot. This is
+// the coarse mixing approximation; never merge through a sealed thin sheet.
 void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id) {
     const auto name = [&](int i) { return id + "-air-" + std::to_string(i); };
     auto& net = out["gas_network"];
@@ -71,35 +73,36 @@ void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id
             i = parent[i];
         return i;
     };
-    bool changed;
-    do {
-        changed = false;
-        for (const auto& ch : net["channels"]) {
-            auto a = index.find(ch.at("from")), b = index.find(ch.at("to"));
-            if (a == index.end() || b == index.end() || grid.voxel[a->second] != grid.voxel[b->second])
-                continue;
-            const int ra = root(a->second), rb = root(b->second);
-            if (ra == rb) continue;
-            const int axis = ch.at("mixing_axis");
-            const auto& ba = fluid_bounds[ra];
-            const auto& bb = fluid_bounds[rb];
-            bool rectangular = std::abs(ba.hi[axis] - bb.lo[axis]) < eps ||
-                               std::abs(bb.hi[axis] - ba.lo[axis]) < eps;
-            for (int d = 0; d < 3; ++d)
-                if (d != axis)
-                    rectangular &= std::abs(ba.lo[d] - bb.lo[d]) < eps &&
-                                   std::abs(ba.hi[d] - bb.hi[d]) < eps;
-            if (!rectangular) continue;
-            Box joined;
-            for (int d = 0; d < 3; ++d) {
-                joined.lo[d] = std::min(ba.lo[d], bb.lo[d]);
-                joined.hi[d] = std::max(ba.hi[d], bb.hi[d]);
-            }
-            parent[rb] = ra;
-            fluid_bounds[ra] = joined;
-            changed = true;
+    for (const auto& ch : net["channels"]) {
+        auto a = index.find(ch.at("from")), b = index.find(ch.at("to"));
+        if (a == index.end() || b == index.end() || grid.voxel[a->second] != grid.voxel[b->second])
+            continue;
+        const int ra = root(a->second), rb = root(b->second);
+        if (ra == rb)
+            continue;
+        const auto& ba = fluid_bounds[ra];
+        const auto& bb = fluid_bounds[rb];
+        Box joined;
+        for (int d = 0; d < 3; ++d) {
+            joined.lo[d] = std::min(ba.lo[d], bb.lo[d]);
+            joined.hi[d] = std::max(ba.hi[d], bb.hi[d]);
         }
-    } while (changed);
+        parent[rb] = ra;
+        fluid_bounds[ra] = joined;
+    }
+    std::vector<double> fluid_volume(parent.size(), 0.);
+    std::vector<V> fluid_centroid(parent.size(), V{});
+    for (int i = 0; i < int(parent.size()); ++i) {
+        const int r = root(i);
+        const double v = volume(grid.fragments[i]);
+        fluid_volume[r] += v;
+        for (int d = 0; d < 3; ++d)
+            fluid_centroid[r][d] += v * center(grid.fragments[i])[d];
+    }
+    for (int i = 0; i < int(parent.size()); ++i)
+        if (fluid_volume[i] > 0)
+            for (int d = 0; d < 3; ++d)
+                fluid_centroid[i][d] /= fluid_volume[i];
     std::map<int, int> compact;
     std::map<std::string, std::string> remap;
     std::map<std::string, J> merged;
@@ -128,7 +131,10 @@ void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id
                                 {"high_m", support.hi},
                                 {"fluid_low_m", fluid_bounds[root(i)].lo},
                                 {"fluid_high_m", fluid_bounds[root(i)].hi},
-                                {"fluid_centroid_m", center(fluid_bounds[root(i)])},
+                                {"fluid_centroid_m", fluid_centroid[root(i)]},
+                                {"support_volume_m3", volume(support)},
+                                {"free_volume_m3", fluid_volume[root(i)]},
+                                {"void_fraction", fluid_volume[root(i)] / volume(support)},
                                 {"lattice_index", slot},
                                 {"fluid_fragments", J::array()}};
         } else {
@@ -164,11 +170,14 @@ void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id
         if (internal) {
             const auto key = std::make_pair(ch.at("from").get<std::string>(), ch.at("to").get<std::string>());
             const int axis = ch.at("mixing_axis");
-            const auto& a = fluid_bounds[root(index.at(old_a))];
-            const auto& b = fluid_bounds[root(index.at(old_b))];
-            const double length = std::abs(center(a)[axis] - center(b)[axis]);
+            const auto& a = fluid_centroid[root(index.at(old_a))];
+            const auto& b = fluid_centroid[root(index.at(old_b))];
+            const double length = std::abs(a[axis] - b[axis]);
             ch["mixing_length_m"] = length;
             ch["inertial_length_m"] = length;
+            V direction{};
+            direction[axis] = b[axis] >= a[axis] ? 1. : -1.;
+            ch["flow_direction"] = direction;
             if (passages.contains(key)) {
                 auto& previous = channels[passages.at(key)];
                 previous["area_m2"] = previous.at("area_m2").get<double>() + ch.at("area_m2").get<double>();
@@ -179,6 +188,23 @@ void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id
         channels.push_back(ch);
     }
     net["channels"] = std::move(channels);
+    // Store the compromise explicitly for inspection. area_m2 already is
+    // A_open = A_face * open_fraction; do NOT multiply Cd or S by it again.
+    auto& apertures = out["metadata"]["gas_face_apertures"];
+    for (const auto& [ends, index] : passages) {
+        const auto& ch = net["channels"][index];
+        const auto& support = geometry.at(ends.first);
+        const int axis = ch.at("mixing_axis");
+        double full = 1.;
+        for (int d = 0; d < 3; ++d)
+            if (d != axis)
+                full *= support["high_m"][d].get<double>() - support["low_m"][d].get<double>();
+        const double open = ch.at("area_m2");
+        if (!(open > 0.) || open > full * (1. + 1e-9))
+            fail("gas_mesh", "Invalid open face area after component merge");
+        apertures[ch.at("id").get<std::string>()] = {
+            {"full_area_m2", full}, {"open_area_m2", open}, {"open_fraction", open / full}};
+    }
     for (auto& contact : net["thermal_contacts"])
         if (remap.contains(contact.at("compartment")))
             contact["compartment"] = remap.at(contact.at("compartment"));
@@ -186,7 +212,9 @@ void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id
     report["cells"] = merged.size();
     report["passages"] = passages.size();
     report["layout"] = "uniform_masked";
-    report["subvolume_merge"] = "rectangular_only";
+    report["subvolume_merge"] = "connected_components";
+    report["obstacle_mask"] = "exact_open_face_area";
+    report["axis_planes_m"] = grid.planes;
     report["lattice_divisions"] = grid.divisions;
     report["lattice_slots"] = grid.supports.size();
     report["obstacle_fragments"] = grid.fragments.size();

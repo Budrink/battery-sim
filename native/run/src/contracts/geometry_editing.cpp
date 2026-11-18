@@ -28,6 +28,10 @@ nlohmann::json set_battery_geometry(const nlohmann::json& input, const std::stri
         throw std::invalid_argument("Battery model is missing");
     J model = *source;
     auto& mesh = e["numerics"]["batteries"][bid];
+    if (model.at("geometry").at("kind")=="cylinder" && !mesh.contains("geometry_approximation")) {
+        if (kind=="cylinder" && model.at("geometry").at("dimensions_m")==J(dimensions))return e;
+        throw std::invalid_argument("Physical cylinder resizing requires conservative pore/contact remeshing; the existing mesh was kept unchanged.");
+    }
     const auto old_dimensions =
         mesh.contains("geometry_approximation")
             ? mesh.at("geometry_approximation").at("geometry").at("dimensions_m").get<std::vector<double>>()

@@ -2,6 +2,7 @@
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include "editor/help/parameter_catalog.hpp"
+#include "shared/field_changes.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <algorithm>
@@ -23,7 +24,9 @@ inline void caption(const char* label, const char* key = nullptr) {
 inline bool text_input(const char* label, std::string* value, const char* key = nullptr) {
     caption(label, key);
     ImGui::SetNextItemWidth(-1);
-    return ImGui::InputText((std::string("##") + label).c_str(), value);
+    const bool edited = ImGui::InputText((std::string("##") + label).c_str(), value);
+    if (edited) changed(key ? key : label);
+    return edited;
 }
 inline bool begin_combo(const char* label, const char* preview) {
     caption(label);
@@ -33,7 +36,8 @@ inline bool begin_combo(const char* label, const char* preview) {
 inline bool combo(const char* label, int* value, const char* choices) {
     caption(label);
     ImGui::SetNextItemWidth(-1);
-    return ImGui::Combo((std::string("##") + label).c_str(), value, choices);
+    const bool edited = ImGui::Combo((std::string("##") + label).c_str(), value, choices);
+    return edited;
 }
 inline void hint(const char* format, ...) {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
@@ -46,7 +50,9 @@ inline void hint(const char* format, ...) {
 inline bool input(const char* label, double* value, const char* format = "%.8g", const char* key = nullptr) {
     caption(label, key);
     ImGui::SetNextItemWidth(-1);
-    return ImGui::InputDouble((std::string("##") + label).c_str(), value, 0, 0, format);
+    const bool edited = ImGui::InputDouble((std::string("##") + label).c_str(), value, 0, 0, format);
+    if (edited) changed(key ? key : label);
+    return edited;
 }
 inline bool number(J& object, const char* key, const char* label, double scale = 1., double offset = 0.) {
     if (!object.contains(key) || !object.at(key).is_number())
@@ -56,8 +62,10 @@ inline bool number(J& object, const char* key, const char* label, double scale =
     ImGui::SetNextItemWidth(-1);
     double value = object.at(key).get<double>() * scale + offset;
     const bool changed = ImGui::InputDouble("##value", &value, 0, 0, "%.8g") && std::isfinite(value);
-    if (changed)
+    if (changed) {
+        form::changed(key);
         object[key] = (value - offset) / scale;
+    }
     ImGui::PopID();
     return changed;
 }
@@ -68,8 +76,10 @@ inline void text(J& object, const char* key, const char* label) {
     caption(label, key);
     ImGui::SetNextItemWidth(-1);
     auto value = object.at(key).get<std::string>();
-    if (ImGui::InputText("##value", &value))
+    if (ImGui::InputText("##value", &value)) {
+        changed(key);
         object[key] = value;
+    }
     ImGui::PopID();
 }
 inline void integer(J& object, const char* key, const char* label) {
@@ -79,8 +89,10 @@ inline void integer(J& object, const char* key, const char* label) {
     caption(label, key);
     ImGui::SetNextItemWidth(-1);
     int value = object.at(key);
-    if (ImGui::InputInt("##value", &value))
+    if (ImGui::InputInt("##value", &value)) {
+        changed(key);
         object[key] = value;
+    }
     ImGui::PopID();
 }
 inline void vector(J& object, const char* key, const char* label, double scale = 1., bool integral = false) {
@@ -94,12 +106,16 @@ inline void vector(J& object, const char* key, const char* label, double scale =
         ImGui::SetNextItemWidth(-1);
         if (integral) {
             int v = object[key][i].get<int>();
-            if (ImGui::InputInt("##value", &v))
+            if (ImGui::InputInt("##value", &v)) {
+                changed(key);
                 object[key][i] = v;
+            }
         } else {
             double v = object[key][i].get<double>() * scale;
-            if (ImGui::InputDouble("##value", &v, 0, 0, "%.8g") && std::isfinite(v))
+            if (ImGui::InputDouble("##value", &v, 0, 0, "%.8g") && std::isfinite(v)) {
+                changed(key);
                 object[key][i] = v / scale;
+            }
         }
         ImGui::PopID();
     }

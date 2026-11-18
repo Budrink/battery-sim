@@ -1,5 +1,6 @@
 #include "battery_native/render/renderer.hpp"
 #include "battery_native/scenario_document.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include <nlohmann/json.hpp>
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -102,8 +103,10 @@ void shell_damage_regression(battery::SceneRenderer& renderer) {
     }
     channel.shell_object=6;channel.port_id="B:case:+z:outer";
     channel.opening.valve_radius_m=.005;aperture.effective_area_m2=0;
-    visual.show_ruptures=false;const auto no_ring=image();
-    visual.show_ruptures=true;require(no_ring!=image(),"Closed cylinder valve is hidden");
+    visual.show_ruptures=true;visual.show_ports=false;const auto no_ring=image();
+    visual.show_ruptures=false;require(no_ring==image(),"Closed valve is incorrectly drawn as rupture damage");
+    visual.show_ports=true;const auto with_ring=image();
+    channel.opening.valve_radius_m=0.;require(with_ring!=image(),"Closed cylinder valve is hidden in port annotations");
 }
 void gas_regression(battery::SceneRenderer& renderer) {
     using namespace battery;
@@ -176,6 +179,62 @@ void gas_regression(battery::SceneRenderer& renderer) {
     require(hot_without_burning==image(),"Flame visibility switch leaves artifacts");
     visual.show_combustion=true;state.time_s=2;
     require(hot_without_burning==image(),"Flame persists after R3 stops");
+}
+void curved_shell_regression(battery::SceneRenderer& renderer) {
+    using namespace battery;
+    Scenario s;
+    CellConfig c;c.id="round";c.shape=ShapeKind::Cylinder;c.dimensions_m={.02,.08};
+    c.thermal_divisions={2,16,2};c.heat_capacity_j_per_k=100.;s.cells={c};
+    ShellConfig shell;shell.contents_id=c.id;shell.material_id="steel";shell.thickness_m=.0002;
+    shell.density_kg_m3=7800.;shell.specific_heat_j_kg_k=500.;shell.contents_contact_h=100.;shell.seam_contact_h=100.;
+    add_physical_shell(s,shell);
+    Simulation sim(s);const auto& mesh=sim.thermal_mesh();auto frame=capture_visual_frame(sim);
+    frame.device_samples=nullptr;frame.samples.assign(mesh.volumes.size(),{298.15f,0.f,0.f,0.f});
+    const auto geometry=visual_geometry_from_json(nlohmann::json::object(),s);
+    OrbitCamera camera;camera.yaw=-.8;camera.pitch=.7;camera.distance=1.4;
+    VisualSettings settings;settings.show_gas=false;settings.battery_surface_opacity=.9;
+    GasChannel ch;ch.rupture=true;ch.shell_thermal_volume=0;
+    s.gas_channels.push_back(ch);frame.process.channels.resize(1);
+    frame.process.channels[0].opening_fraction=.9;frame.process.channels[0].effective_area_m2=.00001;
+    const auto image=[&] {
+        const auto texture=renderer.render(width,height,s,mesh,frame,geometry,camera,settings,-1);
+        std::vector<unsigned char> bytes(width*height*4);
+        glBindTexture(GL_TEXTURE_2D,texture);glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,bytes.data());
+        require(glGetError()==GL_NO_ERROR,"Curved physical mesh render failed");return bytes;
+    };
+    for(int object:{1,6}) {
+        s.gas_channels[0].shell_object=object;s.gas_channels[0].port_id=s.cells[object].id+":outer";
+        if(object==6) {
+            int centre=-1;
+            const auto& volumes=s.cells[object].fracture_volumes->volumes;
+            for(std::size_t i=0;i<volumes.size();++i)
+                if(std::hypot(volumes[i].center.x,volumes[i].center.y)<1e-12)centre=int(i);
+            require(centre>=0,"Missing central square cap pixel");
+            frame.process.fracture_pixels={{object,centre,.9}};
+        }
+        settings.show_ruptures=false;const auto intact=image();settings.show_ruptures=true;const auto torn=image();
+        int changed=0;
+        for(std::size_t i=0;i<torn.size();i+=4)
+            changed+=std::abs(int(torn[i])-int(intact[i]))+std::abs(int(torn[i+1])-int(intact[i+1]))+
+                     std::abs(int(torn[i+2])-int(intact[i+2]))>3;
+        require(changed>5,"Physical curved rupture is invisible");
+        require(torn==image(),"Physical curved rupture flickers while paused");
+        // Closed gas channels must not change the rupture image or require a
+        // per-face full graph search. Include unrelated and same-shell tiles.
+        const auto active=s.gas_channels.front();
+        for(int i=0;i<2000;++i) {
+            auto closed=active;closed.shell_object=(i%2)?object:3;
+            closed.shell_thermal_volume=i%32;
+            s.gas_channels.push_back(closed);
+            frame.process.channels.emplace_back();
+        }
+        require(torn==image(),"Closed channels change the indexed curved rupture overlay");
+        s.gas_channels.resize(1);frame.process.channels.resize(1);
+        frame.process.channels[0].opening_fraction=0;
+        for(auto& p:frame.process.fracture_pixels)p.opening_fraction=0.;
+        require(intact==image(),"Closed curved plate retains a rupture mark");
+        frame.process.channels[0].opening_fraction=.9;
+    }
 }
 void pad_regression(battery::SceneRenderer& renderer) {
     using namespace battery;
@@ -330,6 +389,7 @@ int main(int argc,char** argv){try {
     require(dense_changed>1000,"Dense surface lost actual spatial thermal field");
     gas_regression(renderer);
     shell_damage_regression(renderer);
+    curved_shell_regression(renderer);
     pad_regression(renderer);
     picking_regression(renderer);
     if(argc==2)file_gas_regression(renderer,argv[1]);

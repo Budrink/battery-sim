@@ -13,39 +13,30 @@ using J = nlohmann::json;
 void ExperimentEditor::Impl::draw_browser() {
     if (!browser)
         return;
+    if (!files.loaded()) files.refresh(".");
     ImGui::SetNextWindowSize({650, 500}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Import experiment JSON", &browser)) {
         ImGui::TextWrapped(
             "Select a complete experiment. Companion .editor.json files only store the view and are hidden.");
-        ImGui::TextWrapped("%s", std::filesystem::absolute(browse_path).string().c_str());
+        ImGui::TextWrapped("%s", files.path().string().c_str());
         if (ImGui::Button("Parent folder"))
-            browse_path = std::filesystem::absolute(browse_path).parent_path();
+            files.refresh(files.path().parent_path());
+        ImGui::SameLine();
+        if (ImGui::Button("Refresh files")) files.refresh(files.path());
         ImGui::BeginChild("files", {0, 0}, true);
-        try {
-            std::vector<std::filesystem::directory_entry> entries;
-            for (const auto& e : std::filesystem::directory_iterator(browse_path))
-                if (e.is_directory() || (e.path().extension() == ".json" &&
-                                         !e.path().filename().string().ends_with(".editor.json")))
-                    entries.push_back(e);
-            std::sort(entries.begin(), entries.end(),
-                      [](const auto& a, const auto& b) { return a.path() < b.path(); });
-            for (const auto& entry : entries) {
-                const bool dir = entry.is_directory();
-                const auto label = (dir ? "[dir] " : "") + entry.path().filename().string();
-                if (ImGui::Selectable(label.c_str())) {
-                    if (dir)
-                        browse_path = entry.path();
+            for (const auto& entry : files.entries()) {
+                if (ImGui::Selectable(entry.label.c_str())) {
+                    if (entry.directory)
+                        files.refresh(entry.path);
                     else {
-                        file_path = entry.path().string();
+                        file_path = entry.path.string();
                         import_requested = true;
                         browser = false;
                     }
                     break;
                 }
             }
-        } catch (const std::exception& e) {
-            ImGui::TextWrapped("%s", e.what());
-        }
+        if (!files.error().empty()) ImGui::TextWrapped("%s", files.error().c_str());
         ImGui::EndChild();
     }
     ImGui::End();

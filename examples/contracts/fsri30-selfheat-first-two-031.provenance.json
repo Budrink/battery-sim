@@ -1,0 +1,641 @@
+{
+  "status": "Selected approximate fit; boundary and gas-sensitivity checks passed",
+  "configuration": "examples/contracts/fsri30-selfheat-first-two-031.json",
+  "contract_sha256": "aa6cea24a71496da86a564fd0d241f9839e1a915851436b3c1c4b8afd0f87c30",
+  "probe_sha256": "c5e6f3a5e7251b51b44241c420dcde0d5a24e372bc4e7d5754fc2ed409998d03",
+  "runtime_environment": {
+    "BATTERY_GAS_REGION_MECHANICAL_ONLY": "1",
+    "BATTERY_GAS_REGION_FINITE_STAGES": "1",
+    "BATTERY_GAS_REGION_MIXING": "deferred",
+    "BATTERY_GAS_REGION_ACCESS": "centre_paths",
+    "BATTERY_GAS_REGION_SIZE": "2",
+    "BATTERY_GAS_REGION_ADAPTIVE": "1",
+    "BATTERY_GAS_FREE_METHOD": "parcel",
+    "BATTERY_GAS_FREE_SWEEPS": "1",
+    "BATTERY_GAS_FREE_EXPOSURE_S": "0.0005",
+    "BATTERY_GAS_FREE_QUIET": "1",
+    "BATTERY_GAS_CUDA_BLOCKS": "32",
+    "BATTERY_GAS_CUDA_THREADS": "64"
+  },
+  "selected_trial": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-031-short-conductive-pulse",
+  "boundary_trial": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-036-selected031-cut165",
+  "numerical_trial": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-037-selected031-gas-quarter-ms",
+  "original_seed": "fsri30-best-076; same finite inventories and fixture routes",
+  "experimental_comparison": {
+    "scope": "Operational first-two-event calibration; not independent validation or confirmed sensor mapping.",
+    "experiment_csv_sha256": "aaec3e3accd6adbd831ccfabceed9d88f509e1954da5dec1f6767d57fcbd0319",
+    "trial": "trial-031-short-conductive-pulse",
+    "end_s": 2220.0,
+    "reference": {
+      "T5": {
+        "peaks": [
+          {
+            "time_s": 1779.0,
+            "temperature_C": 1023.6439999999999,
+            "rise10_90_s": 15.995533100428702,
+            "drop10_K": 279.5289999999999,
+            "drop60_K": 423.2299999999999,
+            "drop10_fraction": 0.6604659405051625
+          },
+          {
+            "time_s": 2138.0,
+            "temperature_C": 906.0690000000001,
+            "rise10_90_s": 3.099611195995749,
+            "drop10_K": 74.22000000000003,
+            "drop60_K": 134.58500000000004,
+            "drop10_fraction": 0.5514730467734146
+          }
+        ],
+        "front400_first_s": 1763.43197424331,
+        "front400_second_s": null,
+        "front250_second_s": null,
+        "mean1900_2100_C": 580.7685575,
+        "mean1950_2100_C": 569.8697266666665,
+        "plateau_change_C": -56.65313000000003,
+        "at1790_C": 671.489
+      },
+      "T4": {
+        "peaks": [
+          {
+            "time_s": 1900.0,
+            "temperature_C": 180.35000000000002,
+            "rise10_90_s": 94.71827022877324,
+            "drop10_K": -6.752999999999986,
+            "drop60_K": -6.740000000000009,
+            "drop10_fraction": null
+          },
+          {
+            "time_s": 2162.0,
+            "temperature_C": 954.791,
+            "rise10_90_s": 23.702468690943533,
+            "drop10_K": 79.49100000000021,
+            "drop60_K": 263.5640000000001,
+            "drop10_fraction": 0.3016003703085406
+          }
+        ],
+        "front400_first_s": null,
+        "front400_second_s": 2139.3035743166747,
+        "front250_second_s": 2134.370260928351,
+        "mean1900_2100_C": 185.51367,
+        "mean1950_2100_C": 185.18462666666667,
+        "plateau_change_C": -0.11763999999999442,
+        "at1790_C": 103.04899999999998
+      }
+    },
+    "measured": {
+      "B10": {
+        "peaks": [
+          {
+            "time_s": 1772.7207133446354,
+            "temperature_C": 778.0467619214224,
+            "rise10_90_s": 7.075839342734071,
+            "drop10_K": 109.39292407593939,
+            "drop60_K": 174.29690565171666,
+            "drop10_fraction": 0.6276240170007974
+          },
+          {
+            "time_s": 2151.3603566723177,
+            "temperature_C": 694.1492795551725,
+            "rise10_90_s": 9.101288584781742,
+            "drop10_K": 17.606751341942754,
+            "drop60_K": 57.0436165118241,
+            "drop10_fraction": 0.30865419162708935
+          }
+        ],
+        "front400_first_s": 1762.9789194139983,
+        "front400_second_s": null,
+        "front250_second_s": null,
+        "mean1900_2100_C": 591.0170681668519,
+        "mean1950_2100_C": 584.052145507466,
+        "plateau_change_C": -51.22259705655438,
+        "at1790_C": 621.3665542356047
+      },
+      "B17": {
+        "peaks": [
+          {
+            "time_s": 1899.0810700169532,
+            "temperature_C": 175.82815764190752,
+            "rise10_90_s": 41.93708146046902,
+            "drop10_K": -0.9616358500044271,
+            "drop60_K": -6.247339970622193,
+            "drop10_fraction": null
+          },
+          {
+            "time_s": 2155.680178336159,
+            "temperature_C": 761.0216517474406,
+            "rise10_90_s": 39.72495969345073,
+            "drop10_K": 121.13424912916298,
+            "drop60_K": 143.7426685766651,
+            "drop10_fraction": 0.8427160169532826
+          }
+        ],
+        "front400_first_s": null,
+        "front400_second_s": 2134.8887127789503,
+        "front250_second_s": 2106.5231496251467,
+        "mean1900_2100_C": 186.34228202481802,
+        "mean1950_2100_C": 188.89360428021504,
+        "plateau_change_C": 18.156544952443653,
+        "at1790_C": 142.2413844132487
+      }
+    },
+    "checks": {
+      "first_vent_shell_C": {
+        "value": 130.71526830479712,
+        "target": 130.0,
+        "tolerance": 5.0,
+        "passes": true
+      },
+      "B10_preburst_mean_error_C": {
+        "value": -2.619841022738346,
+        "target": 0.0,
+        "tolerance": 5.0,
+        "passes": true
+      },
+      "B10_preburst_slope_K_s": {
+        "value": 0.2061931046169693,
+        "target": 0.22853154477101842,
+        "tolerance": 0.05,
+        "passes": true
+      },
+      "B10_front_s": {
+        "value": 1762.9789194139983,
+        "target": 1763.43197424331,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B10_peak_time_s": {
+        "value": 1772.7207133446354,
+        "target": 1779.0,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B10_peak_height_floor": {
+        "value": 778.0467619214224,
+        "minimum_C": 750.0,
+        "passes": true
+      },
+      "B17_front_s": {
+        "value": 2134.8887127789503,
+        "target": 2139.3035743166747,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B17_peak_time_s": {
+        "value": 2155.680178336159,
+        "target": 2162.0,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B17_peak_height_floor": {
+        "value": 761.0216517474406,
+        "minimum_C": 750.0,
+        "passes": true
+      },
+      "B10_tail_C": {
+        "value": 584.052145507466,
+        "target": 569.8697266666665,
+        "tolerance": 20.0,
+        "passes": true
+      },
+      "B10_second_response_height_floor": {
+        "value": 694.1492795551725,
+        "minimum_C": 750.0,
+        "passes": false
+      },
+      "B17_plateau_C": {
+        "value": 186.34228202481802,
+        "target": 185.51367,
+        "tolerance": 15.0,
+        "passes": true
+      },
+      "B17_plateau_change_C": {
+        "value": 18.156544952443653,
+        "target": -0.11763999999999442,
+        "tolerance": 15.0,
+        "passes": false
+      },
+      "first_fast_relaxation": {
+        "value": 0.6276240170007974,
+        "minimum": 0.5,
+        "passes": true
+      },
+      "first_rise_duration": {
+        "value": 7.075839342734071,
+        "maximum_s": 20.0,
+        "passes": true
+      },
+      "second_rise250_400": {
+        "value": 28.365563153803578,
+        "maximum_s": 12.0,
+        "passes": false
+      },
+      "thermal_residual_j": {
+        "value": 2.3347092792391777e-07,
+        "target": 0.0,
+        "tolerance": 0.001,
+        "passes": true
+      },
+      "chemical_residual_j": {
+        "value": 1.0151416063308716e-07,
+        "target": 0.0,
+        "tolerance": 0.001,
+        "passes": true
+      },
+      "mass_residual_kg": {
+        "value": 2.375877272697835e-14,
+        "target": 0.0,
+        "tolerance": 1e-09,
+        "passes": true
+      },
+      "oxygen_residual_kg": {
+        "value": 6.162848009694244e-13,
+        "target": 0.0,
+        "tolerance": 1e-09,
+        "passes": true
+      }
+    },
+    "passes": false,
+    "failed": [
+      "B10_second_response_height_floor",
+      "B17_plateau_change_C",
+      "second_rise250_400"
+    ]
+  },
+  "selection": {
+    "status": "Selected approximate fit; boundary and gas-sensitivity checks passed",
+    "trial": "trial-031-short-conductive-pulse",
+    "basis": "User explicitly prioritizes main400 event times, form and average temperatures; peak height less reliable, T4/B17 mapping relaxed. Latest specific requests vent around130C and remove late preheat deficit. Auxiliary exploratory criteria were introduced by the agent and remain reported as failures; no old score modified.",
+    "required_checks": {
+      "first_vent_shell_C": {
+        "value": 130.71526830479712,
+        "target": 130.0,
+        "tolerance": 5.0,
+        "passes": true
+      },
+      "B10_preburst_mean_error_C": {
+        "value": -2.619841022738346,
+        "target": 0.0,
+        "tolerance": 5.0,
+        "passes": true
+      },
+      "B10_preburst_slope_K_s": {
+        "value": 0.2061931046169693,
+        "target": 0.22853154477101842,
+        "tolerance": 0.05,
+        "passes": true
+      },
+      "B10_front_s": {
+        "value": 1762.9789194139983,
+        "target": 1763.43197424331,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B10_peak_time_s": {
+        "value": 1772.7207133446354,
+        "target": 1779.0,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B10_peak_height_floor": {
+        "value": 778.0467619214224,
+        "minimum_C": 750.0,
+        "passes": true
+      },
+      "B17_front_s": {
+        "value": 2134.8887127789503,
+        "target": 2139.3035743166747,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B17_peak_time_s": {
+        "value": 2155.680178336159,
+        "target": 2162.0,
+        "tolerance": 10.0,
+        "passes": true
+      },
+      "B17_peak_height_floor": {
+        "value": 761.0216517474406,
+        "minimum_C": 750.0,
+        "passes": true
+      },
+      "B10_tail_C": {
+        "value": 584.052145507466,
+        "target": 569.8697266666665,
+        "tolerance": 20.0,
+        "passes": true
+      },
+      "B17_plateau_C": {
+        "value": 186.34228202481802,
+        "target": 185.51367,
+        "tolerance": 15.0,
+        "passes": true
+      },
+      "first_fast_relaxation": {
+        "value": 0.6276240170007974,
+        "minimum": 0.5,
+        "passes": true
+      },
+      "first_rise_duration": {
+        "value": 7.075839342734071,
+        "maximum_s": 20.0,
+        "passes": true
+      },
+      "thermal_residual_j": {
+        "value": 2.3347092792391777e-07,
+        "target": 0.0,
+        "tolerance": 0.001,
+        "passes": true
+      },
+      "chemical_residual_j": {
+        "value": 1.0151416063308716e-07,
+        "target": 0.0,
+        "tolerance": 0.001,
+        "passes": true
+      },
+      "mass_residual_kg": {
+        "value": 2.375877272697835e-14,
+        "target": 0.0,
+        "tolerance": 1e-09,
+        "passes": true
+      },
+      "oxygen_residual_kg": {
+        "value": 6.162848009694244e-13,
+        "target": 0.0,
+        "tolerance": 1e-09,
+        "passes": true
+      }
+    },
+    "required_checks_pass": true,
+    "strict_exploratory_screen_pass": false,
+    "unresolved_auxiliary_diagnostics": {
+      "B10_second_response_height_floor": {
+        "value": 694.1492795551725,
+        "minimum_C": 750.0,
+        "passes": false
+      },
+      "B17_plateau_change_C": {
+        "value": 18.156544952443653,
+        "target": -0.11763999999999442,
+        "tolerance": 15.0,
+        "passes": false
+      },
+      "second_rise250_400": {
+        "value": 28.365563153803578,
+        "maximum_s": 12.0,
+        "passes": false
+      }
+    },
+    "boundary_checks_pending": false,
+    "numerical_replay_pending": false,
+    "independent_validation": false,
+    "boundary_check": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-036-selected031-cut165/qualification-audit.json",
+    "numerical_check": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-037-selected031-gas-quarter-ms/numerical-comparison.json",
+    "exported_configuration": "/home/konstantin/work/battery-sim/examples/contracts/fsri30-selfheat-first-two-031.json"
+  },
+  "numerical_checks": {
+    "scope": "Sensitivity to gas exposure only; not independent experimental validation or universal convergence proof.",
+    "accepted": true,
+    "contract_identical": true,
+    "standard_exposure_s": 0.0005,
+    "finer_exposure_s": 0.00025,
+    "comparisons": {
+      "B10_front400_s": {
+        "reference": 1762.9789194139983,
+        "finer": 1762.8572564391613,
+        "difference": -0.12166297483690869,
+        "limit": 5.0,
+        "passes": true
+      },
+      "B10_peak_time_s": {
+        "reference": 1772.7207133446354,
+        "finer": 1772.0405350084766,
+        "difference": -0.6801783361588605,
+        "limit": 10.0,
+        "passes": true
+      },
+      "B10_peak_C": {
+        "reference": 778.0467619214224,
+        "finer": 774.9984541183723,
+        "difference": -3.048307803050193,
+        "limit": 50.0,
+        "passes": true
+      },
+      "B10_mean_C": {
+        "reference": 584.052145507466,
+        "finer": 584.5825707115171,
+        "difference": 0.5304252040510846,
+        "limit": 10.0,
+        "passes": true
+      },
+      "B17_front400_s": {
+        "reference": 2134.8887127789503,
+        "finer": 2133.797451671257,
+        "difference": -1.091261107693299,
+        "limit": 5.0,
+        "passes": true
+      },
+      "B17_peak_time_s": {
+        "reference": 2155.680178336159,
+        "finer": 2152.380624176556,
+        "difference": -3.299554159602849,
+        "limit": 10.0,
+        "passes": true
+      },
+      "B17_peak_C": {
+        "reference": 761.0216517474406,
+        "finer": 759.3407059538073,
+        "difference": -1.6809457936333274,
+        "limit": 50.0,
+        "passes": true
+      },
+      "B17_mean_C": {
+        "reference": 186.34228202481802,
+        "finer": 187.61250956031978,
+        "difference": 1.2702275355017605,
+        "limit": 10.0,
+        "passes": true
+      },
+      "B10_preburst_mean_error_C": {
+        "reference": -2.619841022738346,
+        "finer": -2.6167842877481187,
+        "difference": 0.0030567349902272944,
+        "limit": 2.0,
+        "passes": true
+      },
+      "first_vent_shell_C": {
+        "reference": 130.71526830479712,
+        "finer": 130.71535790206002,
+        "difference": 8.95972628995878e-05,
+        "limit": 2.0,
+        "passes": true
+      },
+      "B10_second_peak_time_s": {
+        "reference": 2151.3603566723177,
+        "finer": 2149.081070016953,
+        "difference": -2.279286655364558,
+        "limit": 10.0,
+        "passes": true
+      },
+      "B10_second_peak_temperature_C": {
+        "reference": 694.1492795551725,
+        "finer": 693.5701210402,
+        "difference": -0.5791585149725051,
+        "limit": 50.0,
+        "passes": true
+      }
+    },
+    "native_constraints": [
+      {
+        "scope": "Native conservation and step constraints; not experimental validation",
+        "checks": {
+          "completed": true,
+          "fresh": true,
+          "complete_trajectory": true,
+          "minimum_step": true,
+          "ledgers": true,
+          "no_floor_retry": true,
+          "no_saturated_visits": true
+        },
+        "accepted": true,
+        "maximum_absolute_ledgers": {
+          "thermal_residual_j": 2.3347092792391777e-07,
+          "chemical_residual_j": 1.0151416063308716e-07,
+          "mass_residual_kg": 2.375877272697835e-14,
+          "oxygen_residual_kg": 6.162848009694244e-13
+        },
+        "limits": {
+          "thermal_residual_j": 0.001,
+          "chemical_residual_j": 0.001,
+          "mass_residual_kg": 1e-09,
+          "oxygen_residual_kg": 1e-09
+        },
+        "minimum_regular_step_s": 0.005,
+        "maximum_counters": {
+          "floor_bounded_retries": 0,
+          "split_step_retries": 0,
+          "mc_saturated_visits_last_window": 0
+        },
+        "average_realtime_factor": 3.3083100192027706
+      },
+      {
+        "scope": "Native conservation and step constraints; not experimental validation",
+        "checks": {
+          "completed": true,
+          "fresh": true,
+          "complete_trajectory": true,
+          "minimum_step": true,
+          "ledgers": true,
+          "no_floor_retry": true,
+          "no_saturated_visits": true
+        },
+        "accepted": true,
+        "maximum_absolute_ledgers": {
+          "thermal_residual_j": 1.0116491466760635e-07,
+          "chemical_residual_j": 1.0477378964424133e-07,
+          "mass_residual_kg": 2.353672812205332e-14,
+          "oxygen_residual_kg": 6.404876629062528e-13
+        },
+        "limits": {
+          "thermal_residual_j": 0.001,
+          "chemical_residual_j": 0.001,
+          "mass_residual_kg": 1e-09,
+          "oxygen_residual_kg": 1e-09
+        },
+        "minimum_regular_step_s": 0.005,
+        "maximum_counters": {
+          "floor_bounded_retries": 0,
+          "split_step_retries": 0,
+          "mc_saturated_visits_last_window": 0
+        },
+        "average_realtime_factor": 2.9919653528072048
+      }
+    ],
+    "independent_validation": false,
+    "default_runtime_changed": false
+  },
+  "heater_off_checks": {
+    "scope": "Native conservation and step constraints; not experimental validation",
+    "checks": {
+      "completed": true,
+      "fresh": true,
+      "complete_trajectory": true,
+      "minimum_step": true,
+      "ledgers": true,
+      "no_floor_retry": true,
+      "no_saturated_visits": true
+    },
+    "accepted": true,
+    "maximum_absolute_ledgers": {
+      "thermal_residual_j": 8.601637091487646e-08,
+      "chemical_residual_j": 1.0011717677116394e-07,
+      "mass_residual_kg": 2.3314683517128287e-14,
+      "oxygen_residual_kg": 2.1355139878664886e-13
+    },
+    "limits": {
+      "thermal_residual_j": 0.001,
+      "chemical_residual_j": 0.001,
+      "mass_residual_kg": 1e-09,
+      "oxygen_residual_kg": 1e-09
+    },
+    "minimum_regular_step_s": 0.005,
+    "maximum_counters": {
+      "floor_bounded_retries": 0,
+      "split_step_retries": 0,
+      "mc_saturated_visits_last_window": 0
+    },
+    "average_realtime_factor": 4.524990320863335,
+    "heater_off_checks": {
+      "heater_zero": true,
+      "chemical_heat": true,
+      "core_heating": true,
+      "increasing_R2": true,
+      "no_short": true,
+      "charge_unchanged": true,
+      "subsequent_burst": true
+    },
+    "heater_off_accepted": true,
+    "heater_off_shell_cooling": {
+      "maximum_sampled_10s_drop_K": 14.346343500555491,
+      "start_s": 1703.4008916807943,
+      "minimum_before_ISC_C": 135.61030945645172,
+      "note": "Changed heater boundary only; no shell temperature clamp. Linear interpolation of native samples."
+    }
+  },
+  "early_vent": {
+    "first_open_physical_s": 1330.1657934694388,
+    "shell_C_interpolated_at_first_open": 130.31398022412284,
+    "first_saved_sample": {
+      "time_s": 1335.0,
+      "shell_C": 130.71526830479712,
+      "delta_p_max_pa": 14727.178275725324,
+      "first_open_s": 1330.1657934694388,
+      "inside_max_pa": 116042.81690069848,
+      "net_flow_kg_s": 7.284426364884637e-07,
+      "net_out_kg": 5.2334938875603025e-06,
+      "open_area_m2": 3.15858385550449e-08,
+      "other_rupture_m2": 0.0,
+      "transferred_chemical_j": 23.015749263063938,
+      "transferred_energy_j": 1.1625400745540209,
+      "valve_open_m2": 3.1585838555044865e-08
+    },
+    "real_outward_mass_flow": true,
+    "temperature_trigger_used": false,
+    "note": "Temperature interpolated only to estimate native valve-event temperature; no trajectory time shift or scaling."
+  },
+  "registry_records": {
+    "constitutive_law": "3a5610f74cc12912f984375bfd791e51823506dc7cff75724d57c562ca70aade",
+    "geometry_prior": "d6a6c4c114ca5698f11a725b7022fd425275dc3fd76b91d0f9dada921f849cd2",
+    "numerical_method": "31263f549b657da8f094ae1d7fb6bacdb7ed2aee9d5acdc7939031f8fcdb710e"
+  },
+  "protected_hashes": {
+    "examples/contracts/module-4x4.json": "0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d",
+    "examples/contracts/fsri30-best-076.json": "3ad3b87d5b1f17155b1393f4e53f836824412d306920502f5cd66b72866dc771",
+    "examples/contracts/fsri30-selfheat-candidate-006.json": "59020f076754b0c30ac0d82f8e3521ddd86e9c95632ea5740c5687b604e5755d"
+  },
+  "calibrated": false,
+  "independent_validation": false,
+  "qualification": "numerically_verified approximate calibration",
+  "embedded_provenance_note": "Export is byte-identical to the measured contract; historical embedded notes are retained. This sidecar records the current parameter changes and evidence.",
+  "registry_flag_note": "Registry calibrated/validated flags require independent validation; selecting this fit does not assert it.",
+  "limits": "T4/B17 sensor mapping unconfirmed. Auxiliary B17 prefront/drift and B10 second response errors remain. Later waves not calibrated."
+}

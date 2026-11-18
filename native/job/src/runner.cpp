@@ -17,12 +17,21 @@ json cell_snapshot(const Simulation& sim) {
         const auto& c = sim.cells()[i];
         cells.push_back({{"id", sim.scenario().cells[i].id},
                          {"temperature_k", c.temperature_k},
+                         {"temperature_mean_1s_k", sim.cell_temperature_observation().mean_k().at(i)},
                          {"damage", c.damage},
                          {"mode", name(c.mode)},
                          {"stored_energy_j", c.stored_energy_j},
                          {"chemical_energy_remaining_j", c.chemical_energy_remaining_j}});
     }
-    return {{"schema_version", schema_version}, {"time_s", sim.time_s()}, {"cells", cells}};
+    json gas = json::array();
+    const auto& means = sim.gas_temperature_observation().mean_k();
+    for(std::size_t i=0;i<means.size();++i)
+        gas.push_back({{"id",sim.scenario().gas_compartments[i].id},{"temperature_mean_1s_k",means[i]}});
+    return {{"schema_version", schema_version}, {"time_s", sim.time_s()}, {"cells", cells},
+            {"gas_temperature_observations",gas},
+            {"temperature_observation",{{"window_s",1.},
+                {"coverage_s",sim.cell_temperature_observation().coverage_s()},
+                {"method","trailing_boxcar_piecewise_linear"}}}};
 }
 json expectations(const Simulation& sim) {
     const auto& scenario = sim.scenario();
@@ -70,7 +79,8 @@ std::string read_restart(const Request& request, const std::string& contract) {
     if (metadata.at("checksum_fnv1a64") != checksum(bytes))
         throw std::invalid_argument("Checkpoint checksum mismatch");
     checkpoint::Reader reader(bytes);
-    if (reader.text() != "battery-simulation-v1" || reader.text() != contract)
+    const auto version = reader.text();
+    if ((version != "battery-simulation-v1" && version != "battery-simulation-v2") || reader.text() != contract)
         throw std::invalid_argument("Checkpoint physics/topology contract mismatch");
     return bytes;
 }

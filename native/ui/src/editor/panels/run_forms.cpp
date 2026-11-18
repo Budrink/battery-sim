@@ -4,13 +4,25 @@
 namespace battery::ui {
 void ExperimentEditor::Impl::draw_run_settings() {
     auto& settings = document.draft.at("numerics").at("simulation");
+    {
+    form::FieldChanges run_fields([&](std::string_view field) {
+        document.field_changed("run." + std::string(field));
+    });
     ImGui::SeparatorText("Simulation time");
     form::number(settings, "duration_s", "Simulation duration [s]");
     form::number(settings, "max_dt_s", "Maximum physical timestep [s]");
     form::number(settings, "minimum_dt_s", "Minimum permitted timestep [s]");
+    form::hint("Minimum: 0 for reference mode, otherwise at least 0.005 s and no greater than maximum. "
+               "These are solver limits, not measurement intervals.");
+    const double minimum = settings.value("minimum_dt_s", 0.);
+    const double maximum = settings.value("max_dt_s", 0.);
+    if (minimum < 0. || (minimum > 0. && minimum < .005) || minimum > maximum || maximum <= 0.)
+        ImGui::TextWrapped("Invalid timestep limits: minimum %.8g s / maximum %.8g s. Correct these before Run simulation.",
+                           minimum, maximum);
     form::number(settings, "output_interval_s", "Recording interval [s]");
     form::number(settings, "step_interval_s", "Integration output interval [s]");
     form::number(settings, "stability_factor", "Explicit thermal stability safety factor [0..1]");
+    }
     ImGui::SeparatorText("Battery thermal grid");
     auto& grids = document.draft.at("numerics").at("batteries");
     ImGui::TextWrapped(
@@ -39,11 +51,8 @@ void ExperimentEditor::Impl::draw_run_settings() {
         form::vector(grids.at(id), "divisions", "Number of thermal zones along X / Y / Z", 1., true);
     ImGui::SeparatorText("Gas solver accuracy");
     auto& gas = document.draft.at("assembly").at("gas_network");
-    ImGui::TextWrapped("Configured solver: %s. Live solver switching is in the viewer controls.",
-                       gas.value("mass_backend", "cuda_global").c_str());
+    ImGui::TextWrapped("Kawasaki Monte Carlo: heat and gas transport. Applied automatically to every new run, including imported contracts.");
     form::number(gas, "coupled_transport_interval_s", "Gas / thermal coupling interval [s]");
-    form::integer(gas, "averaged_pressure_iterations", "Pressure solver iteration limit");
-    form::integer(gas, "averaged_payload_iterations", "Transport solver iteration limit");
     ImGui::SeparatorText("Experimental measurements");
     if (auto* m = form::record("Measurement", document.draft.at("measurements"))) {
         ImGui::TextWrapped("Quantity: %s [%s]", m->value("quantity", "").c_str(),

@@ -5,7 +5,8 @@
 
 namespace battery {
 // Explicit launch overrides, not material laws or renderer preferences.
-// Defaults preserve the scenario exactly, including all calibrated parameters.
+// All application/service runs use MC transport. Material parameters and
+// geometry are preserved; legacy backend labels cannot re-enable network mode.
 struct RunConfiguration {
     int environment_mesh_scale = 1;
     bool isothermal_batteries = false;

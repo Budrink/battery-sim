@@ -24,7 +24,7 @@ __global__ void shell_event_kernel(int count, DeviceRows rows, const DeviceChann
                                    ShellDamageState* damage, const DeviceVolume* volumes,
                                    const Material* materials, ThermalState* solid,
                                    const GasState* pressure_snapshot, GasState* gas, GasModel model,
-                                   GasChannelState* states, double speed) {
+                                   GasChannelState* states, double speed, const double* pressure) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;
@@ -34,8 +34,7 @@ __global__ void shell_event_kernel(int count, DeviceRows rows, const DeviceChann
         if (c.from != i || !discrete_shell_events(c.opening))
             continue;
         const int begin = shell_begin(c, offsets), end = shell_end(c, offsets);
-        const double dp = pressure_snapshot[i].pressure_pa -
-                          (c.to < 0 ? c.outside_pressure : pressure_snapshot[c.to].pressure_pa);
+        const double dp = shell_pressure_difference(c, pressure_snapshot, pressure);
         const double cost = c.opening.fracture_energy_j_per_m2;
         for (int k = begin; k < end; ++k)
             if (shell_event_due(c, patches[k], damage[k], dp))
@@ -55,8 +54,7 @@ __global__ void shell_event_kernel(int count, DeviceRows rows, const DeviceChann
         if (c.from != i || !discrete_shell_events(c.opening))
             continue;
         const int begin = shell_begin(c, offsets), end = shell_end(c, offsets);
-        const double dp = pressure_snapshot[i].pressure_pa -
-                          (c.to < 0 ? c.outside_pressure : pressure_snapshot[c.to].pressure_pa);
+        const double dp = shell_pressure_difference(c, pressure_snapshot, pressure);
         const double cost = c.opening.fracture_energy_j_per_m2;
         double spent = 0.;
         for (int k = begin; k < end; ++k)

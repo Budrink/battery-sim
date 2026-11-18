@@ -19,7 +19,7 @@ AMBIENT_HD inline kg::Node reservoir(const GasAmbientBoundary& b, const kg::Sett
     return {mass, mass * s.cv * b.temperature_k, 1., 0., 0., mass * b.oxidizer_mass_fraction};
 }
 // Implicit compressible orifice, bracketed by EXACT pressure equalization.
-// Bisection is algebraic work, not hidden physical timesteps. Adiabatic outflow
+// Root solving is algebraic work, not hidden physical timesteps. Adiabatic outflow
 // carries cp*T enthalpy; inflow carries the ambient donor's cp*T.
 AMBIENT_HD inline void pressure_exchange(kg::Node& n, const GasAmbientBoundary& b, const kg::Settings& s,
                                          double dt, Transfer& transfer) {
@@ -35,28 +35,58 @@ AMBIENT_HD inline void pressure_exchange(kg::Node& n, const GasAmbientBoundary& 
                            : (b.pressure_pa * n.volume / s.R - n.energy / s.cv) / (gamma * b.temperature_k);
     if (!(cap > 0.))
         return;
-    kg::Edge edge;
-    edge.area = b.area_m2;
-    edge.cd = b.discharge_coefficient;
-    const auto bath = reservoir(b, s);
-    double low = 0., high = cap;
-    for (int k = 0; k < 48; ++k) {
-        const double dm = (low + high) / 2.;
-        auto probe = n;
-        if (outward) {
-            probe.mass -= dm;
-            probe.energy -= kg::packet_energy(n, dm, s);
-        } else {
-            probe.mass += dm;
-            probe.energy += (s.cv + s.R) * b.temperature_k * dm;
+    double low = 0., high = cap, dm = cap / 2.;
+    const double a = (gamma - 1.) / gamma;
+    const double critical_log = log(2. / (gamma + 1.)) / a;
+    const double choked_f2 = gamma * exp((gamma + 1.) / (gamma - 1.) * log(2. / (gamma + 1.)));
+    const double initial_log_ratio = log1p((b.pressure_pa - p) / p);
+    const double pressure_per_mass = gamma * s.R * b.temperature_k / n.volume;
+    const double scale = b.area_m2 * b.discharge_coefficient * (outward ? p : b.pressure_pa) /
+                         sqrt(s.R * (outward ? kg::temperature(n, s) : b.temperature_k));
+    // Same backward-Euler orifice root, with its analytical derivative.
+    // Keep the bracket: Newton must never overdraw the equalizing inventory.
+    for (int k = 0; k < 64; ++k) {
+        // Pure gas has P/P0=(m/m0)^gamma on adiabatic outflow.
+        // Evaluate the very same orifice law directly, sharing its logarithm
+        // with the derivative instead of rebuilding two Nodes and recomputing
+        // gamma, critical pressure, temperature and powers every iteration.
+        const double log_remaining = outward ? log1p(-dm / n.mass) : 0.;
+        const double pp = outward ? p * exp(gamma * log_remaining) : p + pressure_per_mass * dm;
+        const double lr = outward ? initial_log_ratio - gamma * log_remaining
+                                  : log1p((pp - b.pressure_pa) / b.pressure_pa);
+        double h = 0., f2 = 0.;
+        if (lr <= critical_log) {
+            f2 = choked_f2;
+        } else if (lr < 0.) {
+            const double missing = -expm1(a * lr);
+            f2 = 2. / a * exp(2. / gamma * lr) * missing;
+            h = 2. / gamma - a * (1. - missing) / missing;
         }
-        const double flow = outward ? kg::flow(probe, bath, edge, s) : kg::flow(bath, probe, edge, s);
-        if (dm < dt * flow)
+        const double flow = scale * exp(.5 * (gamma + 1.) * log_remaining) * sqrt(f2);
+        const double residual = dm - dt * flow;
+        if (residual < 0.)
             low = dm;
         else
             high = dm;
+        double slope = 1.;
+        if (flow > 0.) {
+            const double dlog = outward
+                ? (-.5 * (gamma + 1.) + .5 * gamma * h) / (n.mass - dm)
+                : .5 * h * pressure_per_mass / pp;
+            slope -= dt * flow * dlog;
+        }
+        // Pressure is reconstructed from finite-precision inventories. Near
+        // equilibrium cap may be smaller than one inventory ulp: demanding
+        // relative accuracy in cap then only repeats indistinguishable probes.
+        const double resolution = 4. * DBL_EPSILON * fmax(n.mass, cap);
+        if (high - low <= resolution ||
+            (flow > 0. && fabs(residual) / slope <= resolution))
+            break;
+        const double proposal = dm - residual / slope;
+        const double next = proposal > low && proposal < high ? proposal : (low + high) / 2.;
+        if (next == dm) break;
+        dm = next;
     }
-    const double dm = (low + high) / 2.;
     if (outward) {
         const double remaining = 1. - dm / n.mass;
         n.energy -= kg::packet_energy(n, dm, s);

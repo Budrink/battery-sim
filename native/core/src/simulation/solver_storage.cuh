@@ -22,6 +22,8 @@ struct CudaSolver::Impl {
     Buffer<ThermalState> state_a, state_b, local_state;
     Buffer<InterfaceState> edge_state, edge_next, macro_edges;
     std::unique_ptr<Buffer<int>> conversion_ids, legacy_ids;
+    std::unique_ptr<Buffer<int>> shared_short_ids;
+    std::unique_ptr<Buffer<double>> shared_short_reserve;
     std::unique_ptr<Buffer<int>> film_aging_ids;
     bool has_volatile = false;
     std::array<std::unique_ptr<Buffer<int>>, 4> edge_ids;
@@ -29,6 +31,7 @@ struct CudaSolver::Impl {
     Buffer<GasTransfer> source_transfer, channel_transfer, gas_reaction;
     Buffer<CellState> macro_cells;
     Buffer<int> offsets, adjacency, object_offsets, interface_offsets, interface_ids;
+    std::unique_ptr<Buffer<int>> fracture_group_offsets;
     Buffer<double> flux, dt, constant_g, cfl, hard_dt;
     Buffer<StepResult> result;
     Buffer<int> electrical_objects, electrical_edge_offsets, electrical_offsets, electrical_adjacency;
@@ -56,11 +59,19 @@ struct CudaSolver::Impl {
     std::unique_ptr<Buffer<int>> aperture_patch_ids;
     std::unique_ptr<Incidence> aperture_channel_rows;
     std::unique_ptr<Buffer<DeviceShellPatch>> shell_patches;
+    // First volumes.n entries are coarse thermal-associated histories. The
+    // independent mechanical pixels follow them; no ThermalState is allocated
+    // for that tail. Prefix rollback and checkpoint copying include both parts.
     std::unique_ptr<Buffer<ShellDamageState>> shell_damage, shell_next, shell_rates;
     std::unique_ptr<Buffer<double>> shell_work_power;
+    std::unique_ptr<Buffer<double>> shell_pressure_a, shell_pressure_b;
+    const double* mechanical_pressure() const {
+        return scenario.gas_model.shell_pressure_average_s > 0. ? shell_pressure_a->p : nullptr;
+    }
     // Transient connected-front proposals; never part of committed/checkpoint state.
     std::unique_ptr<Buffer<double>> plate_delta, fracture_budget_scale;
     std::unique_ptr<Buffer<int>> plate_order;
+    std::unique_ptr<Buffer<ShellDamageState>> plate_clocks;
     std::unique_ptr<Buffer<GasState>> shell_event_pressure_snapshot;
     // Scratch inputs for the leading aperture operator. Committed buffers are
     // never modified by prepare/retry; pointer swaps are restored before commit.
@@ -69,12 +80,55 @@ struct CudaSolver::Impl {
     std::unique_ptr<Buffer<GasChannelState>> prefix_channels;
     std::unique_ptr<Buffer<ShellDamageState>> prefix_shell;
     std::vector<DeviceShellPatch> shell_geometry;
+    FractureMesh fracture_mesh;
+    std::unique_ptr<Buffer<FracturePixel>> fracture_pixels;
+    std::unique_ptr<Buffer<FractureBinding>> fracture_bindings;
+    std::unique_ptr<Buffer<int>> pixel_groups, pixel_order;
+    std::unique_ptr<Buffer<double>> pixel_load, pixel_delta, pixel_budget;
+    std::unique_ptr<Buffer<ShellDamageState>> pixel_candidate;
+    std::unique_ptr<Incidence> pixels_by_pixel, pixels_by_channel, pixels_by_thermal, pixels_by_gas;
+    // Immutable diagnostic baseline. Never rediscover it by searching all
+    // gas channels for every thermal node on each UI observation.
+    std::vector<double> reference_shell_damage;
     bool prefix_inputs_active = false, prefix_applied = false;
+    // Local mechanics/flow stages are inside ONE rollbackable physical step.
+    std::unique_ptr<Buffer<GasState>> fracture_pressure_snapshot;
+    std::unique_ptr<Buffer<int>> fracture_active;
+    int fracture_substeps = 1;
+    Buffer<StepSelection> step_selection{1};
+    StepSelection selected_step{};
+    std::unique_ptr<DeviceBatchExecution> batch;
+    bool capturing_batch = false;
+    DeviceScalar device_time(double time) const {
+        return {time, capturing_batch ? &batch->clock.p->evaluation_time : nullptr};
+    }
+    DeviceScalar device_cap(double cap) const {
+        return {cap, capturing_batch ? &batch->clock.p->cap : nullptr};
+    }
+    void build_device_batch(double time, double safety, const RuntimeParameters&,
+                            const std::vector<HeatingProtocolState>&);
+    std::unique_ptr<Buffer<unsigned char>> step_observations;
+    std::vector<unsigned char> host_observations;
     std::unique_ptr<Incidence> volume_patches, gas_patches_rows, gas_channels_rows, gas_sources_rows,
         shell_channels_rows;
     double cached_interface_scale = -1, cached_ambient_scale = -1, cached_safety = -1;
     bool has_isothermal = false, has_spatial = false;
     bool prepared = false;
+    bool thermal_mc = false;
+    // Conduction stiffness is resolved locally, not by repeating gas/chemistry.
+    bool local_heat_transport = false;
+    bool curved_heat_transport = false;
+    double thermal_step_limit = 1e300;
+    Buffer<double> external_cfl{1};
+    std::uint64_t heat_seed = 20261110, heat_sequence = 0;
+    std::unique_ptr<Buffer<HeatEndpoint>> heat_nodes;
+    std::unique_ptr<Buffer<double>> heat_observation_dt;
+    std::unique_ptr<Buffer<int>> heat_node_ids, heat_edge_ids;
+    std::unique_ptr<Buffer<int>> heat_device_offsets;
+    int heat_sweep_blocks = 0;
+    std::vector<int> heat_color_offsets;
+    void initialize_heat_colors();
+    void apply_local_heat(double time, const RuntimeParameters&);
     int work_threads;
     int work_blocks(std::size_t n) const {
         return static_cast<int>((n + work_threads - 1) / work_threads);
@@ -201,12 +255,13 @@ struct CudaSolver::Impl {
             circuit_mask = std::make_unique<Buffer<int>>(s.cells.size());
             std::vector<int> mask(s.cells.size(), 0);
             for (const auto& b : circuit.branches)
-                if (b.kind == CircuitKind::Battery) mask[b.object] = 1;
+                if (b.kind == CircuitKind::Battery)
+                    mask[b.object] = 1;
             circuit_mask->upload(mask);
             circuit_r = std::make_unique<Buffer<double>>(count);
             circuit_i = std::make_unique<Buffer<double>>(count);
             circuit_v = std::make_unique<Buffer<double>>(count);
-            circuit_matrix = std::make_unique<Buffer<double>>(n*n);
+            circuit_matrix = std::make_unique<Buffer<double>>(n * n);
             circuit_rhs = std::make_unique<Buffer<double>>(n);
             circuit_voltage = std::make_unique<Buffer<CurrentPoint>>(s.cells.size());
         }
@@ -225,6 +280,12 @@ struct CudaSolver::Impl {
                 .push_back(static_cast<int>(i));
         conversion_ids = std::make_unique<Buffer<int>>(conversion.size());
         conversion_ids->upload(conversion);
+        std::vector<int> shared;
+        for(std::size_t i=0;i<s.cells.size();++i)
+            if(s.cells[i].conversion.internal_short_shared_cell)shared.push_back(int(i));
+        shared_short_ids=std::make_unique<Buffer<int>>(shared.size());
+        shared_short_ids->upload(shared);
+        shared_short_reserve=std::make_unique<Buffer<double>>(s.cells.size());
         legacy_ids = std::make_unique<Buffer<int>>(legacy.size());
         legacy_ids->upload(legacy);
         if (s.gas_model.coupled_gas_films) {
@@ -237,6 +298,8 @@ struct CudaSolver::Impl {
             film_aging_ids->upload(ids);
         }
         gas_patches.upload(m.gas_patches);
+        shell_pressure_a = std::make_unique<Buffer<double>>(gas_a.n);
+        shell_pressure_b = std::make_unique<Buffer<double>>(gas_a.n);
         std::vector<DeviceGas> gas_data;
         std::vector<int> aperture_ids;
         std::vector<std::vector<int>> aperture_rows(s.gas_channels.size());
@@ -259,6 +322,7 @@ struct CudaSolver::Impl {
                                     ch.discharge_coefficient, ch.opening_pressure_pa, ch.outside_pressure_pa,
                                     ch.strength_reference_k, ch.strength_temperature_scale_k, ch.rupture,
                                     ch.opening, ch.shell_thermal_volume});
+        initialize_fracture_pixels(channel_data);
         channels.upload(channel_data);
         if (std::any_of(s.gas_channels.begin(), s.gas_channels.end(),
                         [](const auto& c) { return c.opening.enabled && discrete_shell_events(c.opening); }))
@@ -291,6 +355,15 @@ struct CudaSolver::Impl {
                                                       panel.dimensions_m[u], panel.dimensions_m[v],
                                                       ch.opening.seam_width_m)};
                     patches[k].area_m2 = size[u] * size[v];
+                    const geometry::Face* physical_face=nullptr;
+                    if(panel.control_volumes){
+                        for(const auto& f:panel.control_volumes->faces)
+                            if(f.a==k-m.object_offsets[ch.shell_object] && f.b<0 && f.boundary==port->surface){physical_face=&f;break;}
+                        if(!physical_face)throw std::runtime_error("Rupture has no explicit boundary face");
+                        patches[k].area_m2=physical_face->area_m2;
+                        if(ch.opening.seam_width_m>0)throw std::runtime_error("Curved seam requires an explicit weak-surface mask");
+                        patches[k].seam_fraction=0.;
+                    }
                     patches[k].rectangle =
                         opening_rectangle(center[u], center[v], size[u], size[v], panel.dimensions_m[u],
                                           panel.dimensions_m[v], ch.opening.seam_width_m);
@@ -300,7 +373,15 @@ struct CudaSolver::Impl {
                         if (ch.opening.deterministic_aperture && patches[k].seam_fraction > 0)
                             throw std::runtime_error(
                                 "A local patch cannot declare both a valve and a weak seam");
-                        patches[k].weak_fraction =
+                        if(physical_face){
+                            if(physical_face->material_axis!=2 || ch.opening.valve_u_m!=0 || ch.opening.valve_v_m!=0)
+                                throw std::runtime_error("Curved valve currently requires a centred circular cap valve");
+                            const auto& chart=physical_face->chart;
+                            const double a=std::min(chart[0],ch.opening.valve_radius_m),b=std::min(chart[1],ch.opening.valve_radius_m);
+                            patches[k].weak_fraction=physical_face->cartesian_cap
+                                ? geometry::disk_rectangle_area(b,physical_face->rectangle)/physical_face->area_m2
+                                : .5*(b*b-a*a)*(chart[3]-chart[2])/physical_face->area_m2;
+                        }else patches[k].weak_fraction =
                             clipped_disk_area(size[u], size[v], ch.opening.valve_u_m, ch.opening.valve_v_m,
                                               ch.opening.valve_radius_m) /
                             patches[k].area_m2;
@@ -320,15 +401,16 @@ struct CudaSolver::Impl {
                 const int begin = m.object_offsets[object], end = m.object_offsets[object + 1];
                 bool grouped = false;
                 for (int k = begin; k < end; ++k)
-                    grouped |= patches[k].channel >= 0 &&
-                               s.gas_channels[patches[k].channel].opening.whole_plate;
-                if (!grouped) continue;
+                    grouped |=
+                        patches[k].channel >= 0 && s.gas_channels[patches[k].channel].opening.whole_plate;
+                if (!grouped)
+                    continue;
                 has_plate_front = true;
                 const auto& panel = s.cells[object];
                 if (panel.shell_contents_id.empty())
                     throw std::runtime_error("whole_plate requires a physical planar shell face");
                 const int axis = panel.id.back() - 'x';
-                if (axis < 0 || axis > 2 || panel.thermal_divisions[axis] != 1)
+                if (!panel.control_volumes && (axis < 0 || axis > 2 || panel.thermal_divisions[axis] != 1))
                     throw std::runtime_error("whole_plate requires one thermal layer through thickness");
                 const int u = (axis + 1) % 3, v = (axis + 2) % 3;
                 for (int k = begin; k < end; ++k) {
@@ -336,14 +418,26 @@ struct CudaSolver::Impl {
                         throw std::runtime_error("whole_plate requires a gas channel for every face tile");
                     const auto& ch = s.gas_channels[patches[k].channel];
                     if (!ch.opening.whole_plate || !ch.opening.deterministic_aperture ||
+                        ch.opening.stochastic_front != s.gas_channels[patches[begin].channel].opening.stochastic_front ||
                         ch.shell_thermal_volume != k - begin)
                         throw std::runtime_error("whole_plate cannot mix local/legacy rupture on one face");
+                    if(panel.control_volumes){
+                        int neighbours=0;
+                        for(const auto& f:panel.control_volumes->faces)if(f.b>=0){
+                            const int local=k-begin,other=f.a==local?f.b:f.b==local?f.a:-1;
+                            if(other<0)continue;
+                            if(neighbours==4)throw std::runtime_error("Surface mesh degree exceeds current device adjacency capacity");
+                            patches[k].neighbors[neighbours++]=begin+other;
+                        }
+                        continue;
+                    }
                     const auto& a = m.volumes[k];
                     const double ac[]{a.local_center_m.x, a.local_center_m.y, a.local_center_m.z};
                     const double as[]{a.size_m.x, a.size_m.y, a.size_m.z};
                     int neighbors = 0;
                     for (int j = begin; j < end; ++j) {
-                        if (j == k) continue;
+                        if (j == k)
+                            continue;
                         const auto& b = m.volumes[j];
                         const double bc[]{b.local_center_m.x, b.local_center_m.y, b.local_center_m.z};
                         const double bs[]{b.size_m.x, b.size_m.y, b.size_m.z};
@@ -352,7 +446,8 @@ struct CudaSolver::Impl {
                                            dv < .5 * (as[v] + bs[v]) - 1e-10) ||
                                           (std::abs(dv - .5 * (as[v] + bs[v])) < 1e-10 &&
                                            du < .5 * (as[u] + bs[u]) - 1e-10);
-                        if (!edge) continue;
+                        if (!edge)
+                            continue;
                         if (neighbors == 4)
                             throw std::runtime_error("whole_plate requires a conforming planar grid");
                         patches[k].neighbors[neighbors++] = j;
@@ -360,22 +455,69 @@ struct CudaSolver::Impl {
                 }
             }
             if (has_plate_front) {
+                // Four material sectors of a cylindrical barrel are ONE
+                // mechanical surface. Group contiguous sectors without merging
+                // their thermal materials; caps remain independent plates.
+                std::vector<int> groups{0};
+                std::vector<int> group_of(m.volumes.size(),-1);
+                for(std::size_t object=0;object<s.cells.size();) {
+                    const auto& c=s.cells[object];
+                    std::size_t next=object+1;
+                    const auto active=[&](std::size_t k) {
+                        const int p=m.object_offsets[k];
+                        return patches[p].channel>=0 && s.gas_channels[patches[p].channel].opening.whole_plate;
+                    };
+                    if(c.control_volumes && !c.shell_contents_id.empty() && c.id.back()!='z' && active(object))
+                        while(next<s.cells.size()) {
+                            const auto& d=s.cells[next];
+                            if(!d.control_volumes || d.shell_contents_id!=c.shell_contents_id || d.id.back()=='z' || !active(next))break;
+                            if(s.gas_channels[patches[m.object_offsets[next]].channel].opening.stochastic_front !=
+                               s.gas_channels[patches[m.object_offsets[object]].channel].opening.stochastic_front)
+                                throw std::runtime_error("A cylindrical barrel cannot mix fracture integration laws");
+                            ++next;
+                        }
+                    const int begin=m.object_offsets[object],end=m.object_offsets[next];
+                    for(int i=begin;i<end;++i)group_of[i]=int(groups.size())-1;
+                    groups.push_back(end);object=next;
+                }
+                // Generated seam links identify shared angular edges. Only
+                // same-barrel sectors share crack weakening, never cap edges.
+                for(const auto& edge:m.links) {
+                    if(edge.b<0 || m.volumes[edge.a].object==m.volumes[edge.b].object ||
+                       group_of[edge.a]!=group_of[edge.b])continue;
+                    const auto attach=[&](int a,int b) {
+                        if(patches[a].channel<0 || patches[b].channel<0)return;
+                        for(int n:patches[a].neighbors)if(n==b)return;
+                        for(int& n:patches[a].neighbors)if(n<0){n=b;return;}
+                        throw std::runtime_error("Curved surface adjacency exceeds four neighbours");
+                    };
+                    attach(edge.a,edge.b);attach(edge.b,edge.a);
+                }
+                fracture_group_offsets=std::make_unique<Buffer<int>>(groups.size());
+                fracture_group_offsets->upload(groups);
+                fracture_pressure_snapshot = std::make_unique<Buffer<GasState>>(gas_a.n);
+                if (std::any_of(s.gas_channels.begin(), s.gas_channels.end(),
+                                [](const auto& c) { return c.opening.stochastic_front; }))
+                fracture_active = std::make_unique<Buffer<int>>(1);
+                if (fracture_active) fracture_active->upload({0});
                 plate_delta = std::make_unique<Buffer<double>>(patches.size());
                 plate_order = std::make_unique<Buffer<int>>(patches.size());
+                plate_clocks = std::make_unique<Buffer<ShellDamageState>>(patches.size());
                 fracture_budget_scale = std::make_unique<Buffer<double>>(gas_a.n);
             }
             shell_patches = std::make_unique<Buffer<DeviceShellPatch>>(patches.size());
             shell_patches->upload(patches);
             shell_geometry = patches;
-            shell_damage = std::make_unique<Buffer<ShellDamageState>>(patches.size());
-            shell_next = std::make_unique<Buffer<ShellDamageState>>(patches.size());
+            const auto shell_states = patches.size() + fracture_mesh.pixels.size();
+            shell_damage = std::make_unique<Buffer<ShellDamageState>>(shell_states);
+            shell_next = std::make_unique<Buffer<ShellDamageState>>(shell_states);
             shell_rates = std::make_unique<Buffer<ShellDamageState>>(patches.size());
             if (std::any_of(s.gas_channels.begin(), s.gas_channels.end(),
                             [](const auto& c) { return c.opening.deterministic_aperture; })) {
                 prefix_solid = std::make_unique<Buffer<ThermalState>>(state_a.n);
                 prefix_gas = std::make_unique<Buffer<GasState>>(gas_a.n);
                 prefix_channels = std::make_unique<Buffer<GasChannelState>>(channel_state.n);
-                prefix_shell = std::make_unique<Buffer<ShellDamageState>>(patches.size());
+                prefix_shell = std::make_unique<Buffer<ShellDamageState>>(shell_states);
             }
         }
         std::vector<std::vector<int>> vp(m.volumes.size()), gp(s.gas_compartments.size()),
@@ -447,20 +589,30 @@ struct CudaSolver::Impl {
             edge_ids[k] = std::make_unique<Buffer<int>>(edge_groups[k].size());
             edge_ids[k]->upload(edge_groups[k]);
         }
+        reference_shell_damage.reserve(m.volumes.size());
+        for (std::size_t i=0; i<m.volumes.size(); ++i) {
+            const int object=m.volumes[i].object;
+            reference_shell_damage.push_back(shell_material_damage(
+                initial_shell_state(s, object, int(i)-m.object_offsets[object]), 0.));
+        }
     }
-    template <int Kind> void propose_edges(RuntimeParameters runtime, double time) {
+    template <int Kind> void evaluate_edges(RuntimeParameters runtime, double time,
+                                          const ThermalState* field, const InterfaceState* previous,
+                                          const double* interval) {
         const auto& ids = *edge_ids[Kind];
         if (!ids.n)
             return;
         edge_kernel<Kind><<<work_blocks(ids.n), work_threads>>>(
-            ids.n, ids.p, links.p, edge_state.p, edge_next.p, state_a.p, runtime, dt.p, flux.p, constant_g.p,
-            laws->p, time, profile_offsets.p, profile_points->p, volumes.p, materials.p);
+            ids.n, ids.p, links.p, previous, edge_next.p, field, runtime, interval, flux.p, constant_g.p,
+            laws->p, device_time(time), profile_offsets.p, profile_points->p, volumes.p, materials.p);
     }
     void propose_edges(RuntimeParameters runtime, double time) {
-        propose_edges<0>(runtime, time);
-        propose_edges<1>(runtime, time);
-        propose_edges<2>(runtime, time);
-        propose_edges<3>(runtime, time);
+        evaluate_edges<0>(runtime, time, state_a.p, edge_state.p, dt.p);
+        evaluate_edges<1>(runtime, time, state_a.p, edge_state.p, dt.p);
+        evaluate_edges<2>(runtime, time, state_a.p, edge_state.p, dt.p);
+        evaluate_edges<3>(runtime, time, state_a.p, edge_state.p, dt.p);
+        if (local_heat_transport && flux.n)
+            check(cudaMemsetAsync(flux.p, 0, flux.n * sizeof(double)), "MC heat replaces explicit flux");
     }
     void select_solid_step(double time, double cap, double safety, const RuntimeParameters&);
     void apply_step_floor(double cap);
@@ -471,12 +623,13 @@ struct CudaSolver::Impl {
                 volumes.p, materials.p, state_a.p, {electrical_offsets.p, electrical_adjacency.p},
                 electrical_edges.p, electrical_g.p, electrical_sigma.p, electrical_diagonal.p, electrical_r.p,
                 electrical_z.p, electrical_p.p, electrical_ap.p, electrical_potential_a.p,
-                electrical_potential_b.p, electrical_power.p, electrical_a.p, electrical_b.p, time, horizon,
+                electrical_potential_b.p, electrical_power.p, electrical_a.p, electrical_b.p, device_time(time), horizon,
                 circuit_mask ? circuit_mask->p : nullptr);
         if (circuit_branches)
             circuit_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, circuit_branches->p,
-                int(circuit_branches->n), circuit_r->p, circuit_matrix->p, circuit_rhs->p,
-                circuit_i->p, circuit_v->p, circuit_voltage->p, materials.p, electrical_b.p);
+                                     int(circuit_branches->n), circuit_r->p, circuit_matrix->p,
+                                     circuit_rhs->p, circuit_i->p, circuit_v->p, circuit_voltage->p,
+                                     materials.p, electrical_b.p);
     }
     void propose_gas_transport(double time);
     void select_gas_step(double time, double safety, const RuntimeParameters&);
@@ -485,6 +638,7 @@ struct CudaSolver::Impl {
     void gather_solid_candidate(double time, const RuntimeParameters&);
     void gather_candidate(double time, const RuntimeParameters&);
     double close_and_validate_candidate(double time, const RuntimeParameters&);
+    std::string failed_gas_report(double time, double step) const;
     double prepare_split_step(double time, double cap, double safety, const RuntimeParameters&);
     bool prepare_fracture_candidate(double time, double& cap, double safety, double retry_floor,
                                     const RuntimeParameters&);
@@ -494,8 +648,12 @@ struct CudaSolver::Impl {
     bool prepare_explicit_mass_candidate(double time, double& cap, double safety, double retry_floor,
                                          const RuntimeParameters&, double& accepted_dt);
     void begin_prefix_inputs();
+    void initialize_fracture_pixels(std::vector<DeviceChannel>&);
+    PixelView pixel_view();
+    void apply_fracture_pixels(double, const RuntimeParameters&, ThermalState*, GasState*, GasChannelState*);
     void restore_prefix_inputs() noexcept;
-    void apply_leading_shell(double time, const RuntimeParameters&);
+    void apply_leading_shell(double time, const RuntimeParameters&, ThermalState* solid = nullptr,
+                             GasState* gas = nullptr, GasChannelState* channel_states = nullptr);
     void equilibrate(ThermalState* solid, GasState* gas, double speed) {
         if (gas_a.n)
             mixture_equilibrium_kernel<<<work_blocks(gas_a.n), work_threads>>>(

@@ -7,7 +7,7 @@
 using namespace battery;
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 Scenario fixture() {
-    Scenario s;s.settings={2.,.2,.5,.4};CellConfig c;c.id="battery";c.dimensions_m={.02,.02,.02};
+    Scenario s;s.settings={.duration_s=2.,.max_dt_s=.2,.output_interval_s=.5,.stability_factor=.4};CellConfig c;c.id="battery";c.dimensions_m={.02,.02,.02};
     c.thermal_divisions={3,3,3};c.heat_capacity_j_per_k=10.;c.initial_temperature_k=300.;
     c.electrical.enabled=true;c.electrical.current_a=35.;c.electrical.resistance_ohm=.02;
     s.cells={c};return s;
@@ -232,12 +232,13 @@ void charge_resistance_and_storage_budget() {
     reaction.reaction_reference_k=300.;reaction.reaction_activation_j_per_mol=0.;
     ThermalState inventory;inventory.temperature_k=300.;inventory.reactant_kg=.003;
     inventory.activated_kg=inventory.healthy_charged_kg=.001;
+    inventory.precursor_charge_energy_j=reaction.net_heat_j_per_kg*inventory.healthy_charged_kg;
     const double before_polarization=electrical_charge_polarization_fraction(inventory.reactant_kg,inventory.healthy_charged_kg);
     advance_material_inventory(reaction,inventory,1.,1.,0.,.5);
     const double after_polarization=electrical_charge_polarization_fraction(inventory.reactant_kg,inventory.healthy_charged_kg);
-    require(after_polarization<before_polarization &&
-        electrical_resistance(p,300.,after_polarization)<electrical_resistance(p,300.,before_polarization),
-        "R2 consumption does not feed back into charging polarization");
+    require(after_polarization==before_polarization &&
+        electrical_resistance(p,300.,after_polarization)==electrical_resistance(p,300.,before_polarization),
+        "R2 consumed protected charge and changed polarization without R1");
     require(std::abs(electrical_resistance(p,p.reference_temperature_k,1.)-.08)<1e-12,
         "Charge log-slope does not scale the intact ohmic R");
     p.charge_log_slope=0.;
@@ -321,12 +322,14 @@ void stored_charge_energy_reaction() {
         conversion_chemical(p,initial)-whole.electrical_chemical_input_j)<1e-10,"Mixed-source full chemical balance");
     const double input=whole.electrical_chemical_input_j;
     p.degradation_rate_per_s=0.;p.reaction_rate_per_s=10.;
-    advance_conversion(p,g,whole,1.,5.,1.,2.); // source OFF, stored B keeps reacting
-    require(whole.electrical_chemical_input_j==input && whole.precursor_charge_energy_j<1e-12 &&
-        whole.released_energy_j>split.released_energy_j,"Stored electrical energy does not release after source OFF");
+    const double protected_charge=p.net_heat_j_per_kg*whole.healthy_charged_kg;
+    advance_conversion(p,g,whole,1.,5.,1.,2.); // source/R1 OFF: only already released precursor burns
+    require(whole.electrical_chemical_input_j==input && available_charge_energy(p,whole)<1e-12 &&
+        std::abs(whole.precursor_charge_energy_j-protected_charge)<1e-12 &&
+        whole.released_energy_j>split.released_energy_j,"Available charge must burn; protected charge must remain");
 }
 void cuda_charged_precursor_releases_after_off() {
-    auto scene=fixture();scene.settings={1.5,.02,.1,.4};
+    auto scene=fixture();scene.settings={.duration_s=1.5,.max_dt_s=.02,.output_interval_s=.1,.stability_factor=.4};
     scene.gas_model.reference_temperature_k=300.;scene.gas_model.split_transport=true;
     scene.gas_model.cuda_network_transport=true;
     auto& cell=scene.cells[0];cell.current_profile_a={{{0.,35.}},{{.49,35.}},{{.5,0.}},{{1.5,0.}}};

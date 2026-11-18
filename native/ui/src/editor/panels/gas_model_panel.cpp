@@ -8,6 +8,7 @@ void ExperimentEditor::Impl::draw_gas_model() {
     draw_gas_combustion_model(document.draft.at("assembly").at("gas_network"), model_edits);
 }
 void draw_gas_combustion_model(const nlohmann::json& network, ModelEdits& model_edits) {
+    form::FieldChanges gas_fields([&](std::string_view) { model_edits.request_validation(); });
     ImGui::SeparatorText("Global R3 combustion");
     ImGui::TextWrapped(
         "One combustion law for the entire experiment: battery pores, free gas and all generated "
@@ -36,8 +37,10 @@ void draw_gas_combustion_model(const nlohmann::json& network, ModelEdits& model_
         "and oxygen. R2 fuel production is configured in Battery materials.");
     bool threshold = law.value("ignition_temperature_k", 0.) > 0;
     ImGui::TextWrapped("Optional ignition temperature cutoff");
-    if (ImGui::Checkbox("Enable cutoff", &threshold))
+    if (ImGui::Checkbox("Enable cutoff", &threshold)) {
+        form::changed("ignition_temperature_k");
         law["ignition_temperature_k"] = threshold ? law.at("reaction_reference_k") : nlohmann::json(0.);
+    }
     if (threshold)
         form::number(law, "ignition_temperature_k", "No R3 below this gas temperature [C]", 1., -273.15);
     ImGui::TextWrapped("Valid changes apply when you finish typing. Running simulation remains unchanged "

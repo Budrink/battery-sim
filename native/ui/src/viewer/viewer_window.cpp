@@ -26,26 +26,36 @@ ViewerWindow::~ViewerWindow() {
     renderer.destroy();
 }
 void ViewerWindow::new_snapshot() {
+    rendered_generation = session.generation();
     renderer.destroy();
     if (!renderer.init())
         throw std::runtime_error("Cannot restart scene renderer");
     state.selected = session.batteries().front();
     scene_texture = 0;
     rendered_time = -1;
+    animation_time=0; rendered_animation_time=-1; last_scene_wall_time=-1;
 }
 void ViewerWindow::draw(double wall_dt) {
+    if (rendered_generation != session.generation()) new_snapshot();
+    if (!session.playback.paused) animation_time += wall_dt;
     if (state.auto_orbit)
         state.orbit.yaw += float(wall_dt * .10);
     auto& io = ImGui::GetIO();
-    if (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Space))
+    if (session.has_session() && !io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Space))
         session.playback.paused = !session.playback.paused;
     layout.side = state.inspector ? 310.f : 0.f;
     draw_header();
+    if (editor.open)
+        session.pause_for_editor();
+    // Complete the opening frame before DesktopHost freezes it. Returning here
+    // leaves only the header over a cleared buffer (also on startup --editor).
+    ImGui::BeginDisabled(editor.open);
     if (ImGui::IsKeyPressed(ImGuiKey_Tab))
         state.inspector = !state.inspector;
     if (state.inspector)
         draw_inspector();
     draw_scene();
     draw_transport();
+    ImGui::EndDisabled();
 }
 } // namespace battery::ui

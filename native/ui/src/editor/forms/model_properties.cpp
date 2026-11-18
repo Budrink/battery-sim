@@ -97,11 +97,18 @@ void draw_model_properties(J& model) {
             number(c, "degradation_rate_per_s", "Degradation rate at reference temperature [1/s]");
             number(c, "degradation_reference_k", "R1 reference temperature [C]", 1, -273.15);
             number(c, "degradation_activation_j_per_mol", "R1 Arrhenius activation energy [kJ/mol]", .001);
+            double access_time = c.value("degradation_access_time_s", 0.);
+            if (form::input("R1 minimum access timescale [s; 0 = no ceiling]", &access_time,
+                            "%.8g", "degradation_access_time_s") && std::isfinite(access_time))
+                c["degradation_access_time_s"] = access_time;
+            ImGui::TextWrapped("At high temperature R1 approaches 1 / timescale per second. "
+                               "This slows access to the remaining stock; it adds no energy or mass.");
             number(c, "precursor_yield", "Fraction of degraded mass becoming R2 precursor [0..1]");
             number(c, "initial_precursor_fraction", "Initial degraded R2 precursor mass fraction [0..1]");
-            number(c, "initial_charged_fraction", "Initial charged material mass fraction [0..1]");
+            number(c, "initial_charged_fraction", "Initial protected charged mass fraction [0..1]");
         }
         if (section("R2: runaway")) {
+            ImGui::TextWrapped("R2 consumes precursor released by R1. Optional internal short releases stored charge independently; see the next section.");
             number(c, "reaction_rate_per_s", "R2 reaction rate at reference temperature [1/s]");
             number(c, "reaction_reference_k", "R2 reference temperature [C]", 1, -273.15);
             number(c, "reaction_activation_j_per_mol", "R2 Arrhenius activation energy [kJ/mol]", .001);
@@ -111,6 +118,48 @@ void draw_model_properties(J& model) {
             number(c, "gas_chemical_fraction", "Released chemical energy retained as gas fuel [0..1]");
             ImGui::TextWrapped("R3 combustion parameters are in Gas model / R3. "
                                "They apply to all gas volumes, including newly generated ones.");
+        }
+        if (section("Internal short (R1)")) {
+            if (c.contains("full_charge_energy_j")) {
+                number(c,"full_charge_energy_j","Electrical energy at full charge [kJ/cell]",.001);
+                ImGui::TextWrapped("Independent of R2 chemical heat. Initial charge fraction scales this reserve. "
+                                   "Charging and short discharge do not change material heat capacity.");
+            } else {
+                const double legacy_energy=c.at("mass_kg").get<double>()*c.at("net_heat_j_per_kg").get<double>();
+                ImGui::TextWrapped("LEGACY: electrical capacity follows R2 heat (currently %.3f kJ/cell); "
+                                   "charge also affects heat capacity. Separate before fitting chemistry.",legacy_energy*.001);
+                if (ImGui::Button("Separate charge energy")) {
+                    c["full_charge_energy_j"]=legacy_energy;
+                    form::changed("full_charge_energy_j");
+                }
+                ImGui::TextWrapped("Migration keeps the energy reserve but removes SOC-dependent capacity. "
+                                   "Review the contents heat capacity above before running.");
+            }
+            bool enabled=c.contains("internal_short") && c.at("internal_short").value("enabled",false);
+            if (ImGui::Checkbox("Enable internal short",&enabled)) {
+                if (!c.contains("internal_short"))
+                    c["internal_short"]={{"enabled",false},{"onset_degradation",.3},
+                                         {"full_degradation",.5},{"discharge_time_s",3.}};
+                c["internal_short"]["enabled"]=enabled;
+                if(!enabled)c["internal_short"]["shared_cell_reservoir"]=false;
+                form::changed("internal_short");
+            }
+            if (c.contains("internal_short")) {
+                auto& q=c.at("internal_short");
+                bool shared=q.value("shared_cell_reservoir",false);
+                if (ImGui::Checkbox("Connected charge reservoir within battery",&shared)) {
+                    q["shared_cell_reservoir"]=shared;
+                    form::changed("internal_short");
+                }
+                ImGui::TextWrapped("Connected mode: all stored charge can feed local damaged paths. "
+                    "Heat stays at those paths. Requires separate electrical energy above; diagnostic law.");
+                number(q,"onset_degradation","R1 damage: short begins [%]",100.);
+                number(q,"full_degradation","R1 damage: full short conductance [%]",100.);
+                number(q,"discharge_time_s","Charge decay time at full conductance [s]");
+            }
+            ImGui::TextWrapped("Conductance rises continuously between the two R1 damage levels. "
+                "Stored charge becomes local heat, not gas fuel. R2 chemistry remains separate. "
+                "New controls start at diagnostic, uncalibrated values; no temperature floor is imposed.");
         }
         if (c.contains("volatile_phase") && section("Liquid and evaporation")) {
             auto& v = c.at("volatile_phase");

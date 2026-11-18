@@ -8,6 +8,9 @@ using namespace battery;
 void require(bool ok,const char* message) {if(!ok)throw std::runtime_error(message);}
 Scenario fixture(int shell_n=12,std::uint64_t seed=17,double cd=1e-20,double pressure=200000.) {
     Scenario s;s.gas_model.split_transport=true;s.gas_model.reference_temperature_k=300.;
+    // This fixture tests instantaneous unloading, not the independent 1 s
+    // mechanical response filter (covered by cuda_shell_pressure_history).
+    s.gas_model.shell_pressure_average_s=0.;
     CellConfig c;c.id="B";c.dimensions_m={.02,.02,.02};c.thermal_divisions={3,3,3};
     c.heat_capacity_j_per_k=100.;c.initial_temperature_k=300.;s.cells={c};
     ShellConfig sh;sh.contents_id="B";sh.material_id="test-shell";sh.thickness_m=.00015;

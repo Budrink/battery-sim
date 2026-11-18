@@ -13,13 +13,13 @@ void ExperimentEditor::Impl::delete_selected() {
             list.erase(std::remove_if(list.begin(), list.end(),
                                       [&](const auto& h) { return h.at("id") == case_opening_selection.id; }),
                        list.end());
-            document.draft = set_enclosure_openings(document.draft, enclosure_id, list);
+            document.replace(set_enclosure_openings(document.draft, enclosure_id, list), "delete opening");
             case_opening_selection.id.clear();
             message = "Opening deleted; Undo restores it.";
             return;
         }
         const auto id = selected;
-        document.draft = delete_element(document.draft, id);
+        document.replace(delete_element(document.draft, id), "delete element");
         selected.clear();
         message = "Deleted " + id +
                   " and dependent contacts/routes. Undo restores the edit. "

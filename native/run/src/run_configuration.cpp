@@ -10,6 +10,20 @@ void validate_run_configuration(const RunConfiguration& configuration) {
 
 Scenario configure_run(Scenario scenario, const RunConfiguration& configuration) {
     validate_run_configuration(configuration);
+    scenario.settings.monte_carlo_only = true;
+    if (!scenario.gas_compartments.empty()) {
+        auto& gas = scenario.gas_model;
+        gas.split_transport = true;
+        gas.cpu_local_transport = false;
+        gas.cuda_kawasaki_transport = true;
+        gas.cuda_batched_transport = true;
+        gas.cuda_deterministic_transport = false;
+        // These two legacy flags describe the shared mixture adapter, not
+        // the selected algorithm. Colored MC bypasses its network solve.
+        gas.cuda_network_transport = true;
+        gas.averaged_network_transport = true;
+        gas.colored_kawasaki_transport = true;
+    }
     if (configuration.environment_mesh_scale != 1)
         refine_environment_mesh(scenario, configuration.environment_mesh_scale);
     if (configuration.isothermal_batteries)

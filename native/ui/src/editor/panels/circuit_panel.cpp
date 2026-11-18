@@ -11,16 +11,19 @@
 namespace battery::ui {
 using J = nlohmann::json;
 void ExperimentEditor::Impl::draw_circuit() {
-    ImGui::TextWrapped("Solved DC: current redistribution with temperature/composition. Positive battery "
-                       "current = charging. Reverse discharge is rejected, not invented.");
-    ImGui::Checkbox("Parallel (unchecked: series)", &parallel);
-    ImGui::Checkbox("Voltage source (unchecked: current source)", &voltage_source);
-    double supply = source_value;
-    if (form::input(voltage_source ? "Total supply voltage [V]" : "Total supply current [A]", &supply))
-        source_value = float(supply);
-    double battery_emf = emf;
-    if (form::input("Battery electromotive force [V]", &battery_emf))
-        emf = float(battery_emf);
+    {
+        form::FieldChanges wizard({}); // creation settings are not the circuit yet
+        ImGui::TextWrapped("Solved DC: current redistribution with temperature/composition. Positive battery "
+                           "current = charging. Reverse discharge is rejected, not invented.");
+        ImGui::Checkbox("Parallel (unchecked: series)", &parallel);
+        ImGui::Checkbox("Voltage source (unchecked: current source)", &voltage_source);
+        double supply = source_value;
+        if (form::input(voltage_source ? "Total supply voltage [V]" : "Total supply current [A]", &supply))
+            source_value = float(supply);
+        double battery_emf = emf;
+        if (form::input("Battery electromotive force [V]", &battery_emf))
+            emf = float(battery_emf);
+    }
     ImGui::TextWrapped(
         "Replace all wiring below. Existing electrical laws are preserved; models without one receive an "
         "explicit synthetic 0.03 ohm law. Series supply voltage is the TOTAL voltage.");

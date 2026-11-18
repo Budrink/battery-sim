@@ -23,12 +23,15 @@ struct Edge {
     int geometry_axis = 0;
     bool molecular_mixing = false; // internal porous mixture; opened exterior apertures allow entrainment
     double hydraulic_resistance_factor = 1.; // scales pressure mobility, NOT diffusion area
+    double stencil_weight = 1.; // numerical directional quadrature, not physical blockage
 };
 struct Settings {
     double cv = 1000, R = 287;
     double vapor_fuel_heat_j_kg = 0.;
     double thermal_stirring_coefficient = 0., mixing_length_cap_m = .05, thermal_stirring_length_m = .02;
-    double packet_fraction = .1; // fraction of pressure-equalizing mass, not a time fit
+    // Legacy standalone API: fraction of equalizing mass. Production directed
+    // MC adapter: proposed fraction of DONOR inventory, not a fitted time scale.
+    double packet_fraction = .1;
     double equilibrium_atol_pa = 1e-6, equilibrium_rtol = 1e-10;
     // Deterministic small-dp tail; zero selects the slower event-only reference.
     // Both limits must hold; the relative bound keeps the sqrt(dp) expansion local.

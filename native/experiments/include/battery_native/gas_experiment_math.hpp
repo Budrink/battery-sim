@@ -1,6 +1,6 @@
 #pragma once
 #include "battery_native/gas_experiment.hpp"
-#include "battery_native/chemistry/conversion.hpp"
+#include "battery_native/gas/transport/orifice.hpp"
 #include "battery_native/gas/transport/gas_timestep.hpp"
 #ifdef __CUDACC__
 #define GAS_HD __host__ __device__

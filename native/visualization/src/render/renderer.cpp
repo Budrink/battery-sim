@@ -4,6 +4,8 @@
 #include "battery_native/render/shaders/gas_visual_shader.hpp"
 #include "battery_native/fields/gas_display.hpp"
 #include "rupture_ink.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
+#include "curved_rupture.hpp"
 
 #include <GLFW/glfw3.h>
 
@@ -17,6 +19,8 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <chrono>
 #include <limits>
 #include <numeric>
 #include <unordered_map>
@@ -139,17 +143,23 @@ uniform bool uFieldSurface;
 uniform samplerBuffer uSurfaceSamples;
 uniform sampler1D uSurfacePalette;
 uniform ivec3 uSurfaceGrid;
+uniform bool uSurfaceCylindricalGrid;
 uniform int uSurfaceOffset,uSurfaceLayer;
 uniform vec2 uSurfaceRange;
 uniform vec3 uSurfaceDestroyed;
 uniform vec4 uSurfaceMaterialTint;
 uniform float uDamage,uSpent;
 vec4 surfaceSample(ivec3 p) {
+    if(uSurfaceCylindricalGrid)p.y=(p.y%uSurfaceGrid.y+uSurfaceGrid.y)%uSurfaceGrid.y;
     p=clamp(p,ivec3(0),uSurfaceGrid-1);
     return texelFetch(uSurfaceSamples,uSurfaceOffset+p.x+uSurfaceGrid.x*(p.y+uSurfaceGrid.y*p.z));
 }
 vec3 fieldColor() {
     vec3 q=clamp((vLocal+.5)*vec3(uSurfaceGrid)-.5,vec3(0),vec3(uSurfaceGrid-1));
+    if(uSurfaceCylindricalGrid) {
+        q=vec3(length(vLocal.xy)*2.0,mod(atan(vLocal.y,vLocal.x)+.7853981634,6.2831853072)/6.2831853072,vLocal.z+.5)*vec3(uSurfaceGrid)-.5;
+        q.x=clamp(q.x,0.0,float(uSurfaceGrid.x-1));q.z=clamp(q.z,0.0,float(uSurfaceGrid.z-1));
+    }
     ivec3 p=ivec3(floor(q));vec3 f=fract(q);
     vec4 a=mix(mix(surfaceSample(p),surfaceSample(p+ivec3(1,0,0)),f.x),
         mix(surfaceSample(p+ivec3(0,1,0)),surfaceSample(p+ivec3(1,1,0)),f.x),f.y);
@@ -534,7 +544,10 @@ struct SceneRenderer::Impl {
     std::unordered_map<std::string, GLint> gas_uniforms;
     const VisualGeometry* cached_gas_geometry = nullptr;
     std::unique_ptr<GasDisplayModel> gas_display;
+    GasDisplaySmoother gas_smoother;
     bool cached_device = false;
+    const VisualFrame* cached_sample_frame = nullptr;
+    double cached_sample_time = -1;
     GLuint palettes[2]{};
     GLint u_instanced = -1;
     GLint u_view_projection = -1;
@@ -685,7 +698,13 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
 unsigned int SceneRenderer::render(int width, int height, const Scenario& scenario, const ThermalMesh& mesh,
                                    const VisualFrame& state, const VisualGeometry& geometry,
                                    const OrbitCamera& camera, const VisualSettings& settings,
-                                   int selected_cell, const std::vector<int>& probed_cells) {
+                                   int selected_cell, const std::vector<int>& probed_cells, double animation_time_s) {
+    using Clock = std::chrono::steady_clock;
+    const bool profile = std::getenv("BATTERY_UI_PROFILE") != nullptr;
+    auto mark = Clock::now();
+    static std::array<double, 5> timings{};
+    static unsigned measured = 0;
+    auto stage = [&](int i) { auto now=Clock::now(); timings[i]+=std::chrono::duration<double,std::milli>(now-mark).count(); mark=now; };
     if (!impl_->program || width <= 0 || height <= 0)
         return 0;
     if (state.cells.size() != scenario.cells.size())
@@ -798,16 +817,21 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         impl_->cached_mesh = &mesh;
         impl_->cached_volume_count = mesh.volumes.size();
         impl_->cached_device = device;
+        impl_->cached_sample_frame = nullptr;
     }
-    if (device)
+    const bool upload_samples = animation_time_s < 0 || impl_->cached_sample_frame != &state ||
+                               impl_->cached_sample_time != state.time_s;
+    if (upload_samples && device)
         impl_->gpu_colors->update_samples(state.device_samples);
-    else {
+    else if (upload_samples) {
         if (state.samples.size() != mesh.volumes.size())
             throw std::runtime_error("Visual sample count mismatch");
         glBindBuffer(GL_ARRAY_BUFFER, impl_->color_buffer);
         glBufferSubData(GL_ARRAY_BUFFER, 0, state.samples.size() * sizeof(state.samples[0]),
                         state.samples.data());
     }
+    impl_->cached_sample_frame=&state;
+    impl_->cached_sample_time=state.time_s;
     const GLuint vp = impl_->volume_program;
     glUseProgram(vp);
     auto uniform = [&](const char* name) { return glGetUniformLocation(vp, name); };
@@ -840,6 +864,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         const auto& cell =
             geometry.solid_proxies.empty() ? scenario.cells[index] : geometry.solid_proxies[index];
         glUniform1i(uniform("uCylinder"), cell.shape == ShapeKind::Cylinder);
+        glUniform1i(uniform("uCylindricalGrid"), scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
         const auto material = geometry.solid_materials.empty() ? VisualMaterialKind::Unspecified
                                                                : geometry.solid_materials[index];
         if (material == VisualMaterialKind::Heater) continue; // dedicated visible apparatus pass
@@ -862,7 +887,10 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         glUniform1f(uniform("uOpacity"), pad         ? settings.pad_opacity
                                          : enclosure ? settings.enclosure_opacity
                                                      : settings.field_opacity);
-        glUniform3f(uniform("uDimensions"), cell.dimensions_m[0], cell.dimensions_m[1], cell.dimensions_m[2]);
+        if (cell.shape == ShapeKind::Cylinder)
+            glUniform3f(uniform("uDimensions"), 2*cell.dimensions_m[0], 2*cell.dimensions_m[0], cell.dimensions_m[1]);
+        else
+            glUniform3f(uniform("uDimensions"), cell.dimensions_m[0], cell.dimensions_m[1], cell.dimensions_m[2]);
         std::vector<glm::vec4> holes;
         std::vector<glm::vec2> bounds;
         int axis = 2;
@@ -962,6 +990,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glDepthMask(pad ? GL_FALSE : GL_TRUE);
             auto su = [&](const char* name) { return glGetUniformLocation(impl_->program, name); };
             glUniform1i(su("uFieldSurface"), 1);
+            glUniform1i(su("uSurfaceCylindricalGrid"), scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
             glUniform1i(su("uSurfaceSamples"), 0);
             glUniform1i(su("uSurfacePalette"), 1);
             glUniform3i(su("uSurfaceGrid"), cell.thermal_divisions[0], cell.thermal_divisions[1],
@@ -993,12 +1022,16 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     }
 
+    if (profile) stage(0);
     if ((settings.show_gas || settings.show_combustion) && !geometry.gas.empty()) {
         if (impl_->cached_gas_geometry != &geometry) {
             impl_->gas_display = std::make_unique<GasDisplayModel>(scenario, mesh, geometry);
+            impl_->gas_smoother = {};
             impl_->cached_gas_geometry = &geometry;
         }
-        const auto display = impl_->gas_display->sample(state, false);
+        const auto raw_display = impl_->gas_display->sample(state, false);
+        const auto& display = animation_time_s >= 0
+            ? impl_->gas_smoother.sample(raw_display, state.time_s, animation_time_s) : raw_display;
         const auto gp = impl_->gas_program;
         glUseProgram(gp);
         auto gu = [&](const char* n) {
@@ -1026,18 +1059,19 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         glUniform2f(gu("uRange"), settings.temperature_min_k, settings.temperature_max_k);
         glUniform1f(gu("uThreshold"), settings.temperature_min_k + settings.gas_threshold_k);
         glUniform1i(gu("uHotOnly"), settings.hot_gas_only);
-        glUniform1f(gu("uFlameTime"), float(std::fmod(state.time_s, 4096.0)));
+        glUniform1f(gu("uFlameTime"), float(std::fmod(animation_time_s >= 0 ? animation_time_s : state.time_s, 4096.0)));
         glUniform1f(gu("uFlameOpacity"), settings.show_combustion ? settings.flame_opacity : 0.f);
         std::vector<const GasVisualRegion*> gas_order;
         for (const auto& g : geometry.gas) {
             const auto& spatial = display.regions[std::size_t(&g - geometry.gas.data())];
             const bool burning = settings.show_combustion && settings.flame_opacity > 0 &&
-                                 spatial.combustion_power_w > 0;
+                                 (spatial.combustion_power_w > 0 ||
+                                  *std::max_element(spatial.flame_corners.begin(),spatial.flame_corners.end())>0);
             if (g.compartment < int(state.process.gas.size()) &&
                 (settings.show_far_gas || !g.case_clipped || !g.case_clips.empty()) &&
-                state.process.gas[g.compartment].mass_kg > 0 &&
+                spatial.mass_kg > 0 &&
                 (burning || (settings.show_gas && (!settings.hot_gas_only ||
-                    state.process.gas[g.compartment].temperature_k >
+                    spatial.temperature_k >
                         settings.temperature_min_k + settings.gas_threshold_k))))
                 gas_order.push_back(&g);
         }
@@ -1046,12 +1080,14 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         });
         glBindVertexArray(impl_->cube.vao);
         for (const auto* g : gas_order) {
-            const float temperature = state.process.gas[g->compartment].temperature_k;
             const auto& spatial = display.regions[std::size_t(g - geometry.gas.data())];
+            const float temperature = spatial.temperature_k;
             // Fixed optical scale (1 W/ml), never normalized to the hottest
             // compartment: weak reactions must not look like intense burning.
             const double power_density = spatial.combustion_power_density_w_m3;
             glUniform1f(gu("uBurnIntensity"), float(power_density / (power_density + 1e6)));
+            glUniform1fv(gu("uFlameCorners"),8,spatial.flame_corners.data());
+            glUniform1i(gu("uFlameOpenFaces"),spatial.flame_open_faces);
             const auto model =
                 glm::translate(glm::mat4(1), to_glm(g->center)) * glm::scale(glm::mat4(1), to_glm(g->size));
             const auto mvp = view_projection * model, inverse = glm::inverse(model);
@@ -1092,7 +1128,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             const float optical_length =
                 std::max({float(g->size.x), float(g->size.y), float(g->size.z), .02f});
             const double initial_mass = scenario.gas_compartments[g->compartment].initial_mass_kg;
-            const double mass = state.process.gas[g->compartment].mass_kg;
+            const double mass = spatial.mass_kg;
             const float density =
                 mass > 0 && initial_mass > 0 ? std::clamp(float(mass / initial_mass), .1f, 4.f) : 1.f;
             glUniform1f(gu("uDensity"),
@@ -1122,6 +1158,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     // Batch all outlines; do not allocate/delete hundreds of GL meshes/frame.
     std::vector<Vertex> aperture_vertices;
     std::vector<unsigned int> aperture_indices;
+    if (profile) stage(1);
     std::vector<Vertex> rupture_vertices;
     std::vector<unsigned int> rupture_indices;
     if (settings.show_enclosure)
@@ -1140,7 +1177,9 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                 aperture_indices.push_back(offset + (i + 1) % count);
             }
         }
-    if (settings.show_ruptures)
+    // Closed valves are geometry annotations, not damage. Show their outlines
+    // only when ports are explicitly requested (e.g. the editor preview).
+    if (settings.show_ports)
         for (std::size_t k = 0; k < scenario.gas_channels.size(); ++k) {
             const auto& c = scenario.gas_channels[k];
             if (!c.rupture || c.shell_object < 0 || c.shell_thermal_volume < 0 ||
@@ -1155,6 +1194,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             if (port == scenario.ports.end())
                 continue;
             const auto& shell = scenario.cells[c.shell_object];
+            if (shell.control_volumes) continue; // curved valve/rupture is drawn in its surface chart
             const auto& patch = mesh.volumes[mesh.object_offsets[c.shell_object] + c.shell_thermal_volume];
             const auto normal = glm::normalize(to_glm(port->normal));
             auto center = to_glm(shell.position_m) + to_glm(patch.local_center_m);
@@ -1193,15 +1233,37 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             for (auto i : indices)
                 aperture_indices.push_back(offset + i);
         }
+    // Index accepted openings once. A closed plate has nothing to paint;
+    // scanning the entire gas graph for each surface tile dominated UI time.
+    std::vector<std::vector<std::size_t>> open_channels(scenario.cells.size());
+    std::vector<std::vector<std::size_t>> open_pixels(scenario.cells.size());
+    if (settings.show_ruptures)
+        for (std::size_t k=0;k<state.process.fracture_pixels.size();++k) {
+            const auto& p=state.process.fracture_pixels[k];
+            if (p.object>=0 && p.object<int(scenario.cells.size()) && p.opening_fraction>0.)
+                open_pixels[p.object].push_back(k);
+        }
+    if (settings.show_ruptures)
+        for (std::size_t k=0; k<scenario.gas_channels.size() && k<state.process.channels.size(); ++k) {
+            const auto& ch=scenario.gas_channels[k];
+            if (ch.shell_object >= 0 && ch.shell_thermal_volume >= 0 &&
+                state.process.channels[k].opening_fraction > 0)
+                open_channels[ch.shell_object].push_back(k);
+        }
     if (settings.show_ruptures)
         for (std::size_t object=0; object<scenario.cells.size(); ++object) {
             const auto& shell=scenario.cells[object];
-            if(shell.shell_contents_id.empty())continue;
+            if(shell.shell_contents_id.empty() || (open_channels[object].empty() && open_pixels[object].empty()))continue;
+            if(shell.control_volumes) {
+                append_curved_rupture<Vertex>(scenario,state,int(object),extent*.0006f,
+                                             open_channels[object],open_pixels[object],rupture_vertices,rupture_indices);
+                continue;
+            }
             const int axis=shell.id.back()-'x',u=(axis+1)%3,v=(axis+2)%3;
             if(axis<0 || axis>2)continue;
             std::vector<rupture_ink::Site> sites;
             glm::vec3 normal{};glm::vec3 origin=to_glm(shell.position_m);
-            for(std::size_t k=0;k<scenario.gas_channels.size() && k<state.process.channels.size();++k) {
+            for(const auto k : open_channels[object]) {
                 const auto& c=scenario.gas_channels[k];const auto& aperture=state.process.channels[k];
                 if(c.shell_object!=int(object) || c.shell_thermal_volume<0 || aperture.effective_area_m2<=0)continue;
                 const auto port=std::find_if(scenario.ports.begin(),scenario.ports.end(),[&](const auto& p){return p.id==c.port_id;});
@@ -1241,6 +1303,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         impl_->draw(rings, glm::mat4(1), view_projection, {.28f, .84f, 1.f, .45f}, eye, 1, 0);
         rings.destroy();
     }
+    if (profile) stage(2);
     if (!rupture_indices.empty()) {
         Mesh spots;
         spots.upload(rupture_vertices, rupture_indices, GL_TRIANGLES);
@@ -1292,6 +1355,13 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     glBindVertexArray(0);
     glUseProgram(0);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (profile) {
+        stage(3);
+        if (++measured % 60 == 0) {
+            std::fprintf(stderr,"Render ms: solid=%.3f gas=%.3f rupture=%.3f other=%.3f GL=%s\n",timings[0]/60,timings[1]/60,timings[2]/60,timings[3]/60,glGetString(GL_RENDERER));
+            timings.fill(0);
+        }
+    }
     return impl_->color_texture;
 }
 

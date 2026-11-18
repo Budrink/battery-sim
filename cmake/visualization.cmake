@@ -59,6 +59,8 @@ FetchContent_MakeAvailable(glm)
 
 find_package(OpenGL REQUIRED)
 add_executable(battery_sim_calibration_monitor native/apps/calibration_monitor/main.cpp)
+target_compile_definitions(battery_sim_calibration_monitor PRIVATE
+    BATTERY_MONITOR_EXPERIMENT="${CMAKE_SOURCE_DIR}/data/visualization/fsri30-plots-3000/experimental-temperatures-c.csv")
 target_link_libraries(battery_sim_calibration_monitor PRIVATE implot_lib OpenGL::GL nlohmann_json::nlohmann_json)
 add_library(battery_cuda_visual STATIC native/visualization/src/render/cuda_gl_field.cu)
 target_link_libraries(battery_cuda_visual PUBLIC battery_visual_data OpenGL::GL)
@@ -72,11 +74,15 @@ target_link_libraries(battery_viewer_options PUBLIC battery_run)
 # Optional application module. The executable is only an entry point.
 add_library(battery_editor_document STATIC
     native/ui/src/editor/state/document.cpp
+    native/ui/src/editor/persistence/document_file.cpp
     native/ui/src/editor/state/model_edits.cpp)
 target_include_directories(battery_editor_document PUBLIC native/ui/include PRIVATE native/ui/src)
 target_link_libraries(battery_editor_document PUBLIC battery_run)
 # Window-independent application session; tested without creating GLFW/ImGui.
-add_library(battery_viewer_session STATIC native/ui/src/application/viewer_session.cpp)
+add_library(battery_viewer_session STATIC
+    native/ui/src/application/viewer_session.cpp
+    native/ui/src/application/viewer_advance.cpp
+    native/ui/src/application/viewer_recording.cpp)
 target_include_directories(battery_viewer_session PUBLIC native/ui/include)
 target_link_libraries(battery_viewer_session PUBLIC battery_viewer_options battery_visual_data battery_run)
 add_library(battery_ui STATIC
@@ -88,6 +94,7 @@ add_library(battery_ui STATIC
     native/ui/src/viewer/panels/header_panel.cpp
     native/ui/src/viewer/panels/inspector_panel.cpp
     native/ui/src/viewer/panels/transport_panel.cpp
+    native/ui/src/viewer/panels/recording_panel.cpp
     native/ui/src/editor/experiment_editor.cpp
     native/ui/src/editor/commands/import.cpp
     native/ui/src/editor/commands/panel_edits.cpp

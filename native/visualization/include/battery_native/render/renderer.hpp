@@ -64,7 +64,7 @@ class SceneRenderer {
                           const VisualGeometry&, Vec3& world_point) const;
     unsigned int render(int width, int height, const Scenario&, const ThermalMesh&, const VisualFrame&,
                         const VisualGeometry&, const OrbitCamera&, const VisualSettings&, int selected_cell,
-                        const std::vector<int>& probes = {});
+                        const std::vector<int>& probes = {}, double animation_time_s = -1);
     void destroy();
 
   private:

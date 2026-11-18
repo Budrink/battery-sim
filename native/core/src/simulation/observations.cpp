@@ -2,6 +2,19 @@
 #include <algorithm>
 
 namespace battery {
+void Simulation::observe_temperatures(const std::vector<GasState>& gas, bool reset) {
+    std::vector<double> values;
+    values.reserve(gas.size());
+    for (const auto& g : gas) values.push_back(g.temperature_k);
+    observe_temperature_values(values, reset);
+}
+void Simulation::observe_temperature_values(const std::vector<double>& gas, bool reset) {
+    std::vector<double> values;
+    values.reserve(cells_.size());
+    for(const auto& c:cells_)values.push_back(c.temperature_k);
+    if(reset)cell_temperature_.reset(time_s_,values);else cell_temperature_.push(time_s_,values);
+    if(reset)gas_temperature_.reset(time_s_,gas);else gas_temperature_.push(time_s_,gas);
+}
 std::size_t Simulation::battery_count() const {
     return std::count_if(scenario_.cells.begin(), scenario_.cells.end(),
                          [](const auto& c) { return c.is_battery; });

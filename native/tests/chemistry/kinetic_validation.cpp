@@ -1,5 +1,6 @@
 #include "battery_native/simulation/simulation.hpp"
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using namespace battery;
 Scenario fixture(double e1,double e2) {
@@ -24,5 +25,8 @@ int main(){try {
     auto s=fixture(160000.,110000.);s.cells[0].conversion.precursor_yield=1.01;reject(s);
     s=fixture(160000.,110000.);s.cells[0].conversion.gas_yield=1.01;reject(s);
     s=fixture(160000.,110000.);s.cells[0].conversion.degradation_rate_per_s=-1.;reject(s);
+    s=fixture(160000.,110000.);s.cells[0].conversion.degradation_access_time_s=-1.;reject(s);
+    s.cells[0].conversion.degradation_access_time_s=std::numeric_limits<double>::infinity();reject(s);
+    s.cells[0].conversion.degradation_access_time_s=30.;build_thermal_mesh(s);
     std::cout<<"Independent R1/R2 activation ordering accepted; physical input guards retained\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

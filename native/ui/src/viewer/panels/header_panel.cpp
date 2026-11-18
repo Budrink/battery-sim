@@ -1,6 +1,7 @@
 #include "viewer/viewer_window.hpp"
 #include "viewer/widgets.hpp"
 #include <algorithm>
+#include <filesystem>
 namespace battery::ui {
 void ViewerWindow::draw_header() {
     const auto& scenario = session.scenario();
@@ -38,14 +39,22 @@ void ViewerWindow::draw_header() {
     ImGui::TextColored({1, .67f, .30f, 1}, "R2 %d/%zu   |   SPENT %d   |   OPEN PATCHES %d", reached,
                        batteries.size(), spent, holes);
     ImGui::TextDisabled("%s  |  T max %.0f C  |  gas %.0f C",
-                        replay ? "RECORDED CUDA / time-interpolated" : "LIVE CUDA / committed physical steps",
+                        !session.has_session() ? "STOPPED / last CPU snapshot" :
+                        replay ? "RECORDED / saved trajectory" : "LIVE CUDA / T: trailing 1 s mean",
                         tmax - 273.15, gasmax - 273.15);
     if (replay && ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", session.source_label().c_str());
+    else if (!replay && ImGui::IsItemHovered())
+        ImGui::SetTooltip("Object and gas temperatures: physical-time average, %.3f / 1 s available.\n"
+                          "Detailed solid field remains instantaneous. Physics uses raw energy/state.",
+                          frame.temperature_coverage_s);
     ImGui::SameLine(io.DisplaySize.x - 210);
     if (ImGui::SmallButton(inspector ? "Hide controls [Tab]" : "Show controls [Tab]"))
         inspector = !inspector;
-    ImGui::TextDisabled("%s: %s", replay ? "Recording" : "Running snapshot", scenario.name.c_str());
+    const auto label = replay ? session.source_label()
+        : std::filesystem::path(session.source_path()).filename().string() + " / " + scenario.name;
+    ImGui::TextDisabled("%s: %s", !session.has_session() ? "Stopped snapshot" :
+                        replay ? "Recording" : "Running snapshot", label.c_str());
     ImGui::End();
 }
 } // namespace battery::ui

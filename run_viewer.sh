@@ -5,10 +5,22 @@ repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 scenario="${1:-$repo_dir/examples/reaction-chain-demo.json}"
 if (($#)); then shift; fi
 
-cuda_compiler="${CUDACXX:-/usr/local/cuda/bin/nvcc}"
-cuda_host_compiler="${CUDAHOSTCXX:-$(command -v c++)}"
-cmake -S "$repo_dir" -B "$repo_dir/build" -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CUDA_COMPILER="$cuda_compiler" -DCMAKE_CUDA_HOST_COMPILER="$cuda_host_compiler" \
-  -DCMAKE_CUDA_ARCHITECTURES="${BATTERY_CUDA_ARCHITECTURES:-native}"
-cmake --build "$repo_dir/build" --target battery_sim_viewer -j 4
-exec "$repo_dir/build/battery_sim_viewer" "$scenario" "$@"
+# Use the native Release preset (also available in VS Code); never launch an old binary
+# when configuration or compilation fails. An unchanged build is a quick no-op.
+cd -- "$repo_dir"
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/battery-sim"
+mkdir -p -- "$log_dir"
+build_log="$log_dir/viewer-build.log"
+printf 'Checking current viewer build; log: %s\n' "$build_log"
+if ! (
+  # Prevent overlapping desktop launches from running Ninja in the same tree.
+  flock 9
+  cmake --preset release-native && cmake --build build/release-native --target battery_sim_viewer -j 3
+) 9>"$log_dir/viewer-build.lock" >"$build_log" 2>&1; then
+  printf 'BatterySim build failed. See %s\n' "$build_log" >&2
+  if command -v notify-send >/dev/null; then
+    notify-send --urgency=critical BatterySim "Build failed. See $build_log" || true
+  fi
+  exit 1
+fi
+exec "$repo_dir/build/release-native/battery_sim_viewer" "$scenario" "$@"

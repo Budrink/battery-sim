@@ -3,6 +3,7 @@
 #include "battery_native/contracts/enclosure_openings.hpp"
 #include "battery_native/scenario_document.hpp"
 #include "battery_native/data/visual_frame.hpp"
+#include "battery_native/gas/transport/kawasaki_gas_math.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -17,6 +18,167 @@ void require(bool ok, const char* message) {
 #include "module_surface_law_checks.hpp"
 #include "gap_geometry_checks.hpp"
 #include "shell_grid_checks.hpp"
+#include "../../run/src/contracts/contract_internal.hpp"
+
+void isolated_mask_checks(const nlohmann::json& doc, const nlohmann::json& compiled) {
+    using J = nlohmann::json;
+    auto base = compiled;
+    for (const char* key :
+         {"shells", "ports", "interfaces", "boundaries", "primary_failures", "heating_protocols"})
+        base[key] = J::array();
+    base.erase("electrical_circuit");
+    base["metadata"] = J::object();
+    auto solid = compiled["cells"][0];
+    for (const auto& c : compiled["cells"])
+        if (c["id"] == "ISS-B05-B06")
+            solid = c;
+    solid["id"] = "obstacle";
+    solid["pose"]["position_m"] = {0., 0., 0.};
+    solid["thermal"]["divisions"] = {1, 1, 1};
+    J seed;
+    for (const auto& g : doc["assembly"]["gas_network"]["compartments"])
+        if (g["id"] == "cavity")
+            seed = g;
+    seed["volume_m3"] = .001;
+    seed["initial_mass_kg"] = .001;
+    seed["initial_chemical_j"] = 12.;
+    base["gas_network"]["compartments"] = J::array({seed});
+    base["gas_network"]["channels"] = J::array();
+    base["gas_network"]["thermal_contacts"] = J::array();
+    auto meshes = doc["assembly"]["gas_meshes"];
+    auto& mesh = meshes["case"];
+    mesh["inside_dimensions_m"] = {.1, .1, .1};
+    mesh["position_m"] = {0., 0., 0.};
+    mesh["openings"] = J::array();
+    for (int stencil : {6, 26})
+        for (bool wall : {false, true}) {
+            mesh["neighborhood"] = stencil;
+            solid["geometry"]["dimensions_m"] = wall ? J({.002, .1, .1}) : J({.02, .02, .02});
+            base["cells"] = J::array({solid});
+            for (double step : {.1, .05}) {
+                auto scene = base;
+                mesh["maximum_cell_size_m"] = step;
+                battery::contract_detail::compile_gas_meshes(scene, meshes);
+                connected_cut_cell_checks(scene);
+                const auto& report = scene["metadata"]["resolved_gas_meshes"]["case"];
+                require(std::abs(report["free_volume_m3"].get<double>() - (wall ? .00098 : .000992)) < 1e-15,
+                        "Obstacle free volume incorrect");
+                for (const auto& g : scene["gas_network"]["compartments"]) {
+                    const double volume = g["volume_m3"];
+                    require(std::abs(g["initial_mass_kg"].get<double>() - volume) < 1e-15 &&
+                                std::abs(g["initial_chemical_j"].get<double>() - 12000 * volume) < 1e-12,
+                            "Cut-cell merge changed mass density or chemical energy density");
+                }
+                if (step == .1) {
+                    require(report["cells"] == (wall ? 2 : 1),
+                            "Coarse cell must preserve connected free components");
+                    if (wall)
+                        require(report["passages"] == 0, "Spurious internal passage through obstacle");
+                }
+                if (wall) {
+                    const auto parsed = battery::scenario_from_json(scene);
+                    const auto& boxes = scene["metadata"]["gas_volume_geometry"];
+                    for (const auto& ch : parsed.gas_channels)
+                        require(
+                            boxes[parsed.gas_compartments[ch.from].id]["fluid_centroid_m"][0].get<double>() *
+                                    boxes[parsed.gas_compartments[ch.to].id]["fluid_centroid_m"][0]
+                                        .get<double>() >
+                                0,
+                            "Gas crossed a sealed partition");
+                }
+            }
+        }
+    // A 2 mm sheet across a coarse-cell face with 0/25/50/100% clear area.
+    // Face capacity must track aperture once, not its square or full area.
+    for (int stencil : {6, 26})
+        for (double fraction : {0., .25, .5, 1.}) {
+            mesh["neighborhood"] = stencil;
+            mesh["maximum_cell_size_m"] = .05;
+            solid["geometry"]["dimensions_m"] = {.002, .1 * (1. - fraction), .1};
+            solid["pose"]["position_m"] = {0., -.05 * fraction, 0.};
+            base["cells"] = fraction < 1. ? J::array({solid}) : J::array();
+            auto scene = base;
+            battery::contract_detail::compile_gas_meshes(scene, meshes);
+            connected_cut_cell_checks(scene);
+            const auto parsed = battery::scenario_from_json(scene);
+            const auto& boxes = scene["metadata"]["gas_volume_geometry"];
+            double cross_area = 0.;
+            for (const auto& ch : parsed.gas_channels) {
+                const auto& a = boxes[parsed.gas_compartments[ch.from].id];
+                const auto& b = boxes[parsed.gas_compartments[ch.to].id];
+                const double x1 = a["fluid_centroid_m"][0], x2 = b["fluid_centroid_m"][0];
+                if (x1 * x2 >= 0.) continue;
+                const auto& links = scene["metadata"]["gas_stencil_links"];
+                const bool diagonal = links.contains(ch.id) && links[ch.id]["kind"] == "diagonal";
+                require(fraction > 0., "A face/diagonal leaks through a sealed sheet");
+                if (!diagonal) cross_area += ch.area_m2;
+                else {
+                    const double aperture = links[ch.id]["route_open_fraction"];
+                    // The half-height opening occupies one of two y slots.
+                    require(aperture > 0. && aperture <= std::min(1., 2. * fraction) + 1e-12,
+                            "Diagonal bypasses the face aperture restriction");
+                }
+            }
+            require(std::abs(cross_area - fraction * .01) < 1e-12,
+                    "Gas passage area does not scale with the clear fraction");
+            // Actual pressure-flow law used by the MC connection. Check both
+            // choked and subcritical flow; unchanged Cd, no second aperture factor.
+            if (stencil == 6) {
+                using namespace battery::kawasaki;
+                Settings settings;
+                Node donor{}, receiver{};
+                donor.volume = receiver.volume = .001;
+                donor.mass = .002;
+                donor.energy = donor.mass * settings.cv * 300.;
+                Edge full;
+                full.area = .01;
+                for (double ratio : {.25, .9}) {
+                    receiver.mass = donor.mass * ratio;
+                    receiver.energy = receiver.mass * settings.cv * 300.;
+                    auto cut = full;
+                    cut.area = cross_area;
+                    require(std::abs(flow(donor, receiver, cut, settings) /
+                                     flow(donor, receiver, full, settings) - fraction) < 1e-12,
+                            "Partial face does not scale physical mass flow exactly once");
+                }
+            }
+        }
+    // Empty cube: all 26 links must exist, with no multiplication of the
+    // continuum diffusion coefficient merely from adding diagonals.
+    mesh["neighborhood"] = 26;
+    mesh["maximum_cell_size_m"] = .1 / 3.;
+    solid["pose"]["position_m"] = {1., 1., 1.};
+    base["cells"] = J::array({solid});
+    auto empty = base;
+    battery::contract_detail::compile_gas_meshes(empty, meshes);
+    connected_cut_cell_checks(empty);
+    const auto parsed = battery::scenario_from_json(empty);
+    const auto& geometry = empty["metadata"]["gas_volume_geometry"];
+    int center = -1;
+    for (int i = 0; i < int(parsed.gas_compartments.size()); ++i)
+        if (geometry.at(parsed.gas_compartments[i].id).at("lattice_index") == 13)
+            center = i;
+    require(center >= 0, "No central stencil node");
+    int neighbors = 0;
+    double moments[3]{}, linear[3]{};
+    for (const auto& edge : parsed.gas_channels)
+        if (edge.from == center || edge.to == center) {
+            ++neighbors;
+            const int other = edge.from == center ? edge.to : edge.from;
+            for (int d = 0; d < 3; ++d) {
+                const double dx =
+                    geometry.at(parsed.gas_compartments[other].id).at("fluid_centroid_m")[d].get<double>();
+                const double g = edge.stencil_weight * edge.area_m2 / edge.mixing_length_m /
+                                 parsed.gas_compartments[center].volume_m3;
+                moments[d] += g * dx * dx;
+                linear[d] += g * dx;
+            }
+        }
+    require(neighbors == 26, "Production generator did not create all 26 neighbors");
+    for (int d = 0; d < 3; ++d)
+        require(std::abs(moments[d] - 2.) < 1e-10 && std::abs(linear[d]) < 1e-9,
+                "26-point stencil changed linear/quadratic analytical diffusion");
+}
 void opening_checks(const nlohmann::json& doc, const nlohmann::json& compiled) {
     using J = nlohmann::json;
     const double disk_area = std::acos(-1.) * .01 * .01;
@@ -123,7 +285,8 @@ void opening_checks(const nlohmann::json& doc, const nlohmann::json& compiled) {
 }
 int main(int argc, char** argv) {
     try {
-        require(argc == 2, "Expected module contract");
+        require(argc == 2 || (argc == 3 && std::string(argv[2]) == "--geometry-only"),
+                "Expected module contract [--geometry-only]");
         nlohmann::json doc;
         std::ifstream(argv[1]) >> doc;
         const auto& a = doc.at("assembly");
@@ -131,6 +294,25 @@ int main(int argc, char** argv) {
                     a.at("interfaces").size() == 49,
                 "Wrong 4x4 layout counts");
         const auto compiled = battery::compile_experiment(doc);
+        connected_cut_cell_checks(compiled);
+        isolated_mask_checks(doc, compiled);
+        if (argc == 3) {
+            gap_geometry_checks(doc);
+            double expected_opening_area = 0., actual_opening_area = 0.;
+            for (const auto& hole : battery::parse_enclosure_openings(doc["assembly"]["gas_meshes"]["case"]))
+                expected_opening_area += hole.area();
+            for (const auto& g : compiled["gas_network"]["compartments"])
+                if (g.contains("ambient_boundary"))
+                    actual_opening_area += g["ambient_boundary"]["area_m2"].get<double>();
+            require(std::abs(expected_opening_area - actual_opening_area) < 1e-12,
+                    "Cut-cell merge changed total exterior opening area");
+            const auto& mesh_report = compiled["metadata"]["resolved_gas_meshes"]["case"];
+            std::cout << "Boundary-conforming gas grid: cells=" << mesh_report["cells"]
+                      << " slots=" << mesh_report["lattice_slots"]
+                      << " divisions=" << mesh_report["lattice_divisions"]
+                      << "; 40/20/10 mm, partial apertures, thin sealed partition, 26-neighbor moments PASS\n";
+            return 0;
+        }
         module_surface_law_checks(doc);
         gap_geometry_checks(doc);
         shell_grid_checks(doc);
@@ -289,7 +471,7 @@ int main(int argc, char** argv) {
         const auto& boxes = compiled.at("metadata").at("gas_volume_geometry");
         double summed_volume = 0;
         std::array<double, 3> lattice_width{};
-        require(report.at("layout") == "uniform_masked", "Case is not on a regular masked lattice");
+        require(report.at("layout") == "uniform_masked", "Case does not use coarse masked gas cells");
         for (const auto& [id, b] : boxes.items()) {
             for (int d = 0; d < 3; ++d) {
                 const double width = b.at("high_m")[d].get<double>() - b.at("low_m")[d].get<double>();
@@ -348,9 +530,10 @@ int main(int argc, char** argv) {
             require(distance > 0 && std::abs(channel.mixing_length_m - distance) < 1e-12 &&
                         std::abs(channel.inertial_length_m - distance) < 1e-12,
                     "Gas transport uses empty lattice space instead of fluid distance");
-            const bool touch =
-                std::abs(ba.at("fluid_high_m")[axis].get<double>() - bb.at("fluid_low_m")[axis].get<double>()) < 1e-12 ||
-                std::abs(bb.at("fluid_high_m")[axis].get<double>() - ba.at("fluid_low_m")[axis].get<double>()) < 1e-12;
+            const bool touch = std::abs(ba.at("fluid_high_m")[axis].get<double>() -
+                                        bb.at("fluid_low_m")[axis].get<double>()) < 1e-12 ||
+                               std::abs(bb.at("fluid_high_m")[axis].get<double>() -
+                                        ba.at("fluid_low_m")[axis].get<double>()) < 1e-12;
             require(touch, "Gas connects nonadjacent subvolumes");
         }
         std::cout << "Uniform lattice: " << report.at("lattice_divisions") << ", " << report.at("cells")
@@ -371,7 +554,8 @@ int main(int argc, char** argv) {
                 require(channel.shell_thermal_volume >= 0, "Valve is not tied to local shell damage");
                 const auto& source = s.gas_compartments.at(channel.from);
                 require(source.thermal_cell >= 0 &&
-                            source.thermal_volume == (channel.port_id.ends_with(":case:+z:outer") ? 18 : 0) + channel.shell_thermal_volume,
+                            source.thermal_volume == (channel.port_id.ends_with(":case:+z:outer") ? 18 : 0) +
+                                                         channel.shell_thermal_volume,
                         "Lid vent bypasses the adjacent material pore");
             }
         require(std::count(geometry.solid_materials.begin(), geometry.solid_materials.end(),

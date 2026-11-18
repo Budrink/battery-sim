@@ -44,6 +44,8 @@ void compare(const battery::Simulation& sim, const json& sample) {
         const auto& c = sim.cells()[i];
         const auto& actual = sample.at("cells").at(i);
         require(c.temperature_k == actual.at("temperature_k"), "Different temperature");
+        require(sim.cell_temperature_observation().mean_k().at(i) == actual.at("temperature_mean_1s_k"),
+                "Output cadence/restart changed one-second temperature observation");
         require(c.damage == actual.at("damage"), "Different damage");
         require(c.stored_energy_j == actual.at("stored_energy_j"), "Different stored energy");
         require(c.chemical_energy_remaining_j == actual.at("chemical_energy_remaining_j"),

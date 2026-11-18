@@ -16,6 +16,10 @@ int main(int argc, char** argv) {
             throw std::runtime_error("Expected a scenario path");
         const auto original = battery::load_scenario(argv[1]);
         const auto unchanged = battery::load_run(argv[1]);
+        require(unchanged.settings.monte_carlo_only, "Run is not locked to MC");
+        require(unchanged.gas_compartments.empty() ||
+                    (unchanged.gas_model.colored_kawasaki_transport && !unchanged.gas_model.cpu_local_transport &&
+                     !unchanged.gas_model.cuda_deterministic_transport), "Old contract enabled legacy transport");
         require(original.cells.size() == unchanged.cells.size(), "Defaults changed topology");
         for (std::size_t i = 0; i < original.cells.size(); ++i) {
             require(original.cells[i].thermal_divisions == unchanged.cells[i].thermal_divisions,

@@ -16,7 +16,10 @@ class ExperimentEditor {
     void try_load(const std::string& path);
     void select_object(const std::string& id);
     void draw();
+    void request_run();
     std::optional<nlohmann::json> take_run();
+    bool take_stop_request();
+    void report_run_error(const std::string&);
 
   private:
     friend struct ExperimentEditorTestAccess;

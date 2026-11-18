@@ -50,7 +50,7 @@ void ExperimentEditor::Impl::wire() {
     next["conditions"]["source_drives"] = {
         {{"source_id", "source"}, {voltage_source ? "voltage_v" : "current_a", source_value}}};
     (void)compile_experiment(next);
-    document.draft = std::move(next);
+    document.replace(std::move(next), "replace circuit");
     message = "DC network created. Currents are solved from current material resistance; inspect assumptions "
               "before running.";
 }

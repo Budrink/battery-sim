@@ -1,5 +1,5 @@
 #pragma once
-// Shared work records for the cooperative gas solver; field layout is unchanged.
+// Shared work records for the cooperative gas solver.
 #include "battery_native/gas/transport/kawasaki_gas_math.hpp"
 #include "battery_native/gas/mixing/gas_mixing.hpp"
 
@@ -8,6 +8,8 @@ namespace kg = kawasaki;
 struct Proposal {
     int donor = 0;
     double cap = 0, rate = 0, mass = 0;
+    double signed_face_mass = 0.; // MC: accepted signed integral over one shuffled sweep
+    double sweep_face_mass = 0., entrainment_flow_integral = 0.;
     double next_pressure_cap = 0.;
     double momentum_bias = 0., next_momentum_bias = 0., kinetic_j = 0., kinetic_delta_j = 0.;
     double advective_energy_delta = 0.;
@@ -21,12 +23,19 @@ struct Budget {
     double scale = 1, outgoing = 0, energy = 0;
 };
 struct Control {
-    double entropy_by_block[32];
-    double pressure_gap_by_block[32];
-    double reaction_step_by_block[32], reaction_step;
+    static constexpr int maximum_blocks = 128;
+    int single_window_prepared = 0; // scheduling only; never a physical/restart state
+    double reduction_result = 0.;
+    double reduction_maximum = 0.;
+    double entropy_by_block[maximum_blocks];
+    double pressure_gap_by_block[maximum_blocks];
+    double reaction_step_by_block[maximum_blocks], reaction_step;
     double accepted_reaction_step = 0.;
     double last_max_pressure_gap_pa;
     unsigned reaction_intervals = 1;
+    unsigned long long mc_saturated_visits = 0;
+    unsigned long long finite_endpoint_iterations = 0;
+    unsigned mc_transport_sweeps = 0, mc_requested_sweeps = 0, mc_window_sweeps = 1;
     unsigned max_local_reactor_iterations = 0;
     double averaged_scale = 1.;
     unsigned averaged_backtracks = 0;

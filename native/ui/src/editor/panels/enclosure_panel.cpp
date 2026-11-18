@@ -8,6 +8,7 @@
 namespace battery::ui {
 void ExperimentEditor::Impl::draw_enclosure() {
     using J = nlohmann::json;
+    form::FieldChanges selection({});
     const auto cases = editable_enclosures(document.draft);
     if (!cases.empty()) {
         ImGui::SetNextItemWidth(-1);
@@ -24,8 +25,10 @@ void ExperimentEditor::Impl::draw_enclosure() {
     form::text_input("Case ID", &enclosure_id);
     ImGui::EndDisabled();
     draw_case_openings();
-    const auto registry =
-        document.draft.value("metadata", J::object()).value("editor_enclosures", J::object());
+    static const J empty = J::object();
+    const auto& registry = document.draft.contains("metadata") &&
+                                   document.draft.at("metadata").contains("editor_enclosures")
+        ? document.draft.at("metadata").at("editor_enclosures") : empty;
     const bool explicit_case =
         registry.contains(enclosure_id) && registry.at(enclosure_id).contains("explicit_mesh");
     const auto property_source =
@@ -72,6 +75,8 @@ void ExperimentEditor::Impl::draw_enclosure() {
                 enclosure_properties.at("specific_heat_j_kg_k").get<double>();
     }
     auto& p = enclosure_properties;
+    const bool existing = registry.contains(enclosure_id);
+    form::FieldChanges case_fields([&](std::string_view) { if (existing) enclosure_dirty = true; });
     const J fields_before = {p, enclosure_gas};
     auto number = [&](const char* label, const char* key, double scale = 1., double offset = 0.) {
         form::number(p, key, label, scale, offset);
@@ -136,8 +141,10 @@ void ExperimentEditor::Impl::draw_enclosure() {
             if (g.contains("contents_id") || g.contains("local_equilibrium"))
                 continue;
             auto id = g.at("id").get<std::string>();
-            if (ImGui::Selectable(id.c_str(), enclosure_gas == id))
+            if (ImGui::Selectable(id.c_str(), enclosure_gas == id)) {
+                enclosure_dirty |= existing;
                 enclosure_gas = id;
+            }
         }
         ImGui::EndCombo();
     }
@@ -151,6 +158,7 @@ void ExperimentEditor::Impl::draw_enclosure() {
     }
     for (auto& g : document.draft.at("assembly").at("gas_network").at("compartments"))
         if (g.at("id") == enclosure_gas) {
+            form::FieldChanges gas_fields([&](std::string_view field) { document.field_changed(field); });
             form::number(g, "initial_temperature_k", "Initial gas temperature [C]", 1., -273.15);
             form::number(g, "initial_oxidizer_mass_fraction", "Initial oxygen mass fraction [%]", 100.);
             form::number(g, "initial_mass_kg", "Initial gas mass [mg]", 1e6);
@@ -167,10 +175,7 @@ void ExperimentEditor::Impl::draw_enclosure() {
                     registry.at(enclosure_id).at("free_volume_m3").get<double>() * 1e6);
     else
         ImGui::TextUnformatted("Free gas volume: defined by existing spatial volumes");
-    const bool existing = registry.contains(enclosure_id);
-    if (existing)
-        enclosure_dirty |= fields_before != J{p, enclosure_gas};
-    else if (ImGui::Button("Create case"))
+    if (!existing && ImGui::Button("Create case"))
         enclosure_dirty = true;
     ImGui::TextWrapped(existing ? "Valid wall changes apply automatically when you leave the field."
                                 : "Creation adds walls and a gas mesh. Review dimensions before creating.");

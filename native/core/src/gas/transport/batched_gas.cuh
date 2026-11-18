@@ -8,6 +8,8 @@
 #include "averaged_gas.cuh"
 #include "../mixing/gas_mixing.cuh"
 #include "../mixing/implicit_gas_mixing.cuh"
+#include "../mixing/colored_mixing.cuh"
+#include "battery_native/chemistry/gas_reaction_splitting.hpp"
 
 namespace battery::batched_gas {
 
@@ -18,7 +20,7 @@ namespace battery::batched_gas {
 __device__ inline double neighbourhood_reaction_step(
     int i, const kg::Node* nodes, const GasCombustionLaw& law, const kg::Settings& settings,
     const kg::Edge* edges, const GasChannelState* channels, const int* offsets, const int* incidence,
-    GasModel model, const GasCombustionLaw* laws, double horizon, const GasFilmState* films = nullptr) {
+    const GasModel& model, const GasCombustionLaw* laws, double horizon, const GasFilmState* films = nullptr) {
     if (!(law.rate_per_s > 0.))
         return 1e300;
     const auto& n = nodes[i];
@@ -70,6 +72,16 @@ __device__ inline double neighbourhood_reaction_step(
 __device__ inline bool local_process(kg::Node& node, const GasCombustionLaw& law,
                                      const kg::Settings& settings, const GasModel& model, double step,
                                      GasFilmState* film, Control* control) {
+    if (model.colored_kawasaki_transport && model.minimum_step_s > 0.) {
+        unsigned iterations = 0;
+        const double tolerance = .05 * model.max_temperature_step_k;
+        const bool ok = film && film->conductance > 0.
+            ? advance_gas_reactor(node, law, settings, step, *film, tolerance,
+                                  model.max_fraction_per_step, &iterations)
+            : advance_adiabatic_reactor(node, law, settings, step, tolerance, &iterations);
+        atomicMax(&control->max_local_reactor_iterations, iterations);
+        return ok;
+    }
     if (model.minimum_step_s > 0.) {
         // Coarse mode: one exact frozen-coefficient stage, NEVER hidden
         // adaptive microcycling. Strang half-stages are algebraic evaluations.
@@ -92,7 +104,7 @@ __device__ inline bool local_process(kg::Node& node, const GasCombustionLaw& law
     return burn_gas(node, law, settings, step, model.max_fraction_per_step, model.max_temperature_step_k);
 }
 
-__device__ inline bool thermal_reaction_stage(int i, kg::Node& node, GasCombustionView chemistry,
+__device__ inline bool thermal_reaction_stage(int i, kg::Node& node, const GasCombustionView& chemistry,
                                               const kg::Settings& settings, const GasModel& model,
                                               double step, Control* control) {
     if (!chemistry.exchange.patches || model.joint_gas_surface_mixing)
@@ -120,13 +132,18 @@ __device__ inline unsigned poisson(double mean, std::uint64_t seed, int edge, st
 // All stages read a common snapshot. No node state is modified by an edge.
 // A resident cooperative grid avoids repeated launches while allowing several
 // SMs to evaluate edges concurrently. Residency is checked by launch().
+template <bool Colored>
 static __global__ void
 advance(int node_count, int edge_count, const int* offsets, const int* incidence, const kg::Edge* edges,
         kg::Node* initial, kg::Node* scratch, Proposal* proposals, Budget* budgets, kg::Clock* clocks,
-        GasChannelState* channels, kg::Settings settings, GasModel model, double duration, int* error,
-        Control* control, GasCombustionView combustion, AverageState* average_a, AverageState* average_b,
+        GasChannelState* channels, const __grid_constant__ kg::Settings settings,
+        const __grid_constant__ GasModel model, DeviceScalar duration_input, int* error,
+        Control* control, const __grid_constant__ GasCombustionView combustion, AverageState* average_a, AverageState* average_b,
         MixSolveState* mix_work, const gas_direction::Direction* directions, gas_direction::Memory* memory,
-        gas_direction::Arrival* arrivals, int colors, const int* color_offsets, const int* color_edges) {
+        gas_direction::Arrival* arrivals, int colors, const int* color_offsets, const int* color_edges,
+        int* map_order, const int* active_maps, bool skip_prepared, gas_sampling::StatisticalMaps bank, RegionView regions) {
+    const double duration = duration_input;
+    if (skip_prepared && control->single_window_prepared) return;
     const auto grid = cooperative_groups::this_grid();
     const int tid = blockIdx.x * blockDim.x + threadIdx.x;
     const int stride = gridDim.x * blockDim.x;
@@ -137,8 +154,10 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
     unsigned iterations = 0;
     if (tid == 0) {
         control->last_max_pressure_gap_pa = 0;
+        control->mc_saturated_visits = 0;
+        control->mc_transport_sweeps = 0; control->mc_requested_sweeps = 0;
         control->max_local_reactor_iterations = 0;
-        if (model.colored_kawasaki_transport) {
+        if (Colored) {
             control->averaged_pressure_used = 0;
             control->averaged_pressure_residual = 0.;
             control->averaged_nonlinear_used = 0;
@@ -155,7 +174,7 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
     }
     grid.sync();
     const unsigned requested_fixed = static_cast<unsigned>(model.deterministic_sweeps_per_step);
-    const bool network = model.cuda_network_transport;
+    const bool network = !Colored && model.cuda_network_transport;
     while (elapsed < duration) {
         if (++iterations > 200000) {
             if (tid == 0)
@@ -165,11 +184,14 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
         // Recompute on the current snapshot, including possible hot arrivals.
         // A reference k(T_ref) is not an upper bound for an Arrhenius reactor.
         const double transport_interval =
-            network
+            Colored ? fmin(duration, model.coupled_transport_interval_s) : network
                 ? (model.coupled_gas_films ? fmin(duration, model.coupled_transport_interval_s) : duration)
                 : (model.cuda_deterministic_transport ? duration / requested_fixed
                                                       : model.local_exchange_interval_s);
         double chemistry_interval = 1e300;
+        // Pair events already preserve inventories. A noisy pressure snapshot
+        // must not impose a whole-network hydraulic turnover microstep on MC.
+        // Keep the explicit coupling window and independent reaction accuracy.
         if (combustion.enabled)
             for (int i = tid; i < node_count; i += stride)
                 chemistry_interval =
@@ -196,11 +218,17 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
             control->reaction_intervals = iterations;
         }
         grid.sync();
-        // Tau-leap on the configured physical window. A stiff edge is limited
-        // by the common-snapshot pressure/inventory budgets below; its tiny
-        // characteristic time no longer stalls every other edge in the graph.
-        const double desired = fmin(transport_interval, control->reaction_step);
-        const double step = balanced_transport_step(duration - elapsed, desired, model.minimum_step_s);
+        // The network path uses common-snapshot pressure/inventory budgets.
+        // Pair MC resolves local turnover between interacting matchings.
+        const double reaction_interval = Colored
+            ? mc_reaction_coupling_step(control->reaction_step, transport_interval, model.minimum_step_s)
+            : control->reaction_step;
+        const double desired = fmin(transport_interval, reaction_interval);
+        // The outer thermal/chemistry step keeps its configured floor. Pair MC
+        // needs gas-only substeps to resolve propagation through small cavities
+        // and changing reaction/connection states.
+        const double step = balanced_transport_step(duration - elapsed, desired,
+                                                    Colored ? 0. : model.minimum_step_s);
         if (tid == 0)
             control->accepted_reaction_step = step;
         if (!(step > 0) || elapsed + step == elapsed) {
@@ -208,7 +236,7 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
                 *error = 15;
             return;
         }
-        if (combustion.laws && (!model.reactive_transit || model.colored_kawasaki_transport)) {
+        if (combustion.laws && (!model.reactive_transit || Colored)) {
             // Symmetric reaction/transport integration: old resident gas reacts
             // before leaving, new arrivals react in the SAME physical interval.
             // Every subsequent flux sees the released heat and changed pressure.
@@ -219,10 +247,11 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
             if (*error)
                 return;
         }
-        if (model.colored_kawasaki_transport) {
+        if constexpr (Colored) {
             colored_transport(grid, tid, stride, node_count, edge_count, colors, color_offsets, color_edges,
                               offsets, incidence, edges, current, next, proposals, channels, clocks, settings,
-                              model, step, duration, directions, memory, arrivals);
+                              model, step, duration, directions, memory, arrivals, map_order,
+                              &control->mc_saturated_visits, active_maps, control, bank, regions, error);
         } else if (network && model.averaged_network_transport) {
             if (memory)
                 gather_momentum(grid, tid, stride, node_count, offsets, incidence, edges, current, channels,
@@ -432,8 +461,11 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
         }
         if (model.mixing_diffusivity_m2_s > 0. || model.mixing_flow_fraction > 0. ||
             model.joint_gas_surface_mixing) {
-            if (model.implicit_network_mixing) {
-                if (!implicit_mix_snapshot(grid, tid, stride, node_count, edge_count, offsets, incidence,
+            if constexpr (Colored) {
+                if (!colored_mix_snapshot(grid, tid, stride, next, settings, model, step, mix_work,
+                        control, reduction, error, combustion.exchange)) return;
+            } else if (model.implicit_network_mixing) {
+                if (!implicit_mix_snapshot<Colored>(grid, tid, stride, node_count, edge_count, offsets, incidence,
                                            edges, next, proposals, channels, settings, model, step, mix_work,
                                            control, reduction, error, combustion.exchange))
                     return;
@@ -450,7 +482,7 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
                   node.vapor >= 0 && node.vapor <= node.mass + 1e-14 && node.latent >= 0))
                 atomicExch(error, 16);
             entropy_change += kg::entropy(node, settings) - kg::entropy(current[i], settings);
-            if (combustion.laws && (!model.reactive_transit || model.colored_kawasaki_transport) &&
+            if (combustion.laws && (!model.reactive_transit || Colored) &&
                 !thermal_reaction_stage(i, node, combustion, settings, model, step / 2, control))
                 atomicExch(error, 19);
         }
@@ -469,7 +501,10 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
             double entropy = 0;
             for (int k = 0; k < int(gridDim.x); ++k)
                 entropy += control->entropy_by_block[k];
-            if (entropy < -1e-8)
+            // A stochastic sample may decrease entropy. Only deterministic
+            // transport has a per-step monotonicity requirement. The MC path
+            // still enforces all mass/energy/species inventory checks above.
+            if (!Colored && entropy < -1e-8)
                 *error = 17;
         }
         grid.sync();
@@ -511,26 +546,35 @@ advance(int node_count, int edge_count, const int* offsets, const int* incidence
         for (int i = tid; i < node_count; i += stride)
             initial[i] = current[i];
 }
+#include "colored_window.cuh"
 inline cudaError_t
 launch(int node_count, int edge_count, const int* offsets, const int* incidence, const kg::Edge* edges,
        kg::Node* initial, kg::Node* scratch, Proposal* proposals, Budget* budgets, kg::Clock* clocks,
-       GasChannelState* channels, kg::Settings settings, GasModel model, double duration, int* error,
+       GasChannelState* channels, kg::Settings settings, GasModel model, DeviceScalar duration, int* error,
        Control* control, int block = 256, int requested_blocks = 0, GasCombustionView combustion = {},
        AverageState* average_a = nullptr, AverageState* average_b = nullptr,
        MixSolveState* mix_work = nullptr, const gas_direction::Direction* directions = nullptr,
        gas_direction::Memory* memory = nullptr, gas_direction::Arrival* arrivals = nullptr, int colors = 0,
-       const int* color_offsets = nullptr, const int* color_edges = nullptr) {
-    if (model.colored_kawasaki_transport && edge_count && (colors <= 0 || !color_offsets || !color_edges))
+       const int* color_offsets = nullptr, const int* color_edges = nullptr, int* map_order = nullptr,
+       const int* active_maps = nullptr, bool separate_window = false,
+       gas_sampling::StatisticalMaps bank = {}, RegionView regions = {}) {
+    if (model.colored_kawasaki_transport && edge_count &&
+        (colors <= 0 || !color_offsets || !color_edges || !map_order))
         return cudaErrorInvalidValue;
     if (model.directional_inertia && (!model.cuda_network_transport || !model.averaged_network_transport ||
                                       (edge_count > 0 && (!directions || !memory || !arrivals))))
         return cudaErrorInvalidValue;
-    if (model.averaged_network_transport && (!average_a || !average_b))
+    if (!model.colored_kawasaki_transport && model.averaged_network_transport && (!average_a || !average_b))
         return cudaErrorInvalidValue;
     if (model.implicit_network_mixing && !mix_work)
         return cudaErrorInvalidValue;
-    if (requested_blocks == 0 && model.implicit_network_mixing && node_count <= 4096)
-        block = 64;
+    const int mixing_rows = node_count +
+        (model.joint_gas_surface_mixing ? combustion.exchange.solid_count : 0);
+    if (requested_blocks == 0 && model.implicit_network_mixing)
+        // The coupled MC solver is register-heavy; 256-thread blocks lowered
+        // throughput on the native-cylinder fixture. Keep four warps per block
+        // for larger systems and scale the number of resident blocks instead.
+        block = mixing_rows <= 4096 ? 64 : 128;
     int device = 0, supported = 0, resident = 0, sms = 0;
     auto code = cudaGetDevice(&device);
     if (code != cudaSuccess)
@@ -543,21 +587,35 @@ launch(int node_count, int edge_count, const int* offsets, const int* incidence,
     code = cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device);
     if (code != cudaSuccess)
         return code;
-    code = cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, advance, block, 0);
+    const auto kernel = model.colored_kawasaki_transport ? advance<true> : advance<false>;
+    code = cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, kernel, block, 0);
     if (code != cudaSuccess)
         return code;
     int blocks = std::max(1, std::min(8, (std::max(node_count, edge_count) + block - 1) / block));
-    if (requested_blocks == 0 && model.implicit_network_mixing && node_count <= 4096)
-        blocks = std::max(1, std::min({32, sms, (std::max(node_count, edge_count) + block - 1) / block}));
+    if (requested_blocks == 0 && model.implicit_network_mixing)
+        blocks = std::max(1, std::min({32, sms,
+            (std::max(mixing_rows, edge_count) + block - 1) / block}));
     if (requested_blocks > 0)
         blocks = requested_blocks;
-    if (blocks > 32 || blocks > resident * sms)
+    if (blocks > Control::maximum_blocks || blocks > resident * sms)
         return cudaErrorCooperativeLaunchTooLarge;
+    bool skip_prepared = separate_window && model.colored_kawasaki_transport &&
+        model.implicit_network_mixing && (duration.device || duration <= model.coupled_transport_interval_s);
+    if (skip_prepared) {
+        ColoredWindow window{node_count, edge_count, colors, offsets, incidence, color_offsets, color_edges,
+            edges, initial, scratch, proposals, clocks, channels, settings, model, duration,
+            error, control, combustion, mix_work, directions, memory, arrivals, map_order, active_maps, bank, regions};
+        void* args[]{&window};
+        for (const auto stage : {window_prepare, window_transfer, window_mixing, window_finish}) {
+            code = cudaLaunchCooperativeKernel(reinterpret_cast<void*>(stage), blocks, block, args);
+            if (code != cudaSuccess) return code;
+        }
+    }
     void* arguments[]{&node_count,    &edge_count, &offsets,    &incidence, &edges,      &initial,
                       &scratch,       &proposals,  &budgets,    &clocks,    &channels,   &settings,
                       &model,         &duration,   &error,      &control,   &combustion, &average_a,
                       &average_b,     &mix_work,   &directions, &memory,    &arrivals,   &colors,
-                      &color_offsets, &color_edges};
-    return cudaLaunchCooperativeKernel(reinterpret_cast<void*>(advance), blocks, block, arguments);
+                      &color_offsets, &color_edges, &map_order, &active_maps, &skip_prepared, &bank, &regions};
+    return cudaLaunchCooperativeKernel(reinterpret_cast<void*>(kernel), blocks, block, arguments);
 }
 } // namespace battery::batched_gas

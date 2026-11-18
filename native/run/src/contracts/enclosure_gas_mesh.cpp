@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <vector>
 
 namespace battery::contract_detail {
@@ -22,6 +23,8 @@ V center(const Box& b) {
     return {(b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, (b.lo[2] + b.hi[2]) / 2};
 }
 Box box(const CellConfig& c) {
+    if(c.control_volumes || c.shape==ShapeKind::Cylinder)
+        fail("gas_mesh", "This rectangular CSG mesher cannot rebuild physical curved solids. Keep the explicit gas graph or use a curved cut-cell mesher; no bounding-box substitution is allowed.");
     Box b;
     const V p{c.position_m.x, c.position_m.y, c.position_m.z};
     for (int d = 0; d < 3; ++d) {
@@ -89,6 +92,7 @@ J surface_law(const J& reference, double area) {
     return law;
 }
 #include "uniform_gas_grid.hpp"
+#include "uniform_gas_stencil.hpp"
 void route_outlets(J& net, const Scenario& scene, const std::vector<Box>& grid, const std::string& id,
                    const std::string& seed_id) {
     const auto name = [&](std::size_t i) { return id + "-air-" + std::to_string(i); };
@@ -143,20 +147,36 @@ void route_outlets(J& net, const Scenario& scene, const std::vector<Box>& grid, 
     }
 }
 
-int connect_passages(J& net, const std::vector<Box>& grid, const std::string& id, double cd) {
+int connect_passages(J& net, const UniformGasGrid& lattice, const std::string& id, double cd) {
+    const auto& grid = lattice.fragments;
+    std::map<int, std::vector<int>> slots;
+    for (int i = 0; i < int(grid.size()); ++i)
+        slots[lattice.voxel[i]].push_back(i);
     const auto name = [&](std::size_t i) { return id + "-air-" + std::to_string(i); };
     // Nonconforming adjacency uses intersection area, not the larger face.
     int passages = 0;
     for (std::size_t i = 0; i < grid.size(); ++i)
-        for (std::size_t j = i + 1; j < grid.size(); ++j)
-            for (int axis = 0; axis < 3; ++axis) {
+        for (int axis = 0; axis < 3; ++axis) {
+            const auto& n = lattice.divisions;
+            const int strides[]{1, n[0], n[0] * n[1]};
+            const int slot = lattice.voxel[i], coordinate = slot / strides[axis] % n[axis];
+            // Include same-slot fragment contacts for component detection.
+            // Across slots only the positive neighbour is visited, once.
+            std::vector<int> candidates;
+            for (int j : slots.at(slot))
+                if (j > int(i))
+                    candidates.push_back(j);
+            if (coordinate + 1 < n[axis] && slots.contains(slot + strides[axis]))
+                for (int j : slots.at(slot + strides[axis]))
+                    candidates.push_back(j);
+            for (int j : candidates) {
                 const bool forward = std::abs(grid[i].hi[axis] - grid[j].lo[axis]) < eps;
                 const bool reverse = std::abs(grid[j].hi[axis] - grid[i].lo[axis]) < eps;
                 if (!forward && !reverse)
                     continue;
                 V middle{}, extent{};
-                const double area = overlap_face(
-                    grid[i], grid[j], axis, forward ? grid[i].hi[axis] : grid[j].hi[axis], middle, extent);
+                const double area = overlap_face(grid[i], grid[j], axis,
+                                                 forward ? grid[i].hi[axis] : grid[j].hi[axis], middle, extent);
                 if (area <= 0)
                     continue;
                 const double length = std::abs(center(grid[i])[axis] - center(grid[j])[axis]);
@@ -174,6 +194,7 @@ int connect_passages(J& net, const std::vector<Box>& grid, const std::string& id
                                            {"inertial_length_m", length},
                                            {"flow_direction", direction}});
             }
+        }
     return passages;
 }
 
@@ -330,7 +351,7 @@ void compile_gas_meshes(J& out, const J& meshes) {
         object(spec, "gas_mesh",
                {"compartment", "inside_dimensions_m", "position_m", "maximum_cell_size_m", "surface_h_w_m2_k",
                 "wall_h_w_m2_k", "discharge_coefficient", "openings", "opening_ambient",
-                "battery_surface_connectivity_per_m2"},
+                "battery_surface_connectivity_per_m2", "neighborhood"},
                {"compartment", "inside_dimensions_m", "position_m", "maximum_cell_size_m", "surface_h_w_m2_k",
                 "wall_h_w_m2_k", "discharge_coefficient"});
         const auto seed_id = text(spec.at("compartment"), "gas mesh compartment");
@@ -399,7 +420,7 @@ void compile_gas_meshes(J& out, const J& meshes) {
             out["metadata"]["gas_volume_geometry"][name(i)] = {{"low_m", grid[i].lo}, {"high_m", grid[i].hi}};
         }
         route_outlets(net, scene, grid, id, seed_id);
-        const int passages = connect_passages(net, grid, id, cd);
+        const int passages = connect_passages(net, uniform, id, cd);
         const auto [surfaces, area_sum] =
             connect_solids(out, scene, grid, enclosure, id, seed_id, h, wall_h, holes, battery_law);
         connect_openings(out, scene, grid, enclosure, id, spec, holes);
@@ -412,6 +433,16 @@ void compile_gas_meshes(J& out, const J& meshes) {
             {"maximum_cell_size_m", step},
             {"geometry", "axis-aligned solids; cylinders retain declared equal-volume prism approximation"}};
         merge_uniform_gas(out, uniform, id);
+        const bool kinetic = out["gas_network"]
+                                 .value("directional_memory", J::object())
+                                 .value("angular_closure", std::string{}) == "gaussian";
+        const int neighborhood = spec.value("neighborhood", kinetic ? 26 : 6);
+        if (neighborhood != 6 && neighborhood != 26)
+            fail("gas_mesh", "neighborhood must be 6 or 26");
+        if (neighborhood == 26)
+            connect_uniform_26(out, uniform, id, cd);
+        else
+            out["metadata"]["resolved_gas_meshes"][id]["neighborhood"] = 6;
     }
 }
 } // namespace battery::contract_detail

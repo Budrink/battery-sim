@@ -29,6 +29,8 @@ void Simulation::rebase_unvented_from(const Simulation& source, const std::vecto
     gpu_->download_macros(cells_, interfaces_);
     std::vector<GasState> gas;
     gpu_->download_gas_states(gas, gas_channels_);
+    // New topology has no measured past gas temperatures; explicitly warm up.
+    observe_temperatures(gas, true);
     field_cache_.clear();
     field_dirty_ = true;
 }
@@ -36,7 +38,7 @@ std::string Simulation::save_checkpoint(const std::string& contract) const {
     if (contract.empty())
         throw std::invalid_argument("Restart physics contract is required");
     checkpoint::Writer w;
-    w.text("battery-simulation-v1");
+    w.text("battery-simulation-v2");
     w.text(contract);
     w.pod(runtime_);
     w.pod(time_s_);
@@ -64,11 +66,14 @@ std::string Simulation::save_checkpoint(const std::string& contract) const {
     if (!scenario_.heating_protocols.empty())
         w.vector(heating_states_);
     w.text(gpu_->save_state());
+    cell_temperature_.save(w);
+    gas_temperature_.save(w);
     return w.finish();
 }
 void Simulation::restore_checkpoint(const std::string& bytes, const std::string& contract) {
     checkpoint::Reader r(bytes);
-    if (r.text() != "battery-simulation-v1" || r.text() != contract)
+    const auto version=r.text();
+    if ((version != "battery-simulation-v1" && version != "battery-simulation-v2") || r.text() != contract)
         throw std::runtime_error("Restart physics/topology contract mismatch");
     const auto runtime = r.pod<RuntimeParameters>();
     const double time = r.pod<double>(), next_history = r.pod<double>();
@@ -103,6 +108,11 @@ void Simulation::restore_checkpoint(const std::string& bytes, const std::string&
                 throw std::runtime_error("Invalid heating restart state");
     }
     const auto device = r.text();
+    TemperatureObservation cell_temperature, gas_temperature;
+    if(version=="battery-simulation-v2") {
+        cell_temperature=TemperatureObservation::load(r,cells_.size(),time);
+        gas_temperature=TemperatureObservation::load(r,scenario_.gas_compartments.size(),time);
+    }
     r.finish();
     if (!std::isfinite(time) || time < 0. || time > scenario_.settings.duration_s ||
         !std::isfinite(next_history) || next_history <= time ||
@@ -128,6 +138,10 @@ void Simulation::restore_checkpoint(const std::string& bytes, const std::string&
     gpu_->download_macros(cells_, interfaces_);
     std::vector<GasState> gas;
     gpu_->download_gas_states(gas, gas_channels_);
+    if(version=="battery-simulation-v2") {
+        cell_temperature_=std::move(cell_temperature);
+        gas_temperature_=std::move(gas_temperature);
+    } else observe_temperatures(gas,true); // No fabricated pre-restart measurements.
     field_cache_.clear();
     field_dirty_ = true;
 }

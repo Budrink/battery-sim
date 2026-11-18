@@ -2,6 +2,7 @@
 
 #include "battery_native/model/model.hpp"
 #include "battery_native/simulation/cuda_solver.hpp"
+#include "battery_native/simulation/temperature_observation.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -42,6 +43,10 @@ class Simulation {
     void rebase_unvented_from(const Simulation&, const std::vector<GasRemap>&);
     // One adaptive physical substep (also retained for numerical tests).
     bool step(double dt_cap_s = std::numeric_limits<double>::infinity());
+    // Device-driven physical steps; publication is batched, observations/events
+    // retain every accepted step. Unsupported backends use the reference path.
+    bool advance_batch(unsigned maximum_steps = 8,
+                        double horizon_s = std::numeric_limits<double>::infinity());
     // One outer interval; observer runs after EVERY completed substep and may stop early.
     bool advance(const std::function<bool()>& stop_after_substep = {});
     void run_to_end();
@@ -50,6 +55,16 @@ class Simulation {
     }
     bool colored_kawasaki() const {
         return gpu_->colored_kawasaki();
+    }
+    bool thermal_monte_carlo() const {
+        return gpu_->thermal_monte_carlo();
+    }
+    void set_thermal_monte_carlo(bool enabled) {
+        if (enabled == thermal_monte_carlo())
+            return;
+        gpu_->set_thermal_monte_carlo(enabled);
+        events_.push_back(
+            {time_s_, "thermal_transport_changed", enabled ? "colored_kawasaki" : "deterministic"});
     }
     void set_colored_kawasaki(bool enabled) {
         if (enabled == colored_kawasaki())
@@ -77,6 +92,10 @@ class Simulation {
     const History& history() const {
         return history_;
     }
+    // Read-only one-second temperature observations. cells()/process_diagnostics()
+    // retain instantaneous conservative solver state for physics and ledgers.
+    const TemperatureObservation& cell_temperature_observation() const { return cell_temperature_; }
+    const TemperatureObservation& gas_temperature_observation() const { return gas_temperature_; }
     const std::vector<HeatingProtocolState>& heating_protocol_states() const {
         return heating_states_;
     }
@@ -145,6 +164,12 @@ class Simulation {
     ProcessDiagnostics process_diagnostics() const {
         return gpu_->process_diagnostics();
     }
+    // Explicit diagnostic readback only; never called by the integration loop.
+    void download_shell_load_observation(std::vector<ShellDamageState>& damage,
+                                         std::vector<double>& pressure) const {
+        gpu_->download_shell_states(damage);
+        gpu_->download_shell_pressure_history(pressure);
+    }
     SolverProfile profile() const {
         return gpu_->profile();
     }
@@ -156,6 +181,8 @@ class Simulation {
     void apply_scheduled();
     void collect_events(const std::vector<CellState>&, const std::vector<InterfaceState>&);
     void record_history();
+    void observe_temperatures(const std::vector<GasState>& gas, bool reset = false);
+    void observe_temperature_values(const std::vector<double>& gas, bool reset = false);
 
     Scenario scenario_;
     ThermalMesh mesh_;
@@ -172,6 +199,7 @@ class Simulation {
     std::vector<std::size_t> runaway_order_;
     std::vector<bool> primary_cells_;
     History history_;
+    TemperatureObservation cell_temperature_, gas_temperature_;
     double time_s_ = 0.0;
     double next_history_s_ = 0.0;
     std::size_t next_failure_ = 0;

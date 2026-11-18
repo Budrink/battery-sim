@@ -108,7 +108,7 @@ __device__ void block_minimum(double value, double* output) {
 __global__ void cfl_kernel(int count, const DeviceVolume* volume, const DeviceLink* links, const int* offsets,
                            const int* adjacency, const Material* materials, RuntimeParameters runtime,
                            double safety, double* cfl, DeviceRows patch_rows,
-                           const GasThermalPatch* patches) {
+                           const GasThermalPatch* patches, double* external_cfl) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     const bool spatial = i < count && !materials[volume[i].object].isothermal;
     double sum = 0;
@@ -130,11 +130,14 @@ __global__ void cfl_kernel(int count, const DeviceVolume* volume, const DeviceLi
     }
     // Ordinary gas contacts are static. Rupture links are bounded separately
     // from their CURRENT opening and flow, never from a fully open panel.
+    double external_sum = 0.;
     if (spatial)
         for (int j = patch_rows.offsets[i]; j < patch_rows.offsets[i + 1]; ++j) {
             const auto& patch = patches[patch_rows.ids[j]];
-            if (patch.channel < 0)
+            if (patch.channel < 0) {
                 sum += patch.conductance_w_per_k;
+                external_sum += patch.conductance_w_per_k;
+            }
         }
     const double factor = spatial ? minimum_capacity_factor(materials[volume[i].object].capacity_law) : 1.;
     double capacity = spatial ? volume[i].capacity_j_per_k * factor : 1.;
@@ -145,6 +148,7 @@ __global__ void cfl_kernel(int count, const DeviceVolume* volume, const DeviceLi
     }
     double limit = sum > 0 ? safety * capacity / sum : 1e300;
     block_minimum(limit, cfl);
+    block_minimum(external_sum > 0 ? safety * capacity / external_sum : 1e300, external_cfl);
 }
 // Isothermal objects exchange heat through their WHOLE heat capacity, not the
 // capacity of a boundary voxel. The bound must not shrink when the grid changes.
@@ -186,9 +190,11 @@ __global__ void isothermal_cfl_kernel(const DeviceVolume* volumes, const DeviceL
 }
 __global__ void stability_kernel(int count, const ThermalState* state, const DeviceVolume* volume,
                                  const Material* materials, RuntimeParameters runtime, const double* cfl,
-                                 double* dt, double time, double safety, DeviceRows patch_rows,
+                                 double* dt, DeviceScalar time_input, double safety, DeviceRows patch_rows,
                                  const GasThermalPatch* patches, const double* conductance,
-                                 const double* joule_per_i2, double horizon, double* hard_dt) {
+                                 const double* joule_per_i2, double horizon, double* hard_dt,
+                                 const double* shared_short_reserve) {
+    const double time = time_input;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     double limit = *cfl, hard = *cfl;
     if (i < count) {
@@ -237,9 +243,32 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
             const double kb = completion_rate(c, s.temperature_k) * runtime.runaway_power_scale;
             const double phi = precursor_branch(c, s.temperature_k);
             const double capmin = conversion_min_capacity(c, volume[i].capacity_j_per_k, fraction);
-            const double ra = phi * r1 * healthy_mass(s) + charge_rate * s.reactant_kg;
-            const double fresh = fresh_completion_bound(kb, horizon);
-            const double rb = completion_rate_bound(kb, s.activated_kg, ra, horizon);
+            const double ra = phi * r1 * healthy_mass(s);
+            const double rb = completion_rate_bound(kb, available_precursor_mass(s), ra, horizon);
+            // Even newly charged material must pass through R1. Bound its
+            // electrical feed by treating all healthy stock as fully charged.
+            const double charge_power = c.internal_short_enabled ? 0. : completion_rate_bound(
+                kb, available_charge_energy(c, s), charge_energy_per_kg(c) * ra, horizon);
+            double short_power=0.;
+            if (c.internal_short_enabled && runtime.runaway_power_scale>0.) {
+                const double m0=c.mass_kg*fraction;
+                const double end_damage=(s.degraded_mass_kg+healthy_mass(s)*(-expm1(-r1*horizon)))/m0;
+                // Common-reservoir heating can exceed the LOCAL residual charge.
+                // Bound external charging using the full original stock; use the
+                // fully uncharged acceptance rate, not this node's current SOC.
+                const double common_charge_rate=charging_precursor_rate(c,m.electrical,current,1.)*
+                    runtime.runaway_power_scale;
+                const double reserve=c.internal_short_shared_cell
+                    ? fraction*(shared_short_reserve[volume[i].object]+
+                        charge_energy_per_kg(c)*common_charge_rate*c.mass_kg*horizon)
+                    : s.precursor_charge_energy_j+
+                        charge_energy_per_kg(c)*charge_rate*s.reactant_kg*horizon;
+                short_power=reserve*runtime.runaway_power_scale/c.internal_short_time_s*
+                    internal_short_gate(c,end_damage);
+                if (c.full_charge_energy_j < 0. && c.net_heat_j_per_kg>0.)
+                    short_power*=1.+std::abs(c.activated_cp-c.reactant_cp)*
+                        std::abs(s.temperature_k-g.reference_temperature_k)/c.net_heat_j_per_kg;
+            }
             const double yield = maximum_gas_yield(c);
             const double capacity_change = fmax(std::abs(c.residue_cp - c.activated_cp),
                                                 std::abs((1 - yield) * c.residue_cp - c.activated_cp));
@@ -250,12 +279,11 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
             if (turnover > 0)
                 limit = fmin(limit, c.max_fraction_per_step * c.mass_kg * fraction / turnover);
             const double power =
-                joule_power + kb * s.precursor_charge_energy_j +
-                charge_rate * s.reactant_kg * c.net_heat_j_per_kg * fresh +
+                joule_power + charge_power + short_power +
                 r1 * healthy_mass(s) *
                     fmax(std::abs(c.activated_cp - c.reactant_cp), std::abs(c.residue_cp - c.reactant_cp)) *
                     std::abs(s.temperature_k - g.reference_temperature_k) +
-                charge_rate * s.reactant_kg * std::abs(c.activated_cp - c.reactant_cp) *
+                (c.full_charge_energy_j >= 0. ? 0. : charge_rate * s.reactant_kg) * std::abs(c.activated_cp - c.reactant_cp) *
                     std::abs(s.temperature_k - g.reference_temperature_k) +
                 rb * (c.net_heat_j_per_kg +
                       yield * g.cv_j_per_kg_k * std::abs(s.temperature_k - g.reference_temperature_k) +
@@ -358,9 +386,10 @@ template <int Kind>
 __global__ void edge_kernel(int count, const int* ids, const DeviceLink* links, const InterfaceState* old,
                             InterfaceState* states, const ThermalState* volumes, RuntimeParameters runtime,
                             const double* dt, double* flux, const double* constant_g,
-                            const ConnectivityLaw* laws, double time, const int* profile_offsets,
+                            const ConnectivityLaw* laws, DeviceScalar time_input, const int* profile_offsets,
                             const ProfilePoint* profile_points, const DeviceVolume* mesh_volumes,
                             const Material* materials) {
+    const double time = time_input;
     int j = blockIdx.x * blockDim.x + threadIdx.x;
     if (j >= count)
         return;

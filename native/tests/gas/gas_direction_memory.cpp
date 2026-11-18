@@ -1,6 +1,8 @@
 #include "battery_native/gas/transport/gas_direction_memory.hpp"
+#include "battery_native/gas/transport/kinetic_connectivity.hpp"
 #include "battery_native/gas/transport/cuda_gas_transport.hpp"
 #include "battery_native/gas/transport/kawasaki_gas.hpp"
+#include "battery_native/gas/transport/kawasaki_gas_math.hpp"
 #include "battery_native/scenario_io.hpp"
 #include "battery_native/simulation/simulation.hpp"
 #include "battery_native/io/checkpoint_io.hpp"
@@ -47,6 +49,9 @@ template <class T> struct Buffer {
     }
 };
 void analytic_checks() {
+    require(gd::face_velocity(6., 2., 3.) == 1., "face velocity uses density and open area");
+    require(gd::face_velocity(-6., 2., 3.) == -1., "signed face velocity");
+    require(gd::face_velocity(6., 2., 0.) == 0., "closed face velocity");
     const gd::Arrival incoming{1, 1, 0, 0};
     require(gd::turn_loss(incoming, {1, 0, 0}, true) == 0., "straight momentum");
     require(gd::turn_loss(incoming, {0, 1, 0}, true) == 2., "side redirection");
@@ -77,6 +82,9 @@ void analytic_checks() {
         previous_error = error;
     }
     require(gd::laminar_resistance(2e-5, .01, 1e-4, 1.) > 0., "viscous drag");
+    const auto blocked_tail=gd::implicit_flow(.7,-.1,.1,2.,3.,INFINITY);
+    require(blocked_tail.mobility==0. && blocked_tail.bias==0.,
+            "Vanishing Gaussian tail generated NaN instead of zero mobility");
 }
 Scenario branch(bool inertia) {
     Scenario s;
@@ -156,6 +164,75 @@ struct Fixture {
         std::swap(input.p, output.p);
     }
 };
+#include "kinetic_wall_checks.hpp"
+void face_average_checks() {
+    // Short isolated interval: one physical window, two unequal MC half-passes.
+    // Its direction field must use the signed integral, not the last packet.
+    for (double dt : {1e-7, 2e-7, 5e-7}) {
+        Fixture f(true);
+        f.solver->set_colored_kawasaki(true);
+        f.step(dt);
+        SolverProfile profile;
+        f.solver->statistics(profile);
+        require(profile.gas_last_reaction_intervals == 1, "Face-average test needs one window");
+        const auto state = f.solver->directional_memory();
+        const auto channels = f.channels.get();
+        for (std::size_t e = 0; e < state.size(); ++e) {
+            const double expected = channels[e].transferred_kg / dt;
+            require(std::abs(state[e].face_flow_kg_s - expected) < 1e-20 + 1e-12 * std::abs(expected),
+                    "Direction memory is not accepted face mass / physical time");
+        }
+        require(std::abs(state[0].face_flow_kg_s - state[0].flow_kg_s) > 1e-4 * std::abs(state[0].flow_kg_s),
+                "Test did not distinguish interval mean from last half-pass");
+        const auto checkpoint = f.solver->save_state();
+        Fixture resumed(true);
+        resumed.solver->restore_state(checkpoint);
+        require(resumed.solver->save_state() == checkpoint, "Restart lost accepted face averages");
+        resumed.solver->set_colored_kawasaki(false);
+        require(resumed.solver->directional_memory()[0].face_flow_kg_s == state[0].face_flow_kg_s,
+                "Runtime switch erased face average");
+    }
+    std::cout << "Face averages: signed accepted mass / elapsed time, distinct from terminal momentum; "
+                 "restart OK\n";
+}
+void sweep_restart_checks() {
+    auto config=branch(true);
+    config.gas_model.kawasaki_max_transport_sweeps=8;
+    Fixture original(config);original.solver->set_colored_kawasaki(true);original.step();
+    const auto bytes=original.solver->save_state();
+    Fixture resumed(config);resumed.solver->restore_state(bytes);
+    require(resumed.solver->save_state()==bytes,"Bounded sweep restart round trip");
+    Fixture incompatible(true);const auto before=incompatible.solver->save_state();
+    bool rejected=false;
+    try { incompatible.solver->restore_state(bytes); } catch(const std::runtime_error&) { rejected=true; }
+    require(rejected && incompatible.solver->save_state()==before,"Sweep budget mismatch not atomic");
+    // v15 stored the same state without the numerical sweep budget (always one).
+    auto legacy_config=branch(true);legacy_config.gas_model.kawasaki_map_bank_partitions=0;
+    Fixture legacy(legacy_config);
+    const auto single=legacy.solver->save_state();
+    checkpoint::Reader r(single);checkpoint::Writer w;
+    r.text();w.text("gas-switchable-v15");w.pod(r.pod<bool>());w.pod(r.pod<bool>());
+    require(r.pod<int>()==1,"Legacy sweep budget");
+    require(r.pod<int>()==0,"Legacy map bank");r.pod<int>();
+    r.pod<std::uint64_t>();r.pod<std::uint64_t>();
+    w.vector(r.vector<kawasaki::Clock>());
+    w.pod(r.pod<double>());w.text(r.text());w.vector(r.vector<gd::Memory>());
+    const bool walls=r.pod<bool>();require(!walls,"Restart fixture unexpectedly has walls");w.pod(walls);r.finish();
+    const auto old_checkpoint=w.finish();
+    legacy.solver->restore_state(old_checkpoint);
+    require(legacy.solver->save_state()==single,"v15 migration lost state");
+    rejected=false;
+    try { incompatible.solver->restore_state(old_checkpoint); } catch(const std::runtime_error&) { rejected=true; }
+    require(rejected && incompatible.solver->save_state()==before,"Old checkpoint silently changed scheduler");
+    for(int kind=0;kind<2;++kind) {
+        auto mismatch=config;
+        if(kind==0)mismatch.gas_model.kawasaki_map_bank_partitions=8;
+        else mismatch.gas_model.kawasaki_map_draws=52;
+        Fixture other(mismatch);const auto saved=other.solver->save_state();rejected=false;
+        try { other.solver->restore_state(bytes); } catch(const std::runtime_error&) { rejected=true; }
+        require(rejected && other.solver->save_state()==saved,"Map checkpoint mismatch not atomic");
+    }
+}
 void balances(const Fixture& f) {
     const auto end = f.input.get();
     const auto edges = f.channels.get();
@@ -253,7 +330,8 @@ void transport_checks() {
     for (std::size_t i = 0; i < start.size(); ++i)
         require(start[i].mass_kg == finish[i].mass_kg, "closed edge leaks");
     for (std::size_t i = 0; i < memory.size(); ++i)
-        require(faded[i].flow_kg_s == 0. && faded[i].kinetic_j == 0., "closed graph retains momentum");
+        require(faded[i].flow_kg_s == 0. && faded[i].kinetic_j == 0. && faded[i].face_flow_kg_s == 0.,
+                "closed graph retains momentum");
     double released = 0., heating = 0.;
     for (auto m : memory)
         released += m.kinetic_j;
@@ -262,7 +340,7 @@ void transport_checks() {
     require(std::abs(released - heating) < 1e-12, "closure loses kinetic energy");
     restored.solver->reset();
     for (auto value : restored.solver->directional_memory())
-        require(value.flow_kg_s == 0 && value.kinetic_j == 0, "reset momentum");
+        require(value.flow_kg_s == 0 && value.kinetic_j == 0 && value.face_flow_kg_s == 0, "reset momentum");
 }
 void convergence_checks() {
     std::vector<std::vector<GasState>> end;
@@ -306,30 +384,72 @@ void orientation_checks() {
     balances(flipped);
 }
 void coast_and_reaction_checks() {
-    auto config = branch(true);
-    config.gas_channels.resize(1);
-    config.gas_compartments.resize(2);
-    Fixture coast(config);
-    coast.step(.0001);
-    const double first_flow = coast.solver->directional_memory()[0].flow_kg_s;
-    require(first_flow > 0., "pressure does not accelerate gas");
-    auto uniform = coast.input.get();
-    // Controlled isolated initial condition: same pressure, still moving gas.
-    for (auto& g : uniform) {
-        g.temperature_k = 400.;
-        g.pressure_pa = 1e5;
-        g.mass_kg = 1e5 * g.free_volume_m3 / (287. * 400.);
-        g.energy_j = g.mass_kg * 1000. * (400. - 298.15);
-        g.chemical_j = g.mass_kg * 1e6;
-        g.oxidizer_kg = g.mass_kg * .2;
-        g.vapor_kg = g.mass_kg * .1;
-        g.latent_j = g.vapor_kg * 2e5;
+    for (bool colored : {false, true}) {
+        auto config = branch(true);
+        config.gas_channels.resize(1);
+        config.gas_compartments.resize(2);
+        // A single matching visit may reject or flow backwards; coasting mass
+        // is checked on independent replicas below, not on one random draw.
+        if (colored)
+            config.gas_model.kawasaki_packet_fraction = 1e-7;
+        Fixture coast(config);
+        // Identical, already moving physical initial state in both modes.
+        coast.step(.0001);
+        coast.solver->set_colored_kawasaki(colored);
+        const double first_flow = coast.solver->directional_memory()[0].flow_kg_s;
+        require(first_flow > 0., "pressure does not accelerate gas");
+        auto uniform = coast.input.get();
+        // Controlled isolated initial condition: same pressure, still moving gas.
+        for (auto& g : uniform) {
+            g.temperature_k = 400.;
+            // Preserve mean density, hence the existing channel kinetic reservoir.
+            g.pressure_pa = 2e5;
+            g.mass_kg = 2e5 * g.free_volume_m3 / (287. * 400.);
+            g.energy_j = g.mass_kg * 1000. * (400. - 298.15);
+            g.chemical_j = g.mass_kg * 1e6;
+            g.oxidizer_kg = g.mass_kg * .2;
+            g.vapor_kg = g.mass_kg * .1;
+            g.latent_j = g.vapor_kg * 2e5;
+        }
+        coast.input.put(uniform);
+        const auto coast_restart=coast.solver->save_state();
+        const auto coast_channels=coast.channels.get();
+        coast.step(.000001);
+        const double continued = coast.solver->directional_memory()[0].flow_kg_s;
+        require(continued > 0. && continued < first_flow, "zero-dp gas does not coast and slow down");
+        if (!colored)
+            require(coast.input.get()[1].mass_kg > uniform[1].mass_kg, "inertial transport absent");
+        namespace kg = battery::kawasaki;
+        const double rho = 2e5 / (287. * 400.), area = 2e-8, length = .01, gap = .2;
+        kg::Node low{uniform[0].mass_kg, uniform[0].mass_kg * 1000 * 400., 1e-6};
+        auto high = low;
+        high.mass *= 1 + gap / 2e5;
+        high.energy = high.mass * 1000 * 400.;
+        const double steady = kg::flow(high, low, {0, 1, area, .7}, {});
+        const double resistance = gd::laminar_resistance(2e-5, length, area, rho);
+        const double expected =
+            gd::implicit_flow(first_flow, 0., .000001, length / area, resistance, gap / (steady * steady))
+                .bias;
+        std::cout << "Coasting " << (colored ? "MC" : "network") << ": q/q0=" << continued / first_flow
+                  << " momentum ODE=" << expected / first_flow << '\n';
+        require(std::abs(continued - expected) < .02 * expected,
+                "MC destroys momentum at zero pressure difference");
+        if (colored) {
+            double sum=0.,square=0.;constexpr int samples=256;
+            for(int seed=0;seed<samples;++seed) {
+                config.gas_model.kawasaki_seed=173+seed;
+                Fixture sample(config);sample.solver->restore_state(coast_restart);
+                sample.input.put(uniform);sample.channels.put(coast_channels);sample.step(.000001);
+                const double flow=(sample.input.get()[1].mass_kg-uniform[1].mass_kg)/.000001;
+                sum+=flow;square+=flow*flow;
+            }
+            const double mean=sum/samples;
+            const double sem=std::sqrt(std::max(0.,square/samples-mean*mean)/(samples-1));
+            std::cout<<"Coasting MC accepted mean="<<mean<<" target="<<expected<<" SEM="<<sem<<'\n';
+            require(mean>0. && std::abs(mean-expected)<.05*expected+4.*sem,
+                    "MC ensemble loses inertial mass transfer");
+        }
     }
-    coast.input.put(uniform);
-    coast.step(.000001);
-    const double continued = coast.solver->directional_memory()[0].flow_kg_s;
-    require(continued > 0. && continued < first_flow, "zero-dp gas does not coast and slow down");
-    require(coast.input.get()[1].mass_kg > uniform[1].mass_kg, "inertial transport absent");
 
     for (bool colored : {false, true})
         for (bool reactive_transit : {false, true}) {
@@ -374,11 +494,42 @@ void coast_and_reaction_checks() {
     const auto intact_state = intact.solver->save_state();
     // Reader owns a view; retain its backing bytes for the whole read.
     const auto valid_bytes = original.solver->save_state();
+    {
+        auto legacy_config=branch(true);legacy_config.gas_model.kawasaki_map_bank_partitions=0;
+        Fixture legacy_source(legacy_config);legacy_source.step();Fixture legacy_target(legacy_config);
+        const auto legacy_bytes=legacy_source.solver->save_state();
+        checkpoint::Reader old_source(legacy_bytes);
+        checkpoint::Writer legacy;
+        old_source.text();
+        legacy.text("gas-switchable-v4");
+        legacy.pod(old_source.pod<bool>());
+        legacy.pod(old_source.pod<bool>());
+        require(old_source.pod<int>() == 1, "Legacy checkpoint must use one sweep");
+        require(old_source.pod<int>() == 0, "Legacy checkpoint must use whole-color maps");
+        old_source.pod<int>();old_source.pod<std::uint64_t>();old_source.pod<std::uint64_t>();
+        legacy.vector(old_source.vector<kawasaki::Clock>());
+        legacy.pod(old_source.pod<double>());
+        legacy.text(old_source.text());
+        struct LegacyMemory {
+            double flow_kg_s, kinetic_j;
+        };
+        std::vector<LegacyMemory> old_memory;
+        for (auto m : old_source.vector<gd::Memory>())
+            old_memory.push_back({m.flow_kg_s, m.kinetic_j});
+        legacy.vector(old_memory);
+        legacy_target.solver->restore_state(legacy.finish());
+        for (auto m : legacy_target.solver->directional_memory())
+            require(m.face_flow_kg_s == m.flow_kg_s, "Legacy restart average migration");
+        intact.solver->restore_state(intact_state);
+    }
     checkpoint::Reader source(valid_bytes);
     checkpoint::Writer malformed;
     malformed.text(source.text());
     malformed.pod(source.pod<bool>());
     malformed.pod(source.pod<bool>());
+    malformed.pod(source.pod<int>());
+    malformed.pod(source.pod<int>());malformed.pod(source.pod<int>());
+    malformed.pod(source.pod<std::uint64_t>());malformed.pod(source.pod<std::uint64_t>());
     source.vector<kawasaki::Clock>();
     malformed.vector(std::vector<kawasaki::Clock>{});
     malformed.pod(source.pod<double>());
@@ -494,6 +645,33 @@ void parser_checks(const char* source) {
     const auto s = load(root);
     require(s.gas_model.directional_inertia, "momentum parser");
     require(!s.gas_channels.empty() && s.gas_channels[0].flow_direction.x == 1, "signed geometry parser");
+    auto gaussian = root;
+    gaussian["gas_network"]["directional_memory"]["angular_closure"] = "gaussian";
+    require(load(gaussian).gas_model.kinetic_angular_connectivity, "Gaussian angular closure parser");
+    require(s.gas_model.kawasaki_max_transport_sweeps==1,"Default gas sweep budget changed");
+    require(s.gas_model.kawasaki_map_bank_partitions==32 && s.gas_model.kawasaki_map_draws==26,
+            "Default statistical map scheduling");
+    for(const char* field:{"kawasaki_map_bank_partitions","kawasaki_map_draws"}) {
+        auto maps=root;maps["gas_network"][field]=13;
+        const auto parsed=load(maps);
+        require(std::string(field)=="kawasaki_map_draws"?parsed.gas_model.kawasaki_map_draws==13:
+                parsed.gas_model.kawasaki_map_bank_partitions==13,"Map control parser");
+        for(const nlohmann::json value:{nlohmann::json(-1),nlohmann::json(4097),nlohmann::json(1.5),
+                                      nlohmann::json(4294967304ULL)}) {
+            maps["gas_network"][field]=value;bool rejected=false;
+            try { load(maps); } catch(const std::exception&) { rejected=true; }
+            require(rejected,"Invalid statistical map control accepted");
+        }
+    }
+    auto bounded=root;bounded["gas_network"]["kawasaki_max_transport_sweeps"]=8;
+    require(load(bounded).gas_model.kawasaki_max_transport_sweeps==8,"Gas sweep budget parser");
+    for(const nlohmann::json value:{nlohmann::json(0),nlohmann::json(257),nlohmann::json(1.5),
+                                  nlohmann::json(4294967304ULL)}) {
+        bounded["gas_network"]["kawasaki_max_transport_sweeps"]=value;
+        bool rejected=false;
+        try { load(bounded); } catch(const std::exception&) { rejected=true; }
+        require(rejected,"Invalid gas sweep budget accepted");
+    }
     for (int kind = 0; kind < 8; ++kind) {
         auto bad = root;
         if (kind == 0)
@@ -547,7 +725,8 @@ void colored_checks() {
         require(original.size() == switched.size(), "Switch loses directional history");
         for (std::size_t i = 0; i < original.size(); ++i)
             require(original[i].flow_kg_s == switched[i].flow_kg_s &&
-                        original[i].kinetic_j == switched[i].kinetic_j,
+                        original[i].kinetic_j == switched[i].kinetic_j &&
+                        original[i].face_flow_kg_s == switched[i].face_flow_kg_s,
                     "Switch resets directional history");
         for (int i = 0; i < 40; ++i)
             f.step();
@@ -590,7 +769,8 @@ void colored_checks() {
         for (std::size_t i = 0; i < after.size(); ++i)
             require(after[i].mass_kg == stopped[i].mass_kg, "Kawasaki crosses closed barrier");
         for (const auto& m : restored.solver->directional_memory())
-            require(m.kinetic_j == 0. && m.flow_kg_s == 0., "Kawasaki closure retains momentum");
+            require(m.kinetic_j == 0. && m.flow_kg_s == 0. && m.face_flow_kg_s == 0.,
+                    "Kawasaki closure retains momentum");
     }
     std::cout << "Kawasaki: live switching, six inventory ledgers, barriers, retry and checkpoint passed\n";
 }
@@ -625,6 +805,45 @@ void colored_time_checks() {
         require(std::abs(bias) < .05 * transferred + 4 * sem, "Kawasaki physical-time transfer mismatch");
     }
 }
+void colored_memory_convergence_checks() {
+    auto config = branch(true);
+    constexpr double duration = .004;
+    std::vector<std::vector<GasState>> references;
+    for (int steps : {400, 800}) {
+        Fixture f(config);
+        for (int i = 0; i < steps; ++i)
+            f.step(duration / steps);
+        balances(f);
+        references.push_back(f.input.get());
+    }
+    const auto& target = references.back();
+    for (std::size_t i = 0; i < target.size(); ++i)
+        require(std::abs(references[0][i].mass_kg / target[i].mass_kg - 1.) < .001,
+                "Momentum network reference not time-converged");
+    for (int steps : {4, 16, 64}) {
+        std::vector<double> mean(target.size());
+        // Coarse noisy parcels require an ensemble, not a monotone path.
+        // Keep the original 1% accuracy criterion; reduce sampling error.
+        constexpr int samples = 256;
+        for (int seed = 0; seed < samples; ++seed) {
+            config.gas_model.kawasaki_seed = 173 + seed;
+            Fixture f(config);
+            f.solver->set_colored_kawasaki(true);
+            for (int i = 0; i < steps; ++i)
+                f.step(duration / steps);
+            balances(f);
+            const auto state = f.input.get();
+            for (std::size_t i = 0; i < state.size(); ++i)
+                mean[i] += state[i].mass_kg / samples;
+        }
+        double error = 0.;
+        for (std::size_t i = 0; i < target.size(); ++i)
+            error = std::max(error, std::abs(mean[i] / target[i].mass_kg - 1.));
+        std::cout << "MC face-memory branch dt=" << duration / steps
+                  << ": mass error vs refined network=" << 100 * error << "%\n";
+        require(error < .01, "MC directional face distribution disagrees with refined network");
+    }
+}
 void colored_benchmark() {
     Fixture deterministic(cube(true)), mc(cube(true));
     mc.solver->set_colored_kawasaki(true);
@@ -652,17 +871,92 @@ void colored_benchmark() {
                   << " ms, physical dt=1 ms\n";
     }
 }
+void kinetic_26_checks() {
+    auto s = branch(true);
+    s.gas_model.kinetic_angular_connectivity = true;
+    // Tiny diagnostic flow: enough parcels to actually sample edge/corner
+    // routes in this short interval, rather than asserting on zero-event noise.
+    s.gas_model.kawasaki_packet_fraction = 1e-7;
+    s.gas_compartments.resize(28, s.gas_compartments[1]);
+    for (int i = 0; i < 28; ++i)
+        s.gas_compartments[i].id = "kinetic-" + std::to_string(i);
+    s.gas_channels.resize(1);
+    for (int i = 0; i < 26; ++i) {
+        const auto d = battery::gas_kinetic::direction(i);
+        auto edge = s.gas_channels.front();
+        edge.id = "direction-" + std::to_string(i);
+        edge.from = 1;
+        edge.to = i + 2;
+        edge.flow_direction = {d.unit.x, d.unit.y, d.unit.z};
+        edge.inertial_length_m = .01 * d.distance;
+        s.gas_channels.push_back(edge);
+    }
+    for (bool mc : {false, true}) {
+        Fixture f(s);
+        for (int i = 0; i < 26; ++i)
+            f.initial_channels[i + 1].effective_area_m2 = 2e-8 * battery::gas_kinetic::direction(i).weight;
+        f.reset_inputs();
+        f.solver->set_colored_kawasaki(mc);
+        for (int step = 0; step < 40; ++step)
+            f.step(.00005);
+        balances(f);
+        const auto channels = f.channels.get();
+        double face = 0., edge = 0., corner = 0.;
+        for (int i = 0; i < 26; ++i) {
+            const auto d = battery::gas_kinetic::direction(i);
+            const int axes = d.dx * d.dx + d.dy * d.dy + d.dz * d.dz;
+            // This checks route reachability, not the sign of one noisy MC
+            // trajectory. Mean signed flow is tested separately on ensembles.
+            const double used = channels[i + 1].transferred_kg;
+            (axes == 1 ? face : axes == 2 ? edge : corner) += mc ? std::abs(used) : used;
+        }
+        require(face > 0. && edge > 0. && corner > 0.,
+                "Production CUDA did not exercise all neighbor classes");
+        const auto saved = f.solver->save_state();
+        Fixture resumed(s);
+        resumed.solver->restore_state(saved);
+        require(resumed.solver->save_state() == saved, "Gaussian closure checkpoint round trip");
+        auto old = s;
+        old.gas_model.kinetic_angular_connectivity = false;
+        Fixture different(old);
+        bool refused = false;
+        try {
+            different.solver->restore_state(saved);
+        } catch (const std::exception&) {
+            refused = true;
+        }
+        require(refused, "Checkpoint silently changed angular physical law");
+        std::cout << "CUDA_KINETIC_26," << (mc ? "MC" : "network") << ",face=" << face << ",edge=" << edge
+                  << ",corner=" << corner << ",balances/restart=passed\n";
+    }
+}
 int main(int argc, char** argv) {
     try {
+        if (argc > 1 && std::string(argv[1]) == "--kinetic-walls") {
+            kinetic_wall_checks();
+            return 0;
+        }
+        if (argc > 1 && std::string(argv[1]) == "--kinetic-26") {
+            kinetic_26_checks();
+            return 0;
+        }
         analytic_checks();
+        face_average_checks();
+        sweep_restart_checks();
+        if (argc > 1 && std::string(argv[1]) == "--face-only")
+            return 0; // Small production-CUDA path for compute-sanitizer.
+        const bool measure_speed = !(argc > 2 && std::string(argv[2]) == "--no-benchmark");
         colored_checks();
         colored_time_checks();
-        colored_benchmark();
+        colored_memory_convergence_checks();
+        if (measure_speed)
+            colored_benchmark();
         transport_checks();
         convergence_checks();
         orientation_checks();
         coast_and_reaction_checks();
-        benchmark();
+        if (measure_speed)
+            benchmark();
         if (argc > 1)
             parser_checks(argv[1]);
         std::cout

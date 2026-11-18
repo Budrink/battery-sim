@@ -39,16 +39,31 @@ For a reacting volume, optional `reactant_density_kg_m3` and
 `residue_density_kg_m3` must be supplied together. Then:
 
 ```text
+m_R2_solid = cumulative_R2_reacted - cumulative_R2_gas
+m_R1_inert = m_residue - m_R2_solid
 Vfree = Vfree_initial + m0/rho_reactant
-        - (m_reactant + m_activated)/rho_reactant - m_residue/rho_residue
+        - (m_reactant + m_activated + m_R1_inert)/rho_reactant
+        - m_R2_solid/rho_residue
+        + (m_liquid_initial - m_liquid)/rho_liquid
 P = m_gas R T / Vfree
 ```
 
 Without densities, pore volume is explicitly fixed. Geometry and inventory must
 fit, and invalid/nonpositive free volume rejects the candidate. There is no
 inferred density from heat capacity, hidden pore-volume clamp, or mass creation.
-The activated material currently uses reactant density. This is an effective
-composition closure, not an electrolyte vapor-pressure/boiling model.
+Activated and inert R1 material use reactant density: volume-neutral R1 is an
+explicit reduced-model assumption, not a measured density of decomposition
+products. `residue_density_kg_m3` describes the condensed products of R2 only.
+These inventories share a thermal storage field but must not be confused in
+the volume balance. The existing R2 cumulative ledgers determine retained R2
+mass even when gas yield changes with temperature. No mass, heat capacity or
+chemical energy is changed by this closure. Liquid phase exchange retains its
+separate finite-inventory/latent-energy law.
+
+An actually overpacked R2 mixture still fails; no arbitrary positive pore
+floor, expansion of the exterior geometry, or hidden solid ejection is used.
+CUDA state v6 rejects older occupied-volume checkpoints; restart such runs
+from the initial contract instead of reinterpreting their pressure history.
 
 ### Two stages of one transactional substep
 

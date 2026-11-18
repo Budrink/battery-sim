@@ -38,6 +38,18 @@ int main(int argc, char** argv) {
         edits.commit_valid(doc.draft);
         require(doc.draft == original && edits.pending() && !buffer.error.empty(),
                 "Invalid model poisoned the shared document or lost its error");
+        require(edits.errors().size() == 1 && edits.errors().front().find(buffer.error) != std::string::npos,
+                "Validation error missing from the editor-wide error banner");
+        edits.commit_valid(doc.draft, doc.revision());
+        require(buffer.attempted.is_array() && buffer.attempted.size() == 2,
+                "Revision-aware rejection retained the entire document");
+        const auto attempt = buffer.attempted;
+        const auto error = buffer.error;
+        edits.commit_valid(doc.draft, doc.revision());
+        require(buffer.attempted == attempt && buffer.error == error,
+                "Unchanged rejected input was retried");
+        edits.commit_valid(doc.draft, doc.revision() + 1);
+        require(buffer.attempted != attempt, "Document change did not invalidate rejected input cache");
         // The invalid form stays open, while another element can still update.
         doc.draft = battery::set_pad_conductivity_preset(doc.draft, "ISS-B00-B01", "thermal_conductor");
         edits.commit_valid(doc.draft);
@@ -56,6 +68,7 @@ int main(int argc, char** argv) {
         buffer.value["contents"]["thermal"]["heat_capacity_j_per_k"] = 60.;
         edits.commit_valid(doc.draft);
         require(!edits.pending() && buffer.error.empty(), "Valid correction not accepted");
+        require(edits.errors().empty(), "Corrected field retained a stale global error");
         require(doc.draft["assembly"] == before_capacity["assembly"], "Model correction erased pad edit");
         {
             battery::Simulation preview(battery::scenario_from_json(doc.compile()));

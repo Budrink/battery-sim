@@ -17,6 +17,8 @@ uniform vec3 uGradient,uDisplacement;
 uniform vec2 uBounds,uRange,uViewport;
 uniform float uTemperature,uDensity,uThreshold;
 uniform float uBurnIntensity,uFlameOpacity,uFlameTime;
+uniform float uFlameCorners[8];
+uniform int uFlameOpenFaces;
 uniform bool uHotOnly;
 uniform sampler1D uPalette;
 uniform sampler2D uSceneDepth;
@@ -43,6 +45,24 @@ float noise(vec3 p) {
     vec3 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     return mix(mix(mix(hash(a),hash(a+vec3(1,0,0)),f.x),mix(hash(a+vec3(0,1,0)),hash(a+vec3(1,1,0)),f.x),f.y),
                mix(mix(hash(a+vec3(0,0,1)),hash(a+vec3(1,0,1)),f.x),mix(hash(a+vec3(0,1,1)),hash(a+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float flameField(vec3 p) {
+    vec3 q=clamp((p-uCenter)/uSize+.5,0.,1.);
+    float z0=mix(mix(uFlameCorners[0],uFlameCorners[1],q.x),
+                 mix(uFlameCorners[2],uFlameCorners[3],q.x),q.y);
+    float z1=mix(mix(uFlameCorners[4],uFlameCorners[5],q.x),
+                 mix(uFlameCorners[6],uFlameCorners[7],q.x),q.y);
+    float average=0.;for(int c=0;c<8;++c)average+=uFlameCorners[c]*.125;
+    vec3 bubble=4.*q*(1.-q);
+    float value=clamp(mix(z0,z1,q.z)+(uBurnIntensity-average)*bubble.x*bubble.y*bubble.z,0.,1.);
+    // No cut-off cube at the edge of a plume. Connected faces share values;
+    // outer/blocked faces fade INSIDE their own fluid support, never through a wall.
+    float envelope=1.;
+    for(int axis=0;axis<3;++axis) {
+        if((uFlameOpenFaces & (1<<(2*axis)))==0) envelope*=smoothstep(0.,.16,q[axis]);
+        if((uFlameOpenFaces & (1<<(2*axis+1)))==0) envelope*=smoothstep(0.,.16,1.-q[axis]);
+    }
+    return value*envelope;
 }
 void main() {
     vec3 d=normalize(vLocal-uLocalEye);
@@ -77,14 +97,14 @@ void main() {
         // Sparse luminous folds inside the SAME fluid mask/depth bounds.
         // They indicate measured local R3 activity, not a CFD flame front.
         // No additional ray march, particles, or opaque screen over batteries.
-        if(uBurnIntensity>0. && uFlameOpacity>0.) {
-            vec3 flameQ=(p-uDisplacement*.25)/vec3(.007,.007,.018);
+        if(uFlameOpacity>0.) {
+            // World-space phase shared by neighbouring control volumes.
+            vec3 flameQ=p/vec3(.007,.007,.018);
             flameQ.z-=uFlameTime*2.4;
             float shape=noise(flameQ+vec3(.4*sin(uFlameTime*2.),0,0));
             float tongues=smoothstep(.45,.75,shape);
-            float flicker=.75+.25*sin(uFlameTime*7.+dot(uCenter,vec3(123,319,211)));
-            float lengthScale=max(max(uSize.x,uSize.y),max(uSize.z,.001));
-            float fire=1.-exp(-uFlameOpacity*uBurnIntensity*tongues*flicker*worldDs/lengthScale*8.);
+            float flicker=.75+.25*sin(uFlameTime*7.+dot(p,vec3(123,319,211)));
+            float fire=1.-exp(-uFlameOpacity*flameField(p)*tongues*flicker*worldDs/.025*8.);
             vec3 flameColor=mix(vec3(1.,.38,.045),vec3(1.,.94,.64),smoothstep(.6,.9,shape));
             float combined=alpha+(1.-alpha)*fire;
             rgb=(rgb*alpha+flameColor*(1.-alpha)*fire)/max(combined,1e-8);

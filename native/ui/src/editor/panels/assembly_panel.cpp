@@ -61,8 +61,10 @@ void ExperimentEditor::Impl::draw_assembly() {
                         ImGui::TextUnformatted("Conductivity XYZ, W/(m K)");
                         ImGui::SetNextItemWidth(-1);
                         if (ImGui::InputScalarN("##conductivity", ImGuiDataType_Double, values, 3, nullptr,
-                                                nullptr, "%.6g"))
+                                                nullptr, "%.6g")) {
+                            document.field_changed("conductivity_w_per_m_k");
                             k = {values[0], values[1], values[2]};
+                        }
                     }
                     if (obj.contains("pose"))
                         form::vector(obj.at("pose"), "position_m", "Position [mm]", 1000.);
@@ -89,7 +91,7 @@ void ExperimentEditor::Impl::draw_assembly() {
                 }
     if (!pad_preset.empty()) {
         try {
-            document.draft = set_pad_conductivity_preset(document.draft, selected, pad_preset);
+            document.replace(set_pad_conductivity_preset(document.draft, selected, pad_preset), "pad preset");
             message = "Pad conductivity changed for " + selected + "; preview updates automatically.";
         } catch (const std::exception& e) {
             message = e.what();
@@ -103,7 +105,7 @@ void ExperimentEditor::Impl::draw_assembly() {
     ImGui::EndDisabled();
     if (duplicate)
         try {
-            document.draft = duplicate_element(document.draft, selected);
+            document.replace(duplicate_element(document.draft, selected), "duplicate element");
             selected = document.draft["assembly"][is_battery ? "batteries" : "passive_cells"].back().at("id");
             message = "Element duplicated. Review its position, contacts and wiring. Battery vents keep "
                       "their explicit destinations.";

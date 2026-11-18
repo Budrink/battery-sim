@@ -118,7 +118,10 @@ void model(const J& m) {
             "activated_cp",
             "residue_cp",
             "net_heat_j_per_kg",
+            "full_charge_energy_j",
             "degradation_rate_per_s",
+            "degradation_access_time_s",
+            "internal_short",
             "degradation_reference_k",
             "degradation_activation_j_per_mol",
             "reaction_rate_per_s",
@@ -143,6 +146,19 @@ void model(const J& m) {
             "gas_chemical_fraction", "residue_conductivity"});
     if (c.at("conversion").at("chemistry") != "r1-r2-r3")
         fail("conversion", "only the existing R1/R2/R3 model is supported");
+    if (c.at("conversion").contains("internal_short")) {
+        const auto& q=c.at("conversion").at("internal_short");
+        object(q,"conversion/internal_short",{"enabled","onset_degradation","full_degradation","discharge_time_s","shared_cell_reservoir","degradation_limited","seed"},
+               {"enabled","onset_degradation","full_degradation","discharge_time_s"});
+        if (!q.at("enabled").is_boolean()) fail("internal_short/enabled","expected boolean");
+        if (q.contains("shared_cell_reservoir") && !q.at("shared_cell_reservoir").is_boolean())
+            fail("internal_short/shared_cell_reservoir","expected boolean");
+        if (q.contains("degradation_limited") && !q.at("degradation_limited").is_boolean())
+            fail("internal_short/degradation_limited","expected boolean");
+        if (q.contains("seed") && (!q.at("seed").is_number_integer() ||
+            (!q.at("seed").is_number_unsigned() && q.at("seed").get<std::int64_t>()<0)))
+            fail("internal_short/seed","expected unsigned integer");
+    }
     if (c.contains("degradation"))
         object(c.at("degradation"), "contents/degradation",
                {"onset_k", "rate_at_onset_per_s", "temperature_scale_k", "aging_damage_multiplier"});

@@ -9,19 +9,27 @@
 // Reduced staggered momentum network; not a resolved jet/CFD model.
 namespace battery::gas_direction {
 struct Memory {
-    double flow_kg_s = 0.; // signed A -> B, last ACCEPTED backward-Euler flow
-    double kinetic_j = 0.; // paid by the two adjacent thermal volumes
+    double flow_kg_s = 0.;      // signed mechanical state; MC: connection predictor, graph: reconciled flow
+    double kinetic_j = 0.;      // paid by the two adjacent thermal volumes
+    double face_flow_kg_s = 0.; // signed mass / physical interval, ALL matching passes
+    // Terminal stream direction after wall encounters. Not another K reservoir.
+    double arrival_x = 0., arrival_y = 0., arrival_z = 0.;
+    int arrival_owner = -1;
 };
 struct Direction {
     double x = 0., y = 0., z = 0.; // unit A -> B
     double length_m = 0.;          // physical dual-channel length
 };
 struct Arrival {
-    double weight = 0., x = 0., y = 0., z = 0.; // incoming momentum-flux weights
+    double weight = 0., x = 0., y = 0., z = 0.;       // incoming momentum-flux weights
+    double mass_rate = 0., vx = 0., vy = 0., vz = 0.; // mass-flux-weighted signed velocity
 };
 struct Operator {
     double mobility = 0., bias = 0.; // q = mobility * (pA-pB) + bias
 };
+GDM_HD inline double face_velocity(double mass_rate, double density, double open_area) {
+    return open_area > 0. && density > 0. ? mass_rate / (density * open_area) : 0.;
+}
 GDM_HD inline double turn_loss(const Arrival& in, const Direction& out, bool forward) {
     if (!(in.weight > 0.))
         return 0.;
@@ -42,9 +50,11 @@ GDM_HD inline Operator implicit_flow(double old_flow, double dp, double dt, doub
     const double history = inertance / dt;
     const double linear = history + linear_drag;
     const double force = dp + history * old_flow;
-    const double magnitude =
-        2. * fabs(force) / (linear + sqrt(linear * linear + 4. * quadratic_drag * fabs(force)));
-    const double mobility = 1. / (linear + quadratic_drag * magnitude);
+    // Equivalent positive root without K*q (infinity*zero for vanishing
+    // Gaussian tail support). This is the limiting equation, not a cutoff.
+    const double root = force == 0. ? linear
+        : hypot(linear, 2. * sqrt(quadratic_drag) * sqrt(fabs(force)));
+    const double mobility = 2. / (linear + root);
     return {mobility, mobility * history * old_flow};
 }
 GDM_HD inline double kinetic_energy(double flow, double length, double area, double density) {

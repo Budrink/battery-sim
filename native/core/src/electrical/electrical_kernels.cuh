@@ -38,8 +38,9 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
                                   double* diagonal, double* residual, double* z, double* direction,
                                   double* applied, const double* committed_potential, double* potential,
                                   double* heat_per_i2, const ElectricalState* committed,
-                                  ElectricalState* diagnostics, double time, double horizon,
+                                  ElectricalState* diagnostics, DeviceScalar time_input, double horizon,
                                   const int* circuit_mask) {
+    const double time = time_input;
     const int group = blockIdx.x;
     if (group >= count)
         return;
@@ -200,7 +201,8 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
 // per voxel. Ordered before all chemistry; a retry reads the committed ledger.
 __global__ void electrical_interval_kernel(int count, const int* objects, const ElectricalState* committed,
                                            ElectricalState* candidate, const Material* materials,
-                                           const double* step, double time) {
+                                           const double* step, DeviceScalar time_input) {
+    const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;
@@ -220,8 +222,9 @@ __global__ void electrical_interval_kernel(int count, const int* objects, const 
     e.voltage_limited_time_s = old.voltage_limited_time_s + interval.limited_time_s;
 }
 __global__ void electrical_validate_kernel(int count, const int* objects, const ElectricalState* states,
-                                           const Material* materials, const double* step, double time,
+                                           const Material* materials, const double* step, DeviceScalar time_input,
                                            StepResult* result) {
+    const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;

@@ -37,6 +37,15 @@ class ExperimentSchemaTests(unittest.TestCase):
         standalone = json.loads((ROOT / "examples/contracts/synthetic-battery-model.json").read_text())
         self.assertEqual(standalone, self.experiment["battery_models"][0])
 
+    def test_r1_access_time_optional_nonnegative(self):
+        model=copy.deepcopy(self.experiment["battery_models"][0])
+        law=model["contents"]["conversion"]
+        for tau in (0.,30.,300.):
+            law["degradation_access_time_s"]=tau
+            self.battery_validator.validate(model)
+        law["degradation_access_time_s"]=-1.
+        self.assertFalse(self.battery_validator.is_valid(model))
+
     def test_constant_power_temperature_cutoff(self):
         candidate = copy.deepcopy(self.experiment)
         protocol = dict(id="test-cutoff", heater_id="heater", sensor_id="battery",
@@ -48,6 +57,32 @@ class ExperimentSchemaTests(unittest.TestCase):
             protocol[field] = -1
             self.assertFalse(self.validator.is_valid(candidate), field)
             protocol[field] = 0
+
+    def test_independent_electrical_energy(self):
+        model = copy.deepcopy(self.experiment["battery_models"][0])
+        law = model["contents"]["conversion"]
+        for energy in (0., 46000., 100000.):
+            law["full_charge_energy_j"] = energy
+            self.battery_validator.validate(model)
+        for invalid in (-1., "46000", None):
+            law["full_charge_energy_j"] = invalid
+            self.assertFalse(self.battery_validator.is_valid(model))
+
+    def test_internal_short_optional_strict_fields(self):
+        model = copy.deepcopy(self.experiment["battery_models"][0])
+        law = model["contents"]["conversion"]
+        short = dict(enabled=True, onset_degradation=.3, full_degradation=.5, discharge_time_s=3.)
+        law["internal_short"] = short
+        self.battery_validator.validate(model)
+        law["internal_short"] = dict(short, shared_cell_reservoir=True, degradation_limited=True, seed=42)
+        self.battery_validator.validate(model)
+        for key, value in (("degradation_limited", 1), ("seed", -1), ("seed", .25), ("enabled", 1), ("onset_degradation", -1),
+                           ("full_degradation", 2), ("discharge_time_s", 0), ("typo", 1)):
+            law["internal_short"] = dict(short, **{key: value})
+            self.assertFalse(self.battery_validator.is_valid(model), key)
+        for key in short:
+            law["internal_short"] = {k:v for k,v in short.items() if k != key}
+            self.assertFalse(self.battery_validator.is_valid(model), key)
 
     def test_global_r3_model(self):
         candidate = copy.deepcopy(self.experiment)

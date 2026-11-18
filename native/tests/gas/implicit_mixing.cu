@@ -34,15 +34,18 @@ void opened_boundary_response() {
     edge.area=0.;require(battery::mixing_conductance(a,b,edge,settings,2e-5,.25,0.)==0.,"closed shell leaks mixing heat");
     std::cout<<"opened boundary: internal reference retained, exterior S active at equal pressure, closed aperture blocked\n";
 }
-double throughflow_film(int blocks) {
+double throughflow_film(int blocks, bool shared_wall=false, bool cached=false) {
     const double dt=.005,cs=.2,g=10.;kg::Settings settings;
     auto gas=[&](double t,double volume){double m=1e5*volume/(settings.R*t);return kg::Node{m,m*settings.cv*t,volume};};
     const std::vector<kg::Node> input{gas(1000.,.01),gas(300.,1e-7)};
     const kg::Edge edge{0,1,1e-4,.7,.02};
     const double w=dt*settings.cv*battery::mixing_conductance(input[0],input[1],edge,settings,.1,0.,0.);
     const double c0=input[0].mass*settings.cv,c1=input[1].mass*settings.cv,f=dt*g;
-    const double t1=(c1*300.+w*c0*1000./(c0+w)+f*cs*300./(cs+f))/(c1+w+f-w*w/(c0+w)-f*f/(cs+f));
-    const double t0=(c0*1000.+w*t1)/(c0+w),ts=(cs*300.+f*t1)/(cs+f);
+    const double f0=shared_wall?dt*2.:0.,den=cs+f+f0;
+    const double a0=c0+w+f0-f0*f0/den,a1=c1+w+f-f*f/den,cross=w+f0*f/den;
+    const double b0=c0*1000.+f0*cs*300./den,b1=c1*300.+f*cs*300./den;
+    const double t1=(b1+cross*b0/a0)/(a1-cross*cross/a0);
+    const double t0=(b0+cross*t1)/a0,ts=(cs*300.+f*t1+f0*t0)/den;
     Buffer<kg::Node> nodes(2),scratch(2);nodes.put(input);
     Buffer<kg::Edge> edges(1);edges.put({edge});Buffer<kg::Clock> clocks(1);clocks.put({{}});
     Buffer<bg::Proposal> proposals(1);Buffer<bg::Budget> budgets(2);
@@ -51,21 +54,35 @@ double throughflow_film(int blocks) {
     Buffer<bg::Control> control(1);control.put({{}});Buffer<bg::AverageState>a(2),b(2);Buffer<bg::MixSolveState> work(3);
     battery::GasThermalPatch patch;patch.volume=0;patch.compartment=1;patch.law=battery::reference_gas_connectivity(g);
     patch.geometry_weight=1.;
-    Buffer<battery::GasThermalPatch> patches(1);patches.put({patch});
-    Buffer<int> go(3),gi(1),so(2),si(1);go.put({0,0,1});gi.put({0});so.put({0,1});si.put({0});
-    Buffer<double> capacity(1),heat(1),conductance(1);capacity.put({cs});heat.put({0.});conductance.put({g});
+    std::vector<battery::GasThermalPatch> ps;
+    if(shared_wall){auto p=patch;p.compartment=0;p.law=battery::reference_gas_connectivity(2.);ps.push_back(p);}
+    ps.push_back(patch);const int np=int(ps.size());
+    Buffer<battery::GasThermalPatch> patches(np);patches.put(ps);
+    const std::vector<int> indices=shared_wall?std::vector<int>{0,1}:std::vector<int>{0};
+    Buffer<int> go(3),gi(np),so(2),si(np);go.put({0,np-1,np});gi.put(indices);so.put({0,np});si.put(indices);
+    Buffer<double> capacity(1),heat(np),conductance(np);capacity.put({cs});heat.put(std::vector<double>(np));
+    conductance.put(shared_wall?std::vector<double>{2.,g}:std::vector<double>{g});
     battery::ThermalState solid;solid.temperature_k=300.;solid.stored_energy_j=cs*300.;Buffer<battery::ThermalState> solids(1);solids.put({solid});
     Buffer<battery::GasCombustionLaw> laws(2);laws.put({{}, {}});Buffer<battery::GasFilmState> films(2);
     battery::GasFilmView view{patches.p,go.p,gi.p,solids.p,capacity.p,heat.p,conductance.p,so.p,si.p,1};
+    Buffer<int> schur_offsets(3),columns(np*np),term_offsets(np*np+1);
+    Buffer<battery::GasFilmSchurTerm> terms(np*np);Buffer<double> coefficients(np*np);
+    if(cached){
+        std::vector<int> cols,starts{0};std::vector<battery::GasFilmSchurTerm> products;
+        for(int p=0;p<np;++p)for(int q=0;q<np;++q){cols.push_back(ps[q].compartment);products.push_back({p,q,0});starts.push_back(products.size());}
+        schur_offsets.put(shared_wall?std::vector<int>{0,2,4}:std::vector<int>{0,0,1});
+        columns.put(cols);term_offsets.put(starts);terms.put(products);
+        view.schur={schur_offsets.p,columns.p,term_offsets.p,terms.p,coefficients.p,np*np};
+    }
     battery::GasModel model;model.cuda_network_transport=model.averaged_network_transport=model.implicit_network_mixing=true;
     model.joint_gas_surface_mixing=model.coupled_gas_films=true;model.minimum_step_s=.005;
     model.mixing_diffusivity_m2_s=.1;model.coupled_transport_interval_s=dt;
     check(bg::launch(2,1,offsets.p,ids.p,edges.p,nodes.p,scratch.p,proposals.p,budgets.p,clocks.p,channels.p,
         settings,model,dt,error.p,control.p,128,blocks,{laws.p,false,films.p,view},a.p,b.p,work.p));
     check(cudaDeviceSynchronize());require(error.get()[0]==0,"joint gas/surface kernel failed");
-    const auto output=nodes.get();const double q=heat.get()[0];
+    const auto output=nodes.get();double q=0.;for(double v:heat.get())q+=v;
     const double err=std::max({std::abs(kg::temperature(output[0],settings)-t0),std::abs(kg::temperature(output[1],settings)-t1),std::abs(300.+q/cs-ts)});
-    std::cout<<"joint throughflow film: blocks="<<blocks<<" max_error_K="<<err<<" heat_J="<<q<<" resident_heat_J="<<c1*700.<<'\n';
+    std::cout<<"joint throughflow film: blocks="<<blocks<<" shared="<<shared_wall<<" cached="<<cached<<" max_error_K="<<err<<" heat_J="<<q<<" resident_heat_J="<<c1*700.<<'\n';
     require(err<.002,"joint film differs from dense backward-Euler solution");
     require(q>10.*c1*700.,"heat uptake still capped by resident gas");
     require(std::abs(output[0].energy+output[1].energy+q-input[0].energy-input[1].energy)<1e-10,"joint heat not conservative");
@@ -227,6 +244,10 @@ void subnormal_edge_flux() {
     std::cout<<"subnormal edge budgets: bounded, paired; normal errors and incoming flux retained\n";
 }
 int main(int argc,char** argv){try{opened_boundary_response();const auto a=throughflow_film(1),b=throughflow_film(2);require(std::abs(a-b)<1e-9,"CUDA tile changes joint heat");
+    for(int blocks:{1,2})for(bool shared:{false,true}){
+        const auto reference=throughflow_film(blocks,shared,false),cached=throughflow_film(blocks,shared,true);
+        require(std::abs(reference-cached)<1e-9,"sparse film Schur cache changes finite-wall heat");
+    }
     nearly_pure_species(1);nearly_pure_species(2);subnormal_edge_flux();
     for(int i=1;i<argc;++i){nlohmann::json json;std::ifstream file(argv[i]);file>>json;frozen_matrix(json);}}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

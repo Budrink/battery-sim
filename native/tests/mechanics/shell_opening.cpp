@@ -8,6 +8,10 @@ using namespace battery;
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 Scenario fixture(int divisions=3,double pressure=180000.) {
     Scenario s;s.gas_model.reference_temperature_k=300.;
+    // Constitutive-law/unloading reference has instantaneous pressure. The
+    // finite mechanical response and its delayed unloading have their own
+    // pressure_history CUDA regression (including restart and conservation).
+    s.gas_model.shell_pressure_average_s=0.;
     CellConfig c;c.id="B";c.dimensions_m={.02,.03,.04};c.thermal_divisions={divisions,divisions,divisions};
     c.heat_capacity_j_per_k=100;c.initial_temperature_k=300;s.cells={c};
     ShellConfig sh;sh.contents_id="B";sh.material_id="test-case";sh.thickness_m=.001;sh.density_kg_m3=2000;

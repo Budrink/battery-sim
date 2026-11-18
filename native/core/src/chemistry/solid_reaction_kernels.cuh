@@ -27,16 +27,17 @@ __device__ double release_source(const Material& m, ThermalState& s, double budg
 template <bool Conversion>
 __global__ void source_kernel(int count, const int* ids, const DeviceVolume* volumes,
                               const Material* materials, const ThermalState* old, ThermalState* local,
-                              double* heat, GasTransfer* gas, RuntimeParameters runtime, double time,
+                              double* heat, GasTransfer* gas, RuntimeParameters runtime, DeviceScalar time_input,
                               const double* step, const double* joule_per_i2,
                               const ElectricalState* electrical) {
+    const double time = time_input;
     int j = blockIdx.x * blockDim.x + threadIdx.x;
     if (j >= count)
         return;
     const int i = ids[j];
     const auto& v = volumes[i];
     const auto& m = materials[v.object];
-    auto s = old[i];
+    auto s = m.conversion.internal_short_shared_cell ? local[i] : old[i];
     double q;
     if constexpr (Conversion) {
         const double charging =
@@ -82,14 +83,15 @@ __global__ void source_kernel(int count, const int* ids, const DeviceVolume* vol
         q += joule;
     }
     local[i] = s;
-    heat[i] = q;
+    heat[i] = q + (m.conversion.internal_short_shared_cell ? heat[i] : 0.);
 }
 __global__ void volume_kernel(int count, const DeviceVolume* volumes, const Material* materials,
                               const DeviceLink* links, const int* offsets, const int* adjacency,
                               const double* flux, const ThermalState* old, ThermalState* next,
-                              RuntimeParameters runtime, double time, const double* step,
+                              RuntimeParameters runtime, DeviceScalar time_input, const double* step,
                               DeviceRows patch_rows, const double* gas_flux, const ThermalState* local,
                               const double* heat) {
+    const double time = time_input;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;
@@ -152,8 +154,9 @@ __global__ void isothermal_volume_kernel(const DeviceVolume* volumes, const Mate
                                          const DeviceLink* links, const int* object_offsets,
                                          const int* offsets, const int* adjacency, const double* flux,
                                          const ThermalState* old, ThermalState* next,
-                                         RuntimeParameters runtime, double time, const double* step,
+                                         RuntimeParameters runtime, DeviceScalar time_input, const double* step,
                                          const ThermalState* local, const double* heat) {
+    const double time = time_input;
     const int object = blockIdx.x, t = threadIdx.x;
     const auto& m = materials[object];
     if (!m.isothermal)

@@ -1,4 +1,5 @@
 #include "battery_native/gas/transport/mass_mesh.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
 #include <cmath>
 #include <stdexcept>
 
@@ -33,7 +34,7 @@ MassMesh build_mass_mesh(const Scenario& s, const ThermalMesh& m) {
         if (out.gas_of_thermal_volume[b.thermal_volume] >= 0)
             throw std::runtime_error("Duplicate mobile phase in a material volume");
         out.gas_of_thermal_volume[b.thermal_volume] = static_cast<int>(i);
-        b.geometric_volume_m3 = v.size_m.x * v.size_m.y * v.size_m.z;
+        b.geometric_volume_m3 = v.physical_volume_m3 > 0 ? v.physical_volume_m3 : v.size_m.x * v.size_m.y * v.size_m.z;
         if (g.volume_m3 > b.geometric_volume_m3 * (1 + 1e-10))
             throw std::runtime_error("Gas pore volume exceeds geometric volume");
         if (std::abs(g.initial_temperature_k - v.initial_temperature_k) > 1e-8)
@@ -71,6 +72,15 @@ MassMesh build_mass_mesh(const Scenario& s, const ThermalMesh& m) {
             if (c.internal) {
                 const auto& a = m.volumes.at(out.bindings.at(c.from).thermal_volume);
                 const auto& b = m.volumes.at(out.bindings.at(c.to).thermal_volume);
+                if(s.cells[a.object].control_volumes){
+                    const int ia=out.bindings[c.from].thermal_volume-m.object_offsets[a.object];
+                    const int ib=out.bindings[c.to].thermal_volume-m.object_offsets[b.object];
+                    double common=0.;for(const auto& f:s.cells[a.object].control_volumes->faces)
+                        if((f.a==ia&&f.b==ib)||(f.a==ib&&f.b==ia))common+=f.area_m2;
+                    if(a.object!=b.object || !(common>0) || c.area_m2>common*(1+1e-10))
+                        throw std::runtime_error("Internal pore path exceeds explicit common face");
+                    continue;
+                }
                 const double delta[3]{std::abs(a.local_center_m.x - b.local_center_m.x),
                                       std::abs(a.local_center_m.y - b.local_center_m.y),
                                       std::abs(a.local_center_m.z - b.local_center_m.z)};

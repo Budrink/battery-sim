@@ -20,9 +20,15 @@ __device__ inline double average_reduce_min(cooperative_groups::grid_group grid,
     if (threadIdx.x == 0)
         control->pressure_gap_by_block[blockIdx.x] = shared[0];
     grid.sync();
-    double result = 1.;
-    for (int b = 0; b < int(gridDim.x); ++b)
-        result = fmin(result, control->pressure_gap_by_block[b]);
+    if (blockIdx.x == 0 && threadIdx.x == 0) {
+        double result = 1.;
+        for (int b = 0; b < int(gridDim.x); ++b)
+            result = fmin(result, control->pressure_gap_by_block[b]);
+        control->reduction_result = result;
+    }
+    grid.sync();
+    const double result = control->reduction_result;
+    // Readers must finish before the next reduction reuses the scalar.
     grid.sync();
     return result;
 }
@@ -38,9 +44,14 @@ __device__ inline double average_reduce_sum(cooperative_groups::grid_group grid,
     if (threadIdx.x == 0)
         control->pressure_gap_by_block[blockIdx.x] = shared[0];
     grid.sync();
-    double sum = 0.;
-    for (int block = 0; block < int(gridDim.x); ++block)
-        sum += control->pressure_gap_by_block[block];
+    if (blockIdx.x == 0 && threadIdx.x == 0) {
+        double sum = 0.;
+        for (int block = 0; block < int(gridDim.x); ++block)
+            sum += control->pressure_gap_by_block[block];
+        control->reduction_result = sum;
+    }
+    grid.sync();
+    const double sum = control->reduction_result;
     grid.sync();
     return sum;
 }
@@ -610,8 +621,11 @@ __device__ inline bool average_transport(
                 c.transferred_vapor_kg += sign * p.vapor;
                 c.transferred_latent_j += sign * p.latent;
                 c.mass_flow_kg_s += sign * p.mass / duration;
-                if (memory)
-                    memory[e] = {sign * p.mass / dt, p.kinetic_j};
+                if (memory) {
+                    memory[e].flow_kg_s = sign * p.mass / dt;
+                    memory[e].kinetic_j = p.kinetic_j;
+                    memory[e].face_flow_kg_s = sign * p.mass / dt;
+                }
             }
             grid.sync();
             return true;

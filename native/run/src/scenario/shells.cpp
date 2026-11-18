@@ -86,7 +86,7 @@ void parse_shells(const json& root, Scenario& scenario, CellIndex& cell_index) {
         for (auto& panel : scenario.cells)
             if (panel.shell_contents_id == sh.contents_id) {
                 const auto face = panel.id.substr(panel.id.size() - 2);
-                const int axis = face[1] - 'x';
+                const int axis = panel.control_volumes ? (face[1] == 'z' ? 2 : 0) : face[1] - 'x';
                 if (frame == "normal_tangential")
                     for (int k = 0; k < 3; ++k)
                         panel.conductivity_w_per_m_k[(axis + k) % 3] = sh.conductivity_w_per_m_k[k];

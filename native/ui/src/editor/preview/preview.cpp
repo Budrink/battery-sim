@@ -8,7 +8,7 @@
 
 namespace battery::ui {
 void ExperimentEditor::Impl::refresh_preview() {
-    if (preview && appearance_only_change(preview_source, document.draft)) {
+    if (preview_ready && appearance_only_change(preview_source, document.draft)) {
         auto compiled = preview_compiled;
         for (const auto* key : {"visual_objects", "visual_materials"})
             compiled["metadata"][key] = document.draft.value("metadata", nlohmann::json::object())
@@ -18,7 +18,8 @@ void ExperimentEditor::Impl::refresh_preview() {
         preview_geometry.solid_materials = next.solid_materials;
         preview_compiled = std::move(compiled);
         preview_source = document.draft;
-        preview_updates.completed(document.draft);
+        preview_revision = document.preview_revision();
+        preview_updates.completed(preview_revision);
         preview_error.clear();
         preview_texture = 0;
         return;
@@ -28,7 +29,8 @@ void ExperimentEditor::Impl::refresh_preview() {
     auto geometry = visual_geometry_from_json(compiled, next);
     auto sim = std::make_unique<Simulation>(next);
     auto mesh = sim->thermal_mesh();
-    auto frame = capture_visual_frame(*sim);
+    auto frame = capture_owned_visual_frame(*sim);
+    sim.reset(); // a static editor preview must not retain CUDA allocations
     // Renderer caches topology by address: invalidate it even when the voxel count is unchanged.
     if (renderer_ready)
         preview_renderer.destroy();
@@ -37,12 +39,13 @@ void ExperimentEditor::Impl::refresh_preview() {
         throw std::runtime_error("Cannot initialize preview renderer");
     preview_scenario = std::move(next);
     preview_geometry = std::move(geometry);
-    preview = std::move(sim);
+    preview_ready = true;
     preview_mesh = std::move(mesh);
     preview_frame = std::move(frame);
     preview_source = document.draft;
     preview_compiled = std::move(compiled);
-    preview_updates.completed(document.draft);
+    preview_revision = document.preview_revision();
+    preview_updates.completed(preview_revision);
     preview_error.clear();
     preview_texture = 0;
 }
@@ -51,8 +54,8 @@ void ExperimentEditor::Impl::update_preview() {
     if (ImGui::IsAnyItemActive())
         return;
     const auto now = ImGui::GetTime();
-    const bool changed = preview_updates.observe(document.draft, now);
-    const bool appearance = changed && preview && appearance_only_change(preview_source, document.draft);
+    const bool changed = preview_updates.observe(document.preview_revision(), now);
+    const bool appearance = changed && preview_ready && appearance_only_change(preview_source, document.draft);
     if (!appearance && !preview_updates.ready(now))
         return;
     preview_updates.attempted();
@@ -68,14 +71,14 @@ void ExperimentEditor::Impl::draw_preview() {
     if (!preview_error.empty()) {
         ImGui::TextColored({1, .45f, .3f, 1}, "Preview cannot apply this draft:");
         ImGui::TextWrapped("%s", preview_error.c_str());
-        if (preview)
+        if (preview_ready)
             form::hint("Showing the last valid state; correct the input or Undo.");
     }
-    if (!preview) {
+    if (!preview_ready) {
         ImGui::TextWrapped("Preview builds automatically from a valid draft. No physical time is advanced.");
         return;
     }
-    const bool stale = preview_source != document.draft;
+    const bool stale = preview_revision != document.preview_revision();
     ImGui::TextColored(stale ? ImVec4{1, .65f, .2f, 1} : ImVec4{.3f, .9f, .7f, 1}, "%s",
                        stale ? "DRAFT NOT YET APPLIED" : "LIVE PREVIEW / INITIAL STATE / NOT RUNNING");
     form::hint("Drag to orbit / click object / Alt+click case");

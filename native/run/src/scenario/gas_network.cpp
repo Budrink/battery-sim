@@ -13,6 +13,9 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
     if (root.contains("gas_network")) {
         const auto& net = root.at("gas_network");
         auto& gm = scenario.gas_model;
+        gm.shell_pressure_average_s = net.value("shell_pressure_average_s", gm.shell_pressure_average_s);
+        if (!std::isfinite(gm.shell_pressure_average_s) || gm.shell_pressure_average_s < 0.)
+            throw std::runtime_error("shell_pressure_average_s must be finite and nonnegative");
         const std::string transport = net.value("transport", std::string("legacy_coupled"));
         if (transport != "legacy_coupled" && transport != "split_local_equilibrium")
             throw std::runtime_error("Unknown gas transport scheme");
@@ -84,10 +87,23 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
             if (!memory.is_object())
                 throw std::runtime_error("directional_memory must be an object");
             for (const auto& [key, value] : memory.items())
-                if (key != "enabled")
+                if (key != "enabled" && key != "angular_closure" && key != "diagnostic_wall_loss_mean")
                     throw std::runtime_error(
                         "Directional memory now uses momentum, not strength/tau; unknown field: " + key);
             gm.directional_inertia = memory.value("enabled", false);
+            const auto closure = memory.value("angular_closure", std::string("turn_loss"));
+            if (closure != "turn_loss" && closure != "gaussian")
+                throw std::runtime_error("Unknown directional_memory.angular_closure");
+            gm.kinetic_angular_connectivity = closure == "gaussian";
+            if (memory.contains("diagnostic_wall_loss_mean")) {
+                gm.diagnostic_wall_loss_mean = memory.at("diagnostic_wall_loss_mean");
+                if (!std::isfinite(gm.diagnostic_wall_loss_mean) || gm.diagnostic_wall_loss_mean < 0. ||
+                    gm.diagnostic_wall_loss_mean > 1. || !gm.kinetic_angular_connectivity)
+                    throw std::runtime_error(
+                        "Diagnostic wall loss requires gaussian closure and mean in [0,1]");
+            }
+            if (gm.kinetic_angular_connectivity && !gm.directional_inertia)
+                throw std::runtime_error("Gaussian angular closure requires enabled directional memory");
         }
         if (gm.directional_inertia &&
             (!(std::isfinite(gm.dynamic_viscosity_pa_s) && gm.dynamic_viscosity_pa_s > 0.) ||
@@ -104,8 +120,24 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
         gm.batch_pressure_fraction = net.value("batch_pressure_fraction", gm.batch_pressure_fraction);
         gm.batch_mean_threshold = net.value("batch_mean_threshold", gm.batch_mean_threshold);
         gm.kawasaki_packet_fraction = net.value("kawasaki_packet_fraction", gm.kawasaki_packet_fraction);
+        if (net.contains("kawasaki_max_transport_sweeps")) {
+            const auto& budget = net.at("kawasaki_max_transport_sweeps");
+            // Validate before narrowing: a huge JSON integer must not wrap to
+            // an apparently valid small int.
+            if (!budget.is_number_integer() || budget < 1 || budget > 256)
+                throw std::runtime_error("kawasaki_max_transport_sweeps must be an integer in 1..256");
+            gm.kawasaki_max_transport_sweeps = budget.get<int>();
+        }
         gm.kawasaki_tail_atol_pa = net.value("kawasaki_tail_atol_pa", gm.kawasaki_tail_atol_pa);
         gm.kawasaki_tail_rtol = net.value("kawasaki_tail_rtol", gm.kawasaki_tail_rtol);
+        for(const auto& name:{"kawasaki_map_bank_partitions","kawasaki_map_draws"}) {
+            if(!net.contains(name))continue;
+            const bool bank=std::string(name)=="kawasaki_map_bank_partitions";
+            const auto& value=net.at(name);
+            if(!value.is_number_integer() || value<(bank?0:1) || value>(bank?128:4096))
+                throw std::runtime_error(std::string(name)+" is outside the supported integer range");
+            (bank?gm.kawasaki_map_bank_partitions:gm.kawasaki_map_draws)=value.get<int>();
+        }
         gm.kawasaki_seed = net.value("kawasaki_seed", gm.kawasaki_seed);
         const auto integrator = net.value("local_integrator", std::string("explicit"));
         if (integrator != "explicit" && integrator != "implicit")
@@ -226,6 +258,9 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 throw std::runtime_error("Momentum requires explicit positive inertial_length_m for " +
                                          ch.id);
             ch.hydraulic_resistance_factor = v.value("hydraulic_resistance_factor", 1.);
+            ch.stencil_weight = v.value("stencil_weight", 1.);
+            if (!std::isfinite(ch.stencil_weight) || ch.stencil_weight <= 0. || ch.stencil_weight > 1.)
+                throw std::runtime_error("Invalid gas stencil weight");
             ch.opening_pressure_pa = v.at("opening_pressure_pa");
             ch.outside_pressure_pa = v.value("outside_pressure_pa", 101325.);
             ch.rupture = kind == "rupture";
@@ -253,16 +288,25 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                         item.key() != "seed" && item.key() != "fragment_mean_area_m2" &&
                         item.key() != "fixed_area_fraction" && item.key() != "area_rate_per_s" &&
                         item.key() != "pressure_exponent" && item.key() != "valve" &&
-                        item.key() != "whole_plate")
+                        item.key() != "whole_plate" && item.key() != "neighbor_weakening" &&
+                        item.key() != "front_fragment_fraction")
                         throw std::runtime_error("Unknown damage_opening property: " + item.key());
                 ch.opening.enabled = true;
                 const auto mode = o.value("mode", std::string("progressive"));
                 if (mode != "progressive" && mode != "binary_pixels" && mode != "stochastic_pixels" &&
                     mode != "stochastic_area" && mode != "stochastic_fraction" &&
-                    mode != "deterministic_aperture")
+                    mode != "deterministic_aperture" && mode != "stochastic_plate")
                     throw std::runtime_error("Unknown shell opening mode");
-                ch.opening.deterministic_aperture = mode == "deterministic_aperture";
-                ch.opening.whole_plate = o.value("whole_plate", false);
+                ch.opening.stochastic_front = mode == "stochastic_plate";
+                ch.opening.deterministic_aperture = mode == "deterministic_aperture" || ch.opening.stochastic_front;
+                ch.opening.whole_plate = o.value("whole_plate", ch.opening.stochastic_front);
+                if (ch.opening.stochastic_front && !ch.opening.whole_plate)
+                    throw std::runtime_error("stochastic_plate requires whole_plate");
+                if (!ch.opening.stochastic_front &&
+                    (o.contains("neighbor_weakening") || o.contains("front_fragment_fraction")))
+                    throw std::runtime_error("Neighbour weakening and fragment size require stochastic_plate");
+                ch.opening.neighbor_weakening = o.value("neighbor_weakening", .5);
+                ch.opening.front_fragment_fraction = o.value("front_fragment_fraction", .005);
                 if (ch.opening.whole_plate && !ch.opening.deterministic_aperture)
                     throw std::runtime_error("Whole-plate mechanics requires deterministic_aperture");
                 if (!ch.opening.deterministic_aperture &&
@@ -270,11 +314,13 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     throw std::runtime_error("Aperture parameters require deterministic_aperture");
                 if (ch.opening.deterministic_aperture) {
                     for (const auto* key :
-                         {"seed", "pixel_rate_per_s", "pixel_pressure_exponent", "fragment_mean_area_m2",
+                        {"pixel_rate_per_s", "pixel_pressure_exponent", "fragment_mean_area_m2",
                           "fixed_area_fraction", "damage_onset", "exponent", "pressure_damage_rate_per_s"})
                         if (o.contains(key))
                             throw std::runtime_error("Inapplicable deterministic aperture property: " +
                                                      std::string(key));
+                    if (o.contains("seed") && !ch.opening.stochastic_front)
+                        throw std::runtime_error("Seed requires stochastic opening");
                     ch.opening.area_rate_per_s = o.value("area_rate_per_s", 1.);
                     ch.opening.pressure_exponent = o.value("pressure_exponent", 1.);
                     if (o.contains("valve")) {
@@ -328,10 +374,22 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
             GasContact c;
             c.compartment = gas_ids.at(v.at("compartment").get<std::string>());
             c.port_id = v.at("port_id");
+            c.has_heat_exchange = v.contains("heat_exchange");
+            if (c.has_heat_exchange && (v.contains("connectivity") || v.contains("h_w_per_m2_k") ||
+                                       v.contains("gas_surface_connectivity") ||
+                                       v.contains("solid_surface_connectivity")))
+                throw std::runtime_error("heat_exchange replaces contact connectivity and surface responses");
             if (v.contains("connectivity") && v.contains("h_w_per_m2_k"))
                 throw std::runtime_error("Supply gas connectivity or reference h, not both");
             c.has_connectivity = v.contains("connectivity");
-            if (c.has_connectivity)
+            if (c.has_heat_exchange) {
+                const auto& law = v.at("heat_exchange");
+                if (!law.is_object() || law.size() != 2 || !law.contains("h_w_per_m2_k") ||
+                    !law.contains("c4_w_per_m2_k4"))
+                    throw std::runtime_error("heat_exchange requires h_w_per_m2_k and c4_w_per_m2_k4");
+                c.h_w_per_m2_k = law.at("h_w_per_m2_k");
+                c.quartic_heat_transfer_w_per_m2_k4 = law.at("c4_w_per_m2_k4");
+            } else if (c.has_connectivity)
                 c.connectivity = parse_law(v.at("connectivity"));
             else
                 c.h_w_per_m2_k = v.at("h_w_per_m2_k");
@@ -341,6 +399,7 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
             if (c.has_solid_surface_connectivity)
                 c.solid_surface_connectivity = parse_surface(v.at("solid_surface_connectivity"));
             c.thermal_volume = v.value("thermal_volume", -1);
+            c.surface_fraction = v.value("surface_fraction", 1.);
             scenario.gas_contacts.push_back(c);
         }
         scenario.gas_surface_connectivity = parse_surface(net.value("surface_connectivity", json::object()));
@@ -362,7 +421,26 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 p.activated_cp = x.at("activated_cp");
                 p.residue_cp = x.at("residue_cp");
                 p.net_heat_j_per_kg = x.at("net_heat_j_per_kg");
+                if (x.contains("full_charge_energy_j")) {
+                    p.full_charge_energy_j=x.at("full_charge_energy_j").get<double>();
+                    if (!std::isfinite(p.full_charge_energy_j) || p.full_charge_energy_j<0.)
+                        throw std::runtime_error("full_charge_energy_j must be finite and nonnegative");
+                }
                 p.degradation_rate_per_s = x.at("degradation_rate_per_s");
+                p.degradation_access_time_s = x.value("degradation_access_time_s", 0.);
+                if (x.contains("internal_short")) {
+                    const auto& q=x.at("internal_short");
+                    p.internal_short_enabled=q.at("enabled").get<bool>();
+                    p.internal_short_shared_cell=q.value("shared_cell_reservoir",false);
+                    p.internal_short_degradation_limited=q.value("degradation_limited",false);
+                    if(q.contains("seed") && (!q.at("seed").is_number_integer() ||
+                        (!q.at("seed").is_number_unsigned() && q.at("seed").get<std::int64_t>()<0)))
+                        throw std::runtime_error("Internal short seed must be an unsigned integer");
+                    p.internal_short_seed=q.value("seed",std::uint64_t{20261116});
+                    p.internal_short_onset=q.at("onset_degradation");
+                    p.internal_short_full=q.at("full_degradation");
+                    p.internal_short_time_s=q.at("discharge_time_s");
+                }
                 p.reaction_rate_per_s = x.at("reaction_rate_per_s");
                 p.reaction_reference_k = x.at("reaction_reference_k");
                 p.reaction_activation_j_per_mol = x.at("reaction_activation_j_per_mol");

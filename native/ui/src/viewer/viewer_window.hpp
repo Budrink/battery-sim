@@ -12,7 +12,7 @@ struct ViewerState {
     int selected = 0;
 };
 struct ViewerLayout {
-    float side = 310, top = 100, bottom = 165;
+    float side = 310, top = 100, bottom = 200;
 };
 class ViewerWindow {
   public:
@@ -28,15 +28,21 @@ class ViewerWindow {
     void draw_inspector();
     void draw_scene();
     void draw_transport();
+    void draw_recording();
+    bool recording_browser_open = false;
+    std::string recording_input, recording_browser_error;
+    std::vector<std::string> recording_entries;
     ViewerSession& session;
     ExperimentEditor& editor;
     ViewerState state;
     ViewerLayout layout;
     SceneRenderer renderer;
     bool hidden;
+    std::size_t rendered_generation = 0;
     unsigned scene_texture = 0;
     int rendered_w = 0, rendered_h = 0, rendered_selected = -1;
     double rendered_time = -1;
+    double animation_time = 0, rendered_animation_time = -1, last_scene_wall_time = -1;
     OrbitCamera rendered_camera;
     VisualSettings rendered_settings;
 };

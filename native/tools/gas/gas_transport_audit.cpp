@@ -1,8 +1,8 @@
+#include "battery_native/gas/transport/orifice.hpp"
 #include "battery_native/scenario_io.hpp"
 // Diagnostic runner for a CLOSED, fixed-geometry, gas-only network.
 // Uses production CUDA transport; never fits material parameters.
 #include "battery_native/simulation/simulation.hpp"
-#include "battery_native/chemistry/conversion.hpp"
 #include "battery_native/gas/transport/gas_timestep.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>

@@ -15,7 +15,8 @@ __device__ double shell_event_threshold(const ShellOpeningLaw& law, const Device
 __global__ void shell_damage_proposal_kernel(int count, const DeviceShellPatch* patches,
                                              const DeviceChannel* channels, const ThermalState* solid,
                                              const ShellDamageState* damage, const GasState* gas,
-                                             ShellDamageState* rates, double multiplier, double* step) {
+                                             ShellDamageState* rates, double multiplier, double* step,
+                                             const double* pressure) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     double limit = 1e300;
     if (i < count) {
@@ -27,8 +28,7 @@ __global__ void shell_damage_proposal_kernel(int count, const DeviceShellPatch* 
             const auto& c = channels[p.channel];
             const auto& law = c.opening;
             const auto d = damage[i];
-            const double dp =
-                gas[c.from].pressure_pa - (c.to < 0 ? c.outside_pressure : gas[c.to].pressure_pa);
+            const double dp = shell_pressure_difference(c, gas, pressure);
             const double critical =
                 binary_shell_strength(c.threshold, d.thermal, p.seam_fraction, law.seam_strength_factor);
             double rate = multiplier *
@@ -48,8 +48,7 @@ __global__ void shell_damage_proposal_kernel(int count, const DeviceShellPatch* 
             const auto d = damage[i];
             const double t = solid[i].temperature_k;
             // This closure models outward opening, not inward shell buckling.
-            const double dp =
-                gas[c.from].pressure_pa - (c.to < 0 ? c.outside_pressure : gas[c.to].pressure_pa);
+            const double dp = shell_pressure_difference(c, gas, pressure);
             const double rb =
                 multiplier * shell_pressure_damage_rate(
                                  c.opening, dp,
@@ -115,10 +114,11 @@ __global__ void shell_damage_apply_kernel(int count, const DeviceVolume* volumes
 }
 __global__ void shell_aperture_kernel(int count, const DeviceChannel* channels, const int* offsets,
                                       const DeviceShellPatch* patches, const ShellDamageState* damage,
-                                      GasChannelState* state, double time, const double* step,
+                                      GasChannelState* state, DeviceScalar time_input, const double* step,
                                       bool leading = false) {
+    const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= count || !channels[i].opening.enabled)
+    if (i >= count || !channels[i].opening.enabled || channels[i].fracture_pixels)
         return;
     const auto& c = channels[i];
     double fraction = 0., bulk = 0., seam = 0., thermal = 0.;

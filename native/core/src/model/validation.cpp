@@ -16,6 +16,19 @@ void positive(double value, const char* field) {
 void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t object) {
     if (c.conversion.enabled) {
         const auto& p = c.conversion;
+        if (p.internal_short_degradation_limited && (!p.internal_short_shared_cell ||
+            !p.internal_short_enabled || !(p.full_charge_energy_j>0.)))
+            throw std::runtime_error("Degradation-limited stochastic short requires shared enabled ISC and positive full-charge energy");
+        if (p.internal_short_shared_cell && (!p.internal_short_enabled || p.full_charge_energy_j<0.))
+            throw std::runtime_error("Shared-cell short requires enabled ISC and explicit full-charge energy");
+        if (!std::isfinite(p.full_charge_energy_j) ||
+            (p.full_charge_energy_j < 0. && p.full_charge_energy_j != -1.))
+            throw std::runtime_error("Full-charge electrical energy must be nonnegative (or absent for legacy mode)");
+        if (!std::isfinite(p.internal_short_onset) || !std::isfinite(p.internal_short_full) ||
+            p.internal_short_onset<0. || p.internal_short_full>1. ||
+            p.internal_short_full<=p.internal_short_onset ||
+            !std::isfinite(p.internal_short_time_s) || p.internal_short_time_s<=0.)
+            throw std::runtime_error("Internal short requires 0 <= onset < full <= 1 and positive discharge time");
         if (!c.is_battery || c.isothermal || c.runaway_energy_j != 0 ||
             c.runaway_pulse.profile != RunawayProfile::ConstantPower || c.heat_capacity_law.factor.count ||
             c.energy_outlet.enabled || c.reaction_structure.enabled || c.bulk_destruction_on_boundary ||
@@ -23,11 +36,15 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
             c.bulk_failure_transient.relaxation_time_s != 0)
             throw std::runtime_error("Conversion has its own composition/capacity/source; legacy "
                                      "chemistry, aging and bulk failure cannot overlap");
-        for (double x : {p.mass_kg, p.reactant_cp, p.activated_cp, p.residue_cp, p.degradation_rate_per_s,
-                         p.reaction_rate_per_s, p.reaction_reference_k, p.max_fraction_per_step,
+        for (double x : {p.mass_kg, p.reactant_cp, p.activated_cp, p.residue_cp,
+                         p.reaction_reference_k, p.max_fraction_per_step,
                          p.max_temperature_step_k})
             positive(x, "conversion parameter");
-        for (double x : {p.net_heat_j_per_kg, p.reaction_activation_j_per_mol, p.gas_yield,
+        // Zero rate explicitly disables a stage (also needed to test that R2
+        // cannot bypass R1). The exact inventory operator handles this limit.
+        for (double x : {p.degradation_rate_per_s, p.reaction_rate_per_s,
+                         p.degradation_access_time_s,
+                         p.net_heat_j_per_kg, p.reaction_activation_j_per_mol, p.gas_yield,
                          p.gas_chemical_fraction, p.charge_conversion_per_nominal_charge})
             if (!std::isfinite(x) || x < 0)
                 throw std::runtime_error("Negative/nonfinite conversion parameter");
@@ -144,7 +161,7 @@ void validate_electrical(const CellConfig& c, bool network_driven) {
             (e.charge_log_slope > 0. && (!c.conversion.enabled || e.nominal_capacity_coulomb <= 0.)))
             throw std::runtime_error("Charge-dependent resistance requires stored-precursor chemistry "
                                      "and a finite nominal capacity");
-        if (e.charge_acceptance_fraction > 0. && c.conversion.net_heat_j_per_kg > 0. &&
+        if (e.charge_acceptance_fraction > 0. && charge_energy_per_kg(c.conversion) > 0. &&
             c.voltage_profile_v.empty() && !network_driven && has_current)
             throw std::runtime_error(
                 "Charge precursor storage requires terminal voltage to account for electrical work");

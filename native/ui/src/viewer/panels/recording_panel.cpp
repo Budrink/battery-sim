@@ -1,0 +1,80 @@
+#include "viewer/viewer_window.hpp"
+#include "imgui.h"
+#include "misc/cpp/imgui_stdlib.h"
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+namespace battery::ui {
+void ViewerWindow::draw_recording() {
+    namespace fs = std::filesystem;
+    ImGui::BeginDisabled(!session.has_session() || session.recorded());
+    if (session.recording()) {
+        if (ImGui::Button("Stop recording")) session.stop_recording();
+        ImGui::SameLine(); ImGui::TextColored({1,.3f,.25f,1}, "REC");
+        ImGui::SameLine(); ImGui::TextDisabled("Keyframes / buffered 30 s");
+    } else if (ImGui::Button("Record experiment")) {
+        const auto stamp = std::chrono::system_clock::now().time_since_epoch();
+        const auto directory = fs::path("data/recordings") /
+            ("experiment-" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(stamp).count()));
+        session.start_recording(directory.string());
+    }
+    ImGui::EndDisabled(); ImGui::SameLine();
+    if (ImGui::Button("Open recording...")) {
+        recording_browser_open = true;
+        recording_input = session.recording_path();
+        recording_browser_error.clear();
+    }
+    if (!session.recording_path().empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button("Copy recording path")) ImGui::SetClipboardText(session.recording_path().c_str());
+    }
+    if (session.recorded()) {
+        ImGui::SameLine();
+        if (ImGui::Button("New live run")) session.start_live_from_recording();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Start this experiment from t=0 with its saved parameters.\n"
+                              "The recording remains saved.");
+        ImGui::SameLine(); ImGui::TextDisabled("Recorded frame %.3f s", session.frame().time_s);
+        if (session.approximate_recording()) {
+            ImGui::SameLine(); ImGui::TextDisabled("Approximate spatial detail");
+        }
+    }
+    if (!session.recording_error().empty())
+        ImGui::TextColored({1,.5f,.25f,1}, "%s", session.recording_error().c_str());
+    if (!recording_browser_open) return;
+    ImGui::SetNextWindowSize({780,420}, ImGuiCond_FirstUseEver);
+    ImGui::Begin("Open experiment recording", &recording_browser_open);
+    ImGui::TextWrapped("Choose a saved experiment below, or paste a recording folder / manifest.json path.");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputText("##recording-path", &recording_input);
+    if (ImGui::Button("Open", {100,0})) {
+        if (session.open_recording(recording_input)) {
+            editor.try_load(session.source_path());
+            recording_browser_open = false;
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Cancel")) recording_browser_open = false;
+    if (!session.recording_error().empty()) ImGui::TextWrapped("%s", session.recording_error().c_str());
+    ImGui::Separator();
+    ImGui::TextDisabled("Saved experiments in data/recordings (newest first)");
+    // Re-scan only on opening or explicit refresh, not every rendered frame.
+    if (ImGui::IsWindowAppearing() || ImGui::Button("Refresh list")) {
+        recording_entries.clear(); recording_browser_error.clear();
+        try {
+            if (fs::exists("data/recordings"))
+                for (const auto& entry : fs::directory_iterator("data/recordings"))
+                    if (entry.is_directory() && fs::exists(entry.path()/"manifest.json"))
+                        recording_entries.push_back((entry.path()/"manifest.json").string());
+            std::sort(recording_entries.rbegin(), recording_entries.rend());
+        } catch (const std::exception& e) { recording_browser_error = e.what(); }
+    }
+    ImGui::TextWrapped("%s", recording_browser_error.c_str());
+    ImGui::BeginChild("recording-list", {0,0}, ImGuiChildFlags_Borders);
+    for (const auto& path : recording_entries) {
+        const auto label = fs::path(path).parent_path().filename().string();
+        if (ImGui::Selectable(label.c_str(), path == recording_input)) recording_input = path;
+    }
+    ImGui::EndChild(); ImGui::End();
+}
+} // namespace battery::ui
