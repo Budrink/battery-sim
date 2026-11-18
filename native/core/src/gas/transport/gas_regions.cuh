@@ -68,6 +68,9 @@ __device__ __noinline__ void regional_transport(cooperative_groups::grid_group g
  Proposal* proposals,GasChannelState* channels,kg::Clock* clocks,const kg::Settings& settings,
  const GasModel& model,double dt,double duration,int* map_order,unsigned long long* saturated,
  Control* control,RegionView r,int* error){
+ // Bijection for every supported grid/block size. Independent colored edges
+ // keep their order, clocks and arithmetic while occupying different blocks.
+ const int color_tid=blockIdx.x+threadIdx.x*gridDim.x;
  const double reference=settings.cv*model.reference_temperature_k;
  for(int i=tid;i<count;i+=stride)r.fine_next[i]=current[i];
  grid.sync();
@@ -89,7 +92,7 @@ __device__ __noinline__ void regional_transport(cooperative_groups::grid_group g
  grid.sync();
  const auto constants=kg::flow_constants(settings);
  for(int k=0;k<r.colors;++k){int c=r.order[k];
-  for(int j=r.color_offsets[c]+tid;j<r.color_offsets[c+1];j+=stride){int b=r.color_edges[j];
+  for(int j=r.color_offsets[c]+color_tid;j<r.color_offsets[c+1];j+=stride){int b=r.color_edges[j];
    int ga=r.topology[b].a,gb=r.topology[b].b;
    if(r.free_sweeps&&r.free_nodes[r.members[r.offsets[ga]]]&&r.free_nodes[r.members[r.offsets[gb]]])continue;
    if(r.plans[ga].merged&&r.plans[gb].merged){
@@ -207,7 +210,7 @@ __device__ __noinline__ void regional_transport(cooperative_groups::grid_group g
       clocks[r.free_color_edges[0]].batches);if(control)++control->mc_transport_sweeps;}
    grid.sync();
    for(int k=0;k<r.free_colors;++k){int c=r.free_order[k];
-    for(int j=r.free_color_offsets[c]+tid;j<r.free_color_offsets[c+1];j+=stride){int e=r.free_color_edges[j];
+    for(int j=r.free_color_offsets[c]+color_tid;j<r.free_color_offsets[c+1];j+=stride){int e=r.free_color_edges[j];
      if(r.free_parcel)free_parcel_pair(e,next,edges[e],channels[e],clocks[e],settings,model,exposure,duration,proposals[e],constants,error);
      else region_finite_pair(e,next,edges[e],channels[e],clocks[e],settings,model,exposure,duration,proposals[e],r.finite_stages,true,error);}
     grid.sync();if(*error)return;
@@ -223,7 +226,7 @@ __device__ __noinline__ void regional_transport(cooperative_groups::grid_group g
  if(!r.interleaved_mixing&&(model.mixing_diffusivity_m2_s>0.||model.mixing_flow_fraction>0.)){
   if(tid==0)shuffle_kawasaki_maps(map_order,colors,model.kawasaki_seed^0x6d6978696e67ULL,clocks[0].batches);
   grid.sync();for(int k=0;k<colors;++k){int c=map_order[k];
-   for(int j=color_offsets[c]+tid;j<color_offsets[c+1];j+=stride){int e=color_edges[j];auto t=edges[e];t.area=channels[e].open?channels[e].effective_area_m2:0.;
+   for(int j=color_offsets[c]+color_tid;j<color_offsets[c+1];j+=stride){int e=color_edges[j];auto t=edges[e];t.area=channels[e].open?channels[e].effective_area_m2:0.;
     if(t.area>0&&t.cd>0)local_pair_mixing(next[t.a],next[t.b],t,channels[e],settings,model,dt,proposals[e].entrainment_flow_integral/dt);}
    grid.sync();}
  }

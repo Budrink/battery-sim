@@ -28,7 +28,7 @@ HD inline Flux flux(const Pair& p,const float* x,float* dh=nullptr,float* dq2=nu
  const bool forward=pa>=pb;
  const float hi=forward?pa:pb,lo=forward?pb:pa,t=forward?ta:tb,r=lo/hi;
  const float sonic=p.sonic,critical=p.critical;
- const float lr=logf(r);
+ const float lr=r>critical?logf(r):0.f;
  const float f2=r<=critical?sonic:2.f*gamma/(gamma-1.f)*expf(2.f/gamma*lr)*(-expm1f((gamma-1.f)/gamma*lr));
  float sab=0.f,sba=0.f,j=0.f;
  if(!p.mechanical_only){
@@ -37,7 +37,7 @@ HD inline Flux flux(const Pair& p,const float* x,float* dh=nullptr,float* dq2=nu
  sba=fminf(0.f,-ent+gamma/(gamma-1.f)*(tb/ta-1.f));
  j=sqrtf(m*(1.f-m)/(p.v*(1.f-p.v))*sonic*sqrtf(ta*tb)*expf(sab+sba));
  }
- const float large=.5f*(hypotf(x[2],2.f*j)+fabsf(x[2]));
+ const float large=p.mechanical_only?fabsf(x[2]):.5f*(hypotf(x[2],2.f*j)+fabsf(x[2]));
  const float small=large>0.f?j*(j/large):0.f;
  const float ab=x[2]>=0.f?large:small,ba=x[2]>=0.f?small:large;
  if(dh && dq2){
@@ -46,12 +46,17 @@ HD inline Flux flux(const Pair& p,const float* x,float* dh=nullptr,float* dq2=nu
   const float df2=r<=critical?0.f:2.f*gamma/(gamma-1.f)*(2.f/gamma*expf(2.f/gamma*lr)-(gamma+1.f)/gamma*expf((gamma+1.f)/gamma*lr));
   const float hyp=hypotf(x[2],2.f*j);
   for(int k=0;k<3;++k){
+   float dl=0.f,ds=0.f;
+   if(p.mechanical_only){
+    dl=x[2]==0.f?0.f:(x[2]>0.f?1.f:-1.f)*(k==2);
+   }else{
    const float de=(lt[1][k]-lt[0][k])/(gamma-1.f)+lm[0][k]-lm[1][k];
    const float dsa=sab<0.f?de+gamma/(gamma-1.f)*ta/tb*(lt[0][k]-lt[1][k]):0.f;
    const float dsb=sba<0.f?-de+gamma/(gamma-1.f)*tb/ta*(lt[1][k]-lt[0][k]):0.f;
    const float lj=.5f*(lm[0][k]+lm[1][k]+.5f*(lt[0][k]+lt[1][k])+dsa+dsb);
-   const float dl=hyp>0.f?.5f*(x[2]/hyp+(x[2]>=0.f?1.f:-1.f))*(k==2)+2.f*j*j/hyp*lj:0.f;
-   const float ds=large>0.f?small*(2.f*lj-dl/large):0.f;
+   dl=hyp>0.f?.5f*(x[2]/hyp+(x[2]>=0.f?1.f:-1.f))*(k==2)+2.f*j*j/hyp*lj:0.f;
+   ds=large>0.f?small*(2.f*lj-dl/large):0.f;
+   }
    const float dab=x[2]>=0.f?dl:ds,dba=x[2]>=0.f?ds:dl;
    // At q=0 the upwind enthalpy has one-sided slopes; use their mean
    // as a generalized Newton derivative. The residual remains exactly upwind.

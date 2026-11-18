@@ -1,5 +1,6 @@
 """Fresh CUDA mechanism candidate; never overwrite an existing trajectory."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import signal
@@ -14,7 +15,13 @@ assert meta['status'] == 'prepared'
 env = {k: v for k, v in os.environ.items() if not k.startswith('BATTERY_')}
 env.update(plan['runtime_environment'])
 env.update(meta.get('runtime_environment_overrides', {}))
-cmd = [str(root / 'probe'), str(trial / 'contract.json'), str(meta.get('end_s',plan['end_s'])), '--heat-paths']
+probe = Path(meta.get('probe_executable', root / 'probe')).resolve()
+expected = meta.get('probe_sha256', plan.get('probe_sha256'))
+actual = hashlib.sha256(probe.read_bytes()).hexdigest()
+if expected != actual:
+    raise RuntimeError('Probe provenance mismatch; refusing a silent core change')
+meta['probe_sha256'] = actual
+cmd = [str(probe), str(trial / 'contract.json'), str(meta.get('end_s',plan['end_s'])), '--heat-paths']
 meta.update(status='running', command=cmd)
 def save():
     destinations = [(trial / 'result.json', meta)]

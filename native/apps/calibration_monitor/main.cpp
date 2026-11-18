@@ -101,8 +101,12 @@ int main(int argc, char** argv) {
         if(ImGui::Checkbox("Follow data ranges",&follow_ranges)) auto_fit=true;
         const double t=curves.time.empty()?0.:curves.time.back();
         const double wall=number(reader.latest,"wall_s",number(result,"wall_s",0.));
-        ImGui::Text("Simulated %.1f s | Compute wall %.1f s | Average %.2fx realtime | %zu samples",
-                    t,wall,wall>0?t/wall:0.,curves.time.size());
+        ImGui::Text("Simulated %.1f s | Compute wall %.1f s | %zu samples",
+                    t,wall,curves.time.size());
+        if(std::isfinite(reader.speed.recent()))
+            ImGui::Text("Recent %.2fx realtime (last %.1f s compute) | Whole run average %.2fx",
+                        reader.speed.recent(),reader.speed.recent_span(),reader.speed.average());
+        else ImGui::TextUnformatted("Speed: waiting for two timed samples");
         ImGui::Text("Selected trial: %s | Data unchanged for %.0f s",
                     string(result,"status",reader.terminal.empty()?"in progress / waiting":string(reader.terminal,"status","ended")).c_str(),
                     std::chrono::duration<double>(now-last_data).count());

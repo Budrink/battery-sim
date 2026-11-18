@@ -50,7 +50,7 @@ def main():
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with log_path.open('x') as log:
             env = os.environ.copy()
-            env.update(CMAKE_BUILD_PARALLEL_LEVEL='1', MAKEFLAGS='-j1', MAX_JOBS='1')
+            env.update(CMAKE_BUILD_PARALLEL_LEVEL='1', MAKEFLAGS='-j1', MAX_JOBS='1', BATTERY_RESOURCE_GUARDED='1')
             child = subprocess.Popen(command, env=env, start_new_session=True)
             stop = [None]
             def request_stop(signum, _frame):

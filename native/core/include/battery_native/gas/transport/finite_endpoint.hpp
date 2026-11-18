@@ -31,7 +31,7 @@ HD inline Flux flux(const Pair& p,const double* x,double* dh=nullptr,double* dq2
  const bool forward=pa>=pb;
  const double hi=forward?pa:pb,lo=forward?pb:pa,t=forward?ta:tb,r=lo/hi;
  const double sonic=p.sonic,critical=p.critical;
- const double lr=log(r);
+ const double lr=r>critical?log(r):0.;
  const double f2=r<=critical?sonic:2.*gamma/(gamma-1.)*exp(2./gamma*lr)*(-expm1((gamma-1.)/gamma*lr));
  double sab=0.,sba=0.,j=0.;
  if(!p.mechanical_only){
@@ -40,7 +40,7 @@ HD inline Flux flux(const Pair& p,const double* x,double* dh=nullptr,double* dq2
  sba=fmin(0.,-ent+gamma/(gamma-1.)*(tb/ta-1.));
  j=sqrt(m*(1.-m)/(p.v*(1.-p.v))*sonic*sqrt(ta*tb)*exp(sab+sba));
  }
- const double large=.5*(hypot(x[2],2.*j)+fabs(x[2]));
+ const double large=p.mechanical_only?fabs(x[2]):.5*(hypot(x[2],2.*j)+fabs(x[2]));
  const double small=large>0.?j*(j/large):0.;
  const double ab=x[2]>=0.?large:small,ba=x[2]>=0.?small:large;
  if(dh && dq2){
@@ -49,12 +49,17 @@ HD inline Flux flux(const Pair& p,const double* x,double* dh=nullptr,double* dq2
   const double df2=r<=critical?0.:2.*gamma/(gamma-1.)*(2./gamma*exp(2./gamma*lr)-(gamma+1.)/gamma*exp((gamma+1.)/gamma*lr));
   const double hyp=hypot(x[2],2.*j);
   for(int k=0;k<3;++k){
+   double dl=0.,ds=0.;
+   if(p.mechanical_only){
+    dl=x[2]==0.?0.:(x[2]>0.?1.:-1.)*(k==2);
+   }else{
    const double de=(lt[1][k]-lt[0][k])/(gamma-1.)+lm[0][k]-lm[1][k];
    const double dsa=sab<0.?de+gamma/(gamma-1.)*ta/tb*(lt[0][k]-lt[1][k]):0.;
    const double dsb=sba<0.?-de+gamma/(gamma-1.)*tb/ta*(lt[1][k]-lt[0][k]):0.;
    const double lj=.5*(lm[0][k]+lm[1][k]+.5*(lt[0][k]+lt[1][k])+dsa+dsb);
-   const double dl=hyp>0.?.5*(x[2]/hyp+(x[2]>=0.?1.:-1.))*(k==2)+2.*j*j/hyp*lj:0.;
-   const double ds=large>0.?small*(2.*lj-dl/large):0.;
+   dl=hyp>0.?.5*(x[2]/hyp+(x[2]>=0.?1.:-1.))*(k==2)+2.*j*j/hyp*lj:0.;
+   ds=large>0.?small*(2.*lj-dl/large):0.;
+   }
    const double dab=x[2]>=0.?dl:ds,dba=x[2]>=0.?ds:dl;
    // At q=0 the upwind enthalpy has one-sided slopes; use their mean
    // as a generalized Newton derivative. The residual remains exactly upwind.

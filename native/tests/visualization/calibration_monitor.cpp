@@ -11,6 +11,16 @@ int main() {
         std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(root);
     try {
+        SpeedHistory speed;
+        speed.add(100., 2000.); // Resumed run: do not count the checkpoint offset.
+        speed.add(110., 2120.);
+        require(speed.recent()==12. && speed.average()==12.,"Fast interval or resume offset wrong");
+        speed.add(120., 2125.);
+        require(speed.recent()==.5 && speed.average()==6.25,"Recent rate must reveal slowdown");
+        speed.add(120., 2125.);
+        require(speed.recent()==.5,"Repeated poll changed speed");
+        speed.add(125., 2185.);
+        require(speed.recent()==12.,"Recent rate must reveal acceleration");
         const auto path=root/"trajectory.jsonl";
         auto row=[](double t) {return Json{{"time_s",t},{"wall_s",t/5},
             {"batteries",{{"B10",{{"observed_c",100.},{"R2_w",2.},{"internal_short_w",7.}}}}},
@@ -37,6 +47,7 @@ int main() {
         {std::ofstream f(path);f<<row(0)<<"\n";}
         reader.poll(path);
         require(reader.curves.time.size()==1,"Truncation did not reset cursor");
+        require(!std::isfinite(reader.speed.recent()),"Truncation retained speed history");
         reader.poll(root/"absent.jsonl");
         require(reader.curves.time.empty(),"Switch to missing trial retained old data");
         fs::create_directory(root/"trial-000");fs::create_directory(root/"trial-001");

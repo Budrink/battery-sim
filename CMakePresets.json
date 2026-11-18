@@ -20,7 +20,7 @@
     },
     {
       "name": "dev",
-      "displayName": "Development — optimized + debug symbols",
+      "displayName": "Development \u2014 optimized + debug symbols",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
@@ -29,7 +29,7 @@
     },
     {
       "name": "release-native",
-      "displayName": "Release — O3, native CPU/GPU and host LTO",
+      "displayName": "Release \u2014 O3, native CPU/GPU and host LTO",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -42,7 +42,7 @@
     },
     {
       "name": "debug",
-      "displayName": "Debug — host C++ debugging",
+      "displayName": "Debug \u2014 host C++ debugging",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
@@ -51,13 +51,13 @@
     },
     {
       "name": "headless",
-      "displayName": "Release — CUDA solver without UI",
+      "displayName": "Release \u2014 CUDA solver without UI",
       "inherits": "server",
       "cacheVariables": {}
     },
     {
       "name": "server",
-      "displayName": "Server — worker and CLI, no UI or research tools",
+      "displayName": "Server \u2014 worker and CLI, no UI or research tools",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -69,7 +69,7 @@
     },
     {
       "name": "core",
-      "displayName": "Core — standalone C++/CUDA library only",
+      "displayName": "Core \u2014 standalone C++/CUDA library only",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -88,13 +88,15 @@
         "battery_sim_viewer",
         "battery_sim_calibration_monitor"
       ],
-      "jobs": 3
+      "jobs": 1
     },
     {
       "name": "viewer-release",
       "configurePreset": "release-native",
-      "targets": ["battery_sim_viewer"],
-      "jobs": 3
+      "targets": [
+        "battery_sim_viewer"
+      ],
+      "jobs": 1
     },
     {
       "name": "viewer-debug",
@@ -102,7 +104,7 @@
       "targets": [
         "battery_sim_viewer"
       ],
-      "jobs": 3
+      "jobs": 1
     },
     {
       "name": "headless",
@@ -111,7 +113,7 @@
         "battery_sim_headless",
         "battery_sim_worker"
       ],
-      "jobs": 3
+      "jobs": 1
     },
     {
       "name": "worker",
@@ -119,12 +121,12 @@
       "targets": [
         "battery_sim_worker"
       ],
-      "jobs": 3
+      "jobs": 1
     },
     {
       "name": "all-dev",
       "configurePreset": "dev",
-      "jobs": 3
+      "jobs": 1
     },
     {
       "name": "server",
@@ -134,7 +136,7 @@
         "battery_sim_headless",
         "battery_sim_compile_experiment"
       ],
-      "jobs": 3
+      "jobs": 1
     },
     {
       "name": "core",
@@ -142,7 +144,7 @@
       "targets": [
         "battery_native_core"
       ],
-      "jobs": 3
+      "jobs": 1
     }
   ],
   "testPresets": [

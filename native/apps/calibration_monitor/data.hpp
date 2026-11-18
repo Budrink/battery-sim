@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include "speed.hpp"
 
 namespace calibration_monitor {
 namespace fs = std::filesystem;
@@ -56,13 +57,14 @@ class TrajectoryReader {
     std::uintmax_t offset_ = 0;
 public:
     Curves curves;
+    SpeedHistory speed;
     Json latest = Json::object(), terminal = Json::object();
     std::string warning;
     bool poll(const fs::path& path) {
         std::error_code ec;
         const auto size = fs::file_size(path, ec);
         if (path != path_ || (!ec && size < offset_)) {
-            path_ = path; offset_ = 0; curves = {};
+            path_ = path; offset_ = 0; curves = {}; speed = {};
             latest = terminal = Json::object(); warning.clear();
         }
         if (ec) { warning = "Waiting for trajectory.jsonl"; return false; }
@@ -107,6 +109,7 @@ public:
             curves.diagnostics["R2 total W"].push_back(r2);
             curves.diagnostics["Internal short total W"].push_back(internal_short);
             curves.diagnostics["Maximum gas pressure kPa (absolute)"].push_back(number(row,"max_pressure_pa")/1000.);
+            speed.add(number(row,"wall_s"),t);
             curves.time.push_back(t); latest = std::move(row); changed = true;
         }
         return changed;
