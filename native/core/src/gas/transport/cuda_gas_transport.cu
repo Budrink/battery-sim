@@ -3,6 +3,8 @@
 #include "battery_native/gas/transport/kawasaki_gas_math.hpp"
 #include "battery_native/chemistry/conversion.hpp"
 #include "battery_native/gas/boundary/gas_ambient.hpp"
+#include "battery_native/gas/boundary/forced_throughflow.hpp"
+#include <set>
 #include "battery_native/gas/transport/kinetic_boundary.hpp"
 #include "battery_native/gas/transport/statistical_map_bank.hpp"
 #include "battery_native/thermal/constitutive.hpp"
@@ -208,6 +210,7 @@ __global__ void export_mixture(int count, const Binding* bindings, const kg::Nod
 #include "../mixing/gas_film_adapter.cuh"
 #include "kinetic_wall_adapter.cuh"
 #include "region_adapter.cuh"
+#include "forced_ventilation.cuh"
 #include "adapter/storage.cuh"
 CudaGasTransport::CudaGasTransport(const Scenario& s, const ThermalMesh& m, const MassMesh& b)
     : impl_(std::make_unique<Impl>(s, m, b)) {
@@ -303,6 +306,7 @@ void CudaGasTransport::prepare(const GasState* input, GasState* output, ThermalS
         export_mixture<<<(p.nodes.n + 127) / 128, 128>>>(p.nodes.n, p.bindings.p, p.nodes.p, input, output,
                                                          solid, p.model, p.settings, p.ambient ? p.ambient->p : nullptr,
                                                          duration, p.error.p);
+    if (p.forced) p.forced->advance(output, channels, p.model, duration);
     checked(cudaGetLastError());
     if (defer_validation) return;
     int error = 0;

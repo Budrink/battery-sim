@@ -101,3 +101,20 @@ Build preset `viewer` собирает desktop. Configure presets `server`/`core
 подключают этот модуль и графические библиотеки. Будущий сервис строится поверх
 `native/job`/`native/run`, а не вокруг окна. Сетевого UI-клиента этот рефакторинг
 не добавляет.
+
+### Background calculation with recording
+
+`Stop tracking` starts recording if needed, then transfers exclusive live-session
+ownership to a worker at the next application-loop boundary. The last complete window frame stays visible at its original brightness.
+A small bottom strip shows worker status and Resume tracking. Live scene,
+inspector, event timeline and solver calls are suspended. The UI reads only a
+small mutex-protected `BackgroundStatus`; no frame/solver getter is safe until
+`resume_tracking()` joins the worker. `Resume tracking` captures the current
+state and keeps the same solver and recorder (no restart or missing interval).
+
+The worker retains the physical step, event auto-pause rules and 10 Hz wall-time
+observation cadence. The existing writer chooses adaptive BATTVIEW5 keyframes
+and compresses/writes them in its own buffered thread. No 3D rendering runs while
+tracking is stopped. Minimizing the window does not stop calculation. Closing
+the application joins the worker and finalizes the recording; this is not a
+persistent service that survives exiting the application.

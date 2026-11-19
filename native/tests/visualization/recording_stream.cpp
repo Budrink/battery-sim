@@ -34,6 +34,17 @@ int main(int argc,char** argv) {try {
         ThermalVolume v;v.local_center_m={double(x),double(y),double(z)};v.size_m={1,1,1};mesh.volumes.push_back(v);
         f.samples.push_back({float(300+x+2*y+3*z),float(x)/3,0,0});
     }
+    f.process.fracture_pixels={{0,3,0.},{0,19,.123456789012345},{0,47,1.}};
+    auto pixels=unpack_fractures(pack_fractures(f.process.fracture_pixels));
+    require(pixels.size()==2 && pixels[0].local==19 && pixels[1].local==47 &&
+        pixels[0].opening_fraction==.123456789012345 && pixels[1].opening_fraction==1.,
+        "Pixel locations/opening lost in sparse codec");
+    auto bad_pixels=pack_fractures(f.process.fracture_pixels);bad_pixels.get_binary().pop_back();
+    invalid=false;try{unpack_fractures(bad_pixels);}catch(const std::exception&){invalid=true;}
+    require(invalid,"Truncated fracture payload accepted");
+    // Old compact frames contain an empty array in this slot, not a binary mask.
+    auto legacy=encode_frame(f,true);legacy["process"][2]=Json::array();
+    require(decode_frame(legacy).process.fracture_pixels.empty(),"Legacy BATTVIEW4 compatibility lost");
     RecordingSpatial spatial(mesh);
     auto approximated=f;approximated.samples=spatial.reduce(f.samples);
     require(approximated.samples.size()==8,"Expected eight spatial keys");
@@ -63,7 +74,23 @@ int main(int argc,char** argv) {try {
             peak.process.thermal_residual_j==1e-9,"Short peak / charge / ledger lost");
         require(std::abs(peak.process.gas[0].temperature_k-734.123)<=.126&&
             peak.process.gas[0].mass_kg==float(.123456789),"Compact gas quantization exceeded bound");
+        require(peak.process.fracture_pixels.size()==2 && peak.process.fracture_pixels[0].local==19 &&
+            peak.process.fracture_pixels[0].opening_fraction==.123456789012345,
+            "Async compact recording lost Cartesian fracture pixels");
         require(j.at("events")[0].at("time_s")==.19,"Event timestamp shifted");
+    }
+    {
+        VisualRecorder writer(root/"pixels",Json::object(),"pixels",1,false,&mesh);
+        f.time_s=1.;writer.append(f,{});writer.flush();
+        f.time_s=1.01;f.process.fracture_pixels.push_back({0,8,.00001});writer.append(f,{});
+        f.time_s=1.02;f.process.fracture_pixels.back().opening_fraction=0.;writer.append(f,{});
+        writer.finish();auto j=index(root/"pixels");
+        require(j.at("time_s").size()==3,"New/closed pixel did not select a keyframe");
+        RecordedFrames reader(root/"pixels/manifest.json",j);
+        require(reader.sample(1).process.fracture_pixels.size()==3 &&
+            reader.sample(0).process.fracture_pixels.size()==2 &&
+            reader.sample(2).process.fracture_pixels.size()==2,"Random seek changed fracture topology");
+        f.time_s=.4;
     }
     {
         VisualRecorder writer(root/"failure",Json::object(),"failure");writer.append(f,{});writer.flush();

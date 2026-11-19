@@ -59,7 +59,10 @@ void ViewerWindow::draw_inspector() {
         ImGui::SetNextItemWidth(140);
         ImGui::SliderFloat("Flame intensity", &visual.flame_opacity, 0.f, .4f, "%.2f");
     }
-    ImGui::Checkbox("Shell openings", &visual.show_ruptures);
+    if (session.missing_recorded_fractures()) {
+        bool unavailable = false;
+        ImGui::BeginDisabled(); ImGui::Checkbox("Shell openings", &unavailable); ImGui::EndDisabled();
+    } else ImGui::Checkbox("Shell openings", &visual.show_ruptures);
     ImGui::SameLine();
     ImGui::Checkbox("Gas motion", &visual.show_flux);
     ImGui::Checkbox("Shell damage marks", &visual.show_damage);

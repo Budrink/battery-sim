@@ -21,6 +21,7 @@ class ViewerWindow {
     ViewerWindow(const ViewerWindow&) = delete;
     ViewerWindow& operator=(const ViewerWindow&) = delete;
     void draw(double wall_dt);
+    void draw_background();
     void new_snapshot();
 
   private:

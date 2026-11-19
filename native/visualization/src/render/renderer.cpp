@@ -1279,6 +1279,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             }
             if(sites.empty())continue;
             sites=rupture_ink::prepare(sites);
+            const rupture_ink::Sampler ink(sites);
             const glm::vec2 dimensions{shell.dimensions_m[u],shell.dimensions_m[v]};
             const auto base=static_cast<unsigned>(rupture_vertices.size());
             constexpr unsigned resolution=48;
@@ -1288,7 +1289,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                 const auto mapped=map_visual_shell_point(scenario,geometry,object,{p.x,p.y,p.z},
                     {normal.x,normal.y,normal.z},extent*.0006f);
                 rupture_vertices.push_back({to_glm(mapped.position),to_glm(mapped.normal),
-                    rupture_ink::sample(uv,dimensions,sites)});
+                    ink.sample(uv,dimensions)});
             }
             for(unsigned y=0;y<resolution;++y)for(unsigned x=0;x<resolution;++x) {
                 const unsigned i=base+y*(resolution+1)+x;

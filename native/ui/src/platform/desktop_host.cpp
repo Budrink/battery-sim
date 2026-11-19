@@ -150,6 +150,9 @@ void DesktopHost::begin_frame() {
     ImGui::NewFrame();
 }
 void DesktopHost::present(const std::string& capture, bool retain_frame) {
+    present(capture, retain_frame, false);
+}
+void DesktopHost::present(const std::string& capture, bool retain_frame, bool frozen_background) {
     activate();
     ImGui::Render();
     int width, height;
@@ -157,9 +160,13 @@ void DesktopHost::present(const std::string& capture, bool retain_frame) {
     glViewport(0, 0, width, height);
     glClearColor(.02f, .025f, .035f, 1);
     glClear(GL_COLOR_BUFFER_BIT);
+    if (frozen_background && frozen_valid_ && width > 0 && height > 0)
+        restore_frozen_buffer(width, height);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-    frozen_valid_ = false;
-    if (retain_frame && width > 0 && height > 0) retain_back_buffer(width, height);
+    if (!frozen_background) {
+        frozen_valid_ = false;
+        if (retain_frame && width > 0 && height > 0) retain_back_buffer(width, height);
+    }
     if (!capture.empty())
         screenshot(window_, capture);
     glfwSwapBuffers(window_);
@@ -183,13 +190,7 @@ void DesktopHost::retain_back_buffer(int width, int height) {
     frozen_width_ = width; frozen_height_ = height;
     frozen_valid_ = true; frozen_dirty_ = false;
 }
-void DesktopHost::present_frozen(const std::string& capture) {
-    if (!frozen_valid_ || (!frozen_dirty_ && capture.empty())) return;
-    activate();
-    int width, height;
-    glfwGetFramebufferSize(window_, &width, &height);
-    if (width <= 0 || height <= 0) return;
-    // Repaint only on expose/resize. No ImGui frame, CUDA work or CPU readback.
+void DesktopHost::restore_frozen_buffer(int width, int height) {
     glDisable(GL_SCISSOR_TEST);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, frozen_fbo_);
     glReadBuffer(GL_COLOR_ATTACHMENT0);
@@ -197,6 +198,15 @@ void DesktopHost::present_frozen(const std::string& capture) {
     glDrawBuffer(GL_BACK);
     glBlitFramebuffer(0, 0, frozen_width_, frozen_height_, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+void DesktopHost::present_frozen(const std::string& capture) {
+    if (!frozen_valid_ || (!frozen_dirty_ && capture.empty())) return;
+    activate();
+    int width, height;
+    glfwGetFramebufferSize(window_, &width, &height);
+    if (width <= 0 || height <= 0) return;
+    // Repaint only on expose/resize. No ImGui frame, CUDA work or CPU readback.
+    restore_frozen_buffer(width, height);
     if (!capture.empty()) screenshot(window_, capture);
     glfwSwapBuffers(window_);
     frozen_dirty_ = false;

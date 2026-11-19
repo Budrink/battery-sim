@@ -18,6 +18,7 @@ struct CudaGasTransport::Impl {
     std::unique_ptr<WallAdapter> walls;
     std::unique_ptr<GlobalEndpointAdapter> global_endpoint;
     std::unique_ptr<RegionAdapter> regions;
+    std::unique_ptr<ForcedVentilation> forced;
     DeviceArray<kg::Edge> edges;
     DeviceArray<kg::Clock> committed, candidate;
     std::unique_ptr<DeviceArray<gas_direction::Direction>> directions;
@@ -40,6 +41,7 @@ struct CudaGasTransport::Impl {
     Impl(const Scenario& s, const ThermalMesh& mesh, const MassMesh& mass)
         : model(s.gas_model), bindings(s.gas_compartments.size()), nodes(bindings.n), combustion(bindings.n),
           edges(s.gas_channels.size()), committed(edges.n), candidate(edges.n) {
+        forced = std::make_unique<ForcedVentilation>(s);
         mc_only = s.settings.monte_carlo_only;
         // Diagnostic scheduling override only: no changes to model clocks or
         // tolerances. The launcher still checks cooperative residency.

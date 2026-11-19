@@ -118,6 +118,7 @@ class VisualReplay {
     int mesh_scale() const { return mesh_scale_; }
     bool isothermal() const { return isothermal_; }
     bool approximate() const { return compact_; }
+    bool fracture_pixels_available() const { return fracture_pixels_available_; }
     double event_observation_time(double event_time) const;
     const std::string& scenario_path() const {
         return scenario_path_;
@@ -137,6 +138,7 @@ class VisualReplay {
     std::unique_ptr<RecordedFrames> archive_;
     mutable std::unique_ptr<RecordingSpatial> spatial_;
     bool compact_ = false;
+    bool fracture_pixels_available_ = true;
     int mesh_scale_ = 1;
     bool isothermal_ = false;
     std::string scenario_path_, source_label_;

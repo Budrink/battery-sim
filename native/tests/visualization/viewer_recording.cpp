@@ -51,10 +51,12 @@ int main(int argc, char** argv) { try {
     require(session.open_recording((root/"moved").string()), session.recording_error().c_str());
     require(session.recorded() && session.playback.paused && session.start_time() == begin,
         "Replay mode or nonzero start time lost");
+    require(session.recording_path() == fs::absolute(root/"moved/manifest.json").string() &&
+        !session.missing_recorded_fractures(), "Opened recording path or pixel fidelity lost");
     require(session.scenario().name == "Unsaved experiment recording regression", "Unsaved snapshot was not captured");
     std::ifstream recorded_index(root/"moved/manifest.json");
     const auto index=Json::parse(recorded_index);
-    require(index.at("format")=="BATTVIEW4", "UI did not use compact keyframes");
+    require(index.at("format")=="BATTVIEW5", "UI did not use compact keyframes");
     for (double time : index.at("time_s").get<std::vector<double>>()) {
         const auto found=std::find_if(frames.begin(),frames.end(),[&](const auto& f){return f.time_s==time;});
         require(found!=frames.end(), "Recording invented a keyframe time");
@@ -87,6 +89,16 @@ int main(int argc, char** argv) { try {
                 "Replay exceeded float32 channel approximation");
     }
     const auto key_times=index.at("time_s").get<std::vector<double>>();
+    { auto replay_options=options; replay_options.replay_path=(root/"moved/manifest.json").string();
+      ViewerSession opened(replay_options);
+      require(opened.recording_path()==fs::absolute(replay_options.replay_path).string() &&
+          !opened.missing_recorded_fractures(), "Command-line replay lost its file path or pixel fidelity"); }
+    auto legacy_index=index; legacy_index["format"]="BATTVIEW4";
+    { std::ofstream legacy(root/"moved/legacy.json"); legacy<<legacy_index; }
+    require(session.open_recording((root/"moved/legacy.json").string()) && session.missing_recorded_fractures(),
+        "Legacy recording incorrectly promises pixel fidelity");
+    require(session.open_recording((root/"moved/manifest.json").string()) && !session.missing_recorded_fractures(),
+        "Pixel fidelity flag leaked between recordings");
     require(key_times.size()>=2,"Final keyframe missing");
     session.seek((key_times[0]+key_times[1])/2);
     require(session.frame().time_s == key_times[0], "Archive invented an unrecorded physical state");
@@ -131,6 +143,67 @@ int main(int argc, char** argv) { try {
     std::ifstream file(root/"closed/manifest.json"); const auto manifest = Json::parse(file);
     require(!manifest.at("partial").get<bool>() && manifest.at("time_s").size() == 2,
         "Application close lost the final observation");
+    // No UI advance calls while detached: worker must progress and record,
+    // then hand the very same physical state back for live viewing.
+    {
+        ViewerSession background(options);
+        Simulation expected(configure_run(scenario_from_json(load_scenario_document(argv[1])), options.run));
+        require(background.start_recording((root/"background").string()), "Cannot record background run");
+        require(background.suspend_tracking(), "Cannot suspend live tracking");
+        background.start_background();
+        background.start_background(); // idempotent: never start a second solver
+        std::this_thread::sleep_for(std::chrono::milliseconds(240));
+        const auto status = background.background_status();
+        require(status.time_s > 0 && status.steps > 0 && status.recording && status.error.empty(),
+                "Detached solver/recording did not advance without the UI");
+        background.resume_tracking();
+        require(!background.tracking_suspended() && background.recording() &&
+                background.frame().time_s == background.time(), "Resume lost writer or current observation");
+        for (std::size_t i=0; i<background.timing().steps; ++i) expected.step();
+        auto reference_frame = capture_owned_visual_frame(expected);
+        require(background.time() == expected.time_s() && background.frame().samples == reference_frame.samples &&
+                background.frame().process.thermal_residual_j == reference_frame.process.thermal_residual_j &&
+                background.frame().process.mass_residual_kg == reference_frame.process.mass_residual_kg &&
+                background.frame().process.chemical_residual_j == reference_frame.process.chemical_residual_j,
+                "Background ownership changed CUDA trajectory or conservation ledgers");
+        const auto first_resume = background.time();
+        require(background.suspend_tracking(), "Cannot suspend tracking twice");
+        background.start_background();
+        std::this_thread::sleep_for(std::chrono::milliseconds(120));
+        background.stop_recording(); // joins the worker before touching the writer
+        require(!background.tracking_suspended() && background.time() > first_resume && !background.recording(),
+                "Stop recording failed to join background calculation");
+        VisualReplay recorded((root/"background/manifest.json").string());
+        require(recorded.times().size() >= 3 && recorded.times().back() == background.time(),
+                "Background recording lost intermediate/final frames");
+        background.playback.paused = false; background.advance(.1, 0);
+        require(background.time() > recorded.times().back(), "Resumed live solver stayed paused");
+        require(background.open_recording((root/"background").string()) && !background.suspend_tracking(),
+                "Replay was incorrectly sent to the live worker");
+    }
+    { ViewerSession closing(options);
+      require(closing.start_recording((root/"background-close").string()) && closing.suspend_tracking(),
+              "Cannot start background close test");
+      closing.start_background();
+      std::this_thread::sleep_for(std::chrono::milliseconds(80));
+    }
+    { std::ifstream closed(root/"background-close/manifest.json"); auto index=Json::parse(closed);
+      require(!index.at("partial").get<bool>() && index.at("time_s").back().get<double>() > 0,
+              "Closing background run lost recording finalization"); }
+    { ViewerSession complete(options);
+      auto short_doc=load_scenario_document(argv[1]); short_doc["simulation"]["duration_s"]=.2;
+      require(complete.start_snapshot(short_doc) && complete.duration()==.2, "Cannot create short end-of-run fixture");
+      require(complete.start_recording((root/"background-end").string()) && complete.suspend_tracking(),
+              "Cannot start background completion test");
+      complete.start_background();
+      for(int i=0;i<500 && complete.background_status().running;++i)
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      auto status=complete.background_status();
+      require(!status.running && !status.recording && status.error.empty() && status.time_s>=.2-1e-10,
+              "Background end did not finish and close recording");
+      complete.resume_tracking();
+      require(complete.playback.paused && complete.frame().time_s==complete.time(), "Completed resume is stale");
+    }
     std::cout << "Recording: identical CUDA trajectory; portable unsaved snapshot; spatial fields and ledgers; "
         "partial/single frames; seek/restart/close; invalid-file recovery PASS\n";
     return 0;

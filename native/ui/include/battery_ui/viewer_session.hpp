@@ -16,6 +16,12 @@ struct SessionTiming {
     std::size_t steps = 0;
     bool running = false;
 };
+struct BackgroundStatus {
+    double time_s = 0, duration_s = 0;
+    std::size_t steps = 0;
+    bool running = false, recording = false;
+    std::string recording_path, error, recording_error;
+};
 
 // Application service (roughly a C# application-session class). Owns the live
 // solver OR recording, never a window. Views issue commands and read snapshots;
@@ -24,6 +30,13 @@ class ViewerSession {
   public:
     explicit ViewerSession(const viewer::Options&);
     ~ViewerSession();
+    // Request on the UI thread; start at the next application-loop boundary.
+    // While suspended, UI must use only background_status/resume_tracking.
+    bool suspend_tracking();
+    void start_background();
+    void resume_tracking();
+    bool tracking_suspended() const { return bool(background_); }
+    BackgroundStatus background_status() const;
     bool start_recording(const std::string& directory);
     void stop_recording();
     bool open_recording(const std::string& manifest);
@@ -75,6 +88,7 @@ class ViewerSession {
         return bool(replay_);
     }
     bool approximate_recording() const { return replay_ && replay_->approximate(); }
+    bool missing_recorded_fractures() const { return replay_ && !replay_->fracture_pixels_available(); }
     double time() const {
         return time_;
     }
@@ -88,6 +102,7 @@ class ViewerSession {
   private:
     void refresh_frame();
     void record_frame();
+    void finish_recording();
     void update_last_spent_time();
     void advance_live(double elapsed_wall_s, double wall_budget_ms);
     void advance_replay(double elapsed_wall_s);
@@ -108,5 +123,7 @@ class ViewerSession {
     double observation_age_s_ = 0;
     bool all_spent_paused_ = false;
     std::size_t generation_ = 0;
+    struct Background;
+    std::shared_ptr<Background> background_;
 };
 } // namespace battery::ui

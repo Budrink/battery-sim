@@ -13,7 +13,9 @@ void ViewerWindow::draw_scene() {
     const bool replay = session.recorded();
     const double time = frame.time_s;
     auto& selected = state.selected;
-    auto& visual = state.visual;
+    auto visual = state.visual;
+    // Missing recording data must not be replaced by thermal-grid apertures.
+    if (session.missing_recorded_fractures()) visual.show_ruptures = false;
     auto& orbit = state.orbit;
     const auto& initial_camera = state.initial_camera;
     auto& io = ImGui::GetIO();

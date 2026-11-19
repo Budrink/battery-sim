@@ -32,6 +32,7 @@ struct VisualRecorder::Impl {
     std::vector<CellState> last_cells;
     std::vector<double> last_charge;
     std::size_t last_events=0;
+    std::vector<FracturePixelObservation> last_pixels;
     double last_gas_max=0;
     Clock::time_point last_selected=Clock::now();
     void publish(bool complete) {
@@ -101,7 +102,7 @@ VisualRecorder::VisualRecorder(const fs::path& directory,const Json& document,co
     if(!scenario)throw std::runtime_error("Cannot save recording scenario");
     p.stream.exceptions(std::ios::badbit|std::ios::failbit);
     p.stream.open(directory_/"frames.cbor.z",std::ios::binary);
-    p.manifest={{"format",mesh?"BATTVIEW4":"BATTVIEW3"},{"frame_codec","cbor-zlib"},
+    p.manifest={{"format",mesh?"BATTVIEW5":"BATTVIEW3"},{"frame_codec","cbor-zlib"},
         {"field_layouts",recording_field_layouts()},{"scenario_path","scenario.json"},{"source_label",label},
         {"time_s",Json::array()},{"offsets",{0}},{"events",Json::array()},{"partial",true},
         {"mesh_scale",mesh_scale},{"isothermal_batteries",isothermal},{"solver_checkpoint",false},
@@ -109,9 +110,9 @@ VisualRecorder::VisualRecorder(const fs::path& directory,const Json& document,co
         {"sampling",mesh?"Adaptive owned keyframes: 2 K object change, events, charge, or 2 physical seconds; held on seek":"Owned observations; held on seek"}};
     if(mesh)p.manifest["approximation"]={{"spatial","object-octants-v1"},{"temperature_quantum_K",.25},
         {"gas_codec","gas18-channel23-f32le-column-v1"},{"gas_temperature_quantum_K",.25},
-        {"fraction_quantum",1./255.},{"fractures","accepted channel apertures; pixel field omitted"},
+        {"fraction_quantum",1./255.},{"fractures","sparse-i32-i32-f64-column-v1"},
         {"diagnostics","object temperatures, charge, events and conservation ledgers unchanged at keyframes"}};
-    for(const char* key:{"BATTERY_GAS_REGION_MECHANICAL_ONLY","BATTERY_GAS_REGION_FINITE_STAGES",
+    for(const char* key:{"BATTERY_FORCED_VENTILATION_CONFIG","BATTERY_GAS_REGION_MECHANICAL_ONLY","BATTERY_GAS_REGION_FINITE_STAGES",
         "BATTERY_GAS_REGION_MIXING","BATTERY_GAS_REGION_ACCESS","BATTERY_GAS_REGION_SIZE",
         "BATTERY_GAS_REGION_ADAPTIVE","BATTERY_GAS_FREE_METHOD","BATTERY_GAS_FREE_SWEEPS",
         "BATTERY_GAS_FREE_EXPOSURE_S","BATTERY_GAS_FREE_QUIET","BATTERY_GAS_CUDA_BLOCKS","BATTERY_GAS_CUDA_THREADS"})
@@ -141,15 +142,25 @@ void VisualRecorder::append(const VisualFrame& f,const std::vector<EventRecord>&
            (i<f.charge_energy_j.size()&&i<p.last_charge.size()&&
             std::abs(f.charge_energy_j[i]-p.last_charge[i])>std::max(1.,.005*p.last_charge[i]))) {keep=true;break;}
     }
+    if(!keep) {
+        std::size_t previous=0;
+        for(const auto& pixel:f.process.fracture_pixels)if(pixel.opening_fraction>0) {
+            if(previous>=p.last_pixels.size()) {keep=true;break;}
+            const auto& old=p.last_pixels[previous++];
+            if(pixel.object!=old.object || pixel.local!=old.local ||
+               std::abs(pixel.opening_fraction-old.opening_fraction)>=.01) {keep=true;break;}
+        }
+        keep=keep || previous!=p.last_pixels.size();
+    }
     if(!keep)return;
-    // Copy only the modest diagnostic arrays. The large pixel/thermal field
-    // is replaced directly, without first duplicating the full VisualFrame.
+    // Keep diagnostic arrays and a sparse fracture map. Reduce the dense
+    // thermal field directly, without first duplicating the full VisualFrame.
     VisualFrame owned;
     owned.time_s=f.time_s;owned.temperature_window_s=f.temperature_window_s;
     owned.temperature_coverage_s=f.temperature_coverage_s;owned.cells=f.cells;
     owned.interfaces=f.interfaces;owned.process=f.process;
     owned.heaters=f.heaters;owned.charge_energy_j=f.charge_energy_j;owned.known_channels=f.known_channels;
-    if(p.spatial) {owned.samples=p.spatial->reduce(f.samples);owned.process.fracture_pixels.clear();}
+    if(p.spatial) {owned.samples=p.spatial->reduce(f.samples);std::erase_if(owned.process.fracture_pixels,[](const auto& p){return p.opening_fraction==0.;});}
     else owned.samples=f.samples;
     const auto bytes=owned.samples.size()*sizeof(owned.samples[0])+owned.cells.size()*sizeof(CellState)+
         owned.interfaces.size()*sizeof(InterfaceState)+owned.process.gas.size()*sizeof(GasState)+
@@ -162,6 +173,8 @@ void VisualRecorder::append(const VisualFrame& f,const std::vector<EventRecord>&
             throw std::runtime_error("Recording writer fell behind (64 MiB queue); saved prefix retained");
         p.queue.push_back({std::move(owned),events,bytes});p.queued_bytes+=bytes;++p.submitted;
     }
+    p.last_pixels.clear();
+    for(const auto& pixel:f.process.fracture_pixels)if(pixel.opening_fraction>0)p.last_pixels.push_back(pixel);
     p.last_time=f.time_s;p.last_cells=f.cells;p.last_charge=f.charge_energy_j;
     p.last_events=events.size();p.last_gas_max=gas_max;p.last_selected=Clock::now();p.ready.notify_one();
 }

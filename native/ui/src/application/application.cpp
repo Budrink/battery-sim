@@ -33,6 +33,22 @@ int run(int argc, char** argv) {
         bool previously_paused = session.playback.paused;
         while (!host.should_close()) {
             host.poll_events();
+            if (session.tracking_suspended()) {
+                // Do not read live session fields here: the worker owns them.
+                // Starting at a loop boundary avoids races with the click frame.
+                session.start_background();
+                const auto now = Clock::now();
+                host.begin_frame();
+                view.draw_background();
+                ++frames;
+                const bool capture_now = !capture.empty() && (!options.frame_limit || frames >= options.frame_limit);
+                host.present(capture_now ? capture : std::string{}, false, true);
+                if (capture_now) capture.clear();
+                if (options.frame_limit && frames >= options.frame_limit) break;
+                std::this_thread::sleep_until(now + std::chrono::milliseconds(100));
+                tick = Clock::now();
+                continue;
+            }
             if (editor.take_stop_request()) session.stop();
             if (auto snapshot = editor.take_run()) {
                 if (session.start_snapshot(*snapshot)) {
@@ -62,7 +78,7 @@ int run(int argc, char** argv) {
             ++frames;
             const bool capture_now =
                 !capture.empty() && (!options.frame_limit || frames >= options.frame_limit);
-            if (draw_viewer) host.present(capture_now ? capture : std::string{}, editor.open);
+            if (draw_viewer) host.present(capture_now ? capture : std::string{}, editor.open || session.tracking_suspended());
             else host.present_frozen(capture_now ? capture : std::string{});
             const auto presented = Clock::now();
             if (editor.open) session.pause_for_editor();
@@ -95,6 +111,7 @@ int run(int argc, char** argv) {
             if (options.frame_limit && frames >= options.frame_limit)
                 break;
         }
+        session.resume_tracking();
         std::printf("Viewer: %d frames in %.3f s (includes vsync); mode=%s; t=%.3f\n", frames,
                     std::chrono::duration<double>(Clock::now() - started).count(),
                     session.recorded() ? "recorded" : "live", session.time());

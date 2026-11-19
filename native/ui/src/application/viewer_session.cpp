@@ -2,6 +2,7 @@
 #include "battery_native/scenario_document.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include <filesystem>
 #include <set>
 
 namespace battery::ui {
@@ -21,6 +22,7 @@ ViewerSession::ViewerSession(const viewer::Options& options)
     playback.paused = options.paused;
     if (!options.replay_path.empty()) {
         replay_ = std::make_unique<VisualReplay>(options.replay_path);
+        recording_path_ = std::filesystem::absolute(options.replay_path).string();
         source_path_ = replay_->scenario_path();
         run_ = {replay_->mesh_scale(), replay_->isothermal()};
     }
@@ -41,7 +43,7 @@ ViewerSession::ViewerSession(const viewer::Options& options)
     update_last_spent_time();
     refresh_frame();
 }
-ViewerSession::~ViewerSession() { stop_recording(); }
+ViewerSession::~ViewerSession() { resume_tracking(); stop_recording(); }
 void ViewerSession::update_last_spent_time() {
     last_spent_time_ = -1;
     if (replay_) {
@@ -62,11 +64,13 @@ void ViewerSession::refresh_frame() {
     record_frame();
 }
 void ViewerSession::pause_for_editor() {
+    resume_tracking();
     playback.paused = true;
     timing_.running = false;
     if (has_session() && frame_.time_s != time_) refresh_frame();
 }
 void ViewerSession::stop() {
+    resume_tracking();
     stop_recording();
     playback.paused = true;
     timing_.running = false;
@@ -110,6 +114,7 @@ bool ViewerSession::start_snapshot(const nlohmann::json& document) {
     }
 }
 void ViewerSession::restart() {
+    resume_tracking();
     stop_recording();
     if (!has_session()) return;
     if (replay_)

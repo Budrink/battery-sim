@@ -20,7 +20,9 @@ double VisualReplay::event_observation_time(double event_time) const {
 VisualReplay::VisualReplay(const std::string& path) {
     std::ifstream input(path);
     const auto j = Json::parse(input);
-    compact_ = j.at("format") == "BATTVIEW4";
+    const bool pixels = j.at("format") == "BATTVIEW5";
+    fracture_pixels_available_ = pixels || j.at("format") == "BATTVIEW3";
+    compact_ = pixels || j.at("format") == "BATTVIEW4";
     const bool indexed = compact_ || j.at("format") == "BATTVIEW3";
     if ((j.at("format") != "BATTVIEW1" && j.at("format") != "BATTVIEW2" && !indexed) ||
         std::endian::native != std::endian::little)
@@ -45,6 +47,8 @@ VisualReplay::VisualReplay(const std::string& path) {
             throw std::runtime_error("Unknown recording spatial approximation");
         if (compact_ && j.at("approximation").at("gas_codec") != "gas18-channel23-f32le-column-v1")
             throw std::runtime_error("Unknown recording gas approximation");
+        if (pixels && j.at("approximation").at("fractures") != "sparse-i32-i32-f64-column-v1")
+            throw std::runtime_error("Unknown fracture pixel codec");
         archive_ = std::make_unique<RecordedFrames>(path, j);
         if (j.value("partial", false)) source_label_ += " / PARTIAL capture";
         return;

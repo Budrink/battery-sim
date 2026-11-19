@@ -7,6 +7,8 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <thread>
+#include <chrono>
 #include <unistd.h>
 
 namespace {
@@ -100,8 +102,31 @@ int main(int argc, char** argv) {
             for (const auto& cmd : scene->DrawList->CmdBuffer)
                 scene_image |= cmd.GetTexID() != ImGui::GetIO().Fonts->TexID && cmd.ElemCount > 0;
             require(scene_image, "Frozen scene contains no rendered image");
-            main.present({}, true);
+            main.present((temp.path/"before-background.ppm").string(), true);
             require(session.time() == 0. && session.playback.paused, "Editor opening advanced physics");
+            editor.open = false;
+            require(session.start_recording((temp.path/"background-recording").string()) && session.suspend_tracking(),
+                    "Cannot detach UI while recording");
+            session.start_background();
+            for (int i=0; i<3; ++i) {
+                main.begin_frame(); viewer.draw(.1);
+                const auto* detached = ImGui::FindWindowByName("background calculation");
+                require(detached && detached->Active, "Detached status screen missing");
+                require(!ImGui::FindWindowByName("scene")->Active, "Detached UI still draws live scene");
+                main.present((temp.path/"background.ppm").string(), false, true);
+                const auto before=read(temp.path/"before-background.ppm");
+                const auto after=read(temp.path/"background.ppm");
+                require(before.size()==after.size() && before.substr(0,before.size()/2)==after.substr(0,after.size()/2),
+                        "Background tracking dimmed or replaced the frozen frame");
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+            const auto status=session.background_status();
+            require(status.time_s>0 && status.recording && status.error.empty(), "Detached UI blocked worker/recording");
+            session.resume_tracking();
+            main.begin_frame(); viewer.draw(0.);
+            require(ImGui::FindWindowByName("scene")->Active && session.frame().time_s==session.time(),
+                    "Resume tracking did not restore current scene");
+            main.present();
         }
         std::cout << "Frozen frame: exact restoration across contexts; resize; no paused ImGui frames; resume OK\n";
         return 0;

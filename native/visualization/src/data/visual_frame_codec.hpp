@@ -6,6 +6,7 @@
 #include <cmath>
 #include <zlib.h>
 #include "compact_gas_codec.hpp"
+#include "fracture_codec.hpp"
 namespace battery {
 // BATTVIEW3 field order is explicit and versioned, independent of C++ layout.
 // Arrays avoid allocating a string-key map for every one of thousands of gas
@@ -66,7 +67,7 @@ inline nlohmann::json encode_frame(const VisualFrame& f, bool compact = false) {
     if (!bytes.empty()) std::memcpy(bytes.data(), f.samples.data(), bytes.size());
     const auto& p=f.process;
     nlohmann::json process = compact ? nlohmann::json::array({pack_gas(p.gas),pack_channels(p.channels),
-        nlohmann::json::array(),p.mass_residual_kg,p.thermal_residual_j,p.chemical_residual_j,p.escaped_mass_kg,
+        pack_fractures(p.fracture_pixels),p.mass_residual_kg,p.thermal_residual_j,p.chemical_residual_j,p.escaped_mass_kg,
         p.escaped_energy_j,p.escaped_chemical_j,p.oxidizer_residual_kg,p.escaped_oxidizer_kg,
         p.fracture_work_j,p.gas_kinetic_j,p.joule_energy_j,p.electrical_chemical_input_j}) : nlohmann::json(p);
     return {{"time_s", f.time_s}, {"temperature_window_s", f.temperature_window_s},
@@ -114,8 +115,11 @@ inline VisualFrame decode_frame(const nlohmann::json& j) {
     if (j.at("process").at(0).is_binary()) {
         auto process=j.at("process");
         auto gas=unpack_gas(process.at(0));auto channels=unpack_channels(process.at(1));
+        auto pixels = process.at(2).is_binary() ? unpack_fractures(process.at(2))
+            : process.at(2).get<std::vector<FracturePixelObservation>>();
         process[0]=nlohmann::json::array();process[1]=nlohmann::json::array();
-        process.get_to(f.process);f.process.gas=std::move(gas);f.process.channels=std::move(channels);
+        process[2]=nlohmann::json::array();
+        process.get_to(f.process);f.process.gas=std::move(gas);f.process.channels=std::move(channels);f.process.fracture_pixels=std::move(pixels);
     } else j.at("process").get_to(f.process);
     j.at("heaters").get_to(f.heaters);
     j.at("known_channels").get_to(f.known_channels);

@@ -33,24 +33,38 @@ inline std::vector<Site> prepare(const std::vector<Site>& sites) {
     }
     return result;
 }
-inline glm::vec4 sample(glm::vec2 p, glm::vec2 plate_size, const std::vector<Site>& sites) {
-    float field = 0;
-    for (const auto& site : sites) {
-        if (site.fraction <= 0)
-            continue;
-        const auto q = (p - site.center) /
-                       glm::max(site.half_size * (1.1f * std::sqrt(site.fraction)), glm::vec2(1e-8f));
-        const float x = q.x * q.x, y = q.y * q.y;
-        field += std::exp(-.7f * (x * x + y * y));
+// Geometry and opening fractions stay fixed while a surface is sampled.
+// Prepare widths once, then avoid exp() calls whose float result is exactly
+// zero (exp(-0.7 * 4^4) underflows even with gradual underflow enabled).
+class Sampler {
+    struct Kernel { glm::vec2 center, width; };
+    std::vector<Kernel> kernels_;
+public:
+    explicit Sampler(const std::vector<Site>& sites) {
+        kernels_.reserve(sites.size());
+        for (const auto& site : sites)
+            if (site.fraction > 0)
+                kernels_.push_back({site.center,
+                    glm::max(site.half_size * (1.1f * std::sqrt(site.fraction)), glm::vec2(1e-8f))});
     }
-    const auto q = p / glm::max(plate_size, glm::vec2(1e-8f));
-    const float rough = .075f * std::sin(73 * q.x + 19 * q.y) * std::sin(97 * q.y - 31 * q.x) +
-                        .035f * std::sin(181 * q.x + 127 * q.y);
-    const float a = std::clamp((field + rough - .16f) / .65f, 0.f, 1.f);
-    const float smooth = a * a * (3 - 2 * a);
-    const float shade = .025f + .10f * (1 - smooth);
-    // Visible dark core; the same smooth contour still fades to transparency.
-    constexpr float core_opacity = .65f;
-    return {shade, shade * .95f, shade * .9f, core_opacity * smooth};
-}
+    glm::vec4 sample(glm::vec2 p, glm::vec2 plate_size) const {
+        float field = 0;
+        for (const auto& kernel : kernels_) {
+            const auto q = (p - kernel.center) / kernel.width;
+            if (std::abs(q.x) >= 4.f || std::abs(q.y) >= 4.f)
+                continue;
+            const float x = q.x * q.x, y = q.y * q.y;
+            field += std::exp(-.7f * (x * x + y * y));
+        }
+        const auto q = p / glm::max(plate_size, glm::vec2(1e-8f));
+        const float rough = .075f * std::sin(73 * q.x + 19 * q.y) * std::sin(97 * q.y - 31 * q.x) +
+                            .035f * std::sin(181 * q.x + 127 * q.y);
+        const float a = std::clamp((field + rough - .16f) / .65f, 0.f, 1.f);
+        const float smooth = a * a * (3 - 2 * a);
+        const float shade = .025f + .10f * (1 - smooth);
+        // Visible dark core; the same smooth contour still fades to transparency.
+        constexpr float core_opacity = .65f;
+        return {shade, shade * .95f, shade * .9f, core_opacity * smooth};
+    }
+};
 } // namespace battery::rupture_ink

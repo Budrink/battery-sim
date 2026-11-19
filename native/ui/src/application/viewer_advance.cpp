@@ -11,6 +11,7 @@ bool stops_at(AutoPause mode, const EventRecord& event) {
 }
 }
 void ViewerSession::advance(double elapsed_wall_s, double wall_budget_ms) {
+    if (tracking_suspended()) return; // worker owns the live state exclusively
     if (recorder_) try { recorder_->check(); }
     catch (const std::exception& e) { recording_error_=e.what();recorder_.reset(); }
     if (!has_session()) {
@@ -38,7 +39,7 @@ void ViewerSession::advance(double elapsed_wall_s, double wall_budget_ms) {
     if (frame_.time_s != time_ && (replay_ || playback.paused || observation_age_s_ >= .1))
         try { refresh_frame(); }
         catch (const std::exception& e) { error_ = e.what(); playback.paused = true; time_ = frame_.time_s; }
-    if (time_ >= duration_) stop_recording();
+    if (simulation_ ? simulation_->finished() : time_ >= duration_) stop_recording();
 }
 void ViewerSession::advance_replay(double elapsed_wall_s) {
     const double before = time_;

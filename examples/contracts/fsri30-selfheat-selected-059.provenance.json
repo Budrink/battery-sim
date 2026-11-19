@@ -1,0 +1,56 @@
+{
+  "status": "User-selected approximate first-two profile059",
+  "configuration": "examples/contracts/fsri30-selfheat-selected-059.json",
+  "contract_sha256": "811d8eba1f64769da9140a87a9b6f77cde7d3b77fbd41dbb5ced76f7d5ce4f4a",
+  "selected_trial": "data/development/fsri30-self-heating-20261117-r1/trial-059-surrogate-timing-anchor",
+  "probe_executable": "/home/konstantin/work/battery-sim/data/development/gas-performance-audit-20261118-r1/mechanical-color/probe",
+  "probe_sha256": "56e92c7cd449163b4bf8cb321f495a844fbefe5bccccfd075b59cb8e177f4959",
+  "runtime_environment": {
+    "BATTERY_GAS_REGION_MECHANICAL_ONLY": "1",
+    "BATTERY_GAS_REGION_FINITE_STAGES": "1",
+    "BATTERY_GAS_REGION_MIXING": "deferred",
+    "BATTERY_GAS_REGION_ACCESS": "centre_paths",
+    "BATTERY_GAS_REGION_SIZE": "2",
+    "BATTERY_GAS_REGION_ADAPTIVE": "1",
+    "BATTERY_GAS_FREE_METHOD": "parcel",
+    "BATTERY_GAS_FREE_SWEEPS": "1",
+    "BATTERY_GAS_FREE_EXPOSURE_S": "0.0005",
+    "BATTERY_GAS_FREE_QUIET": "1",
+    "BATTERY_GAS_CUDA_BLOCKS": "32",
+    "BATTERY_GAS_CUDA_THREADS": "64"
+  },
+  "registry_records": {
+    "constitutive_law": "86a5740ed243f02e84f00d3890330239cabb26c673d28b4a36950faa62675638",
+    "geometry_prior": "3d5da56e61decc5acababe932e28b94eb0b8bd85808041ddd22e4d53e1047eed",
+    "numerical_method": "55cdbb637dd6aba614739b767fabf52e75a002a97ac69d864c82fe6898273769"
+  },
+  "evidence": {
+    "user_selected": true,
+    "full_warmup_validation": true,
+    "conditioned_transport_diagnostic": false,
+    "numerical_checks": {
+      "accepted": true,
+      "report": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-059-surrogate-timing-anchor/qualification-audit.json"
+    },
+    "experimental_report": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-059-surrogate-timing-anchor/first-two-report.json",
+    "experimental_criteria_pass": false,
+    "failed_experimental_criteria": [
+      "first_vent_shell_C",
+      "B10_preburst_mean_error_C",
+      "B10_preburst_slope_K_s",
+      "B10_after_first_pulse_C",
+      "B10_second_residual_C",
+      "B17_second_residual_C",
+      "B17_second_residual_change_C",
+      "B10_second_response_height_floor"
+    ],
+    "independent_validation": {
+      "accepted": false
+    },
+    "heater_off_boundary": "Not yet recomputed for059. Isolated056 chemistry checks retained; not a full heater-off qualification.",
+    "interpretation": "User-selected approximate first-two fit. Keep remaining errors explicit; not universal material data."
+  },
+  "calibrated": false,
+  "independent_validation": false,
+  "embedded_provenance_note": "Byte-identical native contract. Historical embedded metadata retained; this sidecar identifies selected059."
+}

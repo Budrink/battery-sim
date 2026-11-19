@@ -1,0 +1,180 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "fsri30-unidentified-18650-selfheat059",
+  "parameters": {
+    "contents": {
+      "conversion": {
+        "activated_cp": 1000,
+        "chemistry": "r1-r2-r3",
+        "degradation_activation_j_per_mol": 80000,
+        "degradation_rate_per_s": 0.00011783188834291677,
+        "degradation_reference_k": 353.15,
+        "gas_chemical_fraction": 0.3,
+        "gas_yield": 0.17325,
+        "gas_yield_max": 0.17325,
+        "mass_kg": 0.02,
+        "net_heat_j_per_kg": 2300000,
+        "precursor_yield": 0.9,
+        "reactant_cp": 1000,
+        "reaction_activation_j_per_mol": 45000.0,
+        "reaction_rate_per_s": 5.604706511245948e-05,
+        "reaction_reference_k": 343.15,
+        "residue_conductivity": [
+          1.0,
+          1.0,
+          1
+        ],
+        "residue_cp": 800,
+        "volatile_phase": {
+          "boiling_temperature_k": 400,
+          "chemical_j_per_kg": 6786460.616465129,
+          "density_kg_m3": 1200,
+          "initial_mass_kg": 0.005,
+          "latent_j_per_kg": 500000,
+          "liquid_cp": 1600,
+          "relaxation_per_s": 13.078965801467739,
+          "saturation_reference_pa": 101325,
+          "vapor_specific_r": 287
+        },
+        "degradation_access_time_s": 240.0,
+        "internal_short": {
+          "enabled": true,
+          "onset_degradation": 0.45,
+          "full_degradation": 0.4505,
+          "discharge_time_s": 0.05,
+          "shared_cell_reservoir": true,
+          "degradation_limited": true,
+          "seed": 20261116
+        },
+        "full_charge_energy_j": 41472.0
+      },
+      "material_id": "unidentified-18650",
+      "thermal": {
+        "bulk_connectivity": {
+          "active_factor": 1.98,
+          "background_factor": 0.01,
+          "destroyed_active_factor": 0,
+          "destroyed_background_factor": 1,
+          "kind": "directed_geometry"
+        },
+        "conductivity_w_per_m_k": [
+          8.0,
+          8.0,
+          80.0
+        ],
+        "heat_capacity_j_per_k": 35.6
+      }
+    },
+    "format": "battery-sim.battery",
+    "geometry": {
+      "dimensions_m": [
+        0.008796891749922806,
+        0.06464
+      ],
+      "kind": "cylinder"
+    },
+    "id": "fsri30-cylinder-1",
+    "provenance": {
+      "notes": "Archived fitted FSRI30 candidate, not independently validated. Only shell thickness and corresponding vent path length changed to 0.2 mm. Fitted heater, R1/R2/R3, inventory, contacts and explicit gas routes retained.",
+      "sources": [
+        "data/development/fsri30-wall-delay-full-20261027-r1/scenario.json",
+        "https://doi.org/10.5281/zenodo.7244850"
+      ],
+      "status": "mixed"
+    },
+    "revision": "1",
+    "shell": {
+      "conductivity_w_per_m_k": [
+        15.0,
+        15.0,
+        15.0
+      ],
+      "contents_connectivity_per_m2": {
+        "active_conductance_w_per_k": 6237.0,
+        "background_conductance_w_per_k": 1.5,
+        "damage_onset_k": 423.15,
+        "damage_rate_at_onset_per_s": 0.00010090290607050965,
+        "damage_temperature_scale_k": 100.0,
+        "destroyed_active_conductance_w_per_k": 0,
+        "destroyed_background_conductance_w_per_k": 45.4,
+        "destruction_damage": 1,
+        "endpoint_damage_weight": 0,
+        "geometry_reference_logit": -5.609052105851911,
+        "interface_damage_log_response": 21.16448001028808,
+        "kind": "directed_geometry"
+      },
+      "contents_contact_h": 499.99999999999983,
+      "damage_onset_k": 423.15,
+      "damage_rate_per_s": 0.01,
+      "damage_scale_k": 40,
+      "density_kg_m3": 7800,
+      "destroyed_conductance_factor": 1.0,
+      "face_materials": {
+        "+z": {
+          "conductivity_w_per_m_k": [
+            15.0,
+            15.0,
+            15.0
+          ],
+          "material_id": "steel-can-PROXY",
+          "damage_rate_per_s": 0.0,
+          "destroyed_conductance_factor": 1.0
+        },
+        "-z": {
+          "conductivity_w_per_m_k": [
+            15.0,
+            15.0,
+            15.0
+          ],
+          "material_id": "steel-can-PROXY",
+          "destroyed_conductance_factor": 1.0
+        }
+      },
+      "material_id": "steel-can-PROXY",
+      "seam_contact_h": 1000000.0,
+      "specific_heat_j_kg_k": 500,
+      "thickness_m": 0.0002
+    },
+    "vents": [],
+    "version": 1
+  },
+  "evidence": {
+    "user_selected": true,
+    "full_warmup_validation": true,
+    "conditioned_transport_diagnostic": false,
+    "numerical_checks": {
+      "accepted": true,
+      "report": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-059-surrogate-timing-anchor/qualification-audit.json"
+    },
+    "experimental_report": "/home/konstantin/work/battery-sim/data/development/fsri30-self-heating-20261117-r1/trial-059-surrogate-timing-anchor/first-two-report.json",
+    "experimental_criteria_pass": false,
+    "failed_experimental_criteria": [
+      "first_vent_shell_C",
+      "B10_preburst_mean_error_C",
+      "B10_preburst_slope_K_s",
+      "B10_after_first_pulse_C",
+      "B10_second_residual_C",
+      "B17_second_residual_C",
+      "B17_second_residual_change_C",
+      "B10_second_response_height_floor"
+    ],
+    "independent_validation": {
+      "accepted": false
+    },
+    "heater_off_boundary": "Not yet recomputed for059. Isolated056 chemistry checks retained; not a full heater-off qualification.",
+    "interpretation": "User-selected approximate first-two fit. Keep remaining errors explicit; not universal material data."
+  },
+  "compatibility": {
+    "fixture": "FSRI30 explicit 30-cylinder reconstruction, no bottom purge",
+    "stage": "fresh-from-zero, original physical time, first two events",
+    "geometry_sha256": "7dff3ed14c960dacd2cac2b8d332aefd98b8e409ecca70ecdc632d08577bb226",
+    "boundary_sha256": "ac870051d604ee9374e32b7d16e2cd9507dcba940c488bbcd7a7e158f0ae34cd",
+    "numerical_contract_sha256": "4f564ed7c801bcfa996b059be3f4520571837865eb84b53f6dfd4d14e13aadb1"
+  },
+  "qualification": "numerically_verified",
+  "producer_core": "56e92c7cd449163b4bf8cb321f495a844fbefe5bccccfd075b59cb8e177f4959",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

@@ -3,6 +3,7 @@
 #include <filesystem>
 namespace battery::ui {
 bool ViewerSession::start_recording(const std::string& directory) {
+    resume_tracking();
     if (recorder_ || !simulation_) {
         recording_error_ = "Start a live experiment before recording";
         return false;
@@ -30,6 +31,10 @@ void ViewerSession::record_frame() {
     }
 }
 void ViewerSession::stop_recording() {
+    resume_tracking();
+    finish_recording();
+}
+void ViewerSession::finish_recording() {
     if (!recorder_) return;
     try {
         if (frame_.time_s != time_) refresh_frame();
@@ -50,6 +55,7 @@ bool ViewerSession::start_live_from_recording() {
     return started;
 }
 bool ViewerSession::open_recording(const std::string& path) {
+    resume_tracking();
     try {
         auto manifest = std::filesystem::path(path);
         if (std::filesystem::is_directory(manifest)) manifest /= "manifest.json";
@@ -67,6 +73,7 @@ bool ViewerSession::open_recording(const std::string& path) {
         // Validate before releasing a live solver: a bad file leaves it intact.
         stop();
         source_path_ = replay->scenario_path();
+        recording_path_ = std::filesystem::absolute(manifest).string();
         document_ = std::move(document); run_ = configuration;
         scenario_ = std::move(scenario); mesh_ = std::move(mesh); geometry_ = std::move(geometry);
         frame_ = std::move(frame); batteries_ = std::move(batteries); replay_ = std::move(replay);

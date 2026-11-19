@@ -1,10 +1,36 @@
 #include "viewer/viewer_window.hpp"
+#include "viewer/widgets.hpp"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
 namespace battery::ui {
+namespace {
+std::string new_recording_directory() {
+    const auto stamp = std::chrono::system_clock::now().time_since_epoch();
+    return (std::filesystem::path("data/recordings") /
+        ("experiment-" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(stamp).count()))).string();
+}
+}
+void ViewerWindow::draw_background() {
+    const auto status = session.background_status();
+    const auto size = ImGui::GetIO().DisplaySize;
+    const bool failed = !status.error.empty() || !status.recording_error.empty();
+    const float height = failed ? 125.f : 90.f;
+    ImGui::SetNextWindowPos({0, std::max(0.f, size.y-height)});
+    ImGui::SetNextWindowSize({size.x, height});
+    ImGui::Begin("background calculation", nullptr, fixed);
+    if (ImGui::Button("Resume tracking")) session.resume_tracking();
+    ImGui::SameLine();
+    ImGui::Text("Frame frozen | %s: %.1f / %.0f s", status.running ? "Computing" : "Stopped / finished", status.time_s, status.duration_s);
+    ImGui::TextColored(status.recording ? ImVec4{1,.3f,.25f,1} : ImVec4{.5f,.7f,.7f,1},
+                       "%s", status.recording ? "REC - recording continues" : "Recording closed");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", status.recording_path.c_str());
+    if (!status.error.empty()) ImGui::TextWrapped("Calculation: %s", status.error.c_str());
+    if (!status.recording_error.empty()) ImGui::TextWrapped("Recording: %s", status.recording_error.c_str());
+    ImGui::End();
+}
 void ViewerWindow::draw_recording() {
     namespace fs = std::filesystem;
     ImGui::BeginDisabled(!session.has_session() || session.recorded());
@@ -13,10 +39,7 @@ void ViewerWindow::draw_recording() {
         ImGui::SameLine(); ImGui::TextColored({1,.3f,.25f,1}, "REC");
         ImGui::SameLine(); ImGui::TextDisabled("Keyframes / buffered 30 s");
     } else if (ImGui::Button("Record experiment")) {
-        const auto stamp = std::chrono::system_clock::now().time_since_epoch();
-        const auto directory = fs::path("data/recordings") /
-            ("experiment-" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(stamp).count()));
-        session.start_recording(directory.string());
+        session.start_recording(new_recording_directory());
     }
     ImGui::EndDisabled(); ImGui::SameLine();
     if (ImGui::Button("Open recording...")) {
@@ -28,6 +51,18 @@ void ViewerWindow::draw_recording() {
         ImGui::SameLine();
         if (ImGui::Button("Copy recording path")) ImGui::SetClipboardText(session.recording_path().c_str());
     }
+    if (session.has_session() && !session.recorded()) {
+        ImGui::SameLine();
+        ImGui::BeginDisabled(session.time() >= session.duration());
+        if (ImGui::Button("Stop tracking")) {
+            if (session.recording() || session.start_recording(new_recording_directory()))
+                session.suspend_tracking();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Continue calculation in the background, without rendering.\n"
+                              "Recording continues (starts automatically if needed). Auto-pause still applies.");
+        ImGui::EndDisabled();
+    }
     if (session.recorded()) {
         ImGui::SameLine();
         if (ImGui::Button("New live run")) session.start_live_from_recording();
@@ -36,8 +71,11 @@ void ViewerWindow::draw_recording() {
                               "The recording remains saved.");
         ImGui::SameLine(); ImGui::TextDisabled("Recorded frame %.3f s", session.frame().time_s);
         if (session.approximate_recording()) {
-            ImGui::SameLine(); ImGui::TextDisabled("Approximate spatial detail");
+            ImGui::SameLine(); ImGui::TextDisabled("Approximate temperature field");
         }
+        if (session.missing_recorded_fractures())
+            ImGui::TextColored({1,.65f,.3f,1}, "Legacy recording: rupture pixels were not saved; rupture overlay unavailable.");
+        else ImGui::TextDisabled("Recorded rupture pixels preserved");
     }
     if (!session.recording_error().empty())
         ImGui::TextColored({1,.5f,.25f,1}, "%s", session.recording_error().c_str());

@@ -17,6 +17,7 @@ class DesktopHost {
     void discard_input(); // suspended viewer must not replay queued clicks on return
     void begin_frame();
     void present(const std::string& screenshot_path = {}, bool retain_frame = false);
+    void present(const std::string& screenshot_path, bool retain_frame, bool frozen_background);
     bool has_frozen_frame() const { return frozen_valid_; }
     void present_frozen(const std::string& screenshot_path = {});
     void activate();
@@ -31,6 +32,7 @@ class DesktopHost {
     void close();
     void install_input_callbacks();
     void retain_back_buffer(int width, int height);
+    void restore_frozen_buffer(int width, int height);
     static void route_input(GLFWwindow*);
     GLFWwindow* window_ = nullptr;
     ImGuiContext* imgui_ = nullptr;

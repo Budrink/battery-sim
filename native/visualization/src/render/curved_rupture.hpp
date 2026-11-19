@@ -56,6 +56,7 @@ void append_curved_rupture(const Scenario& scene, const Frame& frame, int object
     }
     if (sites.empty())
         return;
+    const rupture_ink::Sampler ink(sites);
     for (const auto* f : faces) {
         constexpr unsigned subdivisions = 6;
         const auto base = unsigned(vertices.size());
@@ -82,7 +83,7 @@ void append_curved_rupture(const Scenario& scene, const Frame& frame, int object
                     normal * offset;
                 const glm::vec2 chart = cap ? xy
                                             : glm::vec2(radius * (angle - middle), z);
-                vertices.push_back({p, normal, rupture_ink::sample(chart, dimensions, sites)});
+                vertices.push_back({p, normal, ink.sample(chart, dimensions)});
             }
         for (unsigned j = 0; j < subdivisions; ++j)
             for (unsigned i = 0; i < subdivisions; ++i) {

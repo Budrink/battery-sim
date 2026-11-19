@@ -82,9 +82,11 @@ target_link_libraries(battery_editor_document PUBLIC battery_run)
 add_library(battery_viewer_session STATIC
     native/ui/src/application/viewer_session.cpp
     native/ui/src/application/viewer_advance.cpp
+    native/ui/src/application/viewer_background.cpp
     native/ui/src/application/viewer_recording.cpp)
 target_include_directories(battery_viewer_session PUBLIC native/ui/include)
 target_link_libraries(battery_viewer_session PUBLIC battery_viewer_options battery_visual_data battery_run)
+target_link_libraries(battery_viewer_session PRIVATE Threads::Threads)
 add_library(battery_ui STATIC
     native/ui/src/application/application.cpp
     native/ui/src/platform/desktop_host.cpp

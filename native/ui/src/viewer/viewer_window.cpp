@@ -36,6 +36,7 @@ void ViewerWindow::new_snapshot() {
     animation_time=0; rendered_animation_time=-1; last_scene_wall_time=-1;
 }
 void ViewerWindow::draw(double wall_dt) {
+    if (session.tracking_suspended()) { draw_background(); return; }
     if (rendered_generation != session.generation()) new_snapshot();
     if (!session.playback.paused) animation_time += wall_dt;
     if (state.auto_orbit)
