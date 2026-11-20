@@ -1,0 +1,165 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-calendar-conditions-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "equation": "C/C0=exp[-exp(p0)*sqrt(days/365)-exp(p1)*(days/365)^p2-epsilon*Npositive]",
+    "conditions": {
+      "C06": {
+        "condition": {
+          "temperature_c": 40.0,
+          "soc_mean": 0.95,
+          "soc_swing": 0.0001,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -1.9210786523450092,
+          -1.8418634262619256,
+          4.3338754512349
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_018"
+        ],
+        "withheld_training_rmse_fraction": 0.01824004028958086
+      },
+      "L201": {
+        "condition": {
+          "temperature_c": 0.0,
+          "soc_mean": 0.15,
+          "soc_swing": 0.0,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -8.449796203072665,
+          -5.246593167033668,
+          3.2955448976580013
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_021"
+        ],
+        "withheld_training_rmse_fraction": 0.004687661796695095
+      },
+      "L202": {
+        "condition": {
+          "temperature_c": 45.0,
+          "soc_mean": 0.15,
+          "soc_swing": 0.0,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -2.487116543378783,
+          -24.997983388791177,
+          1.000000000322553
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_093"
+        ],
+        "withheld_training_rmse_fraction": 0.009543799581292912
+      },
+      "L203": {
+        "condition": {
+          "temperature_c": 0.0,
+          "soc_mean": 0.55,
+          "soc_swing": 0.0,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -3.307101892219585,
+          -24.999999998931717,
+          1.0000000000000002
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_024"
+        ],
+        "withheld_training_rmse_fraction": 0.01688355972787089
+      },
+      "L204": {
+        "condition": {
+          "temperature_c": 30.0,
+          "soc_mean": 0.55,
+          "soc_swing": 0.0,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -2.4438860931723037,
+          -24.999696339271733,
+          1.0000123574016944
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_063"
+        ],
+        "withheld_training_rmse_fraction": 0.008701418781084798
+      },
+      "L205": {
+        "condition": {
+          "temperature_c": 20.0,
+          "soc_mean": 0.95,
+          "soc_swing": 0.0,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -2.317970787666351,
+          -24.99999989397844,
+          1.0000000000855331
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_114"
+        ],
+        "withheld_training_rmse_fraction": 0.014494082328816745
+      },
+      "L206": {
+        "condition": {
+          "temperature_c": 45.0,
+          "soc_mean": 0.95,
+          "soc_swing": 0.0,
+          "kind": "calendar_with_characterization"
+        },
+        "parameters": [
+          -2.2351246051365843,
+          -0.6303493065539476,
+          1.972438758234033
+        ],
+        "epsilon": 2.0611536224385653e-09,
+        "training_cells": [
+          "2_096"
+        ],
+        "withheld_training_rmse_fraction": 0.018880753112772975
+      }
+    },
+    "retained_prior": "data/calibration/model-ncr18650b-calendar-expanded-20261119-r1/frozen-candidate.json",
+    "retained_prior_sha256": "b6bb7635e394a0bbdb4e216c355b4aa0e66aa5297da9589668863aef3988a7e6",
+    "license": "CC-BY-4.0",
+    "attribution": "Galijatovic et al., Ageing Data of Lithium-ion Panasonic NCR18650B Battery Cells, 2023",
+    "limits": [
+      "Separate total protocol losses, including repeated characterization; not a universal material law",
+      "No interpolation to other temperatures, SOC schedules, or independent addition of cycle/calendar aging",
+      "Capacity recovery in observations is preserved; an irreversible monotone law cannot reproduce every rebound",
+      "Other-cell checks are development only; final cells remain sealed"
+    ]
+  },
+  "evidence": {
+    "profile": "examples/battery-models/panasonic-ncr18650b-calendar-conditions-v1.json",
+    "profile_sha256": "15f743bfa1d9d522e065490dbf8cc68b07c9d83564db90ced16343dd12a61b40",
+    "report": "data/calibration/model-ncr18650b-calendar-conditions-20261119-r1/report.json",
+    "report_sha256": "6e95cb1cf3b9b3c618759504c72ed75b663dd76780f868c575f4e93bc69dca35",
+    "final_validation_opened": false
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "component": "calendar including characterization"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

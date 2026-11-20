@@ -1,0 +1,18 @@
+{
+  "profile": "examples/battery-models/lg-inr18650hg2-electrical-v4.json",
+  "profile_sha256": "8167fc323254aaac6e1e9985948ba0f412a30eb1816e7df9822dd1438bf97696",
+  "record": "ff57402b8a18a672f9ea54182ea59f230e8aa7e041aa0689ff6680d33b15e6d3",
+  "validated_component": "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json",
+  "validated_record": "5dc87606db0c76ee58609d8ce59cad626bd3c9eb114e188fde8b2972690d714e",
+  "thermal_development": "data/calibration/model-hg2-rc-thermal-20261119-r6",
+  "numerical_checks": "data/development/hg2-warm-feedback-20261119-r3/checks.json",
+  "charge_validation": "data/calibration/model-hg2-charge-validation-20261119-r2/report.json",
+  "remaining_sealed_final_protocols": 37,
+  "limits": [
+    "Nine short KIT windows use only initial measured SOC and preceding measured capacity, no subsequent reset; still development, not independent lifetime evidence.",
+    "The existing18 long lifetime paired replays belong to earlier electricalv3; they are not cached scores forv4.",
+    "KIT coarse-current drift remains unresolved over months; no fitted charge sink or SOC clipping introduced.",
+    "No native electrical/aging replacement was installed."
+  ],
+  "all_row_thermal_assessment": "data/calibration/model-hg2-rc-thermal-20261119-r6/all-row-thermal-assessment.json"
+}

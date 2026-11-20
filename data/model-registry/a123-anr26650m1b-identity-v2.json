@@ -1,0 +1,59 @@
+{
+  "model_id": "a123-anr26650m1-b",
+  "source_dataset": "https://doi.org/10.5683/SP3/23MFNE",
+  "confirmed_by": "Author-posted original article context, experimental setup, not merely simulated pack specification",
+  "primary_article": "https://doi.org/10.1016/j.apenergy.2021.116440",
+  "author_posted_context": "https://www.researchgate.net/figure/Battery-cell-current-and-SOC-profiles-for-WLTP-drive-cycle-for-each-experimental-test_fig3_348381862",
+  "short_quote": "experimental tests were performed on three A123 ANR26650M1-B cells",
+  "supporting_paper": "https://doi.org/10.1109/ITEC51675.2021.9490149",
+  "fixture": {
+    "chamber_setpoint_c": 25.0,
+    "temperature_measurement": "shell front center face",
+    "heating": "electrical cycling; chamber boundary, not FSRI fixture"
+  },
+  "nominal_protocol_inputs": {
+    "source": "Original Applied Energy article Table3",
+    "current_rms_a": {
+      "95k km case": 10.36,
+      "206k km case": 7.31,
+      "300k km case": 6.19
+    },
+    "positive_charge_per_wltp_ah": {
+      "95k km case": 1.91,
+      "206k km case": 1.3,
+      "300k km case": 1.1
+    }
+  },
+  "unresolved": [
+    "Article describes60 repetitions repeated5 times, dataset README20 repeated15 times; both300 but auxiliary conditioning differs. Use dataset logs before calling nominal exposure physically qualified.",
+    "Source summary columns N-S contain equivalent-cycle estimates; not decoded as independent inputs. Target lifetime labels must not be regressors.",
+    "Dataset charge-balance resets and auxiliary tests mean WLTP-only throughput is not total measured lifetime throughput.",
+    "Original university PDF fetch403; primary article text obtained from author-posted context and indexed institutional manuscript.",
+    "Raw training logs show a different initial program and varying actual throughput with aging. Nominal-dose capacity fit remains provisional; per-block and auxiliary exposure not yet fitted."
+  ],
+  "prior_record": {
+    "path": "data/model-registry/a123-anr26650m1b-identity-v1.json",
+    "sha256": "4c95a8e5caae40d440fac083eca4c5eb115dd8d54ac85dab15ea29fda79e02cd"
+  },
+  "amendment": "Correct charge convention only: nominal 1.91/1.10 Ah is one-way positive charge, not integral(abs(I)); numeric coefficients unchanged. Final206k nominal metadata retained; its current logs remain sealed.",
+  "input_convention_evidence": [
+    {
+      "report": "data/development/a123-load95-20261119-r3/report.json",
+      "sha256": "8f199ff9b49f00b353e22106eda8d4a12b8b46c0e010e821cbce3475f94a5443",
+      "member": "95k km case/Cycle 0/959_WLTP95a.csv",
+      "positive_ah_per_drive": 1.9160584753185101,
+      "absolute_ah_per_drive": 3.825124846531455,
+      "current_rms_a": 10.367075170174944,
+      "current_rule": "right_hold"
+    },
+    {
+      "report": "data/development/a123-load300-20261119-r1/report.json",
+      "sha256": "24d2304d0ba4a1efb2d93b7c72b52c27c5c9f722bdf214d2cc203936fa5cab4b",
+      "member": "300k km case/Cycle 0/957_WLTP300a.csv",
+      "positive_ah_per_drive": 1.0996924653376692,
+      "absolute_ah_per_drive": 2.1906722566041896,
+      "current_rms_a": 6.195510417137258,
+      "current_rule": "right_hold"
+    }
+  ]
+}

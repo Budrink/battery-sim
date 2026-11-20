@@ -1,0 +1,83 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-calendar-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "component": "calendar_protocol_capacity",
+    "qualification": "candidate",
+    "native_installed": false,
+    "nominal_capacity_ah": 3.25,
+    "parameters": [
+      -2.807863861558228,
+      2.629930789674146,
+      0.6520732704108577,
+      -6.735687334065764,
+      13.087420057493718,
+      7.2202475098196,
+      2.412079389620417,
+      -19.999999999999996
+    ],
+    "with_checkup_charge": true,
+    "equation": "C/C0=exp[-exp(p0+p1*X+p2*S)*sqrt(days/365)-exp(p3+p4*X+p5*S)*(days/365)^p6-exp(p7)*Qpositive/3.25Ah]; X=1000*(1/298.15-1/T_K), S=SOC_fraction-0.5",
+    "epsilon": 2.0611536224385653e-09,
+    "temperature_c_range": [
+      0,
+      45
+    ],
+    "soc_fraction_range": [
+      0.15,
+      0.95
+    ],
+    "maximum_days": 555.3546641800785,
+    "training_cells": [
+      "2_021",
+      "2_018",
+      "2_024",
+      "2_063",
+      "2_093",
+      "2_096"
+    ],
+    "development_cells": [
+      "2_022"
+    ],
+    "source_series": "data/calibration/model-ncr18650b-source-20261119-r3",
+    "source_manifest_sha256": "fc83351ff9e889538745fd1cc85d03fbe8f82f49edf5530721bfbe05edeb765f",
+    "final_validation_opened": false,
+    "license": "CC-BY-4.0",
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "attribution": "Galijatovic et al., Ageing Data of Lithium-ion Panasonic NCR18650B Battery Cells, 2023",
+    "limits": [
+      "Elapsed age and charge exposure are strongly correlated; no unique calendar/checkup decomposition claimed",
+      "Repeated reference tests at other temperatures are part of the observed protocol; nominal storage T is not a resolved temperature history",
+      "Capacity is the second ~1C discharge to 2.5 V in RTP25; it is not equilibrium cyclable lithium",
+      "One fit cell per condition; do not extrapolate as universal material kinetics",
+      "Cycling L03 cases are not fitted by this calendar law; gas/thermal/native coupling not installed"
+    ],
+    "family": "sqrt_plus_power",
+    "retained_prior": "data/calibration/model-ncr18650b-calendar-20261119-r2/frozen-candidate.json",
+    "retained_prior_sha256": "e3bca7b188f7d46da3b67dd40394e154dc819fd150c90511300982254efb2ef1",
+    "apparent_activation_energies_j_mol": [
+      21866.46123867291,
+      108814.86483409494
+    ]
+  },
+  "evidence": {
+    "source_run": "data/calibration/model-ncr18650b-calendar-20261119-r3",
+    "report_sha256": "37d187dce663cd76bedbb2a1dcea576fab30a46086ed798ad3dd673ce4fb8036",
+    "final_validation_opened": false,
+    "development_report": "data/calibration/model-ncr18650b-calendar-development-20261119-r1/report.json",
+    "development_sha256": "bcb976cc683041a11fe7a399461d9151d78ec5946e6832b4e1771ce125e28b8d"
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "component": "calendar_protocol_capacity",
+    "source": "Zenodo 7896429 v1.0.0",
+    "protocols": "C06,L201,L202,L203,L204,L206"
+  },
+  "qualification": "candidate",
+  "producer_core": "a979299aeba18d70622823b7ec7650b298fda8e60c7279be443f59c804e5a434",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

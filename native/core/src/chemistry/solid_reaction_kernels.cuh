@@ -67,7 +67,8 @@ __global__ void source_kernel(int count, const int* ids, const DeviceVolume* vol
                                                       runtime.runaway_power_scale, room);
         }
         q = advance_conversion(m.conversion, m.gas_model, s, v.capacity_j_per_k / m.capacity, *step,
-                               runtime.runaway_power_scale, time, charge_rate);
+                               runtime.runaway_power_scale, time, charge_rate,
+                               charge_degradation_rate(m.conversion, m.electrical, charging));
         gas[i] = {s.generated_gas_kg, s.generated_gas_energy_j, s.generated_gas_chemical_j, 0.};
     } else {
         q = release_source(m, s, m.energy * v.capacity_j_per_k / m.capacity, *step,

@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "a123-anr26650m1-b-aging-v1",
+  "parameters": {
+    "model_id": "a123-anr26650m1-b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "equation": "C/C0=exp[-a*(Irms/7A)^b*(Qwltp/1000Ah)^p]; Qwltp=Nwltp*published_absolute_Ah_per_profile",
+    "a": 0.002144984505471378,
+    "b": 2.207249595419006,
+    "power": 2.030816590862281,
+    "training_cells": [
+      "95k km case",
+      "300k km case"
+    ],
+    "final_cells": [
+      "206k km case"
+    ],
+    "final_validation_opened": false,
+    "source_observations": "data/calibration/model-a123-aging-source-20261119-r2/observations.json",
+    "source_observations_sha256": "70f4a57b8f44ee7921c7a38f09960e2a7130b2258e4261c69e57d682942e5285",
+    "identity_evidence": "data/model-registry/a123-anr26650m1b-identity-v1.json",
+    "identity_sha256": "4c95a8e5caae40d440fac083eca4c5eb115dd8d54ac85dab15ea29fda79e02cd",
+    "initialization": "New exact cell model; no compatible prior fitted seed. Other-model coefficients not transferred.",
+    "nominal_chamber_c": 25.0,
+    "nominal_capacity_ah": 2.5,
+    "current_rms_support_a": [
+      6.19,
+      10.36
+    ],
+    "scope": "Two fixed WLTP/characterization schedules only; no independent validation, thermal, SOC, or microscopic R1 qualification",
+    "unresolved": [
+      "Article describes60 repetitions repeated5 times, dataset README20 repeated15 times; both300 but auxiliary conditioning differs. Use dataset logs before calling nominal exposure physically qualified.",
+      "Source summary columns N-S contain equivalent-cycle estimates; not decoded as independent inputs. Target lifetime labels must not be regressors.",
+      "Dataset charge-balance resets and auxiliary tests mean WLTP-only throughput is not total measured lifetime throughput.",
+      "Original university PDF fetch403; primary article text obtained from author-posted context and indexed institutional manuscript."
+    ],
+    "limits": [
+      "RMS stress dependence is inferred from only two distinct input profiles and two cells",
+      "Intervening characterization and rebalancing implicitly included; do not add independent calendar aging",
+      "Published nominal input exposure needs raw current-log verification before final cross-protocol validation",
+      "No nominal target lifetime, final capacity, or measured intermediate capacity enters a predictor"
+    ]
+  },
+  "evidence": {
+    "training_report": "data/calibration/model-a123-capacity-20261119-r1/report.json",
+    "report_sha256": "33fec05a993b7d5aaf7f262ed46c5e1a17b776ef77f3727e659ca612b05e3b8c",
+    "final_validation_opened": false,
+    "nominal_exposure_not_raw_qualified": true
+  },
+  "compatibility": {
+    "model_id": "a123-anr26650m1-b",
+    "nominal_chamber_c": 25,
+    "protocol": "Source23MFNE fixed WLTP/auxiliary characterization",
+    "observable": "capacity retention"
+  },
+  "qualification": "candidate",
+  "producer_core": "b3c50c017e81b86b670a371f5c09112f7a3957d13d7dd73cb7bad987d7ba1533",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

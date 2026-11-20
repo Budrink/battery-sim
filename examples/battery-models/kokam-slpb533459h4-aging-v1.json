@@ -1,0 +1,125 @@
+{
+  "format_version": 1,
+  "model_id": "kokam-slpb533459h4",
+  "component": "aging",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "kokam-slpb533459h4",
+    "nominal_capacity_ah": 0.74,
+    "geometry": "pouch",
+    "qualification": "candidate",
+    "native_installed": false,
+    "source": "data/experiments/kokam-oxford-v1/raw/Oxford_Battery_Degradation_Dataset_1.mat",
+    "source_sha256": "a8f0b928f4ea77d7ba98b97194b78cc77336f2338fee8b57573d043f0cf26781",
+    "split_policy": "data/model-registry/splits/kokam-oxford-v1-v1.json",
+    "split_policy_sha256": "b4daf3ec62c0c2de43aa29f874d6cc80976305b04fb0479db0890343c7d8e8e0",
+    "final_validation_opened": false,
+    "family": "saturation_power",
+    "epsilon": 5.4393947182917195e-05,
+    "tau_drive_cycles": 8260.701209104964,
+    "knee_drive_cycles": 99999.9626138659,
+    "power": 7.999975831760248,
+    "equation": "C/C0=exp[-epsilon*tau*f(n/tau)-(n/knee)^power]; n=Artemis drive-cycle count",
+    "exposure": "Actual protocol cycle count, not full equivalent cycles or positive-charge throughput",
+    "temperature_c": 40.0,
+    "ocv_soc": [
+      0.0,
+      0.05,
+      0.1,
+      0.15000000000000002,
+      0.2,
+      0.25,
+      0.30000000000000004,
+      0.35000000000000003,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6000000000000001,
+      0.65,
+      0.7000000000000001,
+      0.75,
+      0.8,
+      0.8500000000000001,
+      0.9,
+      0.9500000000000001,
+      1.0
+    ],
+    "fresh_pseudo_ocv_v": [
+      2.7001043,
+      3.3326783300225005,
+      3.47860340219269,
+      3.5295622793215045,
+      3.596072481918118,
+      3.6648194596494927,
+      3.7144961779376144,
+      3.739620299677946,
+      3.7608191992236804,
+      3.7697014260963546,
+      3.780709891162023,
+      3.7983178168287073,
+      3.8204127616844805,
+      3.846637886478831,
+      3.876863606008094,
+      3.912717252166951,
+      3.9625649052308676,
+      4.021586605688581,
+      4.072285848727772,
+      4.1233795042522825,
+      4.18766475
+    ],
+    "time_units": "Raw t is consistent with MATLAB day timestamps; 86400 factor checked against C1 current/charge. Readme labels seconds.",
+    "license": "ODbL-1.0; individual contents DbCL-1.0",
+    "attribution": "Oxford Battery Degradation Dataset 1, Howey and Birkl, 2017; doi:10.5287/bodleian:KO2kdmYGg; Birkl, Diagnosis and Prognosis of Degradation in Lithium-Ion Batteries, DPhil thesis, Oxford 2017",
+    "limits": [
+      "One fixed 40 C protocol; no temperature/current generalization identified",
+      "No material thermal coefficients or microscopic R1 stock inferred",
+      "Pseudo-OCV has finite 40mA load; it is not an exact equilibrium potential"
+    ]
+  },
+  "development_scores": {
+    "Cell1": {
+      "split": "fit",
+      "rmse_fraction": 0.0034730787926216277,
+      "checks": 78,
+      "max_current_consistency_fraction": 0.0034438876491487136
+    },
+    "Cell2": {
+      "split": "fit",
+      "rmse_fraction": 0.014681375994454043,
+      "checks": 73,
+      "max_current_consistency_fraction": 0.0007818281153986195
+    },
+    "Cell3": {
+      "split": "fit",
+      "rmse_fraction": 0.012178920796958448,
+      "checks": 76,
+      "max_current_consistency_fraction": 0.003215515555016757
+    },
+    "Cell5": {
+      "split": "fit",
+      "rmse_fraction": 0.02899194183438086,
+      "checks": 46,
+      "max_current_consistency_fraction": 0.0032469192364188437
+    },
+    "Cell6": {
+      "split": "development_other_cell",
+      "rmse_fraction": 0.007777154629807855,
+      "checks": 46,
+      "max_current_consistency_fraction": 0.0020421463456976596
+    },
+    "Cell7": {
+      "split": "development_other_cell",
+      "rmse_fraction": 0.03403651367612415,
+      "checks": 77,
+      "max_current_consistency_fraction": 0.0005169754527907244
+    }
+  },
+  "source_url": "https://ora.ox.ac.uk/objects/uuid:03ba4b01-cfed-46d3-9b1a-7d4a7bdf6fac",
+  "source_run": "data/calibration/model-aging-kokam-20261119-r1",
+  "source_report_sha256": "f8eda783e54280e0638d4f5d78559e629d5ebf592b28e00fad382da786b14327",
+  "final_validation_opened": false,
+  "scope": "Fixed Artemis aging at 40 C; cycle-count exposure, not positive Ah.",
+  "license": "ODbL-1.0; contents DbCL-1.0"
+}

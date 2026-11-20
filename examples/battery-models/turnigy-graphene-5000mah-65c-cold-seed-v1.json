@@ -1,0 +1,590 @@
+{
+  "model_id": "turnigy-graphene-5000mah-65c",
+  "nominal_capacity_ah": 5.0,
+  "temperature_groups": {
+    "-10 degC": {
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.950175057192719,
+        3.3795177209193534,
+        3.5821747831045005,
+        3.6790014647061544,
+        3.7129124253498578,
+        3.7723582853439606,
+        3.800666739156298,
+        3.8211403649935733,
+        3.851470573548584,
+        3.8975352809867743,
+        3.962119884024328,
+        4.089772515213471,
+        4.1395394033921615,
+        4.201642865452316
+      ],
+      "r0_ohm": [
+        0.0789081307523717,
+        0.07890817991090268,
+        0.07834152553937568,
+        0.08353936419550125,
+        0.07075848245238937,
+        0.04461232685017951,
+        0.03388265940836167,
+        0.03421123730051926,
+        0.036691858333799725,
+        0.04289118904857125,
+        0.04996907655154402,
+        0.05650480872628621,
+        0.05711746027727324,
+        0.05781712013054554
+      ],
+      "polarization_capacitance_f": 474.68232925528537,
+      "c20_discharge_capacity_ah": 4.5411951277,
+      "selection": {
+        "fit_block_rmse_v": 0.07427004302300969,
+        "training_nfev": 30,
+        "full_nfev": 27
+      },
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "current_interpolation": "right_hold",
+      "sources": [
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/-10 degC/06-16-19_00.30 848_C20DisCh_-10degC_Turnigy_Graphene.mat",
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/-10 degC/06-14-19_17.43 848_HPPC_-10degC_Turnigy_Graphene.mat"
+      ],
+      "source_sha256": [
+        "af7164895482c4b52be169c3962438de94e7b770b2848ce98b4a10e00dd25f57",
+        "0a001331f8caff5c1562ce0e34c04169e0e254761d386def458e80dfe5568788"
+      ],
+      "electrical_model": "measured_shell_temperature_fixed_capacitance",
+      "temperature_reference_c": -10.0689766607,
+      "r0_alpha_per_k": 0.04628719274811014,
+      "r1_reference_ohm": 0.004375472961894005,
+      "r1_alpha_per_k": 0.16726379411297346,
+      "temperature_input": "Measured shell; core and autonomous thermal feedback unqualified",
+      "r1_soc": [
+        0.0,
+        0.1,
+        0.2,
+        1.0
+      ],
+      "r1_ohm_by_soc": [
+        0.18552611277494963,
+        0.5764075747003974,
+        0.11309942222992422,
+        0.004375472961894005
+      ],
+      "instantaneous_current_scale_a": 1.9587843244581309,
+      "instantaneous_law": "R_eff(SOC,T)*Iscale*asinh(I/Iscale); passive effective fast drop, not identified metallic resistance",
+      "instantaneous_heat": "I*Vdrop, nonnegative; no instantaneous stored energy"
+    },
+    "0 degC": {
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.8848834231346965,
+        3.4419378477693776,
+        3.5731062176639963,
+        3.7009031243455808,
+        3.728138868155917,
+        3.77138023714225,
+        3.8006986421077036,
+        3.827072177196133,
+        3.8629787816722154,
+        3.912280996894058,
+        3.9821396451519946,
+        4.100272197027747,
+        4.147908005974639,
+        4.200775617139982
+      ],
+      "r0_ohm": [
+        0.035114766470788726,
+        0.03527790486555184,
+        0.04166742298047522,
+        0.0322390354926837,
+        0.025325883341974824,
+        0.016575808682783338,
+        0.011075963964787888,
+        0.010035353572778613,
+        0.010549015196933045,
+        0.011965474880820202,
+        0.013984565465246636,
+        0.015527556900532436,
+        0.015442103927354268,
+        0.01646508671800878
+      ],
+      "polarization_capacitance_f": 1549.9062282491263,
+      "c20_discharge_capacity_ah": 4.651468535199999,
+      "selection": {
+        "fit_block_rmse_v": 0.032121143732378024,
+        "training_nfev": 21,
+        "full_nfev": 17
+      },
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "current_interpolation": "right_hold",
+      "sources": [
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/0 degC/05-31-19_14.29 820_C20DisCh_0degC_Turnigy_Graphene.mat",
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/0 degC/05-28-19_19.07 815_HPPC_0degC_Turnigy_Graphene.mat"
+      ],
+      "source_sha256": [
+        "03e84d23c8b0f76c69a2094f03c08953f5226b0934a836c8d3d346c88ab6896c",
+        "bdac065ae31b960a12a986c17ab2893bfb740453ba021db4ce3c3c5827ad9fb8"
+      ],
+      "electrical_model": "measured_shell_temperature_fixed_capacitance",
+      "temperature_reference_c": -0.52994614,
+      "r0_alpha_per_k": 0.07177162714484041,
+      "r1_reference_ohm": 0.007537740875960503,
+      "r1_alpha_per_k": 0.15383051071621756,
+      "temperature_input": "Measured shell; core and autonomous thermal feedback unqualified",
+      "r1_soc": [
+        0.0,
+        0.1,
+        0.2,
+        1.0
+      ],
+      "r1_ohm_by_soc": [
+        0.5522341417414481,
+        0.28286276016811984,
+        0.04100541762026062,
+        0.007537740875960503
+      ],
+      "instantaneous_current_scale_a": 5.175532947337701,
+      "instantaneous_law": "R_eff(SOC,T)*Iscale*asinh(I/Iscale); passive effective fast drop, not identified metallic resistance",
+      "instantaneous_heat": "I*Vdrop, nonnegative; no instantaneous stored energy"
+    },
+    "10 degC": {
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.7439015211523414,
+        3.3386373389010706,
+        3.512283389589235,
+        3.6632502317601117,
+        3.7143164445884698,
+        3.7566922184160334,
+        3.7927722298354722,
+        3.823664522380946,
+        3.865634370355905,
+        3.921836675632024,
+        4.001016206436957,
+        4.109199951672962,
+        4.153804610076113,
+        4.201214573342305
+      ],
+      "r0_ohm": [
+        0.03636275617698089,
+        0.036002578010398835,
+        0.027945088672227936,
+        0.015849132522141204,
+        0.006435514762450807,
+        0.001501897194474011,
+        0.0001262452744875611,
+        1.0000000000000002e-06,
+        1.0000000091903485e-06,
+        1.0000000000036202e-06,
+        1.0000000000000002e-06,
+        0.00024983913218456827,
+        0.0009500816208320161,
+        0.0017770807766567358
+      ],
+      "polarization_capacitance_f": 2731.2132923188756,
+      "c20_discharge_capacity_ah": 4.6937476816,
+      "selection": {
+        "fit_block_rmse_v": 0.05327270224951314,
+        "training_nfev": 17,
+        "full_nfev": 12
+      },
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "current_interpolation": "right_hold",
+      "sources": [
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/10 degC/05-19-19_00.46 800_C20DisCh_10degC_Turnigy_Graphene.mat",
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/10 degC/05-17-19_17.50 800_HPPC_10degC_Turnigy_Graphene.mat"
+      ],
+      "source_sha256": [
+        "46a5e5c6f1860b99ce3e585ec36f6b92077f85320346dc61a6861f203f6d5b90",
+        "662437cdbb6d692cd65e21863e002698a5a1083e64425e05efb2e4810562ed74"
+      ],
+      "electrical_model": "measured_shell_temperature_fixed_capacitance",
+      "temperature_reference_c": 9.3591093694,
+      "r0_alpha_per_k": 1.5633809330242382e-21,
+      "r1_reference_ohm": 0.012374075293511207,
+      "r1_alpha_per_k": 4.422283663874894e-23,
+      "temperature_input": "Measured shell; core and autonomous thermal feedback unqualified"
+    },
+    "25 degC": {
+      "tau_s": 3.0,
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.8086010903069334,
+        3.40185220492294,
+        3.5548433557049073,
+        3.6828009128421337,
+        3.7171070977311396,
+        3.7502932367049104,
+        3.793095850387941,
+        3.8246792584378975,
+        3.86622450654124,
+        3.925933478456983,
+        4.010703360001001,
+        4.107764811046578,
+        4.152736487462846,
+        4.19986594169728
+      ],
+      "r0_ohm": [
+        0.0050167477934339785,
+        0.004730966010501568,
+        0.0032047576430069328,
+        0.0026069119063056824,
+        0.0022207938201042644,
+        0.0019996981601487227,
+        0.001778108022911323,
+        0.0015643059506232839,
+        0.0014391555831900148,
+        0.0014085417807103327,
+        0.0013858839325770053,
+        0.0015705910197375342,
+        0.0015913752150296862,
+        0.0015436986718428477
+      ],
+      "r1_ohm": 0.002723737606233719,
+      "polarization_capacitance_f": 1101.4276827305277,
+      "c20_discharge_capacity_ah": 4.71837,
+      "selection": [
+        {
+          "tau_s": 1.0,
+          "heldout_hppc_block_rmse_v": 0.005769921242617859
+        },
+        {
+          "tau_s": 3.0,
+          "heldout_hppc_block_rmse_v": 0.005432960809657425
+        },
+        {
+          "tau_s": 10.0,
+          "heldout_hppc_block_rmse_v": 0.005772797489866185
+        },
+        {
+          "tau_s": 30.0,
+          "heldout_hppc_block_rmse_v": 0.006425292771053707
+        },
+        {
+          "tau_s": 100.0,
+          "heldout_hppc_block_rmse_v": 0.00715861555912699
+        },
+        {
+          "tau_s": 300.0,
+          "heldout_hppc_block_rmse_v": 0.008035391502706733
+        }
+      ],
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "current_interpolation": "right_hold",
+      "sources": [
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/25 degC/04-17-19_02.24 773_C20DisCh_25degC_Turnigy_Graphene.mat",
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/25 degC/04-15-19_17.42 773_HPPC_25degC_Turnigy_Graphene.mat"
+      ],
+      "source_sha256": [
+        "562ccbe96bc8ba486f87e4aa552859f14038e6f32b848029ecc378499118630f",
+        "76fe540364dcad0b495e26ea393b34a040aef3666fd8204edcd32a2cc45060f3"
+      ]
+    },
+    "40 degC": {
+      "tau_s": 3.0,
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.8107787900245857,
+        3.392565528061907,
+        3.5442033897815097,
+        3.675169596799163,
+        3.7072121210831925,
+        3.742356551558921,
+        3.7918107675638617,
+        3.8246646268392244,
+        3.866916901962105,
+        3.927386413272763,
+        4.014058824182982,
+        4.104085589891413,
+        4.1487411485594174,
+        4.195221856917998
+      ],
+      "r0_ohm": [
+        0.001166599884810741,
+        0.0012961754976205584,
+        0.001312406215215012,
+        0.0012757299032026344,
+        0.0012288882367911744,
+        0.0012042138845639206,
+        0.0011204427572440556,
+        0.0010531019017171227,
+        0.0010101051667038877,
+        0.0010015614477020542,
+        0.0010108418799590995,
+        0.0009927379979333367,
+        0.0010453662008098035,
+        0.0010101939227434786
+      ],
+      "r1_ohm": 0.001319123794832873,
+      "polarization_capacitance_f": 2274.2368925124924,
+      "c20_discharge_capacity_ah": 4.73181,
+      "selection": [
+        {
+          "tau_s": 1.0,
+          "heldout_hppc_block_rmse_v": 0.010562832033272662
+        },
+        {
+          "tau_s": 3.0,
+          "heldout_hppc_block_rmse_v": 0.010474712523563495
+        },
+        {
+          "tau_s": 10.0,
+          "heldout_hppc_block_rmse_v": 0.010659242720777916
+        },
+        {
+          "tau_s": 30.0,
+          "heldout_hppc_block_rmse_v": 0.01096754446738474
+        },
+        {
+          "tau_s": 100.0,
+          "heldout_hppc_block_rmse_v": 0.011314179749203209
+        },
+        {
+          "tau_s": 300.0,
+          "heldout_hppc_block_rmse_v": 0.011619108467207203
+        }
+      ],
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "current_interpolation": "right_hold",
+      "sources": [
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/40 degC/04-05-19_06.00 761_C20DisCh_40degC_Turnigy_Graphene.mat",
+        "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/40 degC/04-03-19_17.28 761_HPPC_40degC_Turnigy_Graphene.mat"
+      ],
+      "source_sha256": [
+        "dadfd3d4d77760d8873cc4de37e69cd942b4676a34dcefd1693ce261671625cb",
+        "4c5ab5c2864e640f66006d9969fe5b858f46bf98040a01bde4e6aee1ea4025ed"
+      ]
+    }
+  },
+  "model": "V=OCV(SOC)+I*R0(SOC)+Vp; dVp/dt=(I*R1-Vp)/tau; Cpolar=tau/R1",
+  "sign": "positive current charges",
+  "qualification": "candidate",
+  "native_installed": false,
+  "source": "data/experiments/turnigy-graphene-5000mah-65c-v1",
+  "source_manifest_sha256": "ca3f9f1f4d20eef1b1a77b5cc85d9289c0fb6194ed0659b8fe2668dbbcecdce9",
+  "retained_prior": "examples/battery-models/turnigy-graphene-5000mah-65c-electrical-v1.json",
+  "retained_prior_sha256": "d1a9e8a39bf00f1ddd99b3b6374c1782ba854faa9f3715b75596960627ff8af2",
+  "split_policy": {
+    "path": "data/model-registry/splits/turnigy-graphene-5000mah-65c-v1-v1.json",
+    "sha256": "6cdb5ed2f0a1d90a61d7fb6ad48157ab4e323b56c077f3ff849d1b1c41d25698",
+    "counts": {
+      "fit": 65,
+      "development_check": 69,
+      "final_validation": 50
+    }
+  },
+  "final_validation_opened": true,
+  "current_interpolation": "right_hold",
+  "input_audit": "data/development/turnigy-input-20261119-r2/report.json",
+  "input_audit_sha256": "99c7f0496e0234cb4552abe4bbd20d20f159916ab27867173794958f2c847c82",
+  "excluded": [
+    {
+      "source": "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/25 degC/04-19-19_15.19 780_UDDS_25degC_Turnigy_Graphene.mat",
+      "source_sha256": "4236a8b3ed481adc0312ae187b2ba53c692fc8315d338c3fc802a8490eebfbba",
+      "reason": "Nonfinite/mismatched raw columns: data/experiments/turnigy-graphene-5000mah-65c-v1/raw/25 degC/04-19-19_15.19 780_UDDS_25degC_Turnigy_Graphene.mat"
+    }
+  ],
+  "limits": [
+    "Fresh single physical cell; protocol holdout is not another-cell validation",
+    "C/20 capacity and publisher Ah define the SOC axis; not a closed SOC estimator",
+    "No thermal geometry or oil-bath coefficient transfer between models",
+    "RC resistor loss and capacitor energy must be separated before thermal installation",
+    "Five chamber temperature groups only; no HPPC at-20C. Source charge protocols are at25C irrespective of folder.",
+    "Sparse constant-current files contain24\u201329 samples; reported RMS is per-row, not a time-weighted score.",
+    "Temperature-group capacitances differ. No energy-conserving temperature interpolation or native thermal coupling qualified.",
+    "Original CSV step-clock initialization resolves much of warm2C error without changing coefficients:25C row/timeRMS50.46/38.88mV;40C28.13/24.81mV. Cold remains provisional.",
+    "25C HWFET andMixed1 have missing input intervals; source-Ah conditioned voltage only, not continuous thermal/freeSOC qualification.",
+    "Dynamic startup retains prior initialRC/SOC assumption; no unknown prehistory invented. See separate frozen warm full-protocol validation."
+  ],
+  "development_summary": {
+    "-10 degC": {
+      "development_protocols": 13,
+      "median_protocol_rmse_v": 0.07273908060925034,
+      "max_protocol_rmse_v": 0.21143991032188558,
+      "hppc_rmse_v": 0.05152379879709811,
+      "capacity_ah": 4.5411951277,
+      "max_counter_error_ah": 0.006957149341905833
+    },
+    "0 degC": {
+      "development_protocols": 12,
+      "median_protocol_rmse_v": 0.0530139637636548,
+      "max_protocol_rmse_v": 0.257093654678022,
+      "hppc_rmse_v": 0.035988567938694656,
+      "capacity_ah": 4.651468535199999,
+      "max_counter_error_ah": 0.019376035575079165
+    },
+    "10 degC": {
+      "development_protocols": 13,
+      "median_protocol_rmse_v": 0.021069835115955952,
+      "max_protocol_rmse_v": 0.19637926254908628,
+      "hppc_rmse_v": 0.01832189158379354,
+      "capacity_ah": 4.6937476816,
+      "max_counter_error_ah": 0.011650385533639174
+    },
+    "25 degC": {
+      "development_protocols": 14,
+      "median_protocol_rmse_v": 0.007279781493271826,
+      "max_protocol_rmse_v": 0.17881711711932077,
+      "hppc_rmse_v": 0.008729089179356742,
+      "capacity_ah": 4.71837,
+      "max_counter_error_ah": 0.7244652444602248
+    },
+    "40 degC": {
+      "development_protocols": 14,
+      "median_protocol_rmse_v": 0.005987800687267696,
+      "max_protocol_rmse_v": 0.1271775620884387,
+      "hppc_rmse_v": 0.006208825192536899,
+      "capacity_ah": 4.73181,
+      "max_counter_error_ah": 0.00934682981398538
+    }
+  },
+  "identity_evidence": "data/model-registry/turnigy-graphene-5000mah-65c-identity-v1.json",
+  "parameters_refitted": false,
+  "boundary_adapter": "scripts.battery_models.turnigy",
+  "boundary_adapter_sha256": "6adbab69a734f584e7e895ccd354e5c3cc0aba88e5a703b7761a4d695441157e",
+  "boundary_evidence": "data/calibration/model-turnigy-boundary-20261119-r4/report.json",
+  "boundary_evidence_sha256": "527c1ce21fdd19ba15f0ed2647239547f65c4a69d5a501c44172b1febd64d024",
+  "remaining_final_protocols": 46,
+  "retained_warm_profile": "examples/battery-models/turnigy-graphene-5000mah-65c-electrical-v2.json",
+  "cold_selection": {
+    "-10 degC": {
+      "score": [
+        true,
+        0.04877520969905252,
+        0.6581153217712865
+      ],
+      "path": "data/calibration/model-cold-nonlinear-20261119-r1/turnigy-graphene-5000mah-65c/turnigy-graphene-5000mah-65c/-10 degC/parameters.json",
+      "sha256": "cf94c3dabe3e5194eb8cd2671584fbcb35f96a3c368bf0dba37f8a72e3816523",
+      "metrics": {
+        "status": "completed candidate",
+        "experiments": 14,
+        "development_experiments": 11,
+        "dev_mean_rms_v": 0.04877520969905252,
+        "dev_baseline_mean_rms_v": 0.0600185718867322,
+        "dev_max_abs_v": 0.6581153217712865,
+        "rc_max_interval_residual_j": 6.039613253960852e-14,
+        "development_screen_passed": false
+      }
+    },
+    "0 degC": {
+      "score": [
+        true,
+        0.03939327471770523,
+        0.4509353248264185
+      ],
+      "path": "data/calibration/model-cold-nonlinear-20261119-r1/turnigy-graphene-5000mah-65c/turnigy-graphene-5000mah-65c/0 degC/parameters.json",
+      "sha256": "ecb90c2f5fee484de8e804e482f6de0589d1063349be0ba6869f7eac086f4cf6",
+      "metrics": {
+        "status": "completed candidate",
+        "experiments": 13,
+        "development_experiments": 10,
+        "dev_mean_rms_v": 0.03939327471770523,
+        "dev_baseline_mean_rms_v": 0.045276817172627735,
+        "dev_max_abs_v": 0.4509353248264185,
+        "rc_max_interval_residual_j": 1.4210854715202004e-13,
+        "development_screen_passed": false
+      }
+    },
+    "10 degC": {
+      "score": [
+        true,
+        0.027897384181058613,
+        0.42926158627944
+      ],
+      "path": "data/calibration/model-cold-temperature-20261119-r1/turnigy-graphene-5000mah-65c/10 degC/parameters.json",
+      "sha256": "c819feed6872e5b0731e53d8cf5a07e10ff3fc4989ac0257228b9b66c49f9409",
+      "metrics": {
+        "status": "completed candidate",
+        "experiments": 14,
+        "development_experiments": 11,
+        "dev_mean_rms_v": 0.027897384181058613,
+        "dev_baseline_mean_rms_v": 0.033892272979930714,
+        "dev_max_abs_v": 0.42926158627944,
+        "rc_max_interval_residual_j": 2.842170943040401e-14,
+        "development_screen_passed": false
+      }
+    }
+  },
+  "selection_limits": "Repeated development protocols select this seed; not independent validation. Source-Ah and measured shell temperature conditional when present."
+}

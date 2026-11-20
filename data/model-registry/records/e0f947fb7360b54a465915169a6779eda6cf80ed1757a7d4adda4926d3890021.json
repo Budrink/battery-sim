@@ -1,0 +1,549 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-selected-v1",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "lg-inr18650hg2",
+    "revision": 1,
+    "manufacturer": "LG",
+    "designation": "INR18650HG2",
+    "nominal_capacity_ah": 3.0,
+    "geometry": {
+      "kind": "cylinder",
+      "outer_diameter_m": 0.018,
+      "outer_height_m": 0.065,
+      "status": "nominal envelope; explicit steel shell proxy"
+    },
+    "selection": "User accepted first-pass calibration, 2026-11-19",
+    "qualification": "candidate",
+    "native_installed": false,
+    "generic_laws": "scripts/battery_models/aging.py",
+    "native_charge_aging": {
+      "implementation": "native/core/include/battery_native/electrical/charge_aging.hpp",
+      "equation": "dH/dt=-(k_R1(T)+epsilon*max(I_actual,0)/Qnom)*H",
+      "default_epsilon": 0.0,
+      "coefficient_scope": "Per material; empirical capacity fits do not identify microscopic H"
+    },
+    "thermal": {
+      "contents": {
+        "bulk_connectivity": {
+          "active_factor": 1.98,
+          "background_factor": 0.01,
+          "destroyed_active_factor": 0,
+          "destroyed_background_factor": 1,
+          "kind": "directed_geometry"
+        },
+        "conductivity_w_per_m_k": [
+          8.0,
+          8.0,
+          80.0
+        ],
+        "heat_capacity_j_per_k": 35.6
+      },
+      "shell": {
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "density_kg_m3": 7800,
+        "specific_heat_j_kg_k": 500,
+        "thickness_m": 0.0002,
+        "contents_contact_h": 648.7392482748834,
+        "contents_connectivity_per_m2": {
+          "active_conductance_w_per_k": 8092.373382980898,
+          "background_conductance_w_per_k": 1.9462177448246507,
+          "damage_onset_k": 423.15,
+          "damage_rate_at_onset_per_s": 0.00010090290607050965,
+          "damage_temperature_scale_k": 100.0,
+          "destroyed_active_conductance_w_per_k": 0.0,
+          "destroyed_background_conductance_w_per_k": 58.90552374335943,
+          "destruction_damage": 1,
+          "endpoint_damage_weight": 0,
+          "geometry_reference_logit": -5.609052105851911,
+          "interface_damage_log_response": 21.16448001028808,
+          "kind": "directed_geometry"
+        },
+        "seam_contact_h": 1000000.0
+      },
+      "prior": "examples/contracts/fsri30-selfheat-selected-059.json",
+      "prior_sha256": "811d8eba1f64769da9140a87a9b6f77cde7d3b77fbd41dbb5ced76f7d5ce4f4a",
+      "contents_contact_scale": 1.2974784965497672,
+      "scope": "Intact low-temperature prior; shell damage/rupture laws are not HG2 identified"
+    },
+    "electrical_heat": {
+      "soc_percent": [
+        0.0,
+        10.0,
+        30.0,
+        50.0,
+        70.0,
+        100.0
+      ],
+      "sustained_resistance_25c_ohm": [
+        0.11862316568912955,
+        0.07313885800840302,
+        0.043262182035309425,
+        0.04604670999406393,
+        0.04414016559855019,
+        0.047517131012072354
+      ],
+      "entropy_mv_per_k": [
+        -0.41645829910394183,
+        -0.11738206460193418,
+        -0.06120183874379168,
+        0.11701492081537217,
+        0.012446748097046169,
+        0.05550856269560144
+      ],
+      "electrical_fit": {
+        "ocv_v": [
+          2.890941781610553,
+          3.3353058268267204,
+          3.57569024620581,
+          3.721334919658248,
+          3.93263362066453,
+          4.195456064187507
+        ],
+        "resistance_ohm": [
+          0.11862316668912953,
+          0.073138859008403,
+          0.04326218103530943,
+          0.046046708994063934,
+          0.0441401645985502,
+          0.04751713001207236
+        ],
+        "fit_rmse_v": 0.02761412691530351,
+        "scope": "quasi-static shared electrical fit; not independent entropy measurement",
+        "limits": "Uses publisher SOC estimates; charge/discharge hysteresis and short RC relaxation unresolved"
+      },
+      "sign": "I>0 charging; Q=I^2 R_sustained(SOC,T)+I*T*dUoc/dT",
+      "temperature_scale": "fixed independent pulse resistance ratio 25/40 C",
+      "acceptance": {
+        "strict_screen_passed": false,
+        "reason": "P055_3 remains above 0.5 K RMSE; no per-cell offset correction",
+        "first_day_max_error_k": 1.362268313109098,
+        "later_week_rmse_k": 0.3757746859703307
+      },
+      "resistance_temperature_scaling": {
+        "temperature_c": [
+          25.0,
+          40.0
+        ],
+        "resistance_ratio": [
+          1.0,
+          0.8373205820328131
+        ],
+        "interpolation": "linear in log(ratio), clamped at endpoints",
+        "temperature_input": "bath temperature, as in conditioned fit; core-temperature feedback unqualified"
+      }
+    },
+    "electrical_heat_source": {
+      "path": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+      "sha256": "bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf"
+    },
+    "aging": {
+      "warm_cycling": {
+        "coefficients": {
+          "family": "log_power",
+          "interactions": true,
+          "penalty": 0.001,
+          "parameters": [
+            3.813076529861192,
+            -3.3353564236450897,
+            0.8622146582903583,
+            -0.04284505752710857,
+            -4.177093929471756,
+            2.291233066239948,
+            -0.2832556654623219,
+            3.6912813849656207,
+            0.2117983660228875,
+            -0.801492652126499,
+            -0.3705030446654212,
+            -1.8775706934287457,
+            7.792326584657439,
+            2.1479769001139757,
+            -0.9696694404433315,
+            0.45265508228521967,
+            0.6695217317685862,
+            -0.5159359048438417,
+            0.6517525038138838,
+            -2.5846946452656785,
+            -0.9388372461109852,
+            0.38723483020630756,
+            -0.3015303720445104,
+            0.15804201168966717,
+            8.58682164897146,
+            0.14216762908347444,
+            -9.481629245119626,
+            5.410763854173721
+          ],
+          "feature_names": [
+            "1",
+            "T",
+            "c",
+            "d",
+            "l",
+            "u",
+            "T*c",
+            "T*l",
+            "T*u",
+            "c*l",
+            "c*u",
+            "l*u"
+          ],
+          "optimizer_success": true,
+          "optimizer_message": "`ftol` termination condition is satisfied.",
+          "evaluations": 25,
+          "training_cells": [
+            "P041_1_S11_C08",
+            "P041_2_S13_C07",
+            "P043_1_S11_C04",
+            "P043_2_S12_C04",
+            "P044_1_S11_C00",
+            "P044_2_S12_C00",
+            "P045_1_S12_C08",
+            "P045_2_S13_C08",
+            "P046_1_S12_C06",
+            "P046_2_S13_C06",
+            "P047_1_S13_C04",
+            "P047_2_S14_C04",
+            "P049_1_S10_C10",
+            "P049_2_S11_C09",
+            "P050_1_S10_C09",
+            "P050_2_S11_C07",
+            "P051_1_S10_C08",
+            "P051_2_S11_C05",
+            "P052_1_S11_C01",
+            "P052_2_S12_C01",
+            "P053_1_S15_C08",
+            "P053_2_S16_C08",
+            "P055_1_S15_C05",
+            "P055_2_S16_C04",
+            "P056_1_S16_C00",
+            "P056_2_S17_C00",
+            "P057_1_S17_C08",
+            "P057_2_S18_C08",
+            "P058_1_S15_C07",
+            "P058_2_S18_C06",
+            "P059_1_S15_C06",
+            "P059_2_S18_C04",
+            "P061_1_S16_C09",
+            "P061_2_S17_C09",
+            "P062_1_S16_C07",
+            "P062_2_S17_C07",
+            "P063_1_S16_C05",
+            "P063_2_S17_C05",
+            "P064_1_S17_C01",
+            "P064_2_S18_C01"
+          ],
+          "status": "analytic empirical candidate; not promoted",
+          "source_seed": "examples/calibration/hg2-kit-empirical-aging-candidate-20261119-r5.json",
+          "scope": "Empirical fixed HG2 KIT cycling fixtures; programmed bath temperature, not core-temperature kinetics; no native promotion",
+          "stress_definition": [
+            "T=(Tbath_C-25)/15",
+            "c=log(Icharge_A)/log(3)",
+            "d=log(abs(Idischarge_A))/log(3)",
+            "l=(Vmin-2.5)/.749",
+            "u=(Vmax-4.092)/.108"
+          ],
+          "equation": "C/C0=exp[-epsilon*tau*f(Q/tau)-(Q/K)^p]; Q=positive_Ah/3Ah",
+          "f": "log(1+x)",
+          "coefficient_equations": [
+            "epsilon=.0009*sigmoid(F dot a)",
+            "K=100+exp(F dot b)",
+            "p=2+8*sigmoid([1,T,c] dot g)",
+            "tau=exp(z)",
+            "A=epsilon*tau"
+          ],
+          "parameter_layout": "a:12, b:12, g:3, z:1",
+          "fresh_cycle_loss_upper_bound": 0.0009995001666250085,
+          "source_run": "data/calibration/hg2-lifetime-aging-20261119-r7",
+          "source_candidate_sha256": "528f7911291421af71fe80c945729c614809051f0a9a6f032c97b1d7b88ac137",
+          "aggregate_rmse_fraction": {
+            "holdout_cell": 0.04399207169615887,
+            "fit": 0.02796454416687266,
+            "holdout_condition": 0.08272712096063149
+          },
+          "temporal_diagnostic_rmse_fraction": 0.10545775685431524,
+          "tau_nominal_charges": 223.80247486030547,
+          "qualifications": [
+            "Empirical capacity response, not an identified R1 amount or native chemistry law",
+            "Programmed bath temperature; fixture incidents and local temperature differences not separately resolved",
+            "40 fit cells; 20 other cells and 12 other-condition cells. Development checks, not external validation",
+            "Family and regularization selected with missing fit points; r7 better than r8/r9 on that internal criterion",
+            "Forward diagnostic reuses full-history family/seed selection; not independent prospective validation",
+            "Restricted to HG2 KIT cycling conditions. Calendar storage, changing duty cycles and runaway outside scope"
+          ],
+          "retained_thermal_candidate": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json"
+        },
+        "source": "examples/calibration/hg2-kit-analytic-aging-candidate-20261119-r7.json",
+        "source_sha256": "1d5d82e5d9a07cbd294faa1f53868790b2154a3eea8c7b595685394c1c11e7ab"
+      },
+      "calendar": {
+        "coefficients": {
+          "family": "power",
+          "penalty": 0.01,
+          "parameters": [
+            -6.809867758598954,
+            0.26233355411591,
+            0.29713411837628834,
+            0.07906713905739059,
+            -0.07821486528198267,
+            -0.07407051435100133,
+            7.219008497854148e-19,
+            0.6590431162207455
+          ],
+          "epsilon": 0.00024462426314547463,
+          "optimizer_success": true,
+          "status": "calendar candidate, not native promotion",
+          "source_seed": "data/calibration/hg2-fit-20261119-r1/frozen-candidate.json",
+          "equations": "C/C0=exp(-a(T,SOC)*clock(t)-epsilon*Q); a=exp(F*coeff), t in days; Q=positive_Ah/3Ah",
+          "feature_names": [
+            "1",
+            "(T-25)/15",
+            "(SOC-50)/40",
+            "T*S",
+            "S^2",
+            "T*S^2"
+          ],
+          "clock": "tau*((1+t/tau)^beta-1)/beta",
+          "parameter_layout": "6 rate coefficients, log(tau_days), beta",
+          "scope": "KIT nominal storage conditions; checkup charge nonzero; not high-temperature R1 or native coupling"
+        },
+        "source": "examples/calibration/hg2-kit-calendar-candidate-20261119-all-r1.json",
+        "source_sha256": "f8bb9407b36b80a79e0a0b3d98fec748a457db6d2f2438c290c39c8b4b49ba9f"
+      },
+      "cold": {
+        "coefficients": {
+          "family": "log_power",
+          "interactions": true,
+          "penalty": 0.02,
+          "parameters": [
+            -0.694516876095651,
+            -1.0261684860956886,
+            0.12218454633627335,
+            0.3105651387139015,
+            -0.6664313200139674,
+            0.3783799079000727,
+            -0.09252178423254485,
+            0.7405509139401292,
+            -0.6885564141892143,
+            -0.6844958539538188,
+            -0.1422957156342979,
+            -0.28805141353523267,
+            9.529761972220916,
+            -0.7264174744370395,
+            -1.9887058753501843,
+            0.054497609941354476,
+            -0.033043327311613295,
+            1.371625836383268,
+            0.7317753229260463,
+            1.3682221250884763,
+            1.4708059424642288,
+            1.133027706898649,
+            -1.7222268757960617,
+            1.3385825101882574,
+            -11.999999999999998,
+            0.000953504878055686,
+            -0.0009604804381273728,
+            7.3132203870903005
+          ],
+          "feature_names": [
+            "1",
+            "T",
+            "c",
+            "d",
+            "l",
+            "u",
+            "T*c",
+            "T*l",
+            "T*u",
+            "c*l",
+            "c*u",
+            "l*u"
+          ],
+          "optimizer_success": true,
+          "optimizer_message": "`ftol` termination condition is satisfied.",
+          "evaluations": 27,
+          "training_cells": [
+            "P017_1_S01_C08",
+            "P017_2_S04_C07",
+            "P019_1_S01_C04",
+            "P019_2_S02_C04",
+            "P020_1_S01_C00",
+            "P020_2_S02_C00",
+            "P021_1_S02_C08",
+            "P021_2_S03_C08",
+            "P022_1_S03_C06",
+            "P022_2_S04_C06",
+            "P023_1_S03_C04",
+            "P023_2_S04_C04",
+            "P025_1_S01_C09",
+            "P025_2_S02_C09",
+            "P026_1_S01_C07",
+            "P026_2_S02_C07",
+            "P027_1_S01_C05",
+            "P027_2_S02_C05",
+            "P028_1_S02_C01",
+            "P028_2_S03_C01",
+            "P029_1_S06_C08",
+            "P029_2_S08_C07",
+            "P031_1_S06_C04",
+            "P031_2_S07_C04",
+            "P032_1_S06_C00",
+            "P032_2_S07_C00",
+            "P033_1_S07_C08",
+            "P033_2_S08_C08",
+            "P034_1_S07_C06",
+            "P034_2_S08_C06",
+            "P035_1_S08_C04",
+            "P035_2_S09_C04",
+            "P037_1_S05_C11",
+            "P037_2_S06_C09",
+            "P038_1_S06_C07",
+            "P038_2_S07_C07",
+            "P039_1_S05_C10",
+            "P039_2_S06_C05",
+            "P040_1_S06_C01",
+            "P040_2_S07_C01"
+          ],
+          "status": "cold/warm empirical candidate, not native promotion",
+          "source_seed": "data/calibration/hg2-lifetime-aging-20261119-all-r1/03-cold/frozen-candidate.json",
+          "scope": "KIT constant cycling 0/10 C only; warm extrapolation is diagnostic and must not replace retained warm candidate",
+          "equation": "C/C0=exp[-epsilon*tau*f(Q/tau)-(Q/K)^p]; Q=positive_Ah/3Ah",
+          "coefficient_equations": [
+            "epsilon=.0009*sigmoid(F dot a)",
+            "K=100+exp(F dot b)",
+            "p=2+8*sigmoid([1,T,c] dot g)",
+            "tau=exp(z)",
+            "A=epsilon*tau"
+          ],
+          "stress_definition": [
+            "T=(Tbath_C-25)/15",
+            "c=log(Icharge_A)/log(3)",
+            "d=log(abs(Idischarge_A))/log(3)",
+            "l=(Vmin-2.5)/.749",
+            "u=(Vmax-4.092)/.108"
+          ],
+          "parameter_layout": "a:12, b:12, g:3, z:1",
+          "fresh_cycle_loss_upper_bound": 0.0009995001666250085
+        },
+        "source": "examples/calibration/hg2-kit-cold-candidate-20261119-all-r1.json",
+        "source_sha256": "b6e3b470d84a2763cd7595b68b59841485984c606fb4fefed35b442687087db5"
+      },
+      "resistance": {
+        "coefficients": {
+          "status": "conditional candidate, not native promotion",
+          "models": {
+            "10ms": {
+              "degree": 2,
+              "parameters": [
+                0.3012277780688445,
+                2.368311641545731,
+                3.0345615427314343e-06
+              ],
+              "kind": "10ms"
+            },
+            "1s": {
+              "degree": 2,
+              "parameters": [
+                0.743073344708532,
+                2.67893798521561,
+                1.5933499931736726e-05
+              ],
+              "kind": "1s"
+            }
+          },
+          "source_seed": "data/calibration/hg2-fit-20261119-r1/frozen-candidate.json",
+          "capacity_observation": "Previous measured RT checkup; descriptive R(capacity), not a forward degradation forecast",
+          "protocol": "RT, after charge, 50% SOC; temperature correction relative to initial pulse",
+          "equations": "R=R0*exp(sum_k a_k*D^k+b*1000*(1/Tpulse-1/Tinitial)); D=max(0,1-Cprevious/C0)",
+          "limits": "1s includes polarization; never add it to 10ms as a second Joule source"
+        },
+        "source": "examples/calibration/hg2-kit-resistance-candidate-20261119-all-r1.json",
+        "source_sha256": "1c820860a60bb5f9c4d828864f03f69c486287f946765b56ca45fc16ddc76945"
+      },
+      "wltp": {
+        "coefficients": {
+          "degree": 1,
+          "parameters": [
+            0.5305427891877316
+          ],
+          "optimizer_success": true,
+          "status": "WLTP conditional candidate, not native promotion",
+          "warm_seed": "examples/calibration/hg2-kit-analytic-aging-candidate-20261119-r7.json",
+          "cold_seed": "data/calibration/hg2-lifetime-aging-20261119-all-r1/03b-cold-only/frozen-candidate.json",
+          "equation": "retention=exp(-alpha(T)*sum_i[H(N_i,s_i)-H(N_(i-1),s_i)]); alpha=exp(a0+a1*(T-25)/25)",
+          "window_proxy": "SOC 10% -> 3.3 V nominal OCV; 90% -> 4.089 V; 100% -> 4.2 V; not terminal voltage observations",
+          "limits": "Coarse current moments and nominal OCV proxy for SOC window; conditional exposure screen, not resolved electrothermal validation",
+          "source_profiles": "KIT Data Structure v05.3.xlsx cycling_profile_t: profiles 2,3,4"
+        },
+        "source": "examples/calibration/hg2-kit-wltp-candidate-20261119-all-r1.json",
+        "source_sha256": "344a51a71a57209c7292a1e6bb998f123f8880d1ded18137c58438fcfb18f378"
+      }
+    },
+    "domains": {
+      "warm_cycling_temperature_c": [
+        25,
+        40
+      ],
+      "cold_temperature_c": [
+        0,
+        10
+      ],
+      "calendar_temperature_c": [
+        0,
+        10,
+        25,
+        40
+      ],
+      "calendar_soc_percent": [
+        10,
+        50,
+        90,
+        100
+      ],
+      "wltp_profiles": [
+        2,
+        3,
+        4
+      ],
+      "unqualified": [
+        "Cycling branch interpolation between 10 and 25 C",
+        "Overcharge beyond rated voltage/SOC",
+        "Thermal runaway",
+        "Other cell models"
+      ]
+    },
+    "composition": "Cycle fits already include elapsed-time effects; do not add calendar loss again. WLTP modifies the cycling hazard, not an extra damage reservoir. 10 ms and 1 s resistances are alternative observations, not additive Joule sources.",
+    "fixture_profile": "examples/calibration/hg2-kit-oil-fixture-v1.json",
+    "evidence": "data/calibration/hg2-lifetime-aging-20261119-all-r1/stage-summary.json"
+  },
+  "evidence": {
+    "profile": "examples/battery-models/lg-inr18650hg2-v1.json",
+    "profile_sha256": "4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
+    "refactor_regression": {
+      "cells": 227,
+      "max_capacity_difference_ah": 0.0,
+      "max_resistance_difference_mohm": 0.0,
+      "unit_tests_passed": 27,
+      "native_solver_changed": false
+    },
+    "native_law_installed": false,
+    "full_warmup_validation": false,
+    "user_selected_first_pass": true
+  },
+  "compatibility": {
+    "cell": "LG INR18650HG2",
+    "source": "KIT-v2",
+    "domain": "normal charge/discharge and storage",
+    "model_class": "empirical capacity/resistance; retained low-temperature thermal prior"
+  },
+  "qualification": "candidate",
+  "producer_core": "hg2-python-identification-v1",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

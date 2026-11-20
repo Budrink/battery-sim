@@ -1,0 +1,28 @@
+{
+  "family": "state_voltage_power",
+  "parameters": [
+    -7.104973217619873,
+    -1.3606393230674365,
+    -2.5034170589521403,
+    11.579083015816158,
+    3.3171119427458136
+  ],
+  "qualification": "diagnostic only; rejected by training-prefix forecast family selection",
+  "native_installed": false,
+  "coefficients": {
+    "a": 0.0008210116836454435,
+    "b": 0.25649674024015795,
+    "d0": 0.08180498802333633,
+    "beta": 11.579083015816158,
+    "power": 3.3171119427458136
+  },
+  "scope": "Same L217/L224 two-cell diagnostic; free power rejected by temporal selection",
+  "limits": [
+    "Full-history p3.317 versus training-prefix p1.583; exponent not stable",
+    "Frozen other-cell2_081 RMS33.218pp; transfer rejected",
+    "Measured voltage and positive charge input; capacity proxy D is not identified microscopic R1",
+    "No temperature/calendar law qualification; no native installation"
+  ],
+  "report": "data/calibration/model-ncr-state-rate-20261120-r3/power-diagnostic-report.json",
+  "report_sha256": "a47ec4372397e5c051b753ada6ab1ad6e1e5ba49dc22b418a9ce50ec0eb4a741"
+}

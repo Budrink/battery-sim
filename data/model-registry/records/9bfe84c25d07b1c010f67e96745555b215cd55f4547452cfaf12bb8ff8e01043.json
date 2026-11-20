@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-l03-aging-validated-v1",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "panasonic-ncr18650b",
+    "component": "cycling_protocol_capacity",
+    "qualification": "validated",
+    "native_installed": false,
+    "parameters": {
+      "protocol": "L03",
+      "condition": {
+        "temperature_c": 40.0,
+        "soc_mean": 0.25,
+        "soc_swing": 0.025,
+        "kind": "cycling"
+      },
+      "nominal_capacity_ah": 3.25,
+      "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+      "a": 0.07924138498566441,
+      "power": 0.5892668552548825,
+      "limits": [
+        "Total L03 protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+        "40 C nominal chamber, mean SOC25%, swing2.5%; other cycling regimes not yet identified",
+        "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+      ]
+    },
+    "scope": "L03 total capacity aging: 40 C nominal, mean SOC25%, swing2.5%; one independent physical cell",
+    "source_candidate": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "source_candidate_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+    "independent_validation": "data/calibration/model-ncr18650b-l03-validation-20261119-r1/report.json",
+    "independent_validation_sha256": "7c8ede3ccf32dbcf20851aecd7ec9bbc1a24699ac506605eb21213b5103339b3",
+    "final_validation_opened": true,
+    "license": "CC-BY-4.0",
+    "attribution": "Galijatovic et al., Zenodo 7896429, v1.0.0",
+    "limitations": [
+      "One independent physical cell; only L03 protocol at40C, meanSOC25%, swing2.5%",
+      "Total protocol aging includes calendar and reference tests; no additional calendar law may be added",
+      "No thermal/electrical/runaway/native qualification from this capacity validation"
+    ]
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": true,
+      "gates": {
+        "rmse": true,
+        "maximum": true,
+        "references": true
+      },
+      "scope": "L03 total capacity aging: 40 C nominal, mean SOC25%, swing2.5%; one independent physical cell",
+      "cell": "2_011",
+      "rmse_fraction": 0.012987337958605401,
+      "max_abs_fraction": 0.03412435102209268,
+      "bias_fraction": -0.008054866523672214,
+      "reference_count": 21,
+      "elapsed_days": 524.6323627189195,
+      "nominal_charges": 1842.2261042305186,
+      "initial_capacity_ah": 3.136537790298462,
+      "final_measured_capacity_ah": 2.798283100128174,
+      "final_predicted_capacity_ah": 2.7997706073106814,
+      "plan": "data/model-registry/validation-plans/6650254b1f78cd92db7dcd983869c0bcde27ccbd6e51676ed57fc935f62bdf1d.json",
+      "parameters_unchanged": true,
+      "native_installed": false,
+      "full_electrothermal_validation": false
+    },
+    "profile_sha256": "bcb144115a3fa99a68aad4b862cf101809fef02334cd449e01fc551a0bc60a7e",
+    "source_raw_sha256": "4936311318f18e1b0331b25ff6f662c7f649d5b729fa257fc9631f259c90e398"
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "protocol": "L03",
+    "observable": "Second full RTP25 capacity normalized to initial reference"
+  },
+  "qualification": "validated",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

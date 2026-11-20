@@ -1,0 +1,79 @@
+{
+  "model_id": "samsung-inr21700-30t",
+  "prior": "examples/battery-models/samsung-inr21700-30t-electrical-v2.json",
+  "prior_sha256": "f5b972e890196f96dffc476629f1ce3d13f4f8d1e94b2707909d7f051407da34",
+  "qualification": "development comparison; no promotion",
+  "experiments": [
+    {
+      "variant": "multi-rc",
+      "group": "25degC",
+      "report": "data/calibration/model-samsung-multi-rc-20261119-r1/25degC/report.json",
+      "report_sha256": "d84a1ce7b6070e0a7a5ad824396b3b3f846e019c7de850fe1cf0c24ae7ae2247",
+      "profile": "data/calibration/model-samsung-multi-rc-20261119-r1/25degC/frozen-candidate.json",
+      "profile_sha256": "e515d35f18791ad06468d82c322dd7af5429af425014e77255e518bf24aabd32",
+      "prior_development_mean_rmse_v": 0.035704530337883775,
+      "development_mean_rmse_v": 0.04968289198589233,
+      "development_max_abs_v": 0.4908692544340756,
+      "rc_max_interval_residual_j": 7.327471962526033e-14
+    },
+    {
+      "variant": "multi-rc",
+      "group": "40degC",
+      "report": "data/calibration/model-samsung-multi-rc-20261119-r1/40degC/report.json",
+      "report_sha256": "e59e29ab47faeef1d2a75c06614b285fd1359f4bf07f1a40e5da4b152451785b",
+      "profile": "data/calibration/model-samsung-multi-rc-20261119-r1/40degC/frozen-candidate.json",
+      "profile_sha256": "9de3f27ef09643f599449b8833c98fe68d5da275b05e25b643c0668f36e03c6b",
+      "prior_development_mean_rmse_v": 0.037176439245782275,
+      "development_mean_rmse_v": 0.038425770816889,
+      "development_max_abs_v": 0.2573477192422935,
+      "rc_max_interval_residual_j": 7.882583474838611e-15
+    },
+    {
+      "variant": "soc-polarization",
+      "group": "25degC",
+      "report": "data/calibration/model-samsung-soc-polarization-20261119-r1/25degC/report.json",
+      "report_sha256": "83bff68445e47e29653603cdd0b635b6cdfd3f30ebbfca9bd467ecbe36332ea2",
+      "profile": "data/calibration/model-samsung-soc-polarization-20261119-r1/25degC/frozen-candidate.json",
+      "profile_sha256": "2740c828a41195bde04975a70a104270bbd62c19a60676f7f5bc4e95270b6f90",
+      "prior_development_mean_rmse_v": 0.035704530337883775,
+      "development_mean_rmse_v": 0.04346360735555517,
+      "development_max_abs_v": 0.42019644471759365,
+      "rc_max_interval_residual_j": 5.051514762044462e-15
+    },
+    {
+      "variant": "soc-polarization",
+      "group": "40degC",
+      "report": "data/calibration/model-samsung-soc-polarization-20261119-r1/40degC/report.json",
+      "report_sha256": "746a605151d99744f7fc543d4820cc2d992f0b5ebc5cea6d984e42abef236b0b",
+      "profile": "data/calibration/model-samsung-soc-polarization-20261119-r1/40degC/frozen-candidate.json",
+      "profile_sha256": "8cd9b4d41b70256cd3288456c7671d997263bdbca307c52fe6045adf412eec21",
+      "prior_development_mean_rmse_v": 0.037176439245782275,
+      "development_mean_rmse_v": 0.037113112360942196,
+      "development_max_abs_v": 0.24668131790543724,
+      "rc_max_interval_residual_j": 7.438494264988549e-15
+    },
+    {
+      "variant": "soc-polarization-joint",
+      "group": "25degC",
+      "report": "data/calibration/model-samsung-soc-polarization-joint-20261119-r1/report.json",
+      "report_sha256": "9224de0de431223e3a8130678f4f4efe687c8c59a3e1a0824e813af02bb55478",
+      "profile": "data/calibration/model-samsung-soc-polarization-joint-20261119-r1/frozen-candidate.json",
+      "profile_sha256": "d4e13ac7849081e9725c2f12e52c1bb717155f305ef8522845088724ec2e5a1b",
+      "prior_development_mean_rmse_v": 0.035704530337883775,
+      "development_mean_rmse_v": 0.038361882590256045,
+      "development_max_abs_v": 0.39785880084448877,
+      "rc_max_interval_residual_j": 2.842170943040401e-14
+    }
+  ],
+  "final_validation_opened": false,
+  "native_installed": false,
+  "decision": "Retain electrical-v2. Multi-RC and SOC-dependent R candidates are archived, not promoted.",
+  "limits": [
+    "Development protocols are not independent validation.",
+    "SOC-conditioned input with inherited first-counter prefix scope; no free-SOC/native/thermal qualification.",
+    "Only offline numerical evidence: analytic recurrence/Jacobian/RC balances. CUDA replay absent; no native installation.",
+    "40C SOC-dependent R improves mean RMS by only0.063mV; insufficient benefit to justify more parameters.",
+    "Joint25C SOC-dependent R extrapolates to0.648ohm atSOC0 beyond lowest training SOC; not qualified for empty-cell predictions."
+  ],
+  "next_action": "Retain Samsungv2 with existing final maximum-error failure disclosed. Prioritize untouched other-model qualification before further Samsung structure search."
+}

@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "cycling_protocol_capacity",
+  "qualification": "validated",
+  "native_installed": false,
+  "parameters": {
+    "protocol": "L214",
+    "condition": {
+      "temperature_c": 45.0,
+      "soc_mean": 0.7,
+      "soc_swing": 0.5,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.05,
+      "nominal_average_discharge_c_rate": 1.5,
+      "nominal_peak_discharge_c_rate": 1.5,
+      "discharge_pulse_frequency_hz": 0.0,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.4405659216853604,
+    "power": 0.7912489700268113,
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "scope": "L214 total fixed-protocol capacity aging; one independent physical cell; no additional calendar term",
+  "source_candidate": "examples/battery-models/panasonic-ncr18650b-l214-aging-v1.json",
+  "source_candidate_sha256": "6bf6fa592f4fa4784506a1e81148818f1941b1dd8fba4b29a057df68595c79b0",
+  "independent_validation": "data/calibration/model-ncr18650b-l214-validation-20261119-r1/report.json",
+  "independent_validation_sha256": "0bebd711a4ac660a64fb1132fad9dc89a97d74ee904cb903f8b25c4a3b302fe2",
+  "final_validation_opened": true,
+  "license": "CC-BY-4.0",
+  "attribution": "Galijatovic et al., Zenodo7896429 v1.0.0",
+  "limitations": [
+    "Only the specified fixed protocol and capacity observable; one independent physical cell",
+    "Total aging includes calendar/reference tests; no additional calendar term",
+    "No thermal, electrical, runaway or native qualification"
+  ]
+}

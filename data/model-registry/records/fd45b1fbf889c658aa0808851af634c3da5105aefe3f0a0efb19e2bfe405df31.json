@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "hg2-kit-v2-empirical-resistance-aging",
+  "parameters": {
+    "parameters": {
+      "status": "conditional candidate, not native promotion",
+      "models": {
+        "10ms": {
+          "degree": 2,
+          "parameters": [
+            0.3012277780688445,
+            2.368311641545731,
+            3.0345615427314343e-06
+          ],
+          "kind": "10ms"
+        },
+        "1s": {
+          "degree": 2,
+          "parameters": [
+            0.743073344708532,
+            2.67893798521561,
+            1.5933499931736726e-05
+          ],
+          "kind": "1s"
+        }
+      },
+      "source_seed": "data/calibration/hg2-fit-20261119-r1/frozen-candidate.json",
+      "capacity_observation": "Previous measured RT checkup; descriptive R(capacity), not a forward degradation forecast",
+      "protocol": "RT, after charge, 50% SOC; temperature correction relative to initial pulse",
+      "equations": "R=R0*exp(sum_k a_k*D^k+b*1000*(1/Tpulse-1/Tinitial)); D=max(0,1-Cprevious/C0)",
+      "limits": "1s includes polarization; never add it to 10ms as a second Joule source"
+    },
+    "status": "candidate, not native promotion",
+    "source_run": "data/calibration/hg2-lifetime-aging-20261119-all-r1/01-resistance",
+    "report_sha256": "93d4f264c151513ab8ad45fc44ecf2f01711e786cc90a91335ee75f2960d3088",
+    "scores": {
+      "10ms": {
+        "holdout_condition": 0.043637352971065003,
+        "holdout_cell": 0.0488815406361929,
+        "fit": 0.051111782440182114
+      },
+      "1s": {
+        "holdout_condition": 0.05614873496977679,
+        "holdout_cell": 0.05706065373343935,
+        "fit": 0.053131752546484924
+      }
+    },
+    "retained_thermal_profile": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+    "development_check_only": true
+  },
+  "evidence": {
+    "report": "data/calibration/hg2-lifetime-aging-20261119-all-r1/01-resistance/report.json",
+    "report_sha256": "93d4f264c151513ab8ad45fc44ecf2f01711e786cc90a91335ee75f2960d3088",
+    "native_law_installed": false,
+    "full_warmup_validation": false,
+    "development_checks_only": true
+  },
+  "compatibility": {
+    "cell": "LG INR18650HG2",
+    "source": "KIT-v2",
+    "fixture": "KIT documented thermal baths",
+    "stage": "resistance",
+    "model_class": "conditional empirical response, not native R1"
+  },
+  "qualification": "candidate",
+  "producer_core": "hg2-python-identification-v1",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

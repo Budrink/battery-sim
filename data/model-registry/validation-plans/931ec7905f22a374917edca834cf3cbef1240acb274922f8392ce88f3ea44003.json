@@ -1,0 +1,88 @@
+{
+  "model_id": "lg-inr18650hg2",
+  "profile_path": "examples/battery-models/lg-inr18650hg2-electrical-v4.json",
+  "profile_sha256": "8167fc323254aaac6e1e9985948ba0f412a30eb1816e7df9822dd1438bf97696",
+  "policy_path": "data/model-registry/splits/hg2-mcmaster-v2-v1.json",
+  "policy_sha256": "4d68f0d56995060e65c720f6d2eafcdf6de29fb0b184dada17e5e24cf07fe05a",
+  "source": "data/experiments/hg2-mcmaster-v2",
+  "files": [
+    {
+      "path": "raw/25degC/10-31-18_06.41 552_Charge14.mat",
+      "role": "final_validation",
+      "sha256": "2ef38827e2c3121757b431bf8c9e9adeabb0ccd48dc7da4a4b30cfcd1dc427e6",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/25degC/10-31-18_04.38 552_Mixed7_25degC_LGHG2.mat",
+      "role": "development_check",
+      "sha256": "a76eb3f148d5655d3e07b442ad6c48a8d6229b98e71b20feb50de44ae9e5037a",
+      "previously_scored": true
+    },
+    {
+      "path": "raw/25degC/10-31-18_12.30 552_Charge15.mat",
+      "role": "final_validation",
+      "sha256": "d693a693dab97fb73dbd3c229467b43530744af6f7168c4ea2090a8b8647ac47",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/25degC/10-31-18_10.05 552_Mixed8_25degC_LGHG2.mat",
+      "role": "development_check",
+      "sha256": "fcda7ecd11afa526fb15743bf6aaeb7474917ac8a47606c025a2c231288d0298",
+      "previously_scored": true
+    }
+  ],
+  "pairs": [
+    {
+      "charge": {
+        "path": "raw/25degC/10-31-18_06.41 552_Charge14.mat",
+        "role": "final_validation",
+        "sha256": "2ef38827e2c3121757b431bf8c9e9adeabb0ccd48dc7da4a4b30cfcd1dc427e6",
+        "previously_scored": false
+      },
+      "preceding": {
+        "path": "raw/25degC/10-31-18_04.38 552_Mixed7_25degC_LGHG2.mat",
+        "role": "development_check",
+        "sha256": "a76eb3f148d5655d3e07b442ad6c48a8d6229b98e71b20feb50de44ae9e5037a",
+        "previously_scored": true
+      }
+    },
+    {
+      "charge": {
+        "path": "raw/25degC/10-31-18_12.30 552_Charge15.mat",
+        "role": "final_validation",
+        "sha256": "d693a693dab97fb73dbd3c229467b43530744af6f7168c4ea2090a8b8647ac47",
+        "previously_scored": false
+      },
+      "preceding": {
+        "path": "raw/25degC/10-31-18_10.05 552_Mixed8_25degC_LGHG2.mat",
+        "role": "development_check",
+        "sha256": "fcda7ecd11afa526fb15743bf6aaeb7474917ac8a47606c025a2c231288d0298",
+        "previously_scored": true
+      }
+    }
+  ],
+  "readme": "data/experiments/hg2-mcmaster-v2/raw/Readme file - Description of Experimental Tests.txt",
+  "readme_sha256": "809c0045eabcf4913a380ad520e4016f52a9c4186e6d15958992df3baf0e1427",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_charge_validation.py": "ced67295546fe547b4ecfeaad62bc8e127c37d80b62c9cb315c181b894866922",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_electrical_validation.py": "77a24a3bc8d9559023622c093fa7dc4699bcf22f3bbe60989256dcbf90e35d64",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "5ae6ccaba6ecb36e69dfdcb574eff251a045d0b37894ab1b60020a6c1a86ff59",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810"
+  },
+  "output": "data/calibration/model-hg2-charge-validation-20261119-r2",
+  "scope": "2 previously unopened charge protocols at nominal 25 C; same physical source cell, not thermal/aging or independent-cell validation",
+  "initial_condition": "Before preceding full drive: SOC=1, Vp=R1*0.05 A from README charge boundary. Integrate all drive current; carry state through timestamped idle gap. No voltage-derived or target-fitted SOC.",
+  "idle_boundary": "Gap 0..600 s, both endpoint currents <=0.1 A; otherwise boundary gate fails. Input time inferred from original TimeStamp, no graph alignment.",
+  "current_convention": "right_hold current; original C20 capacity; entire charge including CV, no counter resets in model",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "soc_min_allowed": -0.03,
+    "soc_max_allowed": 1.03,
+    "positive_charge_ah_min": 1.5,
+    "rc_residual_j_max": 1e-06
+  },
+  "after_opening": "No refit; future tuning spends independence",
+  "created_at": "2026-11-19T16:11:27.259680+00:00"
+}

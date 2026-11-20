@@ -1,0 +1,677 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "samsung-inr21700-30t-electrical-v2-validation",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "samsung-inr21700-30t",
+    "component": "electrical",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": {
+      "model_id": "samsung-inr21700-30t",
+      "nominal_capacity_ah": 3.0,
+      "temperature_groups": {
+        "-10degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.512115730886008,
+            3.1107361155013917,
+            3.3081036040801504,
+            3.4126029345542617,
+            3.5235870115865096,
+            3.5960926393716997,
+            3.6553791015690593,
+            3.7351872034421296,
+            3.824977052860304,
+            3.9145214841670772,
+            4.002113452122322,
+            4.073708193490079,
+            4.090995923793942,
+            4.1477300650153905
+          ],
+          "r0_ohm": [
+            0.04681973113757446,
+            0.04681973113757444,
+            0.04680508603889172,
+            0.045390071425874534,
+            0.04159225470643214,
+            0.0382038488681671,
+            0.03603070192430383,
+            0.03496154023093858,
+            0.03488813443490805,
+            0.0356476909812581,
+            0.03696660399046904,
+            0.03858580514835874,
+            0.04000502104126981,
+            0.04070718066533648
+          ],
+          "r1_ohm": 0.08471726377878638,
+          "polarization_capacitance_f": 1180.396952634352,
+          "c20_discharge_capacity_ah": 2.8012,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.05861155070971531
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.05772962387643204
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.056299721735510726
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.05417143212422023
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.051538074780702464
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.0528926241322692
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+          "sources": [
+            "data/experiments/samsung-30t-mcmaster-v1/raw/-10degC/06-16-19_00.42 847_C20DisCh_-10degC_IN21700_30T.mat",
+            "data/experiments/samsung-30t-mcmaster-v1/raw/-10degC/06-14-19_17.40 847_HPPC_-10degC_IN21700_30T.mat"
+          ],
+          "source_sha256": [
+            "d8878e6a04c4cbb7e3a2aa9861c2529988f63d4357cf3c9b4190bb2a2055b558",
+            "0f68be7b64d5f612cee2ef4f63f1aaee9e26ca3fe34b3eb7a9b5247cd1481176"
+          ],
+          "current_interpolation": "linear"
+        },
+        "-20degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.56182816601976,
+            3.0893905594604694,
+            3.3058540829113685,
+            3.428295199812241,
+            3.5266001893701113,
+            3.596616400686479,
+            3.658885165038078,
+            3.7392657434983136,
+            3.822759373429272,
+            3.9019076359179485,
+            3.9887020551138854,
+            4.063644793044758,
+            4.082814953254271,
+            4.164327726584597
+          ],
+          "r0_ohm": [
+            0.07422340519627971,
+            0.07422340519627961,
+            0.07422340519627962,
+            0.0729493501000887,
+            0.06946187823235182,
+            0.06613571939718106,
+            0.06377263874494576,
+            0.062464794434621114,
+            0.062198971450284794,
+            0.06294914310574898,
+            0.06444940465000665,
+            0.06642780536919071,
+            0.06863222270918483,
+            0.07032997649046625
+          ],
+          "r1_ohm": 0.14994635205969353,
+          "polarization_capacitance_f": 666.9051872645096,
+          "c20_discharge_capacity_ah": 2.741786656,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.05061385525231214
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.05031141948125542
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.049252109968138454
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.04605530611331741
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.04260840458517638
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.04396016240826325
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+          "sources": [
+            "data/experiments/samsung-30t-mcmaster-v1/raw/-20degC/07-02-19_14.28 866_C20DisCh_-20degC_IN21700_30T.mat",
+            "data/experiments/samsung-30t-mcmaster-v1/raw/-20degC/06-28-19_20.09 866_HPPC_-20degC_IN21700_30T.mat"
+          ],
+          "source_sha256": [
+            "12f69042e37883157dd13d719df531deeebd14626fe771337425a86a06a8448f",
+            "628f00682101b68f483c8a55cca3272dca523a7845a755c542977f81e3d39542"
+          ],
+          "current_interpolation": "linear"
+        },
+        "0degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.490912508408577,
+            3.116687703530156,
+            3.2948911772290232,
+            3.383845271348242,
+            3.4964837330989487,
+            3.5799043978705334,
+            3.6399990905193653,
+            3.7204476072152457,
+            3.817210644167533,
+            3.911933409232283,
+            4.008984076967123,
+            4.0683964897693174,
+            4.084546789318823,
+            4.174088254490624
+          ],
+          "r0_ohm": [
+            0.034860450150206695,
+            0.034860450150206675,
+            0.034860450150206675,
+            0.03315023372942917,
+            0.028957422024959007,
+            0.025465266722386207,
+            0.02356551706732078,
+            0.02275445561697742,
+            0.02273596012022767,
+            0.023399012918996185,
+            0.024505895628714473,
+            0.025874175681441427,
+            0.027191840573273975,
+            0.028011602941229497
+          ],
+          "r1_ohm": 0.05690387934738389,
+          "polarization_capacitance_f": 1757.3494311262175,
+          "c20_discharge_capacity_ah": 2.9334582142,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.05128778574388723
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.05047169048474138
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.049808274046974424
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.04921168651480435
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.04860808651932422
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.05037804601661426
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+          "sources": [
+            "data/experiments/samsung-30t-mcmaster-v1/raw/0degC/05-31-19_14.26 819_C20DisCh_0degC_IN21700_30T.mat",
+            "data/experiments/samsung-30t-mcmaster-v1/raw/0degC/05-28-19_19.04 814_HPPC_0degC_IN21700_30T.mat"
+          ],
+          "source_sha256": [
+            "71cd92722fff573a21116c036d592c1292def8a1ef64b84a032e55acc3dc11a7",
+            "eea515b985fc2e181a78ca69d980b13c4fced1bfd2d8ab1ca7c0f2322679a7b6"
+          ],
+          "current_interpolation": "linear"
+        },
+        "10degC": {
+          "tau_s": 3.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.4794001574649003,
+            3.0887099133704123,
+            3.2673512063923416,
+            3.3687448165608185,
+            3.4817126804057104,
+            3.5718589823726354,
+            3.632642016943094,
+            3.7119081953615805,
+            3.8155860198967413,
+            3.911479785446777,
+            4.01376175506578,
+            4.072409928449039,
+            4.090382562921614,
+            4.176473052967509
+          ],
+          "r0_ohm": [
+            0.02145758584880255,
+            0.02145758584880254,
+            0.021456475521424292,
+            0.020241471556801754,
+            0.015932063532815767,
+            0.012999440621772437,
+            0.011568457307851311,
+            0.01100142918175828,
+            0.010910778752957156,
+            0.01105116359009624,
+            0.01139143067162932,
+            0.011807633072724916,
+            0.012376716242022301,
+            0.01287675887205006
+          ],
+          "r1_ohm": 0.008495179170442714,
+          "polarization_capacitance_f": 353.1414629179221,
+          "c20_discharge_capacity_ah": 2.99002,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.01849708333497781
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.017908062543563665
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.018188135777290827
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.01905684129814855
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.019838436768269612
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.02213246659066461
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+          "sources": [
+            "data/experiments/samsung-30t-mcmaster-v1/raw/10degC/03-24-19_06.06 746_C20DisCh_10degC_IN21700_30T.mat",
+            "data/experiments/samsung-30t-mcmaster-v1/raw/10degC/03-22-19_15.28 746_HPPC_10degC_IN21700_30T.mat"
+          ],
+          "source_sha256": [
+            "e73c5206759a4ef7a1cb4162f81063a26836b6561c89d8a2f3cc5278887d9a6a",
+            "9fe6a7fdc9f208c739cd24c0c34d78ec8157193b8c3143d9b7d9a6fbdf1386c3"
+          ],
+          "current_interpolation": "linear"
+        },
+        "25degC": {
+          "tau_s": 10.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.382962405236562,
+            3.0042255982720265,
+            3.209041347603493,
+            3.3496638488828956,
+            3.476084178371781,
+            3.570777408607009,
+            3.633678254351742,
+            3.7109995184304894,
+            3.8231056051780983,
+            3.9110831675052196,
+            4.016342852475497,
+            4.074162221317948,
+            4.091877382123936,
+            4.1817398745104075
+          ],
+          "r0_ohm": [
+            0.018871984732832095,
+            0.018871984241709234,
+            0.01749234450534434,
+            0.015453804787264562,
+            0.011608206610365513,
+            0.01004200855018014,
+            0.00933582064484325,
+            0.009057808386757037,
+            0.009029293552256401,
+            0.009105970768323306,
+            0.009232360912696875,
+            0.009300039203754133,
+            0.009579213091566844,
+            0.009862517431792308
+          ],
+          "r1_ohm": 0.007535809919930664,
+          "polarization_capacitance_f": 1326.997377355825,
+          "c20_discharge_capacity_ah": 3.0334399999999997,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "fit_block_rmse_v": 0.022067802352530343,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 3.0,
+              "fit_block_rmse_v": 0.02145699615046206,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 10.0,
+              "fit_block_rmse_v": 0.02106565716548555,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 30.0,
+              "fit_block_rmse_v": 0.021237935473490666,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 100.0,
+              "fit_block_rmse_v": 0.021646455703899878,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 300.0,
+              "fit_block_rmse_v": 0.022541430098547716,
+              "monotonic_ocv": true
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+          "sources": [
+            "data/experiments/samsung-30t-mcmaster-v1/raw/25degC/03-16-19_04.00 729_C20DisCh_25degC_IN21700_30T.mat",
+            "data/experiments/samsung-30t-mcmaster-v1/raw/25degC/03-14-19_17.34 729_HPPC_25degC_IN21700_30T.mat"
+          ],
+          "source_sha256": [
+            "6040e52f02005ef5278a966ea5be0b48717881fc71b58ea3a6d2bf50eaef1cc4",
+            "4ae3d81a765ea5f232a8ea8d307b15b29d0b9ab82e1c85513a2abc67053c8c81"
+          ],
+          "current_interpolation": "right_hold"
+        },
+        "40degC": {
+          "tau_s": 10.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.3913272431377237,
+            3.0139773917609625,
+            3.215966256088087,
+            3.3594932755004234,
+            3.4775638914733604,
+            3.568750144600536,
+            3.6365471212871636,
+            3.714480023885951,
+            3.8200543881578772,
+            3.908299061758777,
+            4.015360636553729,
+            4.075529543610659,
+            4.09313009911679,
+            4.173010977584816
+          ],
+          "r0_ohm": [
+            0.01833099665434687,
+            0.01606628420961274,
+            0.01107057792520521,
+            0.008356310951494986,
+            0.0077468177233379655,
+            0.008006868173383431,
+            0.008078196457339969,
+            0.007890802064492126,
+            0.008141671457590547,
+            0.00859357923161912,
+            0.00821862282707551,
+            0.007602145846883725,
+            0.007708213856039343,
+            0.007834135593764325
+          ],
+          "r1_ohm": 0.005551615392922929,
+          "polarization_capacitance_f": 1801.277518746664,
+          "c20_discharge_capacity_ah": 3.0463799999999996,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "fit_block_rmse_v": 0.015719910853327648,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 3.0,
+              "fit_block_rmse_v": 0.014930046003758723,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 10.0,
+              "fit_block_rmse_v": 0.013959206068623066,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 30.0,
+              "fit_block_rmse_v": 0.014055671530464013,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 100.0,
+              "fit_block_rmse_v": 0.014653294187229706,
+              "monotonic_ocv": true
+            },
+            {
+              "tau_s": 300.0,
+              "fit_block_rmse_v": 0.015180619151538241,
+              "monotonic_ocv": true
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+          "sources": [
+            "data/experiments/samsung-30t-mcmaster-v1/raw/40degC/02-24-19_17.19 697_C20DisCh_40degC_IN21700_30T.mat",
+            "data/experiments/samsung-30t-mcmaster-v1/raw/40degC/03-01-19_19.23 705_HPPC_40degC_IN21700_30T.mat"
+          ],
+          "source_sha256": [
+            "6fd7441960ad884fd4757c828d738c36b20f69cdbf7e4cdd04abeb87bc91e862",
+            "922e9c6f142e54efeb06514f9dc2ca6fea65853c74d1a4184a5b4d171a068b03"
+          ],
+          "current_interpolation": "right_hold"
+        }
+      },
+      "model": "V=OCV(SOC)+I*R0(SOC)+Vp; dVp/dt=(I*R1-Vp)/tau; Cpolar=tau/R1",
+      "sign": "positive current charges",
+      "qualification": "candidate",
+      "native_installed": false,
+      "source": "data/experiments/samsung-30t-mcmaster-v1",
+      "source_manifest_sha256": "0cbef5c5c55f09e5b44dc1abd44a3d3499336c5aabd3fb39d808c5f818ad0521",
+      "retained_prior": "examples/battery-models/samsung-inr21700-30t-electrical-v1.json",
+      "retained_prior_sha256": "3e07e55e14ab5b83a9974d853b5b7fbbb26ef7f8c2e784bafba22100ffb55709",
+      "split_policy": {
+        "path": "data/model-registry/splits/samsung-30t-mcmaster-v1-v1.json",
+        "sha256": "cc37f48b4ddb1d443188a26e72be52d21f805351e0efa8c474de91da9569ea7c",
+        "counts": {
+          "fit": 72,
+          "development_check": 76,
+          "final_validation": 60
+        }
+      },
+      "final_validation_opened": false,
+      "excluded": [
+        {
+          "source": "data/experiments/samsung-30t-mcmaster-v1/raw/40degC/03-08-19_16.45 722_Mixed3_40degC_IN21700_30T.mat",
+          "source_sha256": "6f2ea96b1fe40dd5f48bdba7f6b91040c7d3863ae32acd78b1f0f8b068377d06",
+          "reason": "Source clock moves backwards: data/experiments/samsung-30t-mcmaster-v1/raw/40degC/03-08-19_16.45 722_Mixed3_40degC_IN21700_30T.mat"
+        },
+        {
+          "source": "data/experiments/samsung-30t-mcmaster-v1/raw/40degC/03-09-19_00.02 722_Mixed4_40degC_IN21700_30T.mat",
+          "source_sha256": "59baebc2f59c9ca9cac006536ef03b35fe42014e503e5a04caf3a61adb7e980e",
+          "reason": "Source clock moves backwards: data/experiments/samsung-30t-mcmaster-v1/raw/40degC/03-09-19_00.02 722_Mixed4_40degC_IN21700_30T.mat"
+        }
+      ],
+      "limits": [
+        "Warm groups source-specific right_hold; cold groups retained with original linear convention, unqualified.",
+        "25C HPPC-only source convention correction;40C jointHPPC/CC fit. Different training families selected using development evidence, no final access.",
+        "Measured Ah conditions development SOC; free current-integrated whole-protocol validation pending.",
+        "No temperature interpolation, geometry/thermal/aging/native qualification."
+      ],
+      "current_interpolation": "linear",
+      "warm_current_interpolation": "right_hold",
+      "warm_selection": {
+        "25degC": {
+          "run": "data/calibration/model-samsung-warm-right-hppc-20261119-r1",
+          "parameters_sha256": "319081f208c22e7cb8661fa9ca9684c881c8e11cfbf88b52c246de42c409b768",
+          "report_sha256": "87f2e9485b6181d18f4a84806e509c21d8dbdebcbd19cd26c630bf12f9702652",
+          "fit_policy": "data/calibration/model-samsung-warm-right-hppc-20261119-r1/fit-policy.json",
+          "development_mean_rmse_v": 0.035704530337883775,
+          "development_median_rmse_v": 0.03230453406201482,
+          "development_max_rmse_v": 0.06573105168513506,
+          "choice_scope": "Development-driven selection, not independent validation"
+        },
+        "40degC": {
+          "run": "data/calibration/model-samsung-warm-joint-20261119-r2",
+          "parameters_sha256": "eb06ece1cbff4b0157075ca1ada7c6bc3ef5b4a9f2fbd2bffcd1332b48ef059f",
+          "report_sha256": "e76b0dc29c210b0a4bb86ee162286ddac939bffd87faa660ffab0268dd100122",
+          "fit_policy": "data/calibration/model-samsung-warm-joint-20261119-r2/fit-policy.json",
+          "development_mean_rmse_v": 0.037176439245782275,
+          "development_median_rmse_v": 0.031905262208860634,
+          "development_max_rmse_v": 0.07757117853246982,
+          "choice_scope": "Development-driven selection, not independent validation"
+        }
+      },
+      "changed_temperature_groups": [
+        "25degC",
+        "40degC"
+      ]
+    },
+    "source_url": "https://data.mendeley.com/datasets/9xyvy2njj3/1",
+    "license": "CC BY 4.0",
+    "final_validation_opened": false,
+    "scope": "Warm25/40C refinement with retained model-specific seed; cold parameters unchanged",
+    "source_input_audit": "data/development/samsung-current-input-20261119-r1/report.json",
+    "cc_input_audit": "data/calibration/model-samsung-cc-boundary-20261119-r3/report.json"
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": false,
+      "report": "data/calibration/model-samsung-warm-validation-20261119-r1/report.json",
+      "sha256": "95f524765e753e64d2a7da211b3838791878bae842de7bca52b74bef523464c7"
+    },
+    "assessment": {
+      "model_id": "samsung-inr21700-30t",
+      "profile": "examples/battery-models/samsung-inr21700-30t-electrical-v2.json",
+      "profile_sha256": "f5b972e890196f96dffc476629f1ce3d13f4f8d1e94b2707909d7f051407da34",
+      "validation_report": "data/calibration/model-samsung-warm-validation-20261119-r1/report.json",
+      "validation_report_sha256": "95f524765e753e64d2a7da211b3838791878bae842de7bca52b74bef523464c7",
+      "validation_plan": "data/model-registry/validation-plans/5ea7ea3535171a6c2e1fd3255c0cb1c25068b0427de3c6b5f363d740efde980e.json",
+      "qualification": "candidate",
+      "full_campaign_accepted": false,
+      "passed_cases": 3,
+      "total_cases": 4,
+      "parameters_unchanged": true,
+      "remaining_sealed_final_protocols": 56,
+      "limits": "All four pass RMS/current closure;25C Mixed8 fails predeclared max0.25V gate with0.40905V. No threshold relaxation, no posthoc whole-model promotion. Opened outcomes remain a frozen check ofv2; future refitting requires new final protocols."
+    }
+  },
+  "compatibility": {
+    "model_id": "samsung-inr21700-30t",
+    "scope": "Four frozen whole warm drive protocols, same source cell; one maximum-error gate failed"
+  },
+  "qualification": "candidate",
+  "producer_core": "b13c1fc1161f8a4ab3e219c34549dee02874994852dfb349fee3d84064901e89",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

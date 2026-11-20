@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "kokam-slpb533459h4-aging-validated-v1",
+  "parameters": {
+    "model_id": "kokam-slpb533459h4",
+    "nominal_capacity_ah": 0.74,
+    "family": "saturation_power",
+    "epsilon": 5.4393947182917195e-05,
+    "tau_drive_cycles": 8260.701209104964,
+    "knee_drive_cycles": 99999.9626138659,
+    "power": 7.999975831760248,
+    "equation": "C/C0=exp[-epsilon*tau*f(n/tau)-(n/knee)^power]; n=Artemis drive-cycle count",
+    "exposure": "Actual protocol cycle count, not full equivalent cycles or positive-charge throughput",
+    "temperature_c": 40.0,
+    "initial_capacity": "Measured C0 supplied once; no future capacity updates"
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": true,
+      "scope": "Artemis protocol at nominal 40 C; capacity retention only",
+      "report": "data/calibration/model-aging-kokam-validation-20261119-r1/report.json",
+      "sha256": "a338ded8f05c1b31f7ed04aa9c27e7c206828b1a012a09f37a68cb038de3b15c",
+      "plan": "data/model-registry/validation-plans/ed9bb0a8db4f2e90cc2503ed3f3aba67e32d9f2a5611a8b7654a0f702254f15c.json"
+    },
+    "full_electrothermal_validation": false
+  },
+  "compatibility": {
+    "model_id": "kokam-slpb533459h4",
+    "component": "protocol_capacity_aging",
+    "scope": "Artemis protocol at nominal 40 C; capacity retention only"
+  },
+  "qualification": "validated",
+  "producer_core": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

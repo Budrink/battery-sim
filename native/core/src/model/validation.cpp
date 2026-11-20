@@ -45,9 +45,14 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
         for (double x : {p.degradation_rate_per_s, p.reaction_rate_per_s,
                          p.degradation_access_time_s,
                          p.net_heat_j_per_kg, p.reaction_activation_j_per_mol, p.gas_yield,
-                         p.gas_chemical_fraction, p.charge_conversion_per_nominal_charge})
+                         p.gas_chemical_fraction, p.charge_conversion_per_nominal_charge,
+                         p.charge_degradation_per_nominal_charge})
             if (!std::isfinite(x) || x < 0)
                 throw std::runtime_error("Negative/nonfinite conversion parameter");
+        if (p.charge_degradation_per_nominal_charge > 0. &&
+            (!c.electrical.enabled || !std::isfinite(c.electrical.nominal_capacity_coulomb) ||
+             c.electrical.nominal_capacity_coulomb <= 0.))
+            throw std::runtime_error("Charge-induced R1 aging requires enabled electrical drive and positive nominal capacity");
         for (double x : p.residue_conductivity)
             positive(x, "residue conductivity");
         const auto& phase = p.volatile_phase;

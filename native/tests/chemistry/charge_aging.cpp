@@ -1,0 +1,134 @@
+#include "battery_native/chemistry/conversion.hpp"
+#include "battery_native/electrical/joule.hpp"
+#ifdef CHARGE_AGING_CUDA
+#include "battery_native/simulation/simulation.hpp"
+#endif
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+using namespace battery;
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+void close(double a, double b, double tolerance, const char* message) {
+    require(std::abs(a-b) <= tolerance, message);
+}
+ConversionLaw chemistry() {
+    ConversionLaw c; c.enabled=true; c.mass_kg=.004;
+    c.degradation_rate_per_s=c.reaction_rate_per_s=0.;
+    c.full_charge_energy_j=100.; c.net_heat_j_per_kg=200000.;
+    c.charge_degradation_per_nominal_charge=.2; // synthetic stress coefficient, NOT a battery fit
+    return c;
+}
+ThermalState fresh(const ConversionLaw& c) {
+    ThermalState s; s.temperature_k=300.; s.reactant_kg=.6*c.mass_kg;
+    s.healthy_charged_kg=s.activated_kg=.4*c.mass_kg;
+    s.precursor_charge_energy_j=.4*c.full_charge_energy_j; return s;
+}
+void analytical() {
+    auto c=chemistry(); ElectricalLaw e; e.enabled=true; e.nominal_capacity_coulomb=10.;
+    GasModel g; g.reference_temperature_k=300.;
+    const double r=charge_degradation_rate(c,e,2.);
+    for (int subdivisions: {1,7,100}) {
+        auto s=fresh(c);const double initial_energy=conversion_chemical(c,s);
+        double heat=0.;const double dt=5./subdivisions;
+        for(int i=0;i<subdivisions;++i) heat+=advance_conversion(c,g,s,1.,dt,0.,i*dt,0.,r);
+        close(s.degraded_mass_kg/c.mass_kg,-std::expm1(-.2),1e-14,"Exact throughput aging / partition invariance");
+        close(s.reactant_kg+s.activated_kg+s.residue_kg,c.mass_kg,1e-15,"Aging mass conservation");
+        close(conversion_chemical(c,s),initial_energy,1e-10,"Aging created or lost chemical energy");
+        close(heat,0.,0.,"Charge aging directly generated heat");
+        require(available_precursor_mass(s)>0.,"Charge aging did not feed R2 precursor");
+    }
+    close(charge_degradation_rate(c,e,-2.),0.,0.,"Discharge ages or heals the charge branch");
+    close(charge_degradation_rate(c,e,0.),0.,0.,"Rest activates charge aging");
+    auto s=fresh(c);c.charge_degradation_per_nominal_charge=1e-4;
+    advance_conversion(c,g,s,1.,5.,1.,0.,0.,charge_degradation_rate(c,e,2.));
+    require(s.degraded_mass_kg/c.mass_kg<1e-4,"Small coefficient must not noticeably age a fresh cell in one charge");
+    c=chemistry(); c.charge_degradation_per_nominal_charge=0.;s=fresh(c);
+    advance_conversion(c,g,s,1.,5000.,1.,0.,0.,charge_degradation_rate(c,e,100.));
+    close(s.degraded_mass_kg,0.,0.,"Disabled default changes old profiles");
+    // Crosses zero: the integral of positive current is 1 C, NOT net zero or 2 C absolute.
+    CurrentPoint points[]{{0.,-2.},{2.,2.}};
+    close(positive_current_integral(e,{points,2},0.,2.),1.,1e-15,"Positive throughput across reversal");
+    // Shared R1/R2 stock, finite yield and charge budget must still close together.
+    c=chemistry();c.precursor_yield=.7;c.reaction_rate_per_s=.3;c.reaction_activation_j_per_mol=0.;
+    c.degradation_rate_per_s=.01;c.degradation_activation_j_per_mol=0.;s=fresh(c);
+    const double before=conversion_chemical(c,s);
+    const double heat=advance_conversion(c,g,s,1.,2.,1.,0.,.02,r);
+    close(before+s.electrical_chemical_input_j,conversion_chemical(c,s)+s.sterilized_chemical_j+heat,1e-9,"Coupled chemical ledger");
+    close(s.reactant_kg+s.activated_kg+s.residue_kg,c.mass_kg,1e-15,"Coupled material ledger");
+}
+#ifdef CHARGE_AGING_CUDA
+Scenario fixture(int divisions=1) {
+    Scenario s;s.settings={.duration_s=2.,.max_dt_s=.1,.output_interval_s=.5,.stability_factor=.4};
+    s.settings.minimum_dt_s=.005;s.gas_model.reference_temperature_k=300.;
+    s.gas_model.coupled_gas_films=true;
+    s.gas_model.split_transport=true;s.gas_model.cuda_network_transport=true;
+    CellConfig b;b.id="charge-aging-test";b.dimensions_m={.02,.02,.02};
+    b.thermal_divisions={divisions,divisions,divisions};b.heat_capacity_j_per_k=10.;b.initial_temperature_k=300.;
+    b.conversion=chemistry();b.conversion.initial_charged_fraction=.4;b.conversion.gas_compartment=0;
+    b.electrical.enabled=true;b.electrical.nominal_capacity_coulomb=10.;b.electrical.resistance_ohm=.02;
+    b.electrical.product_conductivity_ratio=1.;
+    b.current_profile_a={{{0.,-2.}},{{2.,2.}}};
+    s.cells={b};GasCompartment g;g.id="sealed-inert";g.owner_cell=0;g.volume_m3=1e-6;
+    g.initial_temperature_k=300.;g.initial_mass_kg=101325*g.volume_m3/(287*300.);
+    s.gas_compartments={g};return s;
+}
+void replay() {
+    for(int n:{1,3})for(double dt:{.02,.1}) {
+        auto scene=fixture(n);scene.settings.max_dt_s=dt;
+        Simulation sim(scene);sim.run_to_end();double degraded=0.;
+        for(const auto& state:sim.thermal_states())degraded+=state.degraded_mass_kg;
+        close(degraded/scene.cells[0].conversion.mass_kg,-std::expm1(-.02),1e-10,"CUDA rate or spatial normalization");
+        const auto d=sim.process_diagnostics();
+        close(d.mass_residual_kg,0.,1e-11,"CUDA mass ledger");
+        close(d.chemical_residual_j,0.,1e-8,"CUDA chemical ledger");
+        close(d.thermal_residual_j,0.,1e-8,"CUDA thermal ledger");
+        close(d.oxidizer_residual_kg,0.,1e-12,"CUDA oxygen ledger");
+        close(sim.released_energy_j(),0.,1e-12,"CUDA direct heat from aging");
+        close(sim.joule_energy_j(),.02*8./3.,1e-10,"Aging changed I2R heat");
+    }
+    // Voltage compliance accepts 1 A from a 10 A command, integrated BEFORE R1.
+    auto scene=fixture();auto& b=scene.cells[0];b.current_profile_a.clear();
+    b.electrical.current_a=10.;b.electrical.resistance_ohm=1.;b.electrical.max_resistance_ohm=2.;
+    b.electrical.voltage_limited_current=true;b.voltage_profile_v={{{0.,1.}},{{2.,1.}}};
+    Simulation sim(scene);sim.run_to_end();
+    close(sim.thermal_states()[0].degraded_mass_kg/b.conversion.mass_kg,-std::expm1(-.04),1e-9,"Aging used commanded instead of accepted current");
+    // Electrical R1 must open the SAME finite short-circuit stock, including
+    // the cell-wide stochastic path; it must not allocate a second reservoir.
+    for(bool shared: {false,true}) {
+        auto coupled=fixture();auto& cell=coupled.cells[0];
+        cell.current_profile_a.clear();cell.electrical.current_a=5.;
+        auto& c=cell.conversion;c.initial_charged_fraction=1.;
+        c.internal_short_enabled=true;c.internal_short_shared_cell=shared;
+        c.internal_short_degradation_limited=shared;
+        c.internal_short_onset=.01;c.internal_short_full=.02;c.internal_short_time_s=.02;
+        Simulation driven(coupled);driven.run_to_end();
+        const auto state=driven.thermal_states()[0];
+        require(driven.released_energy_j()>0., "Charge-derived R1 never opened the short circuit");
+        close(state.degraded_mass_kg/c.mass_kg,-std::expm1(-.2),1e-10,"Short circuit changed total R1 stock");
+        close(state.precursor_charge_energy_j+driven.released_energy_j(),c.full_charge_energy_j,1e-8,
+              "Short circuit created an extra electrical energy stock");
+        const auto ledger=driven.process_diagnostics();
+        close(ledger.mass_residual_kg,0.,1e-11,"Aged ISC mass ledger");
+        close(ledger.chemical_residual_j,0.,1e-8,"Aged ISC chemical ledger");
+        close(ledger.thermal_residual_j,0.,1e-8,"Aged ISC thermal ledger");
+    }
+    for(double invalid:{-1., double(INFINITY)}) {
+        auto bad=fixture();bad.cells[0].conversion.charge_degradation_per_nominal_charge=invalid;
+        bool rejected=false;try{build_thermal_mesh(bad);}catch(const std::exception&){rejected=true;}
+        require(rejected,"Invalid charge aging coefficient accepted");
+    }
+    auto bad=fixture();bad.cells[0].electrical.nominal_capacity_coulomb=0.;
+    bool rejected=false;try{build_thermal_mesh(bad);}catch(const std::exception&){rejected=true;}
+    require(rejected,"Missing nominal capacity accepted");
+}
+#endif
+int main() {
+    try { analytical();
+#ifdef CHARGE_AGING_CUDA
+        replay();
+#endif
+        std::cout<<"charge aging: PASS\n";return 0;
+    } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

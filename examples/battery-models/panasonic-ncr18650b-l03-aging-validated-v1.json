@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "cycling_protocol_capacity",
+  "qualification": "validated",
+  "native_installed": false,
+  "parameters": {
+    "protocol": "L03",
+    "condition": {
+      "temperature_c": 40.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.07924138498566441,
+    "power": 0.5892668552548825,
+    "limits": [
+      "Total L03 protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "40 C nominal chamber, mean SOC25%, swing2.5%; other cycling regimes not yet identified",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "scope": "L03 total capacity aging: 40 C nominal, mean SOC25%, swing2.5%; one independent physical cell",
+  "source_candidate": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+  "source_candidate_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+  "independent_validation": "data/calibration/model-ncr18650b-l03-validation-20261119-r1/report.json",
+  "independent_validation_sha256": "7c8ede3ccf32dbcf20851aecd7ec9bbc1a24699ac506605eb21213b5103339b3",
+  "final_validation_opened": true,
+  "license": "CC-BY-4.0",
+  "attribution": "Galijatovic et al., Zenodo 7896429, v1.0.0",
+  "limitations": [
+    "One independent physical cell; only L03 protocol at40C, meanSOC25%, swing2.5%",
+    "Total protocol aging includes calendar and reference tests; no additional calendar law may be added",
+    "No thermal/electrical/runaway/native qualification from this capacity validation"
+  ]
+}

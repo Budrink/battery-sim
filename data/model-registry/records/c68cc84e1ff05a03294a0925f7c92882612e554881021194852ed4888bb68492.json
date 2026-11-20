@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-e66-module-effective-polarization-v1",
+  "parameters": {
+    "module_polarization_heat_gain": 0.4894208071554929,
+    "polarization_current_scale_module_a": 142.32341360259375,
+    "law": "q=tau*j; dq/dt=I-j; V=R*Iscale*asinh(j/Iscale); heat=V*j; exact finite stored energy integral",
+    "reference_electrical_profile": "examples/battery-models/lg-e66-electrical-v3.json",
+    "reference_electrical_sha256": "428bce58b128aff778ace149add77399692b92022712d2caf5f6c07686a9256a",
+    "current_axis": "Whole6s2p module current; no transfer to per-cell current without qualification"
+  },
+  "evidence": {
+    "assessment": "data/model-registry/e66-module-joint-assessment-v1.json",
+    "report": "data/calibration/model-e66-module-joint-20261119-r4/report.json",
+    "report_sha256": "97b0693abfa9f160b9b1351bafa137077709a38b7f17c76677738b09b660ea39"
+  },
+  "compatibility": {
+    "model": "lg-e66",
+    "scope": "Module-thermal inferred effective loss family, not qualified voltage/native law"
+  },
+  "qualification": "candidate",
+  "producer_core": "4cf2094cb9096e70b7f0ed213d38569c8444c43ef62a7afa6549cffe78e381ba",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

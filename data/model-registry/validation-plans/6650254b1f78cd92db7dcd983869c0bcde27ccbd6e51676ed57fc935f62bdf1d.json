@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "scope": "L03 total capacity aging: 40 C nominal, mean SOC25%, swing2.5%; one independent physical cell",
+  "profile_path": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+  "profile_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+  "policy_path": "data/model-registry/splits/panasonic-ncr18650b-vvirtual-v1-v1.json",
+  "policy_sha256": "bca896a031bea433185f6eff2a842e46ab46f2c0e5dd961b4c693d6d25e517dc",
+  "source": "data/experiments/panasonic-ncr18650b-vvirtual-v1/raw/2_011.h5",
+  "source_sha256": "4936311318f18e1b0331b25ff6f662c7f649d5b729fa257fc9631f259c90e398",
+  "publisher_md5": "45aabf56c35af916ff35593dd9a60ddb",
+  "final_cells": [
+    "2_011"
+  ],
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_ncr_validation.py": "f5791d8a5d0fa6868a8f8e2c58dd601834348a251fc940e42dcaf33fbf286953",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/ncr18650b.py": "516d6e69caed9659aaa08f74095047bdd534c0bf749bdc295393dd99211412ac",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38"
+  },
+  "output": "data/calibration/model-ncr18650b-l03-validation-20261119-r1",
+  "acceptance": {
+    "rmse_fraction_max": 0.03,
+    "max_abs_fraction_max": 0.06,
+    "minimum_reference_count": 10,
+    "rationale": "Engineering first-pass capacity tolerance: 3 pp RMS and 6 pp maximum, not instrument uncertainty"
+  },
+  "measurement": "Second complete ~1C discharge to2.5V in every RTP25 with exactly two full repeats; retain both and all source test summaries",
+  "exposure": "Accepted positive charge from original reset-aware counters / original3.25Ah, relative to first capacity reference",
+  "initialization": "Only first measured reference capacity normalizes C0; no subsequent measured capacity feeds prediction",
+  "scoring": "All qualifying RTP25 references; no tail cut, time shift, cell-specific rate or refit",
+  "after_opening": "Frozen validation only; subsequent tuning against this outcome spends its independence",
+  "created_at": "2026-11-19T13:57:22.982392+00:00"
+}

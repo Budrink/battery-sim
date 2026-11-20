@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "hg2-kit-v2-normal-cycle-heat",
+  "parameters": {
+    "soc_percent": [
+      0.0,
+      10.0,
+      30.0,
+      50.0,
+      70.0,
+      100.0
+    ],
+    "sustained_resistance_25c_ohm": [
+      0.11862316568912955,
+      0.07313885800840302,
+      0.043262182035309425,
+      0.04604670999406393,
+      0.04414016559855019,
+      0.047517131012072354
+    ],
+    "entropy_mv_per_k": [
+      -0.41645829910394183,
+      -0.11738206460193418,
+      -0.06120183874379168,
+      0.11701492081537217,
+      0.012446748097046169,
+      0.05550856269560144
+    ],
+    "contents_contact_scale": 1.2974784965497672
+  },
+  "evidence": {
+    "profile": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+    "profile_sha256": "bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf",
+    "fit": "data/calibration/hg2-thermal-source-20261119-r3",
+    "later_check": "data/calibration/hg2-thermal-source-20261119-r4-check",
+    "numerical_checks": {
+      "accepted": true,
+      "path": "data/development/hg2-cycle-source-qualification-20261119-r1/checks.json"
+    },
+    "full_warmup_validation": false,
+    "strict_thermal_screen_passed": false,
+    "interpretation": "Conditioned normal-cycle heat candidate; not native chemistry/aging implementation"
+  },
+  "compatibility": {
+    "cell": "LG INR18650HG2",
+    "domain": "normal low-temperature cycling",
+    "geometry": "18x65 mm steel cylinder",
+    "source": "KIT v2"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

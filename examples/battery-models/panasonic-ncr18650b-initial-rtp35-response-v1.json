@@ -1,0 +1,182 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "conditional NCR source-setting response",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "electrical": {
+      "c20_discharge_capacity_ah": 3.226447820663452,
+      "capacity_axis_kind": "Initial training-cell1C capacity; legacy c20 evaluator key",
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        3.209653863592186,
+        3.247645484283105,
+        3.2888123570793923,
+        3.3605604492931294,
+        3.489739581092658,
+        3.5578696149291877,
+        3.6133236828942623,
+        3.681552762571791,
+        3.791076634488663,
+        3.8777030243912534,
+        3.966036895589769,
+        4.088573135199488,
+        4.139384769611789,
+        4.19556610574302
+      ],
+      "r0_ohm": [
+        0.051753160548430356,
+        0.05110573706601731,
+        0.0497474342766104,
+        0.04810274587445174,
+        0.04634678176964488,
+        0.04479087911109384,
+        0.04353832664678538,
+        0.04258518637607243,
+        0.041898138829379,
+        0.04159734438031317,
+        0.04167691756693242,
+        0.041877245637165564,
+        0.042007548641127976,
+        0.04206674803992019
+      ],
+      "rc_branches": [
+        {
+          "tau_s": 10.0,
+          "resistance_ohm": 0.01126986339077827,
+          "capacitance_f": 887.3222019871728
+        },
+        {
+          "tau_s": 300.0,
+          "resistance_ohm": 0.026047752313290127,
+          "capacitance_f": 11517.308533640098
+        }
+      ],
+      "current_interpolation": "linear",
+      "selection": [
+        {
+          "taus_s": [
+            1.0
+          ],
+          "fit_block_rmse_v": 0.01777455923711038,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            3.0
+          ],
+          "fit_block_rmse_v": 0.014718859137920903,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            10.0
+          ],
+          "fit_block_rmse_v": 0.012484894777258341,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            30.0
+          ],
+          "fit_block_rmse_v": 0.011363885340004043,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            100.0
+          ],
+          "fit_block_rmse_v": 0.011031858649804478,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            300.0
+          ],
+          "fit_block_rmse_v": 0.010505603642146125,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            0.3,
+            10.0
+          ],
+          "fit_block_rmse_v": 0.012484821984437315,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            1.0,
+            30.0
+          ],
+          "fit_block_rmse_v": 0.011319795418934249,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            3.0,
+            100.0
+          ],
+          "fit_block_rmse_v": 0.01081319174878125,
+          "monotonic_ocv": true
+        },
+        {
+          "taus_s": [
+            10.0,
+            300.0
+          ],
+          "fit_block_rmse_v": 0.01003243675361592,
+          "monotonic_ocv": true
+        }
+      ],
+      "electrical_model": "passive_multi_rc",
+      "model_id": "panasonic-ncr18650b",
+      "qualification": "candidate",
+      "native_installed": false,
+      "temperature_c": 35
+    },
+    "thermal_parameters": [
+      15.139689301892316,
+      -0.4815388878699373,
+      3.3068954319735764,
+      -0.4999999999999845,
+      -0.40320526403568135,
+      0.055861694977958884,
+      0.15812555671698703,
+      0.0030602335531306653
+    ],
+    "qualification": "candidate",
+    "native_installed": false,
+    "internal_thermal_seed": "data/calibration/model-ncr-fresh-shell-20261120-r1/frozen-candidate.json",
+    "fit_cell": "2_009",
+    "training_shell_rmse_k": 0.5615672809006412,
+    "scope": "Effective electrical and surface response for source setting; actual cell temperature varies, not an isothermal material law",
+    "nominal_source_setting_c": 35
+  },
+  "qualification": "candidate",
+  "native_installed": false,
+  "evidence": {
+    "source_profile": "data/calibration/model-ncr-initial-temperature-20261120-r2/35C/frozen-candidate.json",
+    "source_sha256": "2ca8dec9b09aadc69dff63b44bae858d7e500c0b8a636c2c3230ba4703380646",
+    "report": "data/calibration/model-ncr-initial-temperature-20261120-r2/report.json",
+    "report_sha256": "b3f6164cca4417f3dfd1cf71bdb64a7484b8aaac99080b6c43519d1d2460a81f",
+    "rejections": "data/calibration/model-ncr-initial-temperature-20261120-r2/input-rejections.json",
+    "plan": "data/calibration/model-ncr-initial-temperature-20261120-r2/plan.json"
+  },
+  "registry_record": "e6fe932d553aba25e46d5bb75b581ffa3ecb1c89532dfcf8a41b45004342b4be"
+}

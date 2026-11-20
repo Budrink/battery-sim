@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "model_id": "a123-anr26650m1-b",
+  "component": "nominal_wltp_capacity_aging",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "a123-anr26650m1-b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "equation": "C/C0=exp[-a*(Irms/7A)^b*(Qwltp/1000Ah)^p]; Qwltp=Nwltp*published_positive_Ah_per_profile",
+    "a": 0.0021449795864887065,
+    "b": 2.207249927711738,
+    "power": 2.0308174642450836,
+    "training_cells": [
+      "95k km case",
+      "300k km case"
+    ],
+    "final_cells": [
+      "206k km case"
+    ],
+    "final_validation_opened": false,
+    "source_observations": "data/calibration/model-a123-aging-source-20261119-r3/observations.json",
+    "source_observations_sha256": "5c2ab7a6c589b5851fab3d41e23cf3de3f60844fbe807cd65ad9bb5f16932eff",
+    "identity_evidence": "data/model-registry/a123-anr26650m1b-identity-v2.json",
+    "identity_sha256": "8aa0f1b5b81814dfd2df7ef91ab2ed0ae31db97a47a929f712ba33dcd371f12c",
+    "initialization": "Retained compatible nominal-exposure seed; charge-convention label corrected, input magnitudes unchanged.",
+    "retained_seed": "examples/battery-models/a123-anr26650m1-b-aging-v1.json",
+    "retained_seed_sha256": "2e34ba2f58c3b76ac57c42f9f50fadfe139c3f8c2df00bd5e62cfd21433f577c",
+    "nominal_chamber_c": 25.0,
+    "nominal_capacity_ah": 2.5,
+    "current_rms_support_a": [
+      6.19,
+      10.36
+    ],
+    "scope": "Two fixed WLTP/characterization schedules only; no independent validation, thermal, SOC, or microscopic R1 qualification",
+    "unresolved": [
+      "Article describes60 repetitions repeated5 times, dataset README20 repeated15 times; both300 but auxiliary conditioning differs. Use dataset logs before calling nominal exposure physically qualified.",
+      "Source summary columns N-S contain equivalent-cycle estimates; not decoded as independent inputs. Target lifetime labels must not be regressors.",
+      "Dataset charge-balance resets and auxiliary tests mean WLTP-only throughput is not total measured lifetime throughput.",
+      "Original university PDF fetch403; primary article text obtained from author-posted context and indexed institutional manuscript.",
+      "Raw training logs show a different initial program and varying actual throughput with aging. Nominal-dose capacity fit remains provisional; per-block and auxiliary exposure not yet fitted."
+    ],
+    "limits": [
+      "RMS stress dependence is inferred from only two distinct input profiles and two cells",
+      "Intervening characterization and rebalancing implicitly included; do not add independent calendar aging",
+      "Published nominal input exposure needs raw current-log verification before final cross-protocol validation",
+      "No nominal target lifetime, final capacity, or measured intermediate capacity enters a predictor"
+    ]
+  },
+  "training_report": {
+    "95k km case": {
+      "rmse_fraction": 0.030956742881247636,
+      "max_abs_fraction": 0.07894154695879232,
+      "references": 29,
+      "split": "fit",
+      "final_capacity_ah": 0.3929,
+      "final_predicted_capacity_ah": 0.585991023861206
+    },
+    "300k km case": {
+      "rmse_fraction": 0.02026562231626534,
+      "max_abs_fraction": 0.03417176875570769,
+      "references": 45,
+      "split": "fit",
+      "final_capacity_ah": 1.6797,
+      "final_predicted_capacity_ah": 1.6523706337601107
+    }
+  },
+  "provenance": {
+    "training_run": "data/calibration/model-a123-capacity-20261119-r2",
+    "profile_sha256": "95e580f6e6fdefb692457f7b76e17c1466fced793a98afc84f31b94c9800fd38",
+    "training_report_sha256": "3a9a6f503a8090c9c0114ed6fb14e6b4dae45cfcc5047e2de858083e3bd95eb7",
+    "prior_profile": "examples/battery-models/a123-anr26650m1-b-aging-v1.json"
+  },
+  "license": "Repository CC-BY-SA-4.0; dataset README CC-BY-4.0; discrepancy retained",
+  "attribution": "Anselma, Kollmeyer, Lempert, Zhao; Borealis10.5683/SP3/23MFNE v1",
+  "interpretation": "Charge convention corrected to positive Ah; nominal input magnitudes and fit behavior essentially unchanged. Actual changing exposure and auxiliary history remain unqualified."
+}

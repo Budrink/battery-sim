@@ -1,0 +1,85 @@
+{
+  "profiles": [
+    {
+      "protocol": "L209",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l209-aging-v1.json",
+      "record": "3766d0d447ff717b4dec8f96e3e7e270c67b8b89aed2a091cf91a4e7538c46fa",
+      "development_screen_passed": true
+    },
+    {
+      "protocol": "L216",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l216-aging-v1.json",
+      "record": "92c7237b270d436f37cef48b9799363f991af1a1e5d36bab30a933713737d561",
+      "development_screen_passed": false
+    },
+    {
+      "protocol": "L207",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l207-aging-v1.json",
+      "record": "39b63ed45adcfe53d0ca10ce1bc31af0e0a09aff5840fa7875b56c4c01f8118e",
+      "development_screen_passed": true
+    },
+    {
+      "protocol": "L212",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l212-aging-v1.json",
+      "record": "c20bf4bbb108ae69645165452baa7cdbc4b34f00e05ca13cb4c8552b2d7459d9",
+      "development_screen_passed": true
+    },
+    {
+      "protocol": "L223",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l223-aging-v1.json",
+      "record": "0c7eda1297de009c8ae414bd25e13eccdf94f1f350c19fa51c2a40505ed5ed2b",
+      "development_screen_passed": false
+    },
+    {
+      "protocol": "L210",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l210-aging-v1.json",
+      "record": "810063c015ce3f70c0bb306cc9c0e7d21d77d81c688a72fbecf184aea24a848b",
+      "development_screen_passed": true
+    },
+    {
+      "protocol": "L215",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l215-aging-v1.json",
+      "record": "4b3d72b6480ca04f1b98eb19749baa3152ab868654d6c2c71e48c5870cd2e7b8",
+      "development_screen_passed": false
+    },
+    {
+      "protocol": "L225",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l225-aging-v1.json",
+      "record": "97c0921ac2bc07d3b47c15211cb02810634d1fc3d22857d15e30b8dd856c5031",
+      "development_screen_passed": false
+    },
+    {
+      "protocol": "L222",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l222-aging-v1.json",
+      "record": "a8bc833b43fb9cc481a861b943f954f5837a0c69e79f5152f5f2f8d615d4cb8c",
+      "development_screen_passed": false
+    },
+    {
+      "protocol": "L21",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l21-aging-v1.json",
+      "record": "8ee606779a05c7739a854426656d86ae32d1d9ab316ee2194ab7bca6cd4c852f",
+      "development_screen_passed": true
+    },
+    {
+      "profile": "examples/battery-models/panasonic-ncr18650b-calendar-expanded-v2.json",
+      "record": "35d9f32582047c396fa7b2b684d661c3d47db1a8b941608ecd5af51fb8907904"
+    },
+    {
+      "profile": "examples/battery-models/panasonic-ncr18650b-calendar-conditions-v1.json",
+      "record": "973e51394282ecab426873707a80929965315f827783ff5ac2c2505b3f05d5d3"
+    }
+  ],
+  "failures": {
+    "L219": {
+      "status": "input or fit rejected",
+      "error": "Unmapped/ambiguous source protocol: ['L219', 'V211']",
+      "folder": "data/calibration/model-ncr18650b-expansion-20261119-r1/L219"
+    },
+    "L09": {
+      "status": "input or fit rejected",
+      "error": "Invalid physical time",
+      "folder": "data/calibration/model-ncr18650b-expansion-20261119-r1/L09"
+    }
+  },
+  "not_thermal_qualification": true
+}

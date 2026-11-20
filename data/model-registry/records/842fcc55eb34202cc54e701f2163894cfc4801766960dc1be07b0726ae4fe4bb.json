@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-l03-aging-v2",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L03",
+    "condition": {
+      "temperature_c": 40.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp(-exp(p0)*sqrt(x)-exp(p1)*x^p2); x=positive nominal charges/1000",
+    "source_series": "data/calibration/model-ncr18650b-source-20261119-r3",
+    "source_manifest_sha256": "fc83351ff9e889538745fd1cc85d03fbe8f82f49edf5530721bfbe05edeb765f",
+    "training_cells": [
+      "2_009"
+    ],
+    "development_cells": [
+      "2_010"
+    ],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total L03 protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "40 C nominal chamber, mean SOC25%, swing2.5%; other cycling regimes not yet identified",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ],
+    "family": "sqrt_plus_power",
+    "parameters": [
+      -2.612161782974661,
+      -7.151792193306542,
+      5.999998362690927
+    ],
+    "selection": [
+      {
+        "family": "power",
+        "withheld_training_rmse_fraction": 0.01062966592955269
+      },
+      {
+        "family": "sqrt_plus_power",
+        "withheld_training_rmse_fraction": 0.006949856098510294
+      }
+    ],
+    "retained_prior": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "retained_prior_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-ncr-two-rate-campaign-20261120-r2/L03/frozen-candidate.json",
+    "source_sha256": "af28e6ad13ec7f42654d26f4810959b109da569173d704f9e18ac810a7085aa2",
+    "report": "data/calibration/model-ncr-two-rate-campaign-20261120-r2/L03/report.json",
+    "report_sha256": "dd72468027fb532997366de14eb04e17d51bde5d1709c74743d69e1b5215b7ab",
+    "selection": "Training-only withheld ages; final cells not used"
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "protocol": "L03",
+    "condition": {
+      "temperature_c": 40.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling"
+    },
+    "observable": "capacity, not microscopic/native/thermal qualification"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

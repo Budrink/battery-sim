@@ -1,0 +1,187 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "kokam-slpb533459h4-fresh-electrical-v1",
+  "parameters": {
+    "c20_discharge_capacity_ah": 0.7353625639380139,
+    "soc": [
+      0.0,
+      0.025,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      0.95,
+      1.0
+    ],
+    "ocv_v": [
+      2.780900941485914,
+      3.087039632962901,
+      3.3742258113090275,
+      3.496178857596473,
+      3.6026242383406677,
+      3.7184381882077275,
+      3.7630849500213226,
+      3.782944045977324,
+      3.8235117163670687,
+      3.880051495706428,
+      3.9657425168011726,
+      4.075444412595543,
+      4.125338846549229,
+      4.189141782640306
+    ],
+    "r0_ohm": [
+      0.02566228983333947,
+      0.026013974859564717,
+      0.026984420269693932,
+      0.02770472154191012,
+      0.027905089195905626,
+      0.02773743596087515,
+      0.027444385195788786,
+      0.02704771436217936,
+      0.02665150272308453,
+      0.02639603270603924,
+      0.02629622096732096,
+      0.026277435322947563,
+      0.026320535121495313,
+      0.02633688188772321
+    ],
+    "rc_branches": [
+      {
+        "tau_s": 300.0,
+        "resistance_ohm": 0.02172841208771209,
+        "capacitance_f": 13806.807363049636
+      }
+    ],
+    "current_interpolation": "right_hold",
+    "selection": [
+      {
+        "taus_s": [
+          1.0
+        ],
+        "fit_block_rmse_v": 0.014869616719741642,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          3.0
+        ],
+        "fit_block_rmse_v": 0.014868618381893213,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          10.0
+        ],
+        "fit_block_rmse_v": 0.014864555075527698,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          30.0
+        ],
+        "fit_block_rmse_v": 0.014857246586194328,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          100.0
+        ],
+        "fit_block_rmse_v": 0.01484034898237508,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          300.0
+        ],
+        "fit_block_rmse_v": 0.01479544445138078,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          0.3,
+          10.0
+        ],
+        "fit_block_rmse_v": 0.014864837757336326,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          1.0,
+          30.0
+        ],
+        "fit_block_rmse_v": 0.014858683408555097,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          3.0,
+          100.0
+        ],
+        "fit_block_rmse_v": 0.014842906266785737,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          10.0,
+          300.0
+        ],
+        "fit_block_rmse_v": 0.014798955119076833,
+        "monotonic_ocv": true
+      }
+    ],
+    "electrical_model": "passive_multi_rc",
+    "model_id": "kokam-slpb533459h4",
+    "qualification": "candidate",
+    "native_installed": false,
+    "geometry": "pouch",
+    "temperature_c": 40.0,
+    "training_cells": [
+      "Cell1",
+      "Cell2",
+      "Cell3",
+      "Cell5"
+    ],
+    "development_cells": [
+      "Cell6",
+      "Cell7"
+    ],
+    "source": "data/experiments/kokam-oxford-v1/raw/Oxford_Battery_Degradation_Dataset_1.mat",
+    "source_sha256": "a8f0b928f4ea77d7ba98b97194b78cc77336f2338fee8b57573d043f0cf26781",
+    "split_policy": "data/model-registry/splits/kokam-oxford-v1-v1.json",
+    "source_aging_seed": "data/calibration/model-aging-kokam-20261119-r1/frozen-candidate.json",
+    "source_aging_seed_sha256": "914d28c00fd2714825ff49164bf8e2b99eabfad280bf6bb84e215c6201b17531",
+    "observed_scope": "Fresh OCVdc/C1dc only; charge-derived interval input and source-Ah conditional",
+    "license": "ODbL-1.0; individual contents DbCL-1.0",
+    "attribution": "Oxford Battery Degradation Dataset 1, Howey and Birkl, 2017; doi:10.5287/bodleian:KO2kdmYGg; Birkl, Diagnosis and Prognosis of Degradation in Lithium-Ion Batteries, DPhil thesis, Oxford 2017",
+    "limits": [
+      "No cylindrical or FSRI thermal coefficients transferred to this pouch cell",
+      "Effective electrical relaxation; parameters not uniquely identified from two CC levels",
+      "No charge, aged electrical, transient-drive or autonomous thermal qualification"
+    ]
+  },
+  "evidence": {
+    "fit_run": "data/calibration/model-kokam-fresh-electrical-20261119-r4",
+    "fit_report_sha256": "cec5024c08f25cb5cbc327f956829b5464943117335386eab8db6bb0e49b933d",
+    "whole_example": "data/calibration/model-kokam-drive-check-20261119-r1/report.json",
+    "whole_example_sha256": "e991a570fc890e68118b424437bf65c14a2ff633db804b12fa19e476d1245ff3",
+    "development_not_final": true,
+    "initial_example_soc": "Frozen OCV inverted at first zero-current sample only",
+    "native_installed": false
+  },
+  "compatibility": {
+    "model": "kokam-slpb533459h4",
+    "scope": "Fresh nominal40C pouch, two discharge currents and conditional full example cycle"
+  },
+  "qualification": "candidate",
+  "producer_core": "778a149e0242925cffafae1407f7d918081c63240a63cd84aa8e3d71043e54fd",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

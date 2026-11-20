@@ -1,4 +1,12 @@
 if(BUILD_TESTING)
+    add_executable(battery_sim_charge_aging_test native/tests/chemistry/charge_aging.cpp)
+    target_include_directories(battery_sim_charge_aging_test PRIVATE native/core/include)
+    add_test(NAME charge_aging_analytic COMMAND battery_sim_charge_aging_test)
+    add_executable(battery_sim_charge_aging_cuda_test native/tests/chemistry/charge_aging.cpp)
+    target_compile_definitions(battery_sim_charge_aging_cuda_test PRIVATE CHARGE_AGING_CUDA=1)
+    target_link_libraries(battery_sim_charge_aging_cuda_test PRIVATE battery_native_core)
+    add_test(NAME cuda_charge_aging COMMAND battery_sim_charge_aging_cuda_test)
+    set_tests_properties(cuda_charge_aging PROPERTIES TIMEOUT 120 LABELS "cuda;chemistry")
     add_executable(battery_sim_finite_endpoint_test native/tests/gas/finite_endpoint.cpp)
     target_include_directories(battery_sim_finite_endpoint_test PRIVATE native/core/include)
     add_test(NAME gas_finite_endpoint COMMAND battery_sim_finite_endpoint_test)
@@ -189,8 +197,10 @@ if(BUILD_TESTING)
         add_test(NAME cuda_editor_suspends_viewer COMMAND battery_sim_viewer
             ${CMAKE_SOURCE_DIR}/examples/contracts/laboratory-demo.json
             --hidden --play --editor --frames 12)
+        # Editor startup paints ONE frozen preview; subsequent frames must reuse
+        # it and physical time must remain at zero (even with --play).
         set_tests_properties(cuda_editor_suspends_viewer PROPERTIES TIMEOUT 60
-            LABELS "cuda;ui" PASS_REGULAR_EXPRESSION "Simulation window rendered frames: 0")
+            LABELS "cuda;ui" PASS_REGULAR_EXPRESSION "mode=live; t=0.000[\r\n]+Simulation window rendered frames: 1")
         add_executable(battery_sim_module_starter_test native/tests/visualization/module_starter.cpp)
         target_link_libraries(battery_sim_module_starter_test PRIVATE battery_run battery_visual_data)
         add_test(NAME cuda_module_starter COMMAND battery_sim_module_starter_test
@@ -497,3 +507,8 @@ target_link_libraries(battery_sim_cylinder_contract_test PRIVATE battery_native_
 add_test(NAME cylinder_contract_geometry COMMAND battery_sim_cylinder_contract_test ${CMAKE_SOURCE_DIR}/examples/contracts/fsri30-curved-shell.json)
 add_test(NAME cuda_cylinder_contract COMMAND battery_sim_cylinder_contract_test ${CMAKE_SOURCE_DIR}/examples/contracts/fsri30-curved-shell.json 1)
 set_tests_properties(cuda_control_volume_geometry cuda_cylinder_contract PROPERTIES LABELS "cuda;numerical" TIMEOUT 120)
+add_executable(battery_sim_cylinder_joule_test native/tests/electrical/cylinder_joule.cpp)
+target_link_libraries(battery_sim_cylinder_joule_test PRIVATE battery_native_core)
+add_test(NAME cylinder_joule_geometry COMMAND battery_sim_cylinder_joule_test)
+add_test(NAME cuda_cylinder_joule COMMAND battery_sim_cylinder_joule_test --cuda)
+set_tests_properties(cuda_cylinder_joule PROPERTIES LABELS "cuda;numerical" TIMEOUT 120)

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "hg2-kit-v2-cycle-oil-baths",
+  "parameters": {
+    "bath_h_w_per_m2_k": {
+      "25": 44.77217963581915,
+      "40": 50.260081990556905
+    }
+  },
+  "evidence": {
+    "profile": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+    "profile_sha256": "bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf",
+    "fit": "data/calibration/hg2-thermal-source-20261119-r3",
+    "later_check": "data/calibration/hg2-thermal-source-20261119-r4-check",
+    "numerical_checks": {
+      "accepted": true,
+      "path": "data/development/hg2-cycle-source-qualification-20261119-r1/checks.json"
+    },
+    "full_warmup_validation": false,
+    "strict_thermal_screen_passed": false,
+    "interpretation": "Conditioned normal-cycle heat candidate; not native chemistry/aging implementation"
+  },
+  "compatibility": {
+    "fixture": "KIT stirred oil baths P2/P3",
+    "stage": "normal-cycle heat model r3"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

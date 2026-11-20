@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "paired_discharge_constrained_accessibility",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": [
+    -7.288239891886355,
+    -0.6349894443397536,
+    -5.039163608913321,
+    7.8711768973643235,
+    1.3189341157986512,
+    0.6125520123976681
+  ],
+  "coefficients": {
+    "a": 0.0006835300814380967,
+    "b": 0.5299410821660591,
+    "d0": 0.0064791651686671335,
+    "beta": 7.8711768973643235,
+    "kappa": 3.7394334492681307,
+    "tau_days": 1.845134200780534
+  },
+  "law": "A=1-D-B; Ddot=(a/(D+d0)+b*D^2)*positive_rate*A; Bdot=kappa*D*absolute_rate*A-B/tau",
+  "selected_weight": 1.0,
+  "diagnostic_only": true,
+  "selected_by_temporal_forecast": false,
+  "observation": "Capacity is an accessible-stock proxy at each discharge endpoint. No closed voltage-cutoff or thermal model is inferred.",
+  "states": {
+    "D": "destroyed fraction of initial stock",
+    "B": "protected blocked fraction of initial stock",
+    "A": "1-D-B"
+  },
+  "units": {
+    "time": "day",
+    "weighted_exposure": "Ah/(3.25Ah*1000)*exp(beta*(V-3.7))"
+  },
+  "scope": "NCR L217/L224 previously exposed cells;fit117/079,check118/081. First/second RTP25 endpoint capacity differences and long-rest contrasts.",
+  "limits": [
+    "Conditional endpoint-capacity proxy, not a closed electrical cutoff simulation.",
+    "Weight1 retained as an explicitly constrained diagnostic. Automatic joint temporal forecast preferred weight0; this is not a selected superior lifetime fit.",
+    "Other-cell081 lifetime transfer failed:29.1514pp RMS,0.13692Ah final versus1.94569Ah measured.",
+    "Paired-discharge error improved to0.00939Ah on079 and0.01008Ah on081. This does not validate microscopic destruction D.",
+    "Three inherited starts agree locally on079 Dfinal0.669842..0.669849; no global identifiability claim.",
+    "Recovery0790.1260Ah agrees with0.12653 measured;0810.12503 overestimates0.07693.",
+    "Final validation cells remain sealed. No native/CUDA promotion, SOC/energy changes, or FSRI parameter changes."
+  ],
+  "evidence": {
+    "run": "data/calibration/model-ncr-repeat-access-20261120-r2",
+    "report_sha256": "36f4a6de5b9f7cd0fad6f8422746483c1ad5813587cfa75f84c383a24a6c51c8",
+    "input_manifest_sha256": "e0222ff7497feaa39b93e0d408afd96f6463f8214872197966d714d3aea0efa4",
+    "numerical_report": "data/development/ncr-repeat-qualification-20261120-r2/report.json",
+    "numerical_sha256": "93371f4be9291fd309ca77d85ff490a947fc9c65608cd42471031eb112cea209",
+    "targeted_tests_passed": 27
+  }
+}

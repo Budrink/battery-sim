@@ -1,0 +1,37 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "a123-anr26650m1-b-aged-electrical-v1",
+  "parameters": {
+    "model_id": "a123-anr26650m1-b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": [
+      2.5332802764700517,
+      0.09564171757605117
+    ],
+    "equation": "R0=R0fresh*exp(p0*(1-retention)); R1=R1fresh*exp(p1*(1-retention)); C1 fixed",
+    "retained_electrical": "examples/battery-models/a123-anr26650m1-b-electrical-v1.json",
+    "retained_thermal": "examples/battery-models/a123-anr26650m1-b-shell-response-v1.json",
+    "retained_capacity": "data/calibration/model-a123-capacity-refined-20261120-r1/frozen-candidate.json",
+    "internal_voltage_rmse_v": 0.06362030977069776,
+    "source_plan": "data/calibration/model-a123-aged-coupled-20261120-r3/plan.json"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-a123-aged-coupled-20261120-r3/frozen-candidate.json",
+    "source_sha256": "1e789eb76ef2d8411e78419799fa8e344dd6badf16c7c630b711f7b7b7680c32",
+    "report": "data/calibration/model-a123-aged-coupled-20261120-r3/report.json",
+    "report_sha256": "58eb75e85d0d6183d091791de9be6e62141ebf2fd4a5e4845f59307d69401be2",
+    "final_cells_opened": false
+  },
+  "compatibility": {
+    "model_id": "a123-anr26650m1-b",
+    "component": "age-dependent passive electrical with retained shell response",
+    "scope": "Two original training cells; snapshots and nominal exposure, missing lifetime inputs not fabricated"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "model_id": "samsung-inr21700-30t",
+  "scope": "CC 2.8C fast charge 10-80% SOC / drive-cycle protocol at nominal 25 C; capacity retention only",
+  "profile_path": "data/calibration/model-aging-samsung30t-20261119-r1/frozen-candidate.json",
+  "profile_sha256": "f0a5b3cdb2bc89e46ec6b426955b217ab424b06ff62af5a29db2abb4072a5576",
+  "source": "data/experiments/samsung-30t-aging-v2/raw/02-Samsung 30T Fast Charging-Aging Tests_Data Summary - SIX Protocols.xlsx",
+  "source_sha256": "5c096abb77616c28367791560227d73eeb9d0511cf1d55e71c4d45832dba44eb",
+  "policy_path": "data/model-registry/splits/samsung-30t-aging-v2-v1.json",
+  "policy_sha256": "615097d49e9158abb6c3d5c38331a88c56d8d899a0aa9fe02d78aec52c6a44c7",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/samsung_aging.py": "1c78c00534a214064e890463768ef83ec617ba1e458837d60a6ce59686e7f7b4"
+  },
+  "final_cells": [
+    "CONSTANT CURRENT SECOND CELL"
+  ],
+  "output": "data/calibration/model-aging-samsung30t-validation-20261119-r1",
+  "acceptance": {
+    "each_cell_rmse_fraction_max": 0.03,
+    "each_cell_max_abs_fraction_max": 0.06,
+    "rationale": "Engineering first-pass capacity prediction tolerance: 3 percentage points RMSE and 6 points worst error; not instrument uncertainty"
+  },
+  "initial_condition": "Only the first measured capacity normalizes C0; no subsequent measured capacity feeds prediction",
+  "scoring": "Every published capacity observation; no tail cut, time shift, refit, cell-specific rate, or residual-based exclusion",
+  "exposure": "Published protocol-cycle count; no inferred Ah or equivalent-full-cycle substitution",
+  "after_opening": "Frozen-check evidence only; subsequent fitting against these outcomes spends their independence",
+  "created_at": "2026-11-19T12:51:47.616532+00:00"
+}

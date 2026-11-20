@@ -73,6 +73,13 @@ void check_contract(const J& e, J old) {
     rejects(e, [](J& j) {
         j["battery_models"][0]["contents"]["conversion"]["degradation_access_time_s"] = -1.;
     });
+    auto aging=e;
+    aging["battery_models"][0]["contents"]["conversion"]["charge_degradation_per_nominal_charge"]=1e-4;
+    aging["battery_models"][0]["contents"]["electrical"]={{"resistance_ohm",.02},{"nominal_capacity_coulomb",10800.}};
+    const auto aging_native=battery::compile_experiment(aging);
+    require(aging_native["cells"][0]["conversion"]["charge_degradation_per_nominal_charge"]==1e-4,
+            "Contract drops charge-induced R1 aging");
+    rejects(aging,[](J& j){j["battery_models"][0]["contents"]["conversion"]["charge_degradation_per_nominal_charge"]=-1.;});
     auto& original = old["cells"][0];
     original["pose"] = {{"position_m", {0, 0, 0}}, {"orientation_xyzw", {0, 0, 0, 1}}};
     original["degradation"] = {{"initial_damage", 0}, {"aging_fraction", 0}};

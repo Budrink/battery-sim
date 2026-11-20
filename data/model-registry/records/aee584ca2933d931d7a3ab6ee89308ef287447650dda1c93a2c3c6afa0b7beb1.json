@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "kind": "numerical_method",
+  "scope": "hg2-intact-interval-energy-bridge-v1",
+  "parameters": {
+    "source": "scripts/battery_models/heat_bridge.py",
+    "source_sha256": "df34c44b35e5444cd0ac4d1e7c344c2d7bc8b05bceb93f6fc4a3d77651179dab",
+    "source_treatment": "Constant interval power from accounted integrated heat; linear bath; exact modal transport"
+  },
+  "evidence": {
+    "numerical_checks": {
+      "accepted": true,
+      "cuda_vs_interval_k": {
+        "HG2": 0.00037928131752096306,
+        "HG2:case:+x": 0.0010048073264670165,
+        "HG2:case:+y": 0.0010048073251027745,
+        "HG2:case:-x": 0.0010048073255006784,
+        "HG2:case:-y": 0.0010048073269786073,
+        "HG2:case:-z": 0.0010070812750200275,
+        "HG2:case:+z": 0.0010070812763842696
+      },
+      "halved_interval_delta_k": 2.0767271848853852e-05,
+      "reference_residual_j": 1.0206662182099535e-09,
+      "cuda_residual_j": 3.162483608321054e-10,
+      "binary_sha256": "5b8dae9b064ded31323119a0011a0a51d8b0a5dd81a1674f3995a03f1d0336b8",
+      "code_sha256": {
+        "qualify_heat_bridge.py": "b41302306af7f559d1698942c14ea86105ffe5f4f5d681f9efeb5abbfe5625a2",
+        "heat_bridge.py": "df34c44b35e5444cd0ac4d1e7c344c2d7bc8b05bceb93f6fc4a3d77651179dab"
+      },
+      "scope": "Thermal interval-energy bridge on intact native HG2 cylinder; RC, entropy, aging physics not installed or qualified"
+    },
+    "isolated_checks": "tests.test_battery_characterization",
+    "result_path": "data/development/hg2-rc-heat-bridge-20261119-r2/checks.json",
+    "result_sha256": "c70c2114e39de663cfcea9c26072bf3d82e621a1d60a6b9d320fd0186faa9186",
+    "full_warmup_validation": true,
+    "scope": "Isolated from-zero intact cylinder numerical operator only; no experimental fit or RC/native chemistry validation"
+  },
+  "compatibility": {
+    "cell_geometry": "hg2-native-cylinder-160-volumes",
+    "stage": "intact-linear-thermal",
+    "source": "interval-energy"
+  },
+  "qualification": "numerically_verified",
+  "producer_core": "5b8dae9b064ded31323119a0011a0a51d8b0a5dd81a1674f3995a03f1d0336b8",
+  "transferable_as": "numerical_method",
+  "calibrated": false,
+  "validation_passed": false
+}

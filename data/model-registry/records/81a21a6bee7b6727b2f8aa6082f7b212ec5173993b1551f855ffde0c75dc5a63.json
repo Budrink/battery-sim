@@ -1,0 +1,231 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "turnigy-graphene-5000mah-65c-warm-electrical-validated-v1",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "turnigy-graphene-5000mah-65c",
+    "component": "25c-40c-drive-electrical",
+    "qualification": "validated",
+    "native_installed": false,
+    "parent_candidate": "examples/battery-models/turnigy-graphene-5000mah-65c-electrical-v1.json",
+    "parent_candidate_sha256": "d1a9e8a39bf00f1ddd99b3b6374c1782ba854faa9f3715b75596960627ff8af2",
+    "parameters": {
+      "25 degC": {
+        "tau_s": 3.0,
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.8086010903069334,
+          3.40185220492294,
+          3.5548433557049073,
+          3.6828009128421337,
+          3.7171070977311396,
+          3.7502932367049104,
+          3.793095850387941,
+          3.8246792584378975,
+          3.86622450654124,
+          3.925933478456983,
+          4.010703360001001,
+          4.107764811046578,
+          4.152736487462846,
+          4.19986594169728
+        ],
+        "r0_ohm": [
+          0.0050167477934339785,
+          0.004730966010501568,
+          0.0032047576430069328,
+          0.0026069119063056824,
+          0.0022207938201042644,
+          0.0019996981601487227,
+          0.001778108022911323,
+          0.0015643059506232839,
+          0.0014391555831900148,
+          0.0014085417807103327,
+          0.0013858839325770053,
+          0.0015705910197375342,
+          0.0015913752150296862,
+          0.0015436986718428477
+        ],
+        "r1_ohm": 0.002723737606233719,
+        "polarization_capacitance_f": 1101.4276827305277,
+        "c20_discharge_capacity_ah": 4.71837,
+        "selection": [
+          {
+            "tau_s": 1.0,
+            "heldout_hppc_block_rmse_v": 0.005769921242617859
+          },
+          {
+            "tau_s": 3.0,
+            "heldout_hppc_block_rmse_v": 0.005432960809657425
+          },
+          {
+            "tau_s": 10.0,
+            "heldout_hppc_block_rmse_v": 0.005772797489866185
+          },
+          {
+            "tau_s": 30.0,
+            "heldout_hppc_block_rmse_v": 0.006425292771053707
+          },
+          {
+            "tau_s": 100.0,
+            "heldout_hppc_block_rmse_v": 0.00715861555912699
+          },
+          {
+            "tau_s": 300.0,
+            "heldout_hppc_block_rmse_v": 0.008035391502706733
+          }
+        ],
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "current_interpolation": "right_hold",
+        "sources": [
+          "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/25 degC/04-17-19_02.24 773_C20DisCh_25degC_Turnigy_Graphene.mat",
+          "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/25 degC/04-15-19_17.42 773_HPPC_25degC_Turnigy_Graphene.mat"
+        ],
+        "source_sha256": [
+          "562ccbe96bc8ba486f87e4aa552859f14038e6f32b848029ecc378499118630f",
+          "76fe540364dcad0b495e26ea393b34a040aef3666fd8204edcd32a2cc45060f3"
+        ]
+      },
+      "40 degC": {
+        "tau_s": 3.0,
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.8107787900245857,
+          3.392565528061907,
+          3.5442033897815097,
+          3.675169596799163,
+          3.7072121210831925,
+          3.742356551558921,
+          3.7918107675638617,
+          3.8246646268392244,
+          3.866916901962105,
+          3.927386413272763,
+          4.014058824182982,
+          4.104085589891413,
+          4.1487411485594174,
+          4.195221856917998
+        ],
+        "r0_ohm": [
+          0.001166599884810741,
+          0.0012961754976205584,
+          0.001312406215215012,
+          0.0012757299032026344,
+          0.0012288882367911744,
+          0.0012042138845639206,
+          0.0011204427572440556,
+          0.0010531019017171227,
+          0.0010101051667038877,
+          0.0010015614477020542,
+          0.0010108418799590995,
+          0.0009927379979333367,
+          0.0010453662008098035,
+          0.0010101939227434786
+        ],
+        "r1_ohm": 0.001319123794832873,
+        "polarization_capacitance_f": 2274.2368925124924,
+        "c20_discharge_capacity_ah": 4.73181,
+        "selection": [
+          {
+            "tau_s": 1.0,
+            "heldout_hppc_block_rmse_v": 0.010562832033272662
+          },
+          {
+            "tau_s": 3.0,
+            "heldout_hppc_block_rmse_v": 0.010474712523563495
+          },
+          {
+            "tau_s": 10.0,
+            "heldout_hppc_block_rmse_v": 0.010659242720777916
+          },
+          {
+            "tau_s": 30.0,
+            "heldout_hppc_block_rmse_v": 0.01096754446738474
+          },
+          {
+            "tau_s": 100.0,
+            "heldout_hppc_block_rmse_v": 0.011314179749203209
+          },
+          {
+            "tau_s": 300.0,
+            "heldout_hppc_block_rmse_v": 0.011619108467207203
+          }
+        ],
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "current_interpolation": "right_hold",
+        "sources": [
+          "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/40 degC/04-05-19_06.00 761_C20DisCh_40degC_Turnigy_Graphene.mat",
+          "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/40 degC/04-03-19_17.28 761_HPPC_40degC_Turnigy_Graphene.mat"
+        ],
+        "source_sha256": [
+          "dadfd3d4d77760d8873cc4de37e69cd942b4676a34dcefd1693ce261671625cb",
+          "4c5ab5c2864e640f66006d9969fe5b858f46bf98040a01bde4e6aee1ea4025ed"
+        ]
+      }
+    },
+    "scope": "25/40C four whole Mixed7/8 protocols on the same physical source cell; no thermal/aging/native qualification",
+    "initial_condition": "SOC=1 after publisher-declared4.2V/5mA charge; initialRC=R1*0.005A; no fitted SOC offset or subsequent reset",
+    "current_convention": "Right-held input as selected from fit HPPC counter audit; full history, no sourceAh input toSOC",
+    "independent_validation": "data/calibration/model-turnigy-warm-validation-20261119-r1/report.json",
+    "independent_validation_sha256": "088b3bb8bfa01c4511516d624fa877bce395e75292541040300d8ac3fad19370",
+    "validation_plan": "data/model-registry/validation-plans/78c7d43f107f6fbd32c9643448f4c379f625b5fd68231fa3ff888d865b4c35d1.json",
+    "limits": [
+      "Independent whole protocols on the same physical source cell; no independent-cell or manufacturing-lot validation.",
+      "Only25C/40C drive cycles and source4.2V/5mA full-charge boundary; SOC propagated from current without counter feedback.",
+      "No cold, continuous temperature interpolation, thermal fixture, long-term aging, abuse or native qualification.",
+      "C20 usable capacity and OCV/resistance belong to this source cell; nominal label5Ah unchanged."
+    ],
+    "license": "CC-BY-4.0"
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": true,
+      "report": "data/calibration/model-turnigy-warm-validation-20261119-r1/report.json",
+      "sha256": "088b3bb8bfa01c4511516d624fa877bce395e75292541040300d8ac3fad19370",
+      "whole_protocols": 4,
+      "independent_physical_cell": false
+    },
+    "parameters_unchanged": true
+  },
+  "compatibility": {
+    "model_id": "turnigy-graphene-5000mah-65c",
+    "scope": "25/40C four whole Mixed7/8 protocols, same source physical cell",
+    "state": "Current-integrated SOC and exact fixed-C RC, no thermal/native qualification"
+  },
+  "qualification": "validated",
+  "producer_core": "070f7d40e0bc36d96db6b44df216f0b22cdf513a47f2017600f0eff18d17fcc1",
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

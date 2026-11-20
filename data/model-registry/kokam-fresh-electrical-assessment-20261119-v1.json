@@ -1,0 +1,30 @@
+{
+  "record": "958dc1c761878537ec702dbc44991be8d71db13244e069166c12d91c0e78a1f9",
+  "profile": "examples/battery-models/kokam-slpb533459h4-electrical-v1.json",
+  "evidence": {
+    "fit_run": "data/calibration/model-kokam-fresh-electrical-20261119-r4",
+    "fit_report_sha256": "cec5024c08f25cb5cbc327f956829b5464943117335386eab8db6bb0e49b933d",
+    "whole_example": "data/calibration/model-kokam-drive-check-20261119-r1/report.json",
+    "whole_example_sha256": "e991a570fc890e68118b424437bf65c14a2ff633db804b12fa19e476d1245ff3",
+    "development_not_final": true,
+    "initial_example_soc": "Frozen OCV inverted at first zero-current sample only",
+    "native_installed": false
+  },
+  "drive_metrics": {
+    "voltage_rmse_v": 0.008680368298330972,
+    "voltage_max_abs_v": 0.027328341974023118,
+    "soc_min": 0.2956725696146111,
+    "soc_max": 0.953089705946766,
+    "rc_max_interval_residual_j": 3.4139358007223564e-15,
+    "rc_resistor_heat_j": 39.48737194213663,
+    "rc_storage_change_j": 0.9437894781345766,
+    "rc_work_j": 40.43116142027172,
+    "source_sha256": "144cdf5aec7467bcce5445e132495e8477f4e08d9963c221d8ba5d7970a7a97d",
+    "current_interpolation": "right_hold",
+    "initial_soc": 0.4837150392722364,
+    "counter_vs_integrated_max_error_ah": 3.295493888975931e-05,
+    "refit": false,
+    "qualification": "development; initial voltage conditions initial SOC",
+    "parameters_unchanged": true
+  }
+}

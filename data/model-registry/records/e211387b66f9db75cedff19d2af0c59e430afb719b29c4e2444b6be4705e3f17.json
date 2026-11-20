@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "kokam-slpb533459h4-aged-electrical-v1",
+  "parameters": {
+    "model_id": "kokam-slpb533459h4",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": [
+      3.276879932291882e-10,
+      1.2403664921828068e-10,
+      4.415321163296512e-12,
+      2.665997104023505e-12,
+      1.4977996259424282e-12,
+      2.7350375972840072e-12,
+      3.303989829718333e-12,
+      9.398381464744214e-13,
+      2.461154211810033e-13,
+      1.1948074002166403e-12,
+      1.7123313922371604e-12,
+      1.6954146112627436e-12,
+      1.0433538722997321e-12,
+      1.7324382784517528e-13,
+      -9.256262968196572e-14,
+      -8.749211849249702e-14
+    ],
+    "equation": "R0=R0fresh*exp(a0*(1-retention)); R1=R1fresh*exp(a1*(1-retention)); C1 fixed; U=Ufresh+(1-retention)*deltaU(SOC)",
+    "retained_capacity_law": "examples/battery-models/kokam-slpb533459h4-aging-v1.json",
+    "retained_thermal": "data/calibration/model-kokam-shell-thermal-20261120-r2/frozen-candidate.json",
+    "retained_electrical": "examples/battery-models/kokam-slpb533459h4-electrical-v1.json",
+    "training_block_voltage_rmse_v": 0.06649913980432323,
+    "source_plan": "data/calibration/model-kokam-aged-coupled-20261120-r1/plan.json"
+  },
+  "evidence": {
+    "profile": "examples/battery-models/kokam-slpb533459h4-aged-electrical-v1.json",
+    "profile_sha256": "a4a7ad22e027de0cb09cb5a773f710815a3b111e3928b336c129c9887a423b2b",
+    "report": "data/calibration/model-kokam-aged-coupled-20261120-r1/report.json",
+    "report_sha256": "7f02324cefdfd5153ab661d0e380df66d4db144b16928dd711e760bd11238557",
+    "native_installed": false,
+    "final_validation_opened": false
+  },
+  "compatibility": {
+    "model_id": "kokam-slpb533459h4",
+    "component": "age-dependent electrical with frozen thermal checks",
+    "scope": "age-dependent electrical with frozen thermal checks"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

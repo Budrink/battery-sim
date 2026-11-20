@@ -1,0 +1,80 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-l212-aging-v3",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L212",
+    "condition": {
+      "temperature_c": 20.0,
+      "soc_mean": 0.4,
+      "soc_swing": 0.5,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.05,
+      "nominal_average_discharge_c_rate": 0.75,
+      "nominal_peak_discharge_c_rate": 1.5,
+      "discharge_pulse_frequency_hz": 0.25,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp(-exp(p0)*sqrt(x)-exp(p1)*x^p2); x=positive nominal charges/1000",
+    "source_series": "data/calibration/model-ncr-all-protocols-20261120-r3/L212/sources",
+    "source_manifest_sha256": "3b503142377279beecc874481df15fd4ad6a9dc523cff6d2cac03ca421b4a469",
+    "retained_seed": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "retained_seed_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+    "seed_use": "Numerical initialization only; no claim of cross-protocol qualification",
+    "training_cells": [
+      "2_111"
+    ],
+    "development_cells": [
+      "2_127",
+      "2_112"
+    ],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ],
+    "family": "sqrt_plus_power",
+    "parameters": [
+      -2.294120561319619,
+      -2.3978219384422075,
+      4.562444005670072
+    ],
+    "selection": [
+      {
+        "family": "power",
+        "withheld_training_rmse_fraction": 0.011229765582428324
+      },
+      {
+        "family": "sqrt_plus_power",
+        "withheld_training_rmse_fraction": 0.010587303667954136
+      }
+    ],
+    "retained_prior": "examples/battery-models/panasonic-ncr18650b-l212-aging-v2.json",
+    "retained_prior_sha256": "1e5a79c087978f10942e6276b03f6f0642b0cd45314ee3fee5b6a0823b6fd754"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-ncr-all-protocols-20261120-r3/L212/frozen-candidate.json",
+    "source_sha256": "23b291815158013cfb0c719483c7cfcdf5c2bdcb8d0cd2b63141a4cbe9ca036d",
+    "report": "data/calibration/model-ncr-all-protocols-20261120-r3/L212/report.json",
+    "report_sha256": "56d196b3bec4501e09c8ccb5914859da7ec3dddc0d501d15536a33f20e880b7b",
+    "plan": "data/calibration/model-ncr-all-protocols-20261120-r3/plan.json",
+    "qualification_scope": "All usable unsealed source histories; training-only family choice. Other-cell failures preserved, no universal chemistry/native promotion."
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "protocol": "L212",
+    "scope": "Total capacity loss under exact source protocol; do not add calendar loss"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

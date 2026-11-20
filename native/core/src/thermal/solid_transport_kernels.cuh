@@ -239,7 +239,8 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
             const double charge_rate =
                 charging_precursor_rate(c, m.electrical, current, charge_capacity_fraction(c, s, fraction)) *
                 runtime.runaway_power_scale;
-            const double r1 = degradation_rate(c, s.temperature_k) * runtime.runaway_power_scale;
+            const double r1 = degradation_rate(c, s.temperature_k) * runtime.runaway_power_scale +
+                              charge_degradation_rate(c, m.electrical, current);
             const double kb = completion_rate(c, s.temperature_k) * runtime.runaway_power_scale;
             const double phi = precursor_branch(c, s.temperature_k);
             const double capmin = conversion_min_capacity(c, volume[i].capacity_j_per_k, fraction);

@@ -1,0 +1,19 @@
+{
+  "model_id": "lg-e66",
+  "profile": "examples/battery-models/lg-e66-electrical-v2.json",
+  "profile_sha256": "af0fc9d4bfc969df638b122ea7539ed2dd91a1f0418607e4a12776fd36152848",
+  "validation_report": "data/calibration/model-e66-warm-validation-20261119-r1/report.json",
+  "validation_report_sha256": "0c4f11fb465f03952201653229fbcf18a1ee448e8c68431e2de95e7cc24b6880",
+  "plan": "data/model-registry/validation-plans/82e3940cfe3513c09d99e604fe3d002153ed4f09b24a156f9f239c6294c532ee.json",
+  "qualification": "candidate",
+  "full_campaign_accepted": false,
+  "parameters_unchanged": true,
+  "remaining_sealed_final_files": 9,
+  "limits": [
+    "Whole1C discharges at10/25C fail RMS gates (83.71/125.84mV); maximum error and source/energy gates pass.",
+    "Only initialAh initializes unlogged constant-current prehistory (~2s); all laterSOC integratescurrent.",
+    "Source counter closure<=0.000358Ah; no evidence that integration error explains voltage mismatch.",
+    "25C capacity reference is the publisher correction after characterization; not a capacity forecast.",
+    "Any subsequent fitting cannot reuse these opened cases as independent validation."
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-fresh-electrical-v1",
+  "parameters": {
+    "c20_discharge_capacity_ah": 3.146225929260254,
+    "capacity_axis_kind": "Initial training-cell1C capacity; legacy c20 evaluator key",
+    "soc": [
+      0.0,
+      0.025,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      0.95,
+      1.0
+    ],
+    "ocv_v": [
+      3.2519208032067772,
+      3.2834579886163118,
+      3.317176847787754,
+      3.3812406113111058,
+      3.5030814107229173,
+      3.56611602079874,
+      3.6204251347461223,
+      3.6897570489021545,
+      3.7983936415141977,
+      3.884609344156446,
+      3.972557927961012,
+      4.094801552040886,
+      4.1451950558839865,
+      4.200893348960563
+    ],
+    "r0_ohm": [
+      0.05896775277849993,
+      0.05807600152060161,
+      0.056322721619361533,
+      0.053967604196393834,
+      0.051274048003537805,
+      0.049058012821878966,
+      0.04739742617925553,
+      0.04623680827168203,
+      0.045352078858857746,
+      0.04480481084839634,
+      0.04462345503726447,
+      0.044677858371279654,
+      0.044793991086360764,
+      0.044870702361815354
+    ],
+    "rc_branches": [
+      {
+        "tau_s": 3.0,
+        "resistance_ohm": 0.0064036494939359884,
+        "capacitance_f": 468.48285541563223
+      },
+      {
+        "tau_s": 100.0,
+        "resistance_ohm": 0.035283667399613784,
+        "capacitance_f": 2834.1725044459126
+      }
+    ],
+    "current_interpolation": "linear",
+    "selection": [
+      {
+        "taus_s": [
+          1.0
+        ],
+        "fit_block_rmse_v": 0.019735226457610597,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          3.0
+        ],
+        "fit_block_rmse_v": 0.016034064360423622,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          10.0
+        ],
+        "fit_block_rmse_v": 0.012807076020982286,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          30.0
+        ],
+        "fit_block_rmse_v": 0.010644543732182774,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          100.0
+        ],
+        "fit_block_rmse_v": 0.01021021954616671,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          300.0
+        ],
+        "fit_block_rmse_v": 0.01153373550164139,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          0.3,
+          10.0
+        ],
+        "fit_block_rmse_v": 0.012795827208920276,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          1.0,
+          30.0
+        ],
+        "fit_block_rmse_v": 0.010548189472369088,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          3.0,
+          100.0
+        ],
+        "fit_block_rmse_v": 0.009664168644675397,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          10.0,
+          300.0
+        ],
+        "fit_block_rmse_v": 0.009774336697007531,
+        "monotonic_ocv": true
+      }
+    ],
+    "electrical_model": "passive_multi_rc",
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-ncr-fresh-shell-20261120-r1/electrical-candidate.json",
+    "source_sha256": "379cd0c76957989bc4dbbcac4923bde22e1060b4a20da73f03c319454211c5bd",
+    "report": "data/calibration/model-ncr-fresh-shell-20261120-r1/report.json",
+    "report_sha256": "a40898aba3e1cb9ac78f267917f4d1d1981154af4da31f068b84a0a0a1c74c8a",
+    "plan": "data/calibration/model-ncr-fresh-shell-20261120-r1/plan.json",
+    "scope": "Conditional offline component. No final test opened; no native promotion. Failures remain in report.",
+    "numerical_check_report": "data/development/cell-thermal-time-refinement-20261120-r1"
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "fixture": "Source-specific chamber, initial equilibrium ambient proxy",
+    "scope": "Intact cell component; not FSRI gas law"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

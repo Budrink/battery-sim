@@ -98,9 +98,12 @@ struct ConversionLaw {
     // Pre-existing protected charged Bc (not available to R2 until R1), distinct from aged Bd. Fractions
     // refer to the original reactive mass and their sum must not exceed one.
     double initial_charged_fraction = 0.;
+    // Charge-induced R1 hazard per nominal positive charge throughput. Zero disables it.
+    // dH/dQ = -epsilon * H / Qnom; independent of thermal access time and runtime speed.
+    double charge_degradation_per_nominal_charge = 0.;
     double charge_conversion_per_nominal_charge = 0.; // charging formation per nominal charge; NOT thermal R1
     // R1 byproduct split: φ of consumed A becomes B, 1-φ is inert residue.
-    // φ=1 recovers A→B. This branch belongs to thermal R1, never to charging.
+    // φ=1 recovers A→B. This branch belongs to R1 aging, never to reversible charge storage.
     double precursor_yield = 1., precursor_yield_temperature_per_k = 0.;
     double precursor_temperature_ref_k = 298.15;
     // Reporting only; never a cutoff in the R2 kinetic law (fraction of m0/s).

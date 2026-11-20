@@ -1,0 +1,54 @@
+{
+  "model_id": "panasonic-ncr18650pf",
+  "profile_path": "examples/battery-models/panasonic-ncr18650pf-electrical-v2.json",
+  "profile_sha256": "160f8c6596522cc367f128f7a2471d31df124c3d20a497f2c9b7b8a8bbf87896",
+  "policy_path": "data/model-registry/splits/panasonic-pf-mcmaster-v1-v1.json",
+  "policy_sha256": "aaf9828381c8c82b98888f44c2a7ae5f1288badb79e33b405ecbc6a148e47c34",
+  "source": "data/experiments/panasonic-pf-mcmaster-v1",
+  "files": [
+    {
+      "path": "raw/Panasonic 18650PF Data/10degC/Drive Cycles/03-27-17_09.06 10degC_LA92_Pan18650PF.mat",
+      "role": "final_validation",
+      "sha256": "fa07e78f300ec15d58e110675268c1ca9c20a606526330b3b2d0ec40b1e15c9c",
+      "previously_scored": false,
+      "temperature_group": "10degC"
+    },
+    {
+      "path": "raw/Panasonic 18650PF Data/25degC/Drive cycles/03-21-17_09.38 25degC_LA92_Pan18650PF.mat",
+      "role": "final_validation",
+      "sha256": "808e837526a8c319b9ea5c63466205de900eab6d708445318e9db0a082fe6f31",
+      "previously_scored": false,
+      "temperature_group": "25degC"
+    }
+  ],
+  "readme": "data/experiments/panasonic-pf-mcmaster-v1/raw/Panasonic 18650PF Data/Readme file - desc of tests performed.txt",
+  "readme_sha256": "ed236fbbc93b3ac6fba2d0a98c55d5572fbe31b1053dc1ce46c8e268a1c23aab",
+  "output": "data/calibration/model-panasonic-pf-warm-validation-20261119-r1",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_turnigy_validation.py": "bcaa2d97cd4bb37211da924ca60a3e6801d2a94e1e24127a387faaac090a546f",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "5ae6ccaba6ecb36e69dfdcb574eff251a045d0b37894ab1b60020a6c1a86ff59",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/sources.py": "56ff19bbc8f4e2db4fa7e66d92d064529bdfb64ae443bb3b3ec6a1498bc0c878",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/turnigy.py": "6adbab69a734f584e7e895ccd354e5c3cc0aba88e5a703b7761a4d695441157e",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38"
+  },
+  "scope": "10/25C standalone LA92 protocols on the same Panasonic source cell; composite aliases excluded; no thermal/aging/native qualification",
+  "initial_condition": "SOC=1 after publisher-declared4.2V/0.05A charge; initialRC=R1*0.05A; no fitted SOC offset or subsequent reset",
+  "charge_cutoff_a": 0.05,
+  "remaining_final_protocols": 9,
+  "current_convention": "Right-held input as selected from fit HPPC counter audit; full history, no sourceAh input toSOC",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "soc_min": -0.03,
+    "soc_max": 1.03,
+    "absolute_throughput_ah_min": 2.0,
+    "max_input_gap_s": 20.0,
+    "counter_error_ah_max": 0.03,
+    "rc_residual_j_max": 1e-06
+  },
+  "tolerance_scope": "Predeclared engineering limits, not instrument accuracy",
+  "after_opening": "No refit on these outcomes; subsequent tuning spends independence",
+  "created_at": "2026-11-19T16:04:57.050850+00:00"
+}

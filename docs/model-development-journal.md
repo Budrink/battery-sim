@@ -1,5 +1,3517 @@
 # Журнал модели и расчётов
 
+### 20 ноября — фиксация degradation и очистка Git-индекса
+
+По запросу пользователя создана ветка `degradation`. Генерируемые каталоги
+calibration/development, диагностика, записи визуализатора и архивные копии
+исходников исключены из Git; 12080 ранее отслеживаемых файлов сняты только
+с индекса. Локальные файлы проверены по наличию и размеру и сохранены.
+Исходные эксперименты, предыдущие прогоны, бинарные архивы и неудачные
+префиксы не удалялись. Выбранные параметры в examples, реестр моделей,
+source manifests и журнал остаются версионируемыми. Существующие Python
+сценарии FSRI self-heating оставлены под контролем Git на прежних путях.
+Пути к локальным результатам в реестре сохраняют смысл provenance, но
+результаты не поставляются в новом checkout. История Git не переписывалась.
+
+В этой точке зафиксированы накопленные native-изменения электрического
+старения/переноса, монитор, инструменты калибровки и исследовательские
+законы деградации. Новая гипотеза частично обратимого повреждения с
+закреплением пока не реализована; candidate-профили не повышены до validated.
+Проверены синтаксис новых Python/JSON и 27 целевых тестов
+protected/reversible/state/repeat aging (unittest, OPENBLAS_NUM_THREADS=1).
+Полная сборка/CUDA в рамках фиксации не запускалась. module-4x4.json
+не изменён (SHA-256 до и после совпадает).
+
+
+### 20 ноября — ограничения по парным RTP25 разрядкам и восстановлению
+
+По запросу пользователя добавлен наблюдаемый контраст первого и второго
+полных RTP25 ~1C разрядов до2.5V. Не добавлены физические коэффициенты,
+не изменены закон D/B, native, FSRI, SOC или энергетический запас.
+Подбор117/079;118/081 остаются previously exposed development, final закрыты.
+Пары целиком исключаются из prefix objective, если второй reference попал
+в последние25% истории. Дополнительный контраст коррелирован с основными
+capacity observations, это инженерный objective, НЕ likelihood независимых
+измерений. Прежние input-selected long-rest contrasts сохранены.
+
+repeat_access_data.py декодирует90пар:23/22/23/22 по117/079/118/081.
+Исходные часы сохранены; первый repeat начальной пары находится доC0,
+не удаляется, prehistory D/B не сбрасывается. Входы извлечены заново из
+raw с точными границами обоих discharge endpoints вместо интерполяции
+старых состояний. Global bin0.03125days, voltage0.00625V + шаг<=300s
+между началом первого и концом второго разрядов. Контрольная сетка:
+global0.015625days, pair<=150s. Полные counter balances сохранены.
+Inputs: data/development/ncr-repeat-access-inputs-20261120-r1/r2.
+
+Runs: data/calibration/model-ncr-repeat-access-20261120-r1/r2/r3.
+r1 — prefix multistart для весов0,1,4; r2 — явно отдельный diagnostic
+full fit с весом1; r3 — дополнительные веса.03,.1,.3 и повторный выбор.
+Seeds перенесены из protected-access-r1/r2. Коэффициенты/траектории
+проверочных ячеек не использованы для выбора. Прежние prefix scores при
+r3 переиспользованы только при идентичном input-manifest и том же законе;
+новые/full состояния рассчитаны заново, source snapshots сохранены.
+
+Temporal forecast на последних25% TRAINING references: вес0 даёт
+capacity2.9359pp/repeat2.5798pp/joint3.9083pp. Вес1:
+5.6565/.55383/5.6835pp; вес4:5.6653/.52102/5.6892pp.
+Дополнительные веса.03/.1/.3: joint5.2156/5.5426/5.6418pp.
+Автоматический критерий equal normalized capacity MSE + repeat MSE
+предпочёл вес0. Он не подменён ручным выбором более красивых повторов.
+Вес1 сохранён ТОЛЬКО как диагностический seed дополнительного ограничения.
+
+Полный weight1 fit: capacity RMS117=1.1372pp,079=2.1256pp,
+check118=1.0991pp,081=29.1514pp. Repeat-difference RMS в Ah:
+117 .03551→.01569;079 .09485→.009395;118 .03554→.01603;
+081 .09637→.01008 (baseline protected-r2 заново проигран на тех же входах).
+Recovery079 predicted.12600Ah vs observed.126531;
+081 predicted.12503Ah vs observed.076926. Различие recovery между ячейками
+всё ещё не воспроизводится. Конечная081=.136924Ah vs measured1.945695Ah:
+перенос по lifetime ПРОВАЛЕН, хотя повторные разряды описываются точнее.
+
+Три inherited full starts сходятся к079 Dfinal=.6698419..6698487,
+Bfinal~.03466 вместо прежнего D~.027,B~.683 без repeat objective.
+Все6 full-fit коэффициентов weight1 внутри прежних границ. Это локальная
+устойчивость в выбранном proxy, НЕ доказанная глобальная идентифицируемость
+и не прямое измерение уничтоженного вещества. Основное observation остаётся
+C~A в конце разряда, а источник измеряет интеграл тока до отсечки2.5V;
+замкнутый стареющий voltage-cutoff replay здесь не реализован.
+
+27 целевых тестов проходят, включая исключение ОБОИХ членов withheld
+пары, сохранение первого pre-C0 discharge и точность независимого ODE.
+Qualification weight1: data/development/ncr-repeat-qualification-20261120-r2.
+SciPy vs compiled max3.78e-11Ah; уточнение входа max.002368pp для вторых
+endpoint, .002731pp для первых, контраст max1.147e-5Ah. Масса<=2.23e-16,
+D монотонен, implied initial capacity<=3.25Ah. CUDA/native не квалифицированы.
+
+Профиль examples/battery-models/panasonic-ncr18650b-paired-access-research-v1.json;
+реестр63d0dc0a27b4b687d091e1fbecf73a8bbead84fc605dbfd3ac77797cf78caec6.
+Профиль diagnostic_only, selected_by_temporal_forecast=false, candidate.
+Монитор показывает weight1 и прежний protected вариант. Все raw/прошлые
+прогоны сохранены; module-4x4 не изменён.
+
+### 20 ноября — совместная калибровка конкурирующих D/B и проверка переноса
+
+Продолжена гипотеза защиты обратимо заблокированного вещества. Выполнены
+три завершённых совместных подбора, с двумя перенесёнными seeds каждый:
+data/calibration/model-ncr-protected-access-20261120-r1/r2/r4.
+Fit117/079, checks118/081, новые final targets не открывались. Сначала
+подбор первых75% references, сравнение хвоста25%; затем полный fit тех же
+двух ячеек. Все состояния пересчитаны с первого raw-теста; прежние
+траектории не использовались как результат нового закона.
+
+r1: прежний kappa<=100, блокировка kappa*D*absolute_rate*A.
+r2: kappa<=10000 (диагностика активной границы), та же формула.
+r4: блокировка kappa*absolute_rate*A, без множителяD, kappa<=100.
+Последний вариант требует иного масштаба kappa; перенесены четыре
+коэффициента старого irreversible seed и малый ненулевой kappa. Не было
+возврата к generic генератору/перезапуска native профилей.
+
+Forecast RMSpp на отложенном хвосте TRAINING ячеек:
+прежний reversible-r6:4.8347; protected-r1:3.8720;r2:3.0956;r4:3.3020.
+По этому критерию сохранён r2 как исследовательский seed, НЕ принятая
+общая калибровка. Проверочные ячейки не использованы для выбора оптимума.
+Полный fit RMSpp117/079: r1=1.046/1.957,r2=1.059/1.844,r4=1.421/1.790.
+Check118/081: r1=1.025/26.149,r2=1.042/23.718,r4=1.417/29.869.
+081 конечная ёмкость r1=.23991,r2=.43436,r4=.08213Ah; measured1.94569Ah.
+Ни один вариант не прошёл перенос. Расширение kappa помогает, но проблему
+не решает. Для079 r2 final=.94330Ah против measured.74252Ah.
+
+Существенная неоднозначность:079 Dfinal r1=.33690 против r2=.02879
+при сходных capacity fits; r2 Bfinal=.67694. Для081 r2 D=.09179,B=.77376.
+Почти та же наблюдаемая ёмкость допускает сильно разные D/B. d0 уr2
+достиг нижней границы1e-4; физическая идентифицируемость не доказана.
+Recovery079 r2=.12581Ah vs measured.12653;081=.11967vs.07693Ah.
+Проверен также ранее не включённый в objective контраст первой/второй
+RTP25 разрядки: diagnostic RMS079=.0972Ah,081=.0994Ah. Это интерполяция
+fine-bin доступности к концам разрядок, НЕ новый qualified observation law;
+data/development/ncr-protected-repeat-audit-20261120-r1/report.json.
+Capacity сейчас остаётся proxy доступности в конце измерения; источник
+измеряет интеграл второго полного ~1C разряда до2.5V. Нельзя объявлять D
+прямым измерением уничтоженного вещества по одному такому proxy.
+
+Ускорен только offline интегратор: protected_access_kernel.cpp через
+protected_access_fast.py; RK4 step-doubling, ledger bounds, без clipping.
+Небольшая отдельная сборка, одна compiler-задача; доступно~10GiB RAM.
+На frozen histories~.012s вместо~3s на ячейку. Нативный GPU-код не менялся.
+Независимая проверка против SciPy DOP853 на полных четырёх историях:
+r2 max1.26e-9Ah, r4 max2.64e-14Ah. Уточнение входа0.0625→0.03125days,
+voltage0.0125→0.00625V: maxr2=.80932pp,r4=.000198pp. Большая ошибка081
+не объясняется этой численной погрешностью. Ledger residual<=2.23e-16,
+D монотонен, stock<=3.25Ah во всех завершённых вариантах. 22 целевых
+регрессии прошли. Нет CUDA/native promotion.
+Evidence: data/development/ncr-protected-qualification-20261120-r2 иr4.
+
+r3(load-only) достиг лимита220 evaluations на втором prefix seed;
+первый attempt/log/source сохранены, это отказ оптимизатора, не физический
+результат. r4 завершён с совместимыми irreversible seeds и budget500.
+Первый qualification-r1 завершился на отсутствующем новом metadata key;
+ошибка сохранена, decoder исправлен с backward-compatible defaultTrue.
+
+Профиль examples/battery-models/panasonic-ncr18650b-protected-access-research-v1.json;
+реестр3e63a8193dcdf9755c721769d673ad5e9a9abe312eeae96a0c97f4a2f994c5b7.
+Монитор показывает r2 и прежний reversible-r6. Исходники, предыдущие
+результаты и профили сохранены; пользовательский module-4x4 SHA256 неизменён:
+0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d.
+
+### 20 ноября — гипотеза защиты обратимо заблокированного вещества
+
+По гипотезе пользователя проверена конкуренция обратимой блокировки и
+необратимого разрушения за доступный запас. Изолированный offline-оператор
+scripts/battery_models/protected_access.py; стенд protected_access_screen.py.
+Новых подгоночных коэффициентов нет. Все шесть коэффициентов заморожены
+из model-ncr-reversible-rate-20261120-r6, без повторной оптимизации.
+
+A=1-D-B, где B — заблокированная доля ИСХОДНОГО запаса, X=B/(1-D).
+Ddot=(a/(D+d0)+b*D²)*positive_weighted_rate*A.
+Bdot=kappa*D*absolute_weighted_rate*A-B/tau.
+Это Ddot_old*(1-X), но B теперь явно защищён от разрушения: нельзя оставить
+прежний Xdot, иначе разрушение сохранявшегося запаса скрыто уничтожает и B.
+Обратное превращение возвращает доступность, не SOC, энергию или уничтоженное
+вещество. В отсутствие нагрузки D постоянен, B убывает экспоненциально.
+
+Результаты: data/development/ncr-protected-access-20261120-r1.
+Это frozen-parameter ablation механизма, НЕ калибровка нового закона.
+Прежние117/079 fit и118/081 development; роли не менялись, final не открыты.
+При тех же коэффициентах RMSpp117:1.032→1.021,079:2.064→15.678,
+118:1.010→1.003,081:32.588→10.777.
+Конечная ёмкость081:0.000407→1.19652Ah при measured1.945695Ah;
+необратимый D:0.999338→0.240669. Однако079:0.96319→1.97919Ah при
+measured0.742523Ah. Механизм убирает катастрофический расход081, но слишком
+защищает079. Порядок конечных ёмкостей079/081 остаётся ошибочным.
+Восстановление079 predicted0.11798Ah против observed0.12653Ah;
+0810.11331Ah против0.07693Ah. Общий закон НЕ квалифицирован.
+
+19 целевых тестов проходят (6protected,9reversible,4state-aging), включая
+аналитическую passivation, отдых и невозможность расходовать полностью
+заблокированный запас. Баланс<=2.23e-16, D монотонен, начальный запас<=3.25Ah.
+Ужесточение ODE tolerance×4 меняет predicted ёмкость protected максимум
+3.49e-13Ah; это только проверка интегратора на тех же бинах, не независимая
+проверка дискретизации входа и не CUDA qualification. Источники и код
+сохранены с hashes. Исходные параметры, native, FSRI не изменены.
+Широкий test_*access.py:40passed/1error из-за отсутствующего старого UPV
+replay/run.json.gz; этот файл не удалялся и не восстанавливался в данной работе.
+module-4x4 SHA256 по-прежнему0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d.
+
+### 20 ноября — необратимый D и медленная обратимая доступность X
+
+По запросу пользователя реализован отдельный обратимый оператор
+scripts/battery_models/reversible_access.py и двухрежимный стенд
+reversible_aging_pair.py. Это offline-компонент наблюдаемой доступности,
+НЕ установленная native химическая реакция и не добавленный источник тепла.
+Старые RC сохранены: NCR3/100с; они не сохраняют начальную поляризацию
+15дней. Это не исключает влияния R0/отсечки/температуры на measured capacity.
+
+Окончательный исследовательский прогон: model-ncr-reversible-rate-20261120-r6.
+Fit117(L217)/079(L224), другие118/081 для development; уже просмотренные
+ранее данные, final не открывались. История начинается с первого raw-теста,
+D=X=0 до него — явное предположение о свежести. Вся записанная предыстория
+до C0 интегрируется, состояния в точке измерения не сбрасываются. Unlogged
+межтестовые паузы трактуются как нулевой внешний ток; время не сдвигается.
+
+Ddot=(1-D)*(a/(D+d0)+b*D²)*positive_weighted_charge_rate.
+Xdot=kappa*D*absolute_weighted_charge_rate*(1-X)-X/tau.
+Weighted charge=sum(dAh/(3.25Ah*1000)*exp(beta*(V-3.7))).
+Destroyed=D, blocked=(1-D)*X, available=(1-D)*(1-X), сумма1.
+C/C0=available/available_at_initial_reference. Полный начальный запас,
+вычисленный из C0, обязан быть<=3.25Ah; все4 проверкиr6 проходят.
+Ни SOC, ни энергия, ни D при восстановлении не увеличиваются/не откатываются:
+оператор X перераспределяет доступность сохранившегося вещества. Обратная
+связь с native напряжением/теплом пока НЕ квалифицирована.
+
+Параметрыr6: a=6.04919718e-5,b=1.21974550,d0=0.001884393,
+beta=8.01285758/V,kappa=99.9999996,tau=0.7262939д.
+Kappa достиг верхней границы100: идентифицируемость не доказана.
+Прежние D-seeds перенесены. Подбор первых75% references, выбор по хвосту25%:
+RMS5.494pp безX против4.835pp сX. Затем full fit тех же2ячееек.
+В objective отдельная составляющая восстановления на длинных малонагруженных
+интервалах (>7д,<0.5positive nominal charge/day); выбор только по входам,
+не знаку measured recovery. Контраст коррелирован с capacity curve,
+это инженерный вес, не независимые наблюдения/статистический likelihood.
+
+Fit RMS1171.032pp/0792.064pp; check1181.010pp/08132.588pp.
+Восстановление079: predicted0.124861Ah, observed0.126531Ah.
+Восстановление081: predicted0.119547Ah, observed0.076926Ah (завышено).
+Полная история081 всё ещё ПРОВАЛ: final predicted0.000407Ah вместо1.945695Ah.
+Разделение D/X описывает отдых, но общий закон необратимого старения не
+квалифицирован переносом. Профиль не заменяет прежние validated/defaults.
+
+Численная реализация: точный постоянный-rate оператор X, эквивалентная
+бидиагональная рекурсия ускоряет расчёт. Автономное D(hazard vs weighted dose)
+интегрируется DOP853 с фиксированными tolerances, не подбираемыми параметрами.
+Для exp(beta*V) сохраняются первые2 центральных момента внутри histogram,
+что устраняет главный эффект округления V без эмпирической поправки.
+13 regression tests passed (9reversible/accessibility +4state-aging).
+Partition residual<=2.23e-16, D монотонен. Уточнение ODE/substeps даёт
+max~2.51e-5Ah. Сгущение входа0.0625→0.03125д, voltage0.0125→0.00625V
+с моментами: max0.3773pp сX и0.000209pp безX. Эта погрешность явно сохранена,
+не объявлена нулевой; native/CUDA qualification отсутствует.
+Evidence: data/development/ncr-reversible-quadrature-20261120-r2/report.json.
+
+Промежуточные результаты сохранены: r1 отверг7sub2V discharge-отсчётов081
+(3.82e-9Ah); диапазон histogram расширен без удаления/клиппинга данных.
+r2 — слабое восстановление и проблема начального RK; r3 — хороший вид
+восстановления ценой скрытых3.70–3.74Ah, stock-audit-rejected.json.
+r4 — завершённая scalar-реализация с ограничением запаса; попытка остановки
+из другой sandbox PID-области не достигла процесса, он завершился нормально.
+r5 — эквивалентная быстрая рекурсия, до исправления voltage quadrature.
+Все файлы прогонов и исходные данные сохранены.
+
+Сохранён examples/battery-models/panasonic-ncr18650b-reversible-access-research-v1.json.
+Реестр53aa3a09ffefa2d45f65bdfd5130a58c87b7c60a2c80e33c13489188f5279a18.
+GUI monitor показывает r6; отдельный recovery-states.png показывает D/X и
+измерения обеих L224-ячееек. Native/FSRI/module-4x4 не менялись.
+
+
+### 20 ноября — свободный показатель степени в зависимости скорости от D
+
+По уточнению пользователя выполнен state-rate-r3: общий D^p вместо D^2,
+p∈[0.25,8], прежние две fit-ячейки117/079 и проверки118/081 без изменения.
+Retained r2 seed перенесён; исходные данные и прошлые результаты сохранены.
+При fit первых75% p=1.58349, forecast оставшихся25% RMS7.113pp против
+5.848pp у fixed2; поэтому автоматический выбор сохраняет fixed2.
+Дополнительно отдельный full-history diagnostic (не выбранный победитель):
+p=3.31711, a=0.0008210117,b=0.2564967,d0=0.08180499,beta=11.57908/V
+(точные параметры в power-diagnostic-frozen.json).
+Fit RMS1171.156pp/0791.718pp, check1181.134pp/08133.218pp.
+081 predicted final0.000268Ah против1.94569Ah: перенос ОТКЛОНЁН.
+Нельзя выдавать full-fit improvement за улучшенный прогноз или квалификацию.
+4 regression tests passed, включая p2-equivalence и finite fractional power;
+RK subdivision1→4 max2.53e-8pp. GUI показывает сравнение p2/p3.317 на4ячейках.
+Профиль panasonic-ncr18650b-state-load-power-research-v1.json, реестр 31633e875113def1f9754fd7e1c14a752cd8957563da6b82ee7903729d639930.
+Нативное ядро/FSRI/пользовательский module-4x4 не менялись.
+
+
+### 20 ноября — двухрежимная аппроксимация скорости старения из состояния
+
+По запросу пользователя сопоставлены NCR L217 (успешный перенос) и L224
+(провал переноса), оба nominal20C, charge0.5C/discharge1.5C; SOCmean/swing
+0.25/0.025 против0.55/0.80. Fit:2_117 и ранее просмотренная неудачная2_079;
+последняя явно переведена development→fit только для этого исследования.
+Check:2_118 и2_081;2_081 ранее обучала старый закон, поэтому это development,
+не независимая final validation. Исходные split-файлы не менялись.
+
+Результаты: data/calibration/model-ncr-state-rate-20261120-r1 и r2.
+Один накопленный D, h=-ln(1-D) только численная координата. Наблюдение
+C/C0=1-D — проверяемая гипотеза, НЕ измерение microscopic R1.
+Общий закон dD/dx=(1-D)*(a/(D+d0)+b*D^2)*exp(beta*(V-3.7)),
+x=positiveAh/(3.25Ah*1000). a=0.000571607,b=0.180389,d0=0.0125145,
+beta=9.83518/V. Нет новых тепловых источников/скрытых потерь/native-правок.
+Вход: оригинальные счётчики положительного заряда и одновременное напряжение.
+Counter mismatch<=5.5e-12 nominal charges. История RTP включена.
+Напряжение/ток измеренные: это conditional replay, не замкнутый lifetime solver.
+
+Сначала fit первых75% references, последние25% для выбора семьи: RMSpp
+constant35.21, state34.71, voltage14.88, state+voltage5.848. Затем полный
+fit тех же двух ячеек; другие ячейки не входят в подбор/выбор семейства.
+Прежние совместимые профили задают масштаб seed; r2 переносит r1 seed.
+На prefix beta достиг15/V bound: универсальность коэффициентов не доказана.
+Fit RMSpp:1171.051 (old0.867),0792.198 (old19.880).
+Check RMSpp:1181.006 (old0.842),08129.709 (old0.819).
+081 конечная predicted0.08755Ah при measured1.94569Ah — ПРОВАЛ переноса,
+профиль research only, не замена принятых параметров.
+
+После паузы~228–247д обе measured ёмкости растут, тогда как необратимый D
+монотонен; это ограничение observation C/C0=1-D, а не повод вводить
+отрицательную деградацию. У079 последний спад также недооценён0.960vs0.743Ah.
+Температурный закон не подбирался, замер температуры сохранён в audit.
+Прежние final targets не открыты. Пользовательский module-4x4 не изменён.
+
+3 отдельных regression tests passed: analytical passivation integral,
+reference-voltage equivalence, finite stock/rest. RK refinement1→4
+<4e-8Ah. Разбиение входа0.5→0.25д и0.025→0.0125V с RK1→4 даёт
+max0.175pp; evidence data/development/ncr-state-rate-resolution-20261120-r1.
+Профиль examples/battery-models/panasonic-ncr18650b-state-load-research-v1.json,
+реестр dc2a2d05bc420a5421be3cd627d2b265a9439713e0a91de11591833bf3175e0e. GUI monitor переключён на четыре сравнения нового закона.
+
+
+### 20 ноября — завершение текущего каталога калибровок
+
+Все запущенные расчёты завершены. Итоговый реестр областей применимости,
+источников, отказов и отложенных проверок:
+`data/model-registry/calibration-coverage-20261120-v1.json`.
+Текущий каталог содержит 8 моделей / 10 наборов данных. Это завершение
+доступных условных компонентных серий, а не утверждение о полной валидации
+всех моделей или всех публичных опытов. Рабочий CUDA-профиль не продвигался.
+93 Python-регрессии прошли; пользовательский module-4x4.json не изменён.
+Монитор активен и показывает обзор восьми моделей, включая неудачные проверки.
+
+PF shell-r1 завершён: 54 подходящих drive/pause случая после аудита187 файлов.
+Warm development drives RMS0,112–0,332K; холодные нагрузки до2,43K.
+Одна пауза нагрева имеет11,17K RMS: неизвестная граница/начальное внутреннее
+состояние, оставлена в отчёте. 24→48слоёв <0,00884K, шаг1→4 <0,000002K.
+Сохранён panasonic-ncr18650pf-shell-response-v1. В исходном run общая nominal
+18650 geometry имела NCR в текстовом evidence; в сохранённом PF профиле
+уточнена только подпись, геометрия и расчётные параметры не изменены.
+
+Новые проверки непрерывных drive/idle/recharge: coupled-charge-pairs-r4.
+У исходных MAT смешаны D/M/Y и M/D/Y даты; неоднозначность разрешается только
+датой издательского имени файла, без подгонки времени по кривым. r1/r2/r3
+сохранены как промежуточные попытки. Исходные CSV дают Prog/StepTime начала
+CC; далее ток внутри фаз интерполируется линейно, разрешён шагом<=1с.
+Один right-hold или linear на всём MAT оставлял~0,025Ah ошибку на CC/CV.
+После восстановления объявленных переходов ошибка0,0006–0,0016Ah на полных
+зарядках, без коррекции SOC. Idle явно нулевой, все состояния продолжаются
+от начала разряда. 10 пар прошли входные условия, из них9 существенных зарядок:
+HG2 RMS0,293–0,446K, Samsung0,391–0,605K. Turnigy подходящих полных пар не дал;
+все58 входных отказов сохранены. Это frozen development, не новая final.
+Дробление зарядного входа1→0,5→0,25с даёт изменение оболочки <0,00062K.
+
+Все21 дополнительные unsealed NCR raw файла получены с проверкой checksum.
+Initial-temperature-r2 оценил79 ячеек:209 допустимых записей;107 индивидуальных
+отказов4-setting replay + неудачная5C training boundary. При15C training
+начинается21,29C и остывает до16,49C: постоянная равновесная камера здесь
+не квалифицирована. Профили15/35/45 сохранены как условные source-setting
+кандидаты, не изотермические материальные константы;15C явно помечен failed.
+
+NCR all-protocols-r3:27 законов capacity aging. Перенесены предыдущие v2
+параметры той же семьи; при другой форме только проекция начального seed.
+Семья power/sqrt+power выбирается по отложенным training references,
+потом выполняется полный fit и other-cell check. Все новые v3 сохранены в
+ncr-complete-campaign-retained-20261120-v1.json, прежние validated v1 остаются.
+L218 имеет только одну подходящую открытую ячейку2_043: ранее просмотренная
+development явно переведена в training внутри производной серии, исходный
+split не изменён, независимой проверки нет. L221 также без other-cell check.
+L223 и L224 имеют большие ошибки (до10,66/19,88pp RMS other-cell) и не приняты
+как общая химия. V209/V210 — именно заданные температурные последовательности.
+Смешанные/неоднозначные режимы не превращены в выдуманный постоянный протокол.
+Ранний power-only remaining-r1 был предварительным baseline; финальныйr3
+возвращает совместимые ранее обученные семейства. r2 исправлен из-за выбора
+старого manifest, который отменял документированный training-role L218.
+
+### 20 ноября — оболочка: тёплые и холодные серии, проверка численной точности
+
+Samsung warm-shell-r4 завершён: 5 обучающих и 13 проверочных протоколов;
+по проверочным shell RMS 0,16–0,44 K, max до 1,95 K. Turnigy warm-shell-r3:
+4 обучающих и 17 проверочных; худший Dis2C25 RMS 1,22 K / max 3,31 K.
+NCR fresh-shell-r1: другой физический элемент 2_010 даёт RMS 0,856 K по
+оболочке и 16,9 mV по напряжению. Это development, не новые независимые final.
+Семь компонентов сохранены в thermal-campaign-retained-20261120-v1.json;
+геометрия/камера отдельно от материала, native не установлен.
+
+Проверка временного дробления 1/2/4 на исходных входах:
+Samsung max 0,000149 K; HG2 0,000129 K; Turnigy 0,01042 K; NCR 0,000259 K.
+Пространственное дробление проверялось отдельно. Энергетические остатки
+сохранены в cell-thermal-time-refinement-20261120-r1, не заменены допуском fit.
+Холодные серии завершены: HG2 60, Samsung 57, Turnigy 39 протоколов.
+Внутренние теплоёмкости/перенос взяты из тёплой серии, подбирался h камеры;
+электрическое сопротивление зависит от рассчитанной температуры содержимого.
+Turnigy 0C HWFET/US06 имеют большие ошибки 17,34/14,47 K и остаются неудачными
+проверками. Измеренная поверхность доходит до 24–25C; без ambient неизвестно,
+что относится к камере, а что к тепловой модели. Не исключены по остаткам fit.
+
+NCR initial-temperature-r1 остановлен после обнаружения потери точности
+в аналитическом интеграле RC при малом dt/tau: вычитание больших близких
+членов давало отрицательное тепло. В offline polarization.py для dt/tau<=0,1
+интегрируется устойчивое решение (Gauss8), длинные интервалы аналитические.
+Состояние проверяется устойчивой формулой; работа, тепло и энергия C считаются
+раздельно. Проверены линейные рампы dt/tau=1e-12..100 с независимой квадратурой.
+Никаких скрытых потерь/зажима отрицательного тепла. r2 заново рассчитывает fit
+и проверки; r1 сохранён. Это НЕ квалификация изменения CUDA-ядра.
+В r1 название withheld_training_shell_rmse_k ошибочно обозначало training RMS;
+r2 исправляет имя, исходный артефакт r1 не переписан.
+
+PF: выполнен аудит 187 unsealed файлов; полный ток найден в ряде drives и
+pauses, хотя склейка HPPC остаётся неполной. Запущен pf-shell-r1: finite steel
+и cylindrical core, исходный ток, 25C US06/HWFTa теперь явно обучающие;
+остальные пригодные drives/pauses проверочные. Bath из конца отдельной
+обучающей паузы, uniform initial core — раскрытое условное приближение.
+
+### 20 ноября — расширение возрастных и поверхностных проверок
+
+A123 aged-coupled-r2 завершил214snapshots, затем найдены3 byte-identical MAT
+дубликата. r3 заново fit без двойного веса:211snapshots, HPPC/1Ca training,
+1Cb development,206ksealed. Средняя по1Cb shell RMS~.36K,max~1.23K. Не закрытый
+lifetime: nominal exposure и independently initialized reference snapshots.
+Сохранены aging-v3 и aged-electrical-v1; fresh thermal48rings frozen.
+NCR two-rate-r2 дополнил L03 после новой checked source extraction:21protocols,
+новые v2 candidates отдельно от прежних validated v1.23profiles retained in
+aged-campaign-retained-20261120-v1.json. Никакой native promotion.
+
+HG2 warm-shell-r1 прерван: Cap1C file labelled40C фактически остывает38→0C
+во время разряда. Это неизвестная граница камеры, не material calibration.
+r2 сохраняет learned steel/contact/anisotropy priors; Cv/k/h и entropy
+пересчитаны для воздушной камеры с автономным predicted-core R(T).24protocols
+scored,4fit; большинство development shell RMS десятыеK, весь report сохранён.
+Cv/k на границах => material identifiability не доказана. Chamber-shell-response-v1
+geometry_prior сохранён, исходная KIT thermal model не заменена.
+
+Samsung warm-shell-r3 после добавления Cap1C: fit shell .30–.39K, но high-load
+US06 development5.7–7.1K; failed transfer сохранён. r4 добавляет25C US06 в fit;
+40C US06 и остальные drives development, все ещё sealed final исключены.
+Turnigy warm-shell-r1 прерван: дополнительный HPPC с именем25C фактически10C.
+r2 остановился на отсутствии ожидаемого1C; r3 uses source HPPC+0.5C,2C/drives
+heldout development. Plane slab Ccore/Cfilm/Gthickness/Gbath (без выдуманной
+геометрииsinglecell из3Spack). Cold/changed-bath не подгоняются какwarm.
+
+NCR fresh-shell-r1 запущен: новый отдельный electrical/shell component из
+firstRTP25 verified2_009;2_010development. Boundary: full-charge rest before
+first complete discharge; далее нет resets. Original linear current verified
+against charge counters .000314/.000100Ah vs right-hold~.018Ah. Multi-RC и
+тепло теперь поддерживают declared linear input, RC ledger и Gauss8 ohmic
+integration; right-hold путь без изменения. Аналитический ramp test добавлен.
+Это prefix-conditioned characterization, не полный lifetime/native validation.
+
+Оставшиеся21NCR unsealed raw files (5.394GiB) запрошены. Нормальный downloader
+reserve20GiB сохранён; explicit batch reserve12GiB при~20GiB free,4workers×32MiB.
+Сырые старые данные не удалены. ncr-remaining-campaign ожидает только verified
+checksums, затем каждый HDF actual protocol и source clock проверяет отдельно.
+V206 fixed protocol добавлен поTable2; V209/210/211 относятся к temperature
+sequence capacity scope, не single-temperature material law; V212 ambiguous
+paper columns не угаданы. Mixed protocol files остаются rejection.
+
+### 20 ноября — совместная электрическая и тепловая серия
+
+Температура сравнивается с оболочкой. Новый offline finite-volume replay:
+цилиндрические кольца/осевой путь + конечная стальная оболочка либо pouch-слои
++ конечный ламинат. Cp, k, h и обратимое I*T*dU/dT определяются совместно;
+I²R и диссипация RC учитываются отдельно от энергии конденсаторов. Измеренная
+температура после начального состояния не подставляется в тепловой прогноз.
+Ambient не измерен: initial-equilibrium boundary явно условен. Геометрические
+толщины оболочек — priors; результаты НЕ универсальные material constants.
+
+A123 fresh electrical-r2 сохранён. Thermal-r1 на 3 кольцах отвергнут после
+refinement (до .75 K). r2 прерван для оптимизации кэша операторов, r3 пересчитан
+на 48 кольцах: development RMS .102–.262 K, max1.71 K; 48→96 <.00072 K,
+временное дробление1→4 <.0021 K. Cv3.665 MJ/m³/K, k2.11, h45.15 остаются
+условными. 206k не открыта. A123 capacity-refined-r1: internal withheld RMS
+1.01pp против2.28pp старого полного fit на тех же точках (не независимое
+сравнение); полные fit RMS1.68/.37pp. Nominal exposure gaps остаются.
+
+Kokam pouch fresh thermal-r2: development surface RMS .194/.253 K;
+полный ExampleDC charge+drive .338 K. 24→48 <.00045 K. Геометрия33.5×59×5.35mm
+из manufacturer PDF; laminate thickness prior. k на нижней границе, поэтому
+нет идентифицированного material k. All-age aged-coupled-r1: 792 snapshots,
+fit4cells, development2cells, Cell4/8 excluded. Age-dependent R0/R1 и OCV,
+capacity от retained aging law, fresh thermal frozen. Mean per-case thermal
+RMS development C1 .355 K, OCVdc .109 K; voltage .083 V. Дополнительно
+aged-ocv-pairs-r1: 394 непрерывных slow discharge+charge pairs без нового fit.
+Большие thermal outliers сохранены: общий спад поверхности всех6cells около
+cyc3500 с40 до33–35C при40mA, cyc3700 около25C. Отчёт boundary-audit-r1:
+свидетельство изменившейся камеры без logged ambient; не компенсировать k/Cp.
+
+NCR expansion retained12profiles; L09 source clock fault оказался до первого
+начального capacity reference. Новый explicit initial-reference boundary
+исключает только документированный prehistory fault; interior faults запрещены.
+L09 fit/dev RMS .683/.876pp. Two-rate campaign:20протоколов сравнивались по
+withheld training references, затем development; большие cross-cell deviations
+L211/L216/L222/L223/L224 сохраняются, не объявлены успешными.
+
+Samsung warm-shell-r1 прерван: слишком медленная безусловная релаксация.
+r2 сохраняет уравнения/1e-6K tolerance, full fixed-point с damping при росте
+ошибки; predicted core drives R(T), один fixed RC capacitor и общий dU/dT
+в OCV и heat. HPPC25/40 fit, final protocols sealed. Пока running.
+
+Новые profiles: coupled-campaign-retained-20261120-v1.json; тепловые записи
+geometry_prior, electrical/aging constitutive_law, все candidates. Native
+не изменён/не квалифицирован этим replay. Старые profiles/raw сохранены.
+
+### 20 ноября — продолжение всей серии; обязательная проверка температуры оболочки
+
+Пользователь уточнил: исчерпать все пригодные доступные опыты; электрическое
+совпадение не заменяет калибровку теплоёмкости оболочки, внутреннего переноса
+и теплоотдачи. Цилиндры и pouch разделены. Неизвестные границы отмечаются
+явно; нет переноса коэффициентов газовой камеры FSRI в материалы.
+
+Закрыта запись результатов предыдущего хода 19 ноября:
+- HG2 electrical-v5: новая two-RC cold −20C candidate, RMS89.47mV; остальные
+  холодные группы сохраняют лучшие совместимые seeds. Frozen PausCycl 0/10C
+  validation RMS16.85/17.94mV, max133.35/107.81mV; только SOC~.858..1,
+  measured-shell conditioned, не thermal/native qualification. 35 final sealed.
+- Kokam fresh electrical-v1: четыре fit, две development ячейки; исходный
+  MATLAB day clock, I=deltaQ/deltat. Development13.29..20.52mV; полный
+  ExampleDC_C1 RMS8.68/max27.33mV при initial SOC from first V, не final.
+  Новая запись958dc1c...; pouch, нет steel/FSRI thermal transfer.
+- E66 electrical-v4 сохранён как candidate, запись51c446b...; thermal module
+  twelve-protocol effective model остаётся отдельно, неизвестный core prior.
+- NCR expansion-20261119-r1 завершён: 13 pairs/26 verified files. 10 cycling
+  fits: пять preliminary development gates passed, пять failed. L219 rejected
+  mixed L219/V211; L09 invalid physical time. L205 календарный обработан отдельно
+  в calendar-expanded и calendar-conditions. Новых final клеток не открывали.
+  Exposure-family L209/L216/L207 выполнен, L216 всё ещё не проходит.
+- 75 regression/source tests passed в предыдущем ходе. Native не изменялся.
+
+Новая A123 electrical-r1 отклонена: нет монотонной OCV. В r2 монотонность
+введена как ограничение least-squares, без обрезки результирующей кривой.
+HPPC +1Ca одной fresh ячейки fit, другая fresh ячейка development; 206k sealed.
+Full-current SOC, right-held source convention, RC energy accounted. Development
+CC RMS47..49mV, HPPC81mV/max594mV: candidate, не полная квалификация.
+Оценка thermal запущена отдельно: model-a123-shell-thermal-20261120-r1.
+3 radial contents annuli + finite steel casing, axial path, surface observation.
+26650 nominal envelope, wall0.25mm and steel properties disclosed priors;
+ambient отсутствует, initial equilibrium used as fixed boundary. Cp/k/h и
+signed entropy fit только training. Тепловой source = frozen I²R + RC losses
++ I*T*dU/dT; нет свободного множителя мощности. Ledger и numerical refinement
+обязательны; геометрия/ambient пока не экспериментально квалифицированы.
+Новые isolated tests: monotonic quadratic fit, shell capacity, energy closure,
+exact constant-power step refinement, ohmic integration across SOC knots.
+module-4x4 SHA0d5c5063... сохранён. Сырые данные/старые profiles не менялись.
+
+### 19 ноября — завершена очистка устаревших траекторий по запросу пользователя
+
+Пользователь уточнил: удалить, а не сжимать. Сжатие немедленно остановлено;
+351 старая FSRI trajectory.jsonl и 45 пересчитываемых analysis-cache.json удалены.
+Созданные при начатом сжатии gzip и временные файлы также удалены.
+Освобождено 13 641 412 905 байт (12.71 GiB); свободно около 30 GiB.
+Подробные строки этих старых траекторий больше недоступны; параметры, сводные
+метрики/отчёты и контрольные точки сохранены. Старые анализаторы, ожидающие
+удалённые trajectories, потребуют нового расчёта; это не свежая валидация.
+Сохранены raw experiments, пользовательские recordings, native archives,
+выбранные 031/059/076, точные ссылки реестра и текущие серии 18–19 ноября.
+module-4x4 SHA проверен без изменений. Перечни и проверка:
+`data/development/artifact-cleanup-20261119-r1/`.
+
+### 19 ноября — расширенная холодная электрическая серия; очистка старых артефактов
+
+Продолжены E66, HG2, Samsung30T, Turnigy и PanasonicPF. Сводка всех серий:
+`data/model-registry/cold-campaign-progress-20261119-v1.json`.
+Новые условные семейства: measured-shell R(T), fixed-C RC с R(SOC,T),
+пассивный быстрый asinh voltage drop; тепло этого звена I*Vdrop, не I²*const.
+Нет native установки, переноса геометрии или скрытого источника энергии.
+61 isolated/source/validation tests passed. Banded recurrence проверена против
+скалярной на нерегулярных шагах и нулевых интервалах; native solver не менялся.
+Одни и те же whole development protocols используются для выбора семейства:
+они НЕ являются независимой валидацией. Current/source-Ah conditioning явно
+сохранён. Ошибки раннего runner (минимум30 строк для sparseCC, отсутствие300s
+check block) исправлены; старые failures сохранены. Отрицательная/немонотонная
+OCV отвергается, не обрезается. Лимиты R и слабая идентифицируемость остаются.
+
+E66 v4 сохраняет v3 warm10/25C и добавляет fresh fits −20/−10/0/40C.
+Frozen final0C: RMS47.78mV/max136.93mV — все gates passed.
+40C: RMS27.06mV/max87.22mV, но whole file включает charge/pause, поэтому
+заранее объявленный pure-1C gate failed; tail не обрезан.
+−20C: RMS121.87mV, cold delivered23.30Ah; failed RMS/excitation.
+−10C: RMS57.21mV/max294.84mV, delivered39.17Ah; gates failed.
+Все четыре opened receipts записаны до чтения;3 final файла остаются закрыты.
+Earlier warm10/25C recheck с v4 даёт46.43/27.24mV; это development после
+ранее просмотренного v2 failure, не новая независимость. Profile v4 frozen.
+Preflight E66 aggregation bug обнаружен тестами до final decode; unopened
+план superseded, новая версия code frozen в новом плане, profile неизменен.
+
+PF separate dis5_10p восполняет input gaps четырёх групп с charge error
+<=.00111Ah, но календарные clocks расходятся на4–10s; −20C companion имеет
+аномалию118478s. Полная временная реконструкция не объявляется qualified.
+Cold right-held conditional pulse refit завершён, реальные gaps сохранены.
+
+Пользователь затем поручил убрать не нужные новым калибровкам старые результаты.
+Очистка ограничивается старыми производными артефактами run trees; источники,
+параметры, native archives, актуальные серии и записи пользователя сохраняются.
+План/журнал очистки хранится отдельно. module-4x4 не изменялся.
+
+### 19 ноября — E66: совместный CP/charge fit, finite nonlinear polarization, устранена вырожденность core
+
+Пользователь потребовал продолжать уточнение, затем подтвердил недопустимость
+~7000°C внутри. Прочитаны AGENTS, журнал, совместимые entries. Общая цель active,
+этот ход — progress. Исходный module-4x4 не менялся, новых source final не открыто.
+
+Новый e66_module_joint.py: fit только по5 целым протоколам —3 CP и1C/1.5C MCCC.
+Оставшиеся7 module файлов используются только development checks. Fast-charge
+уже открыт в предыдущем frozen validation; выбор новой семьи после просмотра
+того провала исключает новую независимость. Сохраняются исходные RecordingTime,
+каждый1s input и все строки итоговой оценки; targets для objective каждые10s,
+равные веса experiments и active(|I|>=60A)/inactive phases по входному току.
+Нет per-test heat gains, температурных/time shifts или feedback от target после
+первой initial T. Old seed передан с SHA; electricalv3 не переписан.
+
+joint-r1 (72081 exit0): positive linear RC heat gain~.373 улучшил surface, но
+Ccore/Csurface~.00155 и core>7000°C. Это parameter degeneracy, не реальная
+физика. Прогон отклонён, GUI status помечен rejected, trajectories сохранены.
+Никакого материала/native/default из него не установлено.
+joint-r2 (49997 exit0): prior Ccore/Csurface>=1; fast RMS2.073/max4.803K,
+coremax99.4°C. joint-r3 (6106 exit0): disclosed bulk/surface prior ratio10..100;
+fast RMS1.480/max3.597K/coremax80.11°C; 2C RMS.846/max2.158K. Никакого clamp:
+диапазон относится к параметрам теплоёмкости, сами T вычисляются свободно.
+
+joint-r4 (3091 exit0): продолжен совместимый r3 seed; добавлен concave passive
+polarization family. State q=tau*j, dq/dt=I-j; V=R*Iscale*asinh(j/Iscale),
+heat=V*j>=0; storedE — точный интеграл Vdq. Это конечная электрическая
+поляризация, не добавление неучтённой энергии. При Iscale→infinity получается
+linear RC. R/gain и energy меняются согласованно; thermal I² остаётся отдельно.
+3/100s spectrum из electricalv3, positive gain=.4894208, Iscale142.3234A по
+току всего модуля. Коэффициенты являются module-thermal effective candidate;
+не заменяют qualified cell voltage law. Не утверждаем идентификацию механизма
+только по температуре. Reusable helper polarization_shape.py имеет тесты
+passivity, work/heat/storage, derivative energy=voltage и linear limit.
+
+r4 all-row результаты:
+CP0.7/1/1.5C fit RMS.278/.198/.477K, charge1/1.5C fit1.037/.927K.
+Development2C Part1 RMS.814K/max2.093K, peak56.15 vs55.95°C;
+Fast_Charge RMS.496K/max.896K, peak58.30 vs57.58°C, timing error−43s.
+Все12 protocols RMS<=1.10K/max<=2.40K, но малые excursions и условный initial
+state всё ещё не дают общей материальной квалификации. По отдельным9 TC
+fast-charge RMS.869..2.106K; пространственная неоднородность не моделируется.
+coremax77.64°C; core ненаблюдаем, результат зависит от prior ratio10, который
+вновь достигается на границе. Plate coefficient weak, absolute masses unknown.
+Приемлемая surface curve не объявляется доказательством истинного core.
+
+Новый default joint search использует bulk/surface prior; unconstrained вариант
+теперь только explicit --unconstrained-diagnostic. Архив r1 не переписан.
+Для r4 source/code snapshots и параметры сохранены. Новый selected candidate:
+ examples/calibration/lg-e66-module-response-candidate-v2.json.
+Раздельные records:
+ geometry_prior86eab50eb2c94bc40c72237055430ea1cb1faed2fc31d4effee0e4829ab9ce14;
+ constitutive_law c68cc84e1ff05a03294a0925f7c92882612e554881021194852ed4888bb68492.
+Assessment e66-module-joint-assessment-v1.json. Каталог указываетv2; old frozen
+failure сохранён. Нет native/material/independent promotion.
+
+Independent numerical reference (80023 exit0) решает continuous ODE через
+RK45 maxstep.25s с теми же физическими input clocks. CP1.5C и весь fast charge:
+max surface difference3.47e-5/1.84e-4K; normalized global energy residual
+<=1.24e-11. Checks: e66-module-joint-qualification-20261119-r1/checks.json.
+Reusable runner e66_module_reference.py архивирован после выполненного inline
+run с явной provenance; не утверждается повторный запуск runner. Normalized
+energy не выдаётся за известные абсолютные J. Native CUDA bridge не выполнен.
+55 tests passed. UI переключён наr4, Fast_Charge первый с новыми curve IDs;
+comparison.png показывает и measured surface, и не измеренный core.
+Сборок не было, все jobs terminal.7 cell final E66 остаются закрыты.
+
+Дополнительный поиск первоисточника (experts.mcmaster.ca/scholarly-works/3458934)
+подтвердил описание3 bottom/9 surface TC; численные массы/теплоёмкости не получены
+и не выдумывались. Следующий этап общей цели: проверка применимости module heat
+law к electrical voltage и дальнейшее пополнение других модельных профилей.
+
+### 19 ноября — E66: открыты оба module final по просьбе пользователя
+
+Пользователь явно попросил открыть отложенные опыты. До numeric decode
+зафиксированы профиль CP response v1, code hashes и план
+f4358f2af3a473185367768984442c1e01feb3d56f3ac46ad69607a4b0fb9e84.
+Критерии заранее: all-row RMS<=2K, max<=5K, normalized thermal ledger<=1e-9.
+Сохранены frozen source/profile, receipt до первого чтения targets.
+No refit, no sorting/time shifts/finite-prefix substitution. Разрешена только
+известная полностьюNaN последняя spreadsheet строка; partial/interior NaN
+отклоняются. В обоих файлах ровно1 excluded final row, original1s clock.
+
+Run model-e66-module-validation-20261119-r1 (85076 exit0), parameters unchanged.
+Подготовка TopUp&DC: RMS1.312K/max3.650K, формальные gates passed. Нагрев всего
+5.37K и пик недогрет, поэтому этот узкий pass не материал и не общая thermal
+qualification. Fast_Charge: RMS6.416K/max11.725K, bias−4.979K, validation failed.
+Measured peak57.58°C at1750s, model46.891°C at1553s. No peak time/value shift.
+Оба файла являются одной experimental sequence, не двумя независимыми cells.
+Каждый initial core=first measured mean surface, межфайловой неизвестный gap
+не заполнялся. Это явно conditional initial-state transfer, не полный
+самостоятельный module warmup. Ah closure prep+.234Ah/fast−.161Ah (linear),
+source diagnostics сохранены, нет закрытой электрохимической квалификации.
+
+Assessment e66-module-validation-assessment-v1.json; candidate validation record
+ ef59e972b67554ee60633dec67a2eb26afa95fc01a4bd311c749ec97225008d6.
+Каталог и boundary provenance обновлены; original frozen profile не изменён.
+Теперь module final files все открыты;7 cell final файлов E66 ещё закрыты.
+Повторные подгонки могут использовать эти module targets только development,
+не выдавать повторные проверки за прежнюю независимую валидацию.
+
+UI live status переключён на результат проверки; Fast_Charge первым в списке.
+52 tests passed (в том числе NaN suffix/interior, no repeated independent access).
+Сборок/native/user JSON изменений нет, все jobs terminal, общая цель active.
+Это progress: новая frozen final evidence, не повторение прежнего состояния.
+
+### 19 ноября — E66 module: MCOS decoder и ограниченная тепловая аппроксимация
+
+Продолжение активной общей цели; этот ход — progress. Проверены запись, AGENTS,
+журнал и совместимые E66 entries индекса. Исходный module-4x4 не изменён.
+Предыдущий журнал/layout сохранены; незавершённых прошлых jobs не найдено.
+
+Новый matlab_tables.py разрешает явные MCOS v4 ссылки object→property→array,
+включая class checks, nrows/nvars и имена. Не выбирает массивы по порядку или
+правдоподобию диапазонов. Unknown schemas fail closed. Datetime остаётся opaque;
+используется исходный RecordingTime. Embedded unnamed MAT variables читаются
+раздельно, иначе scipy перезаписывает первый вторым. Синтетическая проверка
+переставляет properties/storage, реальные fit references проверены по SHA.
+
+Audit e66-module-source-audit-20261119-r1: все10 unsealed module файлов прочитаны
+после Policy/hash guard. В каждом ровно1 последняя невалидная строка; внутри
+finite prefix шаг1s без пропусков. Raw/NaN сохранены, suffix exclusion явный.
+CP net Ah discrepancy до2.403Ah; MCCC меньший. Для CP нельзя объявлять полный
+электрический input qualified. Два final module файла НЕ открывались; всего
+E669 final файлов остаются закрытыми, включая7 клеточных.
+
+Новый e66_module_response — двухузловой positive response (core/surface),
+измеренные mean plate/ambient как boundary, mean9 cell4 TC как target,
+только первая T задаёт initial homogeneous state. Далее нет target feedback.
+Exact per-interval 2x2 exponential; input1s сохранён, targets10s для fit.
+Нормированные C/G/heat коэффициенты не определяют абсолютные J/K: scale
+неидентифицируем, shell C=1 — только нормировка. Energy residual~2.3e-17 в
+нормированных единицах НЕ объявляется абсолютным joule balance.
+
+r1 (62423 exit0): fit по трём CP0.7/1/1.5C, RMS0.313/0.155/0.153K.
+Development1.2C RMS0.934K/max1.468K. MCCC thermal transfer не принят:
+max ошибок1C/1.5C/2C соответственно6.56/9.80/10.83K. Не прячем ошибки
+за средним RMS1.5–2.6K или малой долей горячего участка.
+
+r2 (89774 exit0): те же training cases, добавлен frozen E66v3 25°C/70%SOC
+R0 и3/100s passive RC heat с неизменными электрическими коэффициентами.
+RC тепловыделение интегрируется по точной linear/held input trajectory,
+8pt Gauss; отдельная work/heat/storage проверка. Thermal normalized fit
+почти тот же, но MCCC перегрет: max22.24K. Вариант отклонён как общий перенос,
+полностью сохранён. Не повышали коэффициенты химии и не меняли electricalv3.
+Оба fit дают нижнюю границу plate rate и слабые Jacobian directions:
+это reduced fixture response, не идентифицированная теплопроводность/масса.
+
+Сохранён examples/calibration/lg-e66-module-response-candidate-v1.json,
+geometry_prior registry a844112d31cdec860c1a77a71273caedf54d05d2d875c045dd75be8eb814595e.
+Assessment e66-module-response-assessment-v1.json, каталог/boundary обновлены.
+No numerical/native/material promotion; новых final scores нет.
+Сравнение обоих вариантов: model-e66-module-response-20261119-r1/comparison.png.
+
+49 tests passed, включая analytic cooling, steady Joule equilibrium,
+passive RC energy, отсутствие target feedback и ошибку clock gap.
+Thermal monitor теперь принимает подписи/описание модели из status, оставляя
+старые HG2 defaults. Сборка только monitor -j1 завершена (75747 exit0),
+минимум MemAvailable 8038MiB, stop threshold1400000KiB не достигнут.
+Service battery-electrical-monitor-20261119-r2 PID147735 active/running;
+live status указывает на r1 CP-only candidate с явным предупреждением о MCCC.
+Никаких FSRI/native physics изменений. Все jobs terminal. Общая цель active.
+Следующий шаг — module current/counter qualification и SOC/T-dependent heat;
+не переносить фиксированный25°C electrical fit в горячий заряд без проверки.
+
+### 19 ноября — E66: frozen1C проверки и совместный HPPC/GITT кандидат
+
+Предыдущий goal-turn — progress: HG2v4, CUDA и два новых charge holdouts.
+Прочитаны AGENTS, журнал, индекс, E66v2, оба README и текст instrumentation PDF.
+Для E66 до доступа к final зафиксирован план двух полных1C разрядов10/25°C:
+82e3940cfe3513c09d99e604fe3d002153ed4f09b24a156f9f239c6294c532ee.
+Новый frozen_e66_validation сохраняет source/code/profile до decode, receipt
+до чтения target, не обрезает невалидные хвосты. Начальный Ah описывает уже
+прошедшие ~2s постоянного тока; начальныйRC аналитический, затемSOC только
+интегрируетI. Это явное предположение CC prehistory после покоя, не подгонка.
+Тест проверяет аналитический RC, начальный заряд и отсутствие обратной связи
+от последующих sourceAh. Исходное время не сдвигалось.
+
+Оба final опыта v2 завершились, accepted=false: time RMS10/25°C83.71/125.84mV,
+max105.21/161.14mV. Ошибка длительная, не только короткий выброс. Все source,
+SOC, RC, current и initialization gates прошли; Ah closure<=0.000358Ah,
+RC residual<=1.22e-12J. Открыты2 из11 final файлов,9 остаются закрыты.
+Assessment e66-warm-validation-assessment-v1.json, registry
+feacc15daecf52d172393766d47d505348d64e2d11ce6f2613511bc8541b8f0c.
+
+Дальнейший fit не использовал эти final1C. Новый e66_relaxation переиспользует
+multi_rc и исходныйv2 seed; tau выбираются по300s training blocks. Полная
+input history сохраняется, target decimation зависит только отI/time.
+Добавлены заранее объявленные пары30/1000 и100/3000s; каждыйR/C постоянный
+и положительный, по каждой ветви отдельно учитываются work/heat/storage.
+
+relaxation-r1 (65050 exit0): равные HPPC/GITT веса выбрали100/3000s при обеих
+температурах. GITT RMS улучшился, но0.5C/C3 ухудшились. Кандидат отклонён,
+артефакты сохранены. relaxation-r2 (31992 exit0): дополнительно объявлен
+0.5C обучающим протоколом с равным весом; C/3 остался development check.
+Обе температуры выбрали3/100s. При10°C0.5C28.36→12.07mV, C/3 21.56→20.95;
+при25°C0.5C60.23→14.97mV, C/3 36.98→20.30mV. Указанные0.5C ошибки теперь
+обучающие, не независимая проверка. МаксимальныйRC residual1.12e-13J.
+Полные source row counts, обрезания по невалидности/сбросу и SHA сохранены.
+
+Сохранён lg-e66-electrical-v3.json, candidate registry
+c44248a8b7c51489ac4052d568467094858b68b720ca16b968cdb2002d8b2cc5.
+Группы10/25°C требуют multi-RC evaluator; остальные параметры сохранены.
+Общая C(T), native multi-RC и новые independent final checks не квалифицированы.
+Старыеv2 scores и final не выдаются за оценкиv3. Assessment:
+ data/model-registry/e66-relaxation-assessment-v1.json.
+
+Зафиксирован отдельный fixture metadata lg-e66-module-boundary-v1.json:
+6s2p, две параллельные охлаждающие пластины, total flow1.75l/min, coolant50/50
+water/glycol, ambient/coolant30°C, расположения датчиков изPDF. Численные
+размеры, массы, pad conductivity и доли потока по ветвям не выдумывались.
+На одном fit файле module0.7C обнаружены MATLAB MCOS table references.
+Простой loadmat не даёт физических столбцов. Embedded workspace прочитан
+по отдельным unnamed MAT variables, найден FileWrapper__ с массивами;
+пока нет проверенной связи column name → numeric array. Layout audit:
+ data/development/e66-module-table-audit-20261119-r1/layout.json.
+MATLAB/Octave в PATH нет; decoder — следующий доступный шаг, не тупик задачи.
+Module final top-up/fast-charge численно не открывались.
+
+41 tests passed. GUI service124795 проверенactive, показываетr2. Все задания
+этого хода terminal. Сборок/native/FSRI изменений нет. Общая цельactive.
+
+### 19 ноября — HG2 v4: источник тока, связанная проверка и новые charge holdouts
+
+Предыдущий goal-turn — progress: Panasonic v2, два final LA92, учёт дублей.
+В этом ходе прочитаны AGENTS, журнал, индекс и текущие HG2 компоненты.
+Длительные KIT расчёты остаются условными по publisher SOC: накопленный
+дисбаланс редкой записи тока уже подтверждён предыдущими аудитами и не
+исправлялся скрытым зарядовым стоком, сбросами или дополнительной химией.
+
+Аудит McMaster fit HPPC: hg2-current-input-20261119-r1, 54566 exit0.
+Все шесть температур проверены только по I/Ah. У warm 25/40°C right_hold
+increment RMS 1.58e-5/6.52e-6 Ah против linear 3.21e-5/2.92e-5 Ah.
+Общий fit поляризационной ёмкости принимает retained prior v3 и input audit;
+McMaster использует right_hold, KIT сохраняет linear. Эти правила относятся
+к источникам измерений, не к материалу. Cold параметры сохранены.
+model-hg2-common-capacitance-20261119-r2 завершён (2898 exit0).
+Training families и tau grid сохранены, выбор только по training blocks.
+C=2286.122 F, tau25=tau40=60 s. Средние development ошибки практически
+не изменились: McMaster25 23.56→23.70 mV,40 31.13→31.17 mV;
+KIT 97.46→97.50 mV. Это исправление источника, не новая победа по RMS.
+
+Девять коротких KIT окон пересчитаны с начальным измеренным SOC и предыдущей
+измеренной ёмкостью, затем свободным интегрированием тока: thermal-r6,
+19422 exit0. После первого часа shell RMS0.196–0.540 K; все строки отдельно
+сохранены в all-row-thermal-assessment.json. Штрафы и границы не менялись.
+Эти окна ранее открыты и остаются development. Длинные18 paired lifetime
+replays принадлежат v3; их оценки не перенесены на v4 как новые результаты.
+
+Повторён изолированный реальный CUDA replay для новых параметров:
+hg2-warm-feedback-r3,41014 exit0, accepted=true. Максимальная разница
+оболочки0.0006453 K, halved-step delta9.50e-6 K, энергия equivalent source
+отличается на6.56e-6 относительно. CUDA thermal residual1.37e-10 J.
+Это подтверждает перенос accounted RC heat через оболочку/внутренность,
+но не установку native RC/aging. Существующий бинарник SHA5b8dae9b…
+не пересобирался. FSRI и пользовательские конфиги не менялись.
+
+Сохранён lg-inr18650hg2-electrical-v4.json, candidate registry:
+ff57402b8a18a672f9ea54182ea59f230e8aa7e041aa0689ff6680d33b15e6d3.
+Frozen charge runner теперь поддерживает явный выбор новых пар, проверяет
+предыдущие access receipts, архивирует код/profile до decode и включает
+неизменность параметров в accepted. Линейная интерпретация старых профилей
+остаётся default; v4 использует right_hold. Исторический runner первой
+charge validation восстановлен точным обратным патчем и сверён byte SHA
+с прежним immutable plan (a07d70b5…); сохранён в её recovered-source.
+
+До доступа к Charge14/15 создан plan:
+931ec7905f22a374917edca834cf3cbef1240acb274922f8392ce88f3ea44003.
+Предшествующие Mixed7/8 — уже открытые development inputs. SOC/RC перенесены
+через их полную историю и timestamped idle gap (~60.7 s), без voltage feedback.
+Charge validation r2 завершена (75109 exit0): оба accepted=true;
+time RMS26.067/27.457 mV, maxima51.507/56.172 mV, charge2.557/2.563 Ah,
+SOC0.079→0.9994 и0.0776→1.0001; RC residual<=5.33e-15 J.
+Это два новых независимых протокола одной source cell, не independent-cell,
+thermal, lifetime или cold validation.37 final файлов HG2 ещё закрыты.
+
+Сохранён lg-inr18650hg2-25c-charge-validated-v2.json, scoped validated record:
+5dc87606db0c76ee58609d8ce59cad626bd3c9eb114e188fde8b2972690d714e.
+Catalog и hg2-warm-v4-assessment-v1.json отражают область применимости.
+Монитор показывает новые charge checks.40 tests passed; все jobs terminal.
+Общая цель active: длительный замкнутый SOC/aging, native electrical coupling,
+холодная область и оставшиеся конкретные модели ещё не завершены.
+
+### 19 ноября — Panasonic PF: тёплый v2 и два frozen LA92
+
+Предыдущий goal-turn — progress: Samsung RC абляции завершены и не повышены.
+Прочитаны AGENTS, журнал, индекс, PF v1 и publisher README. До новой подгонки
+current-input-r1 проверил 5 fit HPPC prefixes (52397 exit0). Для 25/10°C
+right_hold дал max Ah error 0.000434/0.000327 против linear 0.001783/0.001934.
+Интерпретация тока выбрана по Ah, не по ошибке напряжения.
+
+PF fit принимает совместимый prior и input audit. Тёплые группы пересчитаны
+с right_hold и слабым штрафом отклонения от seed; холодные параметры сохранены.
+Пропущенные межблочные токи не восстановлены: отдельные initial RC states
+остаются условными начальными данными HPPC. Аналитический тест проверяет
+двухблочный источник с отсутствующим промежутком.
+model-panasonic-pf-warm-right-20261119-r1 завершён (16108 exit0).
+HPPC RMS при 10/25°C: 27.65/21.97 mV; средняя development RMS: 42.69/32.60 mV
+вместо 43.46/44.49 mV. Сохранён panasonic-ncr18650pf-electrical-v2.json.
+
+Общий frozen validator получил model-specific selector: только отдельные
+LA92 при 10/25°C, publisher charge cutoff 50 mA, minimum throughput 2 Ah.
+Составные дубли не читаются и не считаются независимыми опытами. Остальные
+RMS/max/SOC/input/RC gates сохранены. План создан до decode:
+b9ad9980c9e5421bbc4ab6257c58ad3becfd06d95a5ff868b982f8fd63c36c19.
+Код, профиль, README, split и source SHA зафиксированы; receipt создан до
+чтения численных данных. Оба полных протокола обработаны (13059 exit0),
+параметры не менялись. Time RMS при 10/25°C: 26.771/17.566 mV;
+max: 476.373/458.289 mV, поэтому accepted=false.
+10°C также не проходит gate max gap 20 s: есть интервал 60.013 s с нулевым
+током по обоим концам. README сообщает редкую запись пауз; это отмечено,
+но критерий после открытия данных не ослаблен. Throughput 4.585/5.109 Ah,
+Ah closure <=0.00318, RC residual <=2.03e-15 J. Ошибки выше 0.25 V занимают
+около 4.78/4.48 s объединённых интервалов возле окончания разряда. Это только
+диагностика: ни одна строка не исключена из исходных оценок.
+
+Assessment: data/model-registry/panasonic-pf-warm-validation-assessment-v1.json.
+Candidate registry: 6cfa83d9896b5fc0354bb1e0fdfce648ac23b30f8b17b49794d7299deef27679.
+V1, raw и неуспешные final результаты сохранены. Нового validated компонента нет.
+Alias inventory: panasonic-pf-protocol-aliases-v1.json. Из исходных 11 final
+файлов 6 составных и 5 отдельных. После открытия двух остаётся 9 непрочитанных
+файлов, но лишь 3 неоткрытых отдельных LA92 (-20/-10/0°C), не 9 независимых
+опытов. Catalog отражает фактический доступ; frozen profile сохраняет флаг
+состояния до валидации, последующий доступ отражён в receipt и assessment.
+
+38 tests passed, включая новые проверки выбора отдельных LA92 и HPPC input.
+Исторические Turnigy/Samsung code archives сохранены. Монитор показывает PF
+final результаты. Сборок, native/FSRI изменений не было; процессы terminal.
+Общая цель active: связанная модель HG2, остальные модели и холодные/стареющие
+области пока требуют дальнейшей квалификации.
+
+### 19 ноября — Samsung: RC абляции завершены, прежний профиль сохранён
+
+Предыдущий goal-turn progress: transient audit определил малыйSOC как
+область ошибок. Текущий ход проверил физические расширения на тех же
+обучающих/ранее открытых development данных. Финальные данные не открывались.
+
+samsung_joint получил инъекцию solver/evaluator и выбор warm groups;
+default single-RC математика сохранена. multi_rc сравнивает исходные1RC
+и4заранее фиксированные пары tau только по300s training blocks. Каждый
+резистор/конденсатор положительный и постоянный, энергияRC учитывается.
+Seed Samsungv2;25C HPPC-only,40C HPPC+CC(.5),как предыдущий выбор.
+Run model-samsung-multi-rc-20261119-r1 complete,20496exit0.25C выбраны
+3/100s,но mean developmentRMS49.68mV против35.70v2;40C38.43vs37.18.
+У40C вторая ветвь у нижней границыR, не свидетельство нового механизма.
+Syntax error до запуска первого задания исправлен; численных артефактов
+этот неудачный import не создал. Завершённые snapshots сохранены.
+
+soc_polarization: положительный log-interpolated R1(SOC) на[0,.1,.2,1],
+одна фиксированная физическаяC наtemperature group. Right-held recurrence
+решается bidiagonal solve; аналитический Jacobian проверен finite difference,
+траектория независимо сверена с прежним variable_resistance иRC ledger.
+Никакой переменнойC/перевода запасённой энергии целиком в тепло.
+Полная историяI сохранена; выбор targetrows только из старогоinput mask.
+Original CC prehistory использует initialR constant approximation, явно
+записанную вcandidate. Новые механизмы толькоoffline, native не установлены.
+Run model-samsung-soc-polarization-20261119-r1 complete,50007exit0:
+25C meanRMS43.46mV,40C37.11mV. Дополнительный заявленныйHPPC+CC(.5)
+вариант25C model-samsung-soc-polarization-joint-20261119-r1 complete,
+65928exit0: meanRMS38.36mV, выигрыша надv2 нет.
+R(SOC0) последнего0.648ohm вне нижней границыtrainingSOC: экстраполяция
+не квалифицирована. Ни один кандидат не повышен до рабочего профиля.
+
+Assessment иSHA всехreports/profiles:
+ data/model-registry/samsung-30t-polarization-assessment-v1.json
+Source catalog ссылается наassessment. GUI service124795 проверенactive;
+монитор показывает обеwarmgroups SOC-R кандидата с явнымnot-promotedстатусом.
+36 tests passed: предыдущие32, transient partition,2multiRC,1SOC-R.
+Максимальный интервальныйRC residual<8e-14J. Этоoffline evidence,неCUDA.
+module-4x4 SHA0d5c5063…d63125399d неизменен; сборок/native/FSRI правокнет.
+Все процессы terminal.56final Samsung остаются закрыты;4ранее открытых
+не могут стать повторной независимой проверкой после новыхподгонок.
+Следующий приоритет — квалификация других моделей и связанногоHG2,
+а не расходSamsung lockbox на кандидатов без устойчивого улучшения.
+Общая цель active, не завершена.
+
+### 19 ноября — Samsung: локализация ошибки переходных режимов
+
+Прочитаны AGENTS, предыдущий журнал и совместимая запись Samsungv2.
+Доступ на запись проверен. Прогон transient-audit-r1 завершён exit0
+(handle89509),18 ранее открытых development протоколов25/40C.
+Новый scripts/battery_models/transient_audit.py фиксирует до чтения данных
+input-only разбиение: скачок тока >5A, последующие0–1/1–10/>10s,
+SOC<10/10–90/>90%. Все строки и исходные whole-prefix scores сохранены.
+Split/hash проверены перед decode; final протоколы не открывались.
+Код и неизменный profileSHA архивированы, report/assessment сохранены в
+ data/development/samsung-transient-audit-20261119-r1/.
+
+25C:99из109 отсчётов с |error|>250mV находятся при SOC<10%;
+19на switch-row,25в следующие1s,59на1–10s и6позже/без скачка.
+RowRMS в диапазонахSOC low/middle/high:56.73/22.70/14.98mV.
+40C:63.38/11.54/9.31mV, превышений250mV нет.
+В Mixed1/4 при25C ошибка заметна ДО переключения тока и сохраняется
+после. Нельзя объяснить её только несовпадением времени измерений.
+Источник показывает участок напряжения около2.5V с меняющимся током;
+причина (ограничение стенда/нелинейность ячейки) пока не установлена.
+Следующий шаг — HPPC и исходные CC обучающие участки: зависимость
+поляризации от тока/малогоSOC, затем comparison на development.
+Ни сдвига сигнала, ни sensor smoothing, ни подгонки новых коэффициентов,
+ни пересмотра проваленного final gate не было. Samsungv2 сохраняетcandidate.
+
+Тест test_transient_audit прошёл: каждая строка принадлежит ровно одному
+окну каждой семьи, квадрат ошибки сохраняется, dt=0 switch не теряется.
+Это диагностический Python-код, не изменение native solver; сборки/CUDA
+не требуются. FSRI/module-4x4/GUI и библиотечные параметры не изменены.
+Общая цель остаётся active; законченной калибровки всех моделей не заявлено.
+
+### 19 ноября — HG2/Samsung: полные CC шаги и тёплый Samsung v2
+
+Предыдущий goal-turn — progress: Turnigy source boundary и4frozen final
+проверки. Все старые jobs terminal, native/FSRI/module-4x4 не менялись.
+Новый ход квалифицировал исходные CC программы, не переносил Turnigy
+коэффициенты на другие батареи. HG2v3 и Samsungv1 использованы как seeds.
+
+mcmaster_cc.py читает original CSV и ВСЕ явно объявленные DCH шаги по
+Procedure/Step/Status; recharge/pause учитываются отдельными counts,
+не считаются продолжением CC при том жеSOC. Исходный StepTime сохранён.
+Начальный unloggedCC=I_first*StepTime/3600 иRC analytic, voltage не задаётSOC.
+CSV сверяется с publisherSHA, MAT задаёт frozen split доCSVдоступа.
+Первые r1 и Samsungr2 остановились на противоречии single-step assumption;
+сохранены failed. Новый parser явно сохраняет несколько DCH, без выбора
+лучшего target interval; тест проверяет два разряда вокруг recharge.
+
+Samsung-10C MATDis_0p5C/2C начинаются на StepTime960.008/960.004s,
+CSV содержит103/26DCHrows против88/11MATrows. Warm Dis_2C CSV содержит
+сначала3A step36, затем заряд и6A step42; имя файла не означает ток
+каждой строки. Ранее first-counter prefix оставлял только первый3A опыт.
+Теперь model-samsung-cc-boundary-r3 содержит15declared steps, все complete.
+HG2 boundary-r2 содержит12steps, parameters unchanged: warm0.5C RMS
+25/40C21.33/24.80mV;2C44.53/59.31mV. Cold high-current всё ещё плох.
+Это source-conditioned development; данные не подтверждают новую химию.
+
+Samsung current-input-r1 на6fitHPPC: right_hold maxAh mismatch0.0014–0.0044;
+linear до0.222Ah. Исправлять источник предпочтительнее подгонки тепла.
+Samsung_joint сохраняетv1OCV/Rseed, original capacities, выбираетtau только
+по300s blocks обучающихHPPC+объявленныхCC. Два declared ablation весаCC:
+0 и0.5. ZeroCC не получает CCtarget в objective. Все final60 закрыты приfit.
+Warm joint-r1 завершился на известном backwards-clock development файле;
+r2 архивирует такие exclusions и сохраняет все прочие scores. Ни один
+исходный clock не сортировался/сдвигался. inputSHA и code archive сохранены.
+
+На одних и тех же development протоколах meanRMS:
+25C old33.724mV / joint50.732 / correctedHPPC35.705;
+40C old64.088 / joint37.176 / correctedHPPC68.887.
+Выбран25CcorrectedHPPC (истинная source current convention важнее2mV
+разницы с неверной),40Cjoint. Это development-driven selection, не final.
+Saved samsung-inr21700-30t-electrical-v2; registry
+261117ff3e63ec4e6238b4ae3e1695a1b85791534b583dd9add00e8cfa76d9d9.
+Cold coefficients unchanged; their linear convention remains explicit.
+Никакой C(T) interpolation/native thermal installation не заявлен.
+
+Frozen warm-validator переиспользован с model-specific README/current
+cutoff: Turnigy5mA default математически прежний, Samsung10mA. Старые
+Turnigy code snapshots/планы/профили сохранены; исторический план должен
+исполняться с архивным кодом. Код отвергает неверный model/split. Новые тесты проверяют cutoff/RCenergy,
+отказ при изменённом frozen profile и неизменностьSOC при reset measurementAh.
+Всего32 tests passed; отдельный synthetic joint fit восстановил известный
+RC и CC prehistory. Нового native numerical mechanism нет, CUDA promotion нет.
+
+До чтения Samsung final сохранён plan
+5ea7ea3535171a6c2e1fd3255c0cb1c25068b0427de3c6b5f363d740efde980e.
+Fixed parameters/code/readme/source; receipt доdecode, snapshots retained.
+79280exit0. Whole current-integratedSOC,4полных Mixed7/8:
+25CtimeRMS28.188/25.489mV,max246.453/409.050mV;
+40CtimeRMS27.369/23.732mV,max207.069/125.889mV.
+Старые gates .05Vtime/.075Vrow/.25Vmax не менялись. ВсеRMS/input/RC прошли,
+25CMixed8 FAIL maximum. Full campaign accepted=false,3/4passed,
+parameters_unchanged=true. Не делается posthoc whole-model promotion.
+Source throughput4.04–4.61Ah, Ah mismatch<=0.00403, maxgap<=0.1321s,
+RCresidual<=7.28e-15J. Это same-cell protocol checks, не independent-cell.
+Assessment-v1 и candidate validation registry
+8945e38383380e730956969e81859b62b6f50909c57cd949f3810f5c40e914b3.56final ещё закрыты. Будущая подгонка не может выдавать эти
+четыре опыта за новые независимые проверки.
+
+Все jobs этого хода terminal. GUI показывает4Samsung finalкривые, current
+candidate сохраняется с failed max-error caveat. Следующие области:
+transient/nonlinear electrical error по development данным, cold domain,
+HG2/other-model thermal/native coupling. Общая цель остаётся active.
+
+### 19 ноября — Turnigy: потерянная первая минута разряда
+
+Завершение: prefix audit50981 проверил71/71; boundary-r4 handle38876
+завершился exit0. Все71кривые пересчитаны без refit. Warm2C row/timeRMS:
+25C50.46/38.88mV,40C28.13/24.81mV. Original source timestamps unchanged.
+Candidate-v2 сохраняет строго те же temperature_groups, чтоv1; изменены
+только явные начальные условия/квалификация источника. Registry
+efcb870d3abe3ded5ebf11ab849a1f6afa91a3f567cc317facf245ed65d64545.
+Cold2C timeRMS-10/0/10C229/175/112mV: не квалифицированы.
+
+До чтения final frozen plan78c7d43f107f6fbd32c9643448f4c379f625b5fd68231fa3ff888d865b4c35d1
+сохранил hashes code/profile/source/readme и критерии. Receipt записан ДО
+первого decoding; exact profile/code snapshots лежат в result.30329 exit0.
+Все4whole Mixed7/8 прошли с неизменными параметрамиv1 и свободнымSOC:
+-25C:timeRMS7.684/6.490mV,max92.83/49.92mV;
+-40C:timeRMS5.686/5.988mV,max42.39/32.40mV.
+Входная absolute throughput7.287–7.795Ah за3.82–4.37h, SOCmin5.13–5.30%,
+maxgap1.18–1.61s, Ahcounter mismatch<=0.00687Ah, RCresidual<=2.12e-16J.
+СчётчикAh не входит в прогнозSOC, reset не скрывается; тест проверяет это.
+Это независимые whole protocols, НЕ независимая physicalcell/thermal/native
+валидация. Saved turnigy-graphene-5000mah-65c-warm-electrical-validated-v1,
+registry81a21a6bee7b6727b2f8aa6082f7b212ec5173993b1551f855ffde0c75dc5a63.
+46final ещё закрыты; просмотренные4 теперь нельзя использовать для refit
+с сохранением независимости. Монитор переключён на эти четыре finalкривые.
+
+29tests passed (source clock matching incl publisher droppedCSVrow, analytic
+CC charge/RC initial state, freeSOC independence from counter, reject changed
+profile BEFORE access, existing electrical regressions). Никакое ядро/native
+не менялось; reusable numerical promotion не производится. Raw/failed/best
+preserved. Все handles этого хода terminal; новых фоновых jobs нет.
+Следующие полезные действия: проверить такой же omitted-first-interval у
+других McMaster моделей до изменения их химии; продолжить cold/highrate
+и thermal/native coupling отдельно от подтверждённого warm протокола.
+Общая цель не завершена и остаётся активной.
+
+Предыдущий goal-turn: progress, добавлены frozen HG2 high-current screens
+и пяти-температурный Turnigy candidate. Все прошлые handles терминальны.
+Этот ход не стал компенсировать входную ошибку дополнительной химией:
+original CSV Step Time показывает, что Dis_0p5C/Dis_2C первая строка уже
+после60s CC. generic first_counter_segment вычитал firstAh, принимая это
+за полныйSOC. На2C терялось~0.16668Ah. Конвенция right_hold остаётся.
+
+turnigy.py использует Step Time для начального q=I*elapsed/3600 и RC
+V0=R1*I*(1-exp(-elapsed/tau)); исходные MAT timestamp/targets не меняются.
+Это явная гипотеза constant-current prehistory по программеDCH и первомуI,
+не восстановленный измеренный waveform. Для TABLE предыстория не
+выдумывается: прежняя first-observation initialization отдельно помечена.
+Случаи PAU сохраняют исходную zero-current initialization.
+
+Без изменения коэффициентов warm2C RMS25C178.8→50.46mV,40C127.2→28.13mV.
+Холодные0/-10C всё ещё неудовлетворительны. Исправление C20denominator
+или новый material law пока НЕ выполнялись. Первые boundary-r1/r2/r3
+завершились отказом source adapter, сохранены: сначала TABLE, затем CSV/MAT
+начало. Причина уточнена на10C: MAT опускает первую строку CSV. Теперь
+принимается только совпадение трёх I/V точек в пределах печатной точности
+и relative ProgTime; max2 source rows initial skip. Никакой выбор строки
+по остаточной ошибке модели. Новый тест подтверждает обнаружение пропуска
+и отказ при неправильном времени. Всего6 новых boundary/freeSOC tests pass;
+ранее22 electrical tests pass. Полный prefix audit50981 ещё выполняется.
+
+Подготовлен, но ещё НЕ открыт frozen_turnigy_validation: Mixed7/8 при25/40C,
+четыре whole protocols из50final. Свободная интеграция входного тока,
+без publisherAh вSOC; Ah только independent input-consistency diagnostic.
+Предварительные gates .05V timeRMS/.075V rowRMS/.25Vmax,>=3Ah throughput,
+<=20s maxgap,<=.03Ah counter discrepancy,RCresidual<=1e-6J. Это инженерные
+пороги, не точность прибора. Финальные данные пока закрыты.
+
+### 19 ноября — новые тепловые режимы HG2 и точная модель Turnigy
+
+Завершение:96279 exit0, все пять поддержанных температур Turnigy посчитаны;
+71кривая=5fit+66development,50final не читались. Library
+turnigy-graphene-5000mah-65c-electrical-v1.json, candidate registry
+4e43a89c3e9cc529e2dd0e5f4478a84ead14d5ce1b837b0b2f53f822189f748a.
+Медиана protocol RMS при-10/0/10/25/40C:72.7/53.0/21.1/7.28/5.99mV.
+Худшие RMS211/257/196/179/127mV — sustained2C; terminal2.8V возникает
+при source-C20 SOC3–18%, knee модель не описывает.24–29samples на2C,
+поэтому per-row RMS не выдаётся за time-weighted score. C20capacity
+4.541/4.651/4.694/4.718/4.732Ah. Нет-20C fit, нет тепловой/native promotion.
+
+Проверка больших counter errors выявила25C HWFET пропуск1239.79s иMixed1
+2009.91s (ещё326.24s в конце). Все конвенции тока дают расхождение:
+right_hold max0.224/0.724Ah; это missing input, не материал/зарядовая
+эффективность. Исходные условные voltage scores сохранены, но не являются
+непрерывным тепловым/closedSOC опытом. Отдельный development-input-r1
+содержит интервалы и все три соглашения интеграции; целевые значения и
+исходные timestamps не исправлялись. Для дальнейшего joint/thermal fit
+эти пробелы требуют явной обработки, а не интерполяции выдуманного тока.
+
+Все jobs этого продолжения завершены, GUI показывает новый Turnigy
+candidate. Диск30GiB свободно, пользовательский module-4x4 SHA прежний.
+Остались cold/high-rate physics, native coupling и независимые проверки;
+общая цель базы активна, завершение всех калибровок не заявлено.
+
+Turnigy45121 завершился exit0: все371files verified.50final MAT закрыты.
+Identity-v1 сохраняет original README SHA и явные границы. Input audit-r2
+воспроизводится scripts/battery_models/current_convention.py; сравнивает
+только fit HPPC и sourceAh. Модель запущена с right_hold, сохранён аудит
+в source.json/profile; это конвенция измерительного прибора, не химия.
+Run model-turnigy-electrical-20261119-r1, handle96279; GUI следит за ним.
+Приоритетный следующий шаг: дождаться результата и сохранить candidate;
+не запускать этот подбор заново. Исторические HG2/FSRI параметры не менялись.
+
+Обе распаковки и четыре HG2 replay завершены exit0. По34561исходной
+строке/12дней, подготовленный thermal input проверен SHA. All-row shell
+RMS fresh/aged:25C0.875/0.886K,40C0.829/0.836K; max3.243/2.891K.
+На charge>4A bias+1.42/+1.33K и RMS1.677/1.508K с aging; на discharge<-2A
+RMS0.423/0.303K. Максимумы ошибки приходятся на rest/изменение bath,
+но они НЕ удалены. Global thermal residual<2.4e-6J, RC<4e-14J.
+Слабое тепловое возбуждение<4K: старый screening0.5/1.5K не пройден;
+native promotion и independent validation не заявлены. GUI переведён на
+model-hg2-fast-charge-feedback-20261119-r1. Ни один профиль не перефитирован.
+
+Прочитан Turnigy README: case AD592±1C, charge всегда25C независимо от
+папки, -20C HPPC/drive отсутствуют. Поэтому геометрию/тепло не переносим.
+Шесть HPPC fit inputs проверены ДО voltage fit: right-held current даёт
+max накопленной ошибки Ah0.0045–0.0096, linear до0.7044Ah. Начальные
+непрерывные префиксы отделяют явный reset publisher counter; исходники
+не исправляются. characterization допускает явную конвенцию тока только
+с приложенным input audit, сохраняет её в профиле и source receipt;
+defaultlinear для старых запусков не изменён.22 электрических теста passed.
+
+Продолжение после трёх scoped NCR validation. До чтения новых температур
+зафиксирован hg2-fast-charge-thermal-screen-20261119-v1: P044_1_S11_C00 и
+P056_1_S16_C00, +5A/-3A,25/40C, первые12days. Их capacity summaries уже
+использовались, поэтому это новое thermal-condition development, НЕ новый
+независимый whole-cell holdout. Электрическийv3, selected aging и thermal-r3
+заморожены SHA; refit запрещён. Исходный7z проверен по SHAfacce9ae...;
+две ограниченные распаковки идут последовательно по одному solid block,
+по~530MB RAM каждая, без материализации полного многосотгигабайтного CSV.
+
+hg2_thermal_extension готовит исходные30s строки и измеренный bath без
+сдвига температур/часов; gap>90s и1h восстановления явно отмечаются.
+hg2_lifetime_feedback принимает явные prepared source/policy с проверкой
+SHA и запретом final, сохраняет all-row errors отдельно от маски границ.
+Состояние RC/thermal непрерывно через chunks; publisher SOC conditioning
+сохранено. Короткий префикс без второго capacity reference даёт null score,
+не выдуманную нулевую ошибку.26 characterization/thermal тестов прошли.
+Результаты новых прогонов пока не получены; live jobs6219/2185 извлекают CSV.
+
+40C HG2 Mixed4/5/6 уже development: исходный net discharge всего~0.19Ah,
+поэтому соответствующие Charge11/12/13 НЕ открыты как новые final при
+ранее принятом критерии возбуждения1.5Ah.39 оставшихся final HG2 закрыты.
+
+Подтверждено точное коммерческое название Turnigy Graphene5000mAh65C в
+первичном Mendeley4fx8cjprxm/v1, DOI10.17632/4fx8cjprxm.1. Новый источник
+371files/1468030622bytes,CCBY4; до numeric decoding заморожен split:
+65fit/69development/50final MAT protocols. CSV дубликаты не независимые
+опыты. Полная загрузка45121 с SHA,20GiB disk reserve; native и FSRI не
+менялись. Размеры pouch/тепловой контакт ещё не квалифицированы.
+
+### 19 ноября — независимый NCR L214 и устранение дублей исходного тока A123
+
+Завершение этого продолжения: downloader65982 и finalL217 handle40540
+завершились exit0. Planbef034b4... заморожен до чтения116. Все24 references:
+1.0581%RMS/2.7571%max за524.66d,3619.92nominal positive charges,
+parameters_unchanged=true. Сохранён l217-aging-validated-v1, реестр
+acab95f1f04d7a72247fae8daab99ca936bee7428cf3bba14b598fc04fc2d084.
+NCR теперь имеет три scoped validated режимаL03/L214/L217; final011/101/116
+открыты,34 остаются закрыты. Монитор expansion-r4 содержит обе новые final
+кривые отдельно от девяти development. Все jobs этого хода терминальны;
+нет необходимости повторять загрузку или законченные аудиты. module-4x4
+SHA0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d
+не изменился; свободно34GiB. Полная цель базы ещё не завершена.
+
+Предыдущий goal-turn классифицирован как progress: сохранены L224/A123v2,
+проверены входы и обновлён каталог. Это продолжение сначала проверило живой
+handle63157; downloader завершился exit0,085/087 verified, повторного запуска
+не было. Новые source-r21/r22: fit087 и development085 режима L06. Сохранён
+library l06-aging-v1, реестрb0bb70e16d0e88aef11bd5061a678b44ae31b8e20433d3d3d5f57e4f32dd64c6.
+Fit RMS/max0.399/1.509% C0; другая ячейка без refit1.383/2.954%,525 дней.
+Таким образом, все девять пар заранее сформированной expansion-очереди
+обработаны; L211/L224 остаются явно неудачными переносами, не validated.
+
+До доступа к новым final сохранена ncr18650b-validation-expansion-v1:
+L214→101 и L217→116, frozen profiles, прежние критерии3%RMS/6%max,>=10refs.
+Одна независимая ячейка на каждый фиксированный режим, не общая химия/тепло.
+101 скачана с MD5/SHA, затем создан content-addressed plan21e89a8d...,
+receipt записан ДО HDF decoding. Все22 references прошли:1.4483%RMS,
+2.4429%max,524.59d,575.51nominal positive charges; параметры неизменны.
+`panasonic-ncr18650b-l214-aging-validated-v1.json`, реестр
+dffc1759d94ca34b59887300b2e684e254ac002aec30a1691235c4ffe0979e32.
+NCR final opened011/101,35 пока закрыты. L217116 ещё загружается handle65982;
+следующий шаг сначала проверяет handle/manifest. Монитор expansion-r3
+содержит девять development-пар и отдельную final101 кривую.
+
+Валидатор сохраняет точные Python sources и profile bytes вместе с планом,
+считает из frozen snapshot и включает parameters_unchanged в acceptance.
+Изолированный тест изменяет профиль во время extract: совпавшая кривая не
+может пройти при изменившихся параметрах. Новые планы включают sources.py
+в хеши зависимостей; старые планы/результаты не редактировались.
+
+A123 raw chronology: обратные шаги были дубликатами исходных строк, не
+физическими скачками часов. a123_clock удаляет только ПОЛНОСТЬЮ одинаковые
+строки внутри MSG/ERR границ. Локальная сортировка разрешена лишь при
+согласии двух исходных часов и отклонении<=3.1s, но в реальных полных
+аудитах НЕ потребовалась:740 duplicate95k и79091 duplicate300k, все backward
+исчезли после exact dedup. Никакое значение/время не сдвигалось.
+Проблемный300k Cycle9900a:44394точных дублей, positive Ah/WLTP вернулся
+с1.29097 до1.10003, Irms6.19636A; counter agreement лучше, без fit targets.
+Полные95-r5 и300-r3 завершились exit0,147/218CSV, decode errors0.
+Код и helper архивированы. В archived helper поле original_backward_intervals
+считалось после удаления дублей; отдельная field-note документирует эту
+семантику. Текущий helper отдельно считает raw и post-dedup; физические
+результаты не менялись, повтор всего архива ради счётчика не запускался.
+
+`a123_archive_inventory.py` проверил sourceSHA/CRC, сравнил bytes SHA256 и
+нашёл пять точных95k CSV, ошибочно лежащих внутри300k/Cycle6000. Эти копии
+не считаются входом300k. Другие повторённые counter labels отмечены как
+ambiguous;95k/Cycle3900 повторяет3601..3900, так что отсутствующие ID3901..4200
+НЕ доказывают отсутствия физического опыта. В300k нет папок600/900,
+Cycle4200 без drive,Cycle2700 только перваячасть,5100 имеетMAT безCSV.
+Целые CSV с повторёнными counter ranges, но разными bytes не удаляются
+автоматически. Все пропуски/противоречия сохранены. Поэтому nominal-v2
+остаётся provisional, raw-lifetime throughput НЕ квалифицирован и не
+подменён соседними токами. Final206k не скачивался/не декодировался.
+
+Новые clock/inventory/load тесты8passed; validator/NCR7passed; ранее A123
+aging tests также passed. Native/build не менялись. Пользовательский
+module-4x4 не трогался. Следующий этап: завершить finalL217, затем расширять
+охват протоколов/моделей, не маскируя нехватку исходных данных.
+
+### 19 ноября — расширение NCR, аудит входного тока HG2/A123 и сохранённые отложенные ячейки
+
+Продолжение с допуском пользователя:1–2 C при перепаде20–100 C не требует
+подгонки десятых градуса. При слабом нагреве этот допуск автоматически не
+применяется. Native ядро/FSRI параметры/пользовательский module-4x4 не менялись.
+
+NCR: fit источники r11/r13/r15/r17/r19 заморожены до чтения соответствующих
+development r12/r14/r16/r18/r20. Добавлены профили L211/L213/L214/L217/L224.
+RMS/max в процентах C0, сначала fit, затем другая development-ячейка:
+- L211033→034:2.802/8.077 →7.500/17.619. Позднее колено сильно различается;
+  перенос не прошёл, кандидат не может стать квалифицированным default.
+- L213060→058:1.070/3.089 →1.862/4.790.
+- L214102→103:0.789/1.938 →0.887/2.471.
+- L217117→118:0.867/1.971 →0.842/1.741.
+- L224081→079:1.321/4.614 →19.670/43.253. Последняя measured ёмкость079
+  0.7425Ah против predicted2.1086Ah; у обучающей081 последняя1.9457Ah.
+  Нельзя скрывать этот разброс или считать библиотеку проверенной по одному fit.
+Все total-aging законы фиксированных протоколов: не добавлять calendar сверху.
+L224 реестр243fe908fe4d028d0608b9b54236ff6ca86ed41d0600706cb0f87a36a825b86c.
+Монитор переключён на expansion-monitor-r2 с восемью development-кривыми.
+Final NCR, кроме ранее проверенной011, не декодировались. Валидатор теперь
+принимает явную ячейку/протокол, проверяет canonical condition и запрещает
+повторное объявление уже открытой ячейки независимой через access receipt.
+Это расширение валидатора, а не новая независимая проверка.
+
+HG2: charge-resolution r1 остановлен на неверном предположении об event windows;
+r2 сохранён с qualification rejected: cyc_duration включает паузы/несколько
+ног, delta_q относится к последней ноге. r3 использует разности накопительных
+EOC total_q_chg/dischg и точные границы интеграла30s тока. Девять ранее открытых
+ячеек; независимые final не читались. Net расхождение sample I−source counter
+от−0.297 до−2.986Ah; положительный throughput расходится примерно1.2–5.8Ah.
+Это не доказательство химических потерь и не объяснение всего SOC drift:
+остаётся source net imbalance, точность измерения и неизвестные границы.
+Никаких SOC reset, компенсационных стоков или дополнительного тепла не введено.
+Нельзя сопоставлять delta_q последней ноги с током всего многоногого события.
+
+A123: обе обучающие ZIP скачаны полностью и проверены publisher checksum/SHA,
+final206k ZIP не скачивался. По исходным CSV нормального95k блока right-hold
+даёт10.367A RMS,1.916Ah положительного заряда и3.825Ah суммарного абсолютного
+оборота на WLTP. Для300k:6.196A,1.100Ah и2.191Ah соответственно. Right-hold
+согласуется с cycler Capacity существенно лучше линейной интерполяции, выбран
+только по входным training данным, не по температурным/ёмкостным таргетам.
+Исправлена семантическая ошибка старого identity-v1:1.91/1.10Ah — positive,
+не absolute Ah. Новый identity-v2, split-v3 сохраняет те же роли и численные
+значения; старые immutable записи не правились. capacity-r2 пересчитан из
+совместимого v1 seed с новой подписью Qpositive, практически те же ошибки
+3.096/2.027% RMS. Новый library v2 остаётся nominal-exposure кандидатом;
+реестр36401063585ff312d97978632a787517eb690337155b71898b038051a52569e4.
+
+Полный audit95-r3/300-r1 завершён, но имел13/9 ошибочных файлов: ERR строки
+без чисел, обратные скачки program clock, вспомогательные файлы с WLTP в имени.
+Префиксы сохранены. Новый parser отмечает MSG/ERR барьерами, не соединяет через
+них ток; отрицательные dt исключены и отдельно посчитаны, часы не сдвигаются.
+Auxiliary-only файлы классифицируются явно. Новые полные аудиты95-r4 и300-r2
+завершились exit0:147/218 CSV, ошибок декодирования нет;95k включает5
+auxiliary-only файлов. Однако95k имеет1 обратный скачок часов,300k —23177;
+qualification.json явно запрещает трактовать decode success как проверку
+полного throughput. Перед новым raw-input fit нужно разобрать эти интервалы.
+Это TABLE-only аудит, не полный lifetime ledger: reference/rebalancing,
+пропуски, перекрывающиеся счётчики и повторные пуски требуют отдельного учёта.
+Первые30 циклов95k и28циклов300k использовали другую программу. Поздний95k
+ток и positive Ah снижаются: постоянный nominal dose пока нельзя назвать
+проверенным реальным входом на весь срок жизни.
+
+borealis.fetch_selected скачивает только выбранные ID, сохраняет остальные
+manifest строки и проверяет целый checksum до rename. Тесты покрывают final
+изоляцию, range resume, ERR/clock barriers, cumulative integration, запрет
+повторной final validation и unchanged NCR development prediction:16passed.
+Сборка не требовалась. Downloader NCR handle63157 продолжает085/087; сначала
+проверить handle/manifest, не запускать дубликат. L06 остаётся следующим fit.
+
+### 19 ноября — полная HG2 lifetime-серия, три NCR режима и первый A123 кандидат
+
+Предыдущий goal-turn дал проверенный прогресс: первый L35 fit и перенесённый
+критерий тепловой погрешности. В этом продолжении оба живых процесса сначала
+проверены через handles; расчёты не запускались повторно.
+
+HG2 lifetime r3 (handle18652) завершился exit0. Последние forecast-aging shell
+RMSE P041_1/P042_1/P053_1:1.561/1.249/0.221 C, regular-operation audit:
+1.582/1.264/0.189 C. Три предыдущих25 C и три40 C истории также сохранены.
+Новый `hg2_lifetime_summary.py` проверил статус завершения, одинаковые хеши
+компонентов, девять неповторяющихся ячеек,18 парных расчётов и хеши audit.
+`data/development/hg2-lifetime-coverage-20261119-r1` содержит действительно
+ВСЕ строки (без маски первых часов/неизвестной ванны) рядом с прежними
+boundary-qualified и REGULAR_OP оценками. Все-row aged RMS0.221–1.561 C.
+Максимальный глобальный тепловой residual8.42e-5 J за428 дней, не только
+локальный per-chunk residual; остаток сохранён без скрытой коррекции.
+
+Сохранён `lg-inr18650hg2-electrothermal-aging-candidate-v2.json`, реестр
+fa42468bf1fe005bb284abf603fc3981c1dbb02158456e7bb28cc18f413cd871.
+Параметры не менялись. Шесть историй с R0-aging немного лучше, три немного
+хуже. Это условная связка с publisher SOC; свободный SOC, химический R1,
+полная независимая lifetime-валидация и native RC/aging не объявлены готовыми.
+Допуск1–2 C при20–100 C НЕ перенесён автоматически на слабый нагрев в пару
+градусов. Монитор active/running PID124795 переключён на общие18 кривых.
+
+NCR: разделённые fit и development извлечения r5–r10, каждый fit заморожен
+ДО декодирования соответствующей development-ячейки. Новая функция
+`ncr18650b_development.py` не содержит оптимизации: принимает только
+назначенные development, сверяет identity/condition/derived SHA, не читает
+final. Тест изменяет последующую measured capacity и проверяет неизменность
+прогноза; отдельный тест запрещает final до доступа к файлу.
+Результаты RMS/max в % исходной ёмкости:
+- L35, fit012:1.740/4.956; development013:3.374/7.146, bias−2.785.
+  Общий подъём измеренной ёмкости около274 дней и разброс между двумя ячейками
+  сохранены; не введена обратимая «починка старения» ради формы графика.
+- L26, fit015:2.122/4.915; development016:1.994/4.315, bias−0.348.
+- L208, fit027:0.980/2.245; development028:2.855/5.792, bias+2.450.
+Все три отдельные библиотечные профиля остаются candidates; это total aging
+фиксированного протокола, calendar сверху не добавлять. Реестры соответственно
+fe220290990e3108995e614c242b43c5985b09a645edf43e58a59175e6e2d3e8,
+499f69ca14a1dcfbe361fb4d2ca673e8e97f6daff5a3f6cb2badb03e543f8200,
+742f180b85d3b0ea3b6341669c44f4509246d47131422a0129fa1a596982eb6f.
+Очередь остальных пар записана в ncr18650b-cycling-expansion-20261119-v1.json.
+Старый L03 independent validation не изменён;36 других final закрыты.
+
+Acquisition: handle99670 окончательно упал на коротком015(205728640B вместо
+520593223B), непроверенный HDF не читался. `zenodo.py` теперь докачивает
+8MiB HTTP206-диапазонами, строго проверяет Content-Range/размер, не дописывает
+HTTP200 в середину, повторяет короткие/оборванные range, сохраняет исходный
+partial. Только полный MD5 и размер разрешают rename в raw.h5; SHA записывается
+в manifest.20GiB дискового резерва сохранены. Тесты проверили resume,
+отказ при проигнорированном Range и коротком куске. Реальная докачка015/016,
+027/028 прошла MD5/SHA. Продолжает работать handle63157, остальные файлы
+из прежнего списка16. Следующий ход сначала опрашивает его, не создаёт дубль.
+
+A123: исходный XLSX верифицирован, только fit-столбцы E/G и clockC декодированы;
+final206k столбецF НЕ открывался. Текстовая схема остальных листов изучена,
+но численные final-блоки остаются закрыты. r1 подготовка ещё с неизвестной
+точной моделью сохранена. Затем найдено прямое авторское указание именно на
+ИСПЫТАННЫЕ ANR26650M1-B в контексте оригинальной статьи:
+https://www.researchgate.net/figure/Battery-cell-current-and-SOC-profiles-for-WLTP-drive-cycle-for-each-experimental-test_fig3_348381862
+Связь с источником подтверждена README DOI10.1016/j.apenergy.2021.116440.
+`a123-anr26650m1b-identity-v1.json` хранит evidence и отдельно ограничения.
+Политика v2 изменила только идентификацию модели, роли прежние, v1 сохранена.
+Подготовка r2:29 reference95k и45 reference300k. Readme описывает20×15 WLTP,
+статья60×5; оба300, но вспомогательные циклы отличаются — до raw квалификации
+не предполагать их эквивалентными. Камера25 C, температура с оболочки.
+
+`model-a123-capacity-20261119-r1`: первый трёхпараметрический закон
+C/C0=exp[-a*(Irms/7A)^b*(Qwltp/1000Ah)^p], a=.0021449845,b=2.2072496,
+p=2.0308166. Qwltp=N*опубликованный input Ah, не целевой срок службы из имени.
+RMS95k3.096%,300k2.027%; максимум7.894/3.417%. Резкий поздний хвост95k пока
+недооценён. Библиотечный `a123-anr26650m1-b-aging-v1.json`, реестр
+df007edd5c9bc4a35af1a4cee7775ee0ad82e7bc6798150b58bd0d8cb51e14c1.
+Это кандидат по nominal exposure, не raw-current/тепловая/native квалификация.
+Полная206k-история зарезервирована: сначала уточнить по архивам действительный
+ток и дополнительные циклы. Чужая химия/fixture коэффициенты не переносились.
+
+10 целевых тестов прошли (A123 monotonic/zero-input, whole-cell gate,
+NCR source/development guard, безопасная range-докачка). Native не менялся,
+сборка не требовалась. Каталог/реестр обновлены; старые профили и raw сохранены.
+Цель остаётся активной: следующие NCR протоколы, raw A123 input qualification,
+дальнейшие электрические/тепловые/стареющие квалификации остальных моделей.
+
+### 19 ноября — допустимая тепловая погрешность и расширение NCR циклирования
+
+Пользователь уточнил: 1–2 C при перепадах 20–100 C приемлемы. Не продолжать
+подгонку только ради такого отклонения; приоритет — систематическое смещение,
+форма, энергетические балансы и перенос на отложенные эксперименты. Это не
+изменяет задним числом пороги уже зафиксированных validation-планов и не
+означает, что 1–2 C приемлемы для любого малого теплового сигнала.
+
+HG2 lifetime r3 продолжает исходный расчёт (handle18652). P041_1 forecast-aging
+завершён: shell RMSE1.561 C, bias1.042 C, max3.460 C; продолжение P042/P053
+ещё не объявляется завершённым. Монитор остаётся на этом расчёте.
+
+NCR adapter расширен девятью циклическими режимами по Table2 исходной статьи;
+идентификатор режима проверяется по HDF, не только по ошибочным номерам ячеек
+в таблице. Fitter принимает явный protocol и переносит L03 параметры как
+начальное приближение; final запрещён до открытия derived case, его хеш
+проверяется. Три source-gate теста прошли.
+
+В model-ncr18650b-source-20261119-r5 подготовлена только fit 2_012/L35:
+22 reference, 524.54 дня, ёмкость3.126→1.764 Ah. До открытия development013
+заморожен model-ncr18650b-l35-20261119-r1: a0.38942725, power0.98223656,
+fit RMSE1.7403%, max4.9561% C0. Это кандидат фиксированного протокола,
+не независимая проверка и не универсальная химическая константа.
+
+Предыдущая загрузка остановилась после verified012; незавершённый013
+сохранён. Процесс отсутствовал, затем загрузка оставшихся17 fit/development
+файлов возобновлена (handle99670), с MD5/SHA256 и резервом20 GiB.
+Новые final-ячейки не открывались. Пользовательский module-4x4.json не изменён.
+
+### 19 ноября — HG2 кулоновый дефицит; NCR18650B независимая L03 валидация
+
+Предыдущая goal-итерация — проверенный прогресс: длительные25 C расчёты и
+три независимых25 C зарядных протокола; продолжающийся40 C процесс36023
+проверен по живому handle и завершился, не перезапускался.
+
+`model-hg2-lifetime-feedback-20261119-r2` завершил P055_1/2/3,125–178 дней.
+All-history shell RMSE fresh→forecast-aging:0.571→0.526 /0.670→0.605 /
+0.508→0.503 C. Исходная SOC-обусловленность и неопределённые периоды ванны
+сохранены. `hg2-lifetime-boundary-20261119-r2` с прежней metadata-маской
+REGULAR_OP даёт0.583→0.532 /0.668→0.591 /0.513→0.508 C; максимумы2.85–5.30 C
+не скрыты. Тепловые/электрические параметры не менялись.
+
+`model-hg2-coulomb-efficiency-20261119-r1` проверил на40 fit-ячейках положительные
+законы L=bQ и L=a*tau*log(1+Q/tau)+bQ, log-коэффициенты через6 nominal-stress
+признаков. soft_l1 сохраняет все ячейки/точки, уменьшает влияние аномальных
+поздних хвостов; семейство/регуляризация выбираются только по каждому третьему
+отсчёту fit. Лучший missing-fit median RMSE0.4867 Ah. После full fit:
+median RMSE fit0.544, holdout_cell0.810, holdout_condition0.626 Ah.
+
+r2 связал L=bQ+a*3Ah*D+k*integral(D² dt_days) с ПРЕДСКАЗАННОЙ D из сохранённого
+закона ёмкости. Clock восстановлен по исходным EOC timestamp/positive-charge
+счётчикам, без измеренной потери ёмкости в предикторе. Seed b перенесён изr1,
+старый закон ёмкости не переоценён. Missing-fit median0.3968 Ah лучшеr1, но
+development не улучшился: median0.880 Ah для других ячеек и0.793 Ah для других
+условий. Поэтому оба профиля — исследовательские кандидаты, НЕ рабочая
+поправка SOC/реакционного тепла. Обе модели оставляют крупный аномальный
+P058_2 хвост: source44.42 Ah при3160 Ah принятого, без сопоставимого падения
+ёмкости. Нельзя перенести такой частный эпизод на общий коэффициент всех HG2.
+
+Сохранены `lg-inr18650hg2-charge-deficit-v1.json` иv2; реестры
+229164dbf30d52aa63de837ae417ea45222164a485cb30e14a28ba3d4d85735c и
+77c84f7d20862e08c62e50a68f273d7123bccb1a466c77f837fc867828384cd7.
+Нет нового скрытого тепла, сброса/ограничения SOC, физической интерпретации
+микроскопического R1 или изменения native.56 тестов прошли, включая
+монотонность/нулевую начальную потерю и независимость от measured capacity.
+
+В мониторе добавлена отдельная charge_balance панель с корректными Ah-осями;
+семейство cycle_aging принимает явную подпись оси для Ah/номинальной ёмкости.
+Обе небольшие сборки -j1 прошли под MemoryMax4G/MemorySwapMax0/CPUQuota150%,
+при старте доступно8.8 GiB. Скрытые smoke5 кадров прочитали72 charge-loss случая
+и одну final NCR ячейку. Перезапущено только окно монитора, расчёты сохранены.
+
+NCR18650B: скачан исходный2_011.h5 (191460608 B), MD5/SHA256 проверены.
+До декодирования создан план6650254b1f78cd92db7dcd983869c0bcde27ccbd6e51676ed57fc935f62bdf1d
+и access receipt. Calibration Source.checked по-прежнему запрещает final до
+открытия файла; вынесен общий decoder, которому frozen validator передаёт
+файл лишь после проверки плана/хешей и записи receipt. Три теста source gate
+прошли. В `model-ncr18650b-l03-validation-20261119-r1` без изменения параметров
+проверена одна независимая физическая ячейка:21 RTP25 reference за524.63 дней,
+1842.23 принятых номинальных зарядов. RMSE1.2987%, max3.4124% начальной ёмкости;
+финал измерен2.798283 Ah, прогноз2.799771 Ah. Все предобъявленные пороги
+(3% RMS/6% maximum/не менее10 references) прошли. Не выбирались удобный хвост,
+время, масштаб или отдельный коэффициент этой ячейки.
+
+`panasonic-ncr18650b-l03-aging-validated-v1.json`, реестр
+9bfe84c25d07b1c010f67e96745555b215cd55f4547452cfaf12bb8ff8e01043.
+Область строго L03:40 C, meanSOC25%, swing2.5%, полное старение протокола
+вместе с characterization/calendar; отдельный calendar к нему не добавлять.
+Это не тепловая/электрическая/native валидация модели. Исходный candidate не
+изменён;15 физических NCR HDF локально,1 final открыт,36 final остаются закрыты.
+HG2 final39 остаются закрытыми. Каталог и provenance обновлены.
+
+Продолжает работать `model-hg2-lifetime-feedback-20261119-r3`: P041_1,P042_1,
+P053_1 (407/428/281 день), парные fresh/aging варианты. Live handle18652,
+первый fresh P041 завершился RMSE1.531 C; дальнейшие результаты не предполагать
+по status-файлу, проверять живой процесс. Монитор переключён наr3. Следующее:
+досчитать/audit оставшиеся3 истории; сохранить полную оценку связки; расширить
+калибровки NCR за пределы одного циклического режима и остальных моделей.
+Кулоновая неопределённость HG2 остаётся явно незакрытой; цель не завершена.
+
+### 19 ноября — HG2: длительная связка старения и первая независимая проверка зарядки
+
+Предыдущий goal-turn дал проверенный v3 и энергетическую обратную связь;
+в этом продолжении параметры не переобучались. `hg2_feedback.py` теперь
+пакетно интегрирует те же SOC-сегменты трёхточечной квадратурой. RC-напряжение
+и полное неоднородное тепловое состояние переносятся между участками без
+сброса. Тесты сравнивают непрерывный/разбитый расчёт, работу/тепло, положительный
+заряд при смене знака тока и запрет открытия final при изменённом профиле.
+53 теста прошли. Реальная CUDA-проверка `hg2-warm-feedback-20261119-r2`
+повторила max0.000646 C и энергетические результаты r1. Это проверка переноса
+вычисленного RC-тепла, не установленный native RC/aging solver.
+
+`model-hg2-lifetime-feedback-20261119-r1`: три P043 ячейки, около72 дней каждая,
+два расчёта с одинаковым v3. Ёмкость прогнозируется по положительному Ah/3 Ah
+из исходного тока и сохранённому warm закону. Результаты последующих измерений
+ёмкости в прогноз не поступают. R0 умножается на exp(a*D+b*D²), D=1-Cpred/C0;
+RC не масштабируется по неподтверждённому закону, 1 s сопротивление не
+добавляется вторым источником тепла. Calendar повторно не добавлен. Старение
+использует номинальную ванну как при идентификации, электрическая часть —
+рассчитанную температуру core. Это кандидат связки с publisher SOC, не полная
+замкнутая модель; native не установлен.
+
+All-history shell RMSE fresh→aging:0.711→0.626 /0.942→0.859 /1.074→0.984 C.
+Глобальный72-дневный thermal residual около1.425e-5 J при энергии1.5 MJ;
+максимум на отдельном участке6.90e-7 J. Полные ошибки, включая пики около18 C,
+сохранены. `hg2-lifetime-boundary-20261119-r1` независимо использует EOC
+cyc_condition=1 REGULAR_OP из Data Structure v05.3, с интервалом
+[timestamp-cyc_duration,timestamp]. Отдельная оценка исключает первый час
+после перехода из OTHER/CHECKUP и отсутствующую границу ванны; параметры и
+состояние не меняет. Ошибки в регулярной работе fresh→aging:
+0.675→0.562 /0.929→0.824 /1.036→0.918 C. Максимальные18 C лежат вне REGULAR_OP:
+в показанном эпизоде измерено45.3 C при указанной ванне25.1 C и среднем токе
+около0 A. Точная физическая причина не установлена; ни потери, ни нагрев для
+компенсации не добавлены. Дополнительная фазовая оценка не заменяет полный отчёт.
+
+Кулоновый аудит выявил оставшуюся проблему: простая модель dSOC=I/Cpred
+на72 днях достигаетSOC1.69–1.76. Отождествление всей потери ёмкости с
+израсходованным зарядом тоже не закрывает баланс (максимумSOC1.55–1.63).
+`hg2-coulomb-balance-20261119-r1` проверил72 warm истории по одинаковым пустым
+RT checkup концам. Median накопленной разности принятого/отданного заряда:
+0.0008685 от принятого; median её превышения над потерей ёмкости2.312 Ah.
+P043 fit-ячеек к концу потеря заряда1.91/1.93 Ah, последней development1.56 Ah.
+Это электрическое наблюдение; счётчики округлены до0.01 Ah, возможны сдвиг тока
+и изменение конечного состояния. Нельзя автоматически объявить всю разницу
+микроскопическим R1 или теплом реакции. Следующее — отдельный fit-only закон
+кулоновой эффективности/паразитного заряда с проверкой других ячеек.
+
+До открытия final созданы неизменяемые планы и access receipts.
+`model-hg2-electrical-validation-20261119-r1`: два PausCycl (25/40 папки)
+дали voltage RMSE16.7/6.2 mV, но НЕ прошли заранее заданный порог возбуждения:
+всего0.015/0.045 Ah. Источник «40 C» здесь фактически22.8–23.1 C; название
+папки не является тепловой границей. Эти два файла потрачены как final,
+не используются для подгонки и не объявлены валидацией динамики.
+
+`model-hg2-charge-validation-20261119-r1`: три заранее выбранные Charge11/12/13
+при25 C. Исходный SOC/Vp получен расчётом всего предыдущего Mixed4/5/6 от
+заданной источником полной зарядки, затем выдержкой реального≈60 s интервала
+между файлами. Обе границы тока0 A. Нет сброса SOC по Ah, оценки SOC по
+целевому напряжению или подбора параметров. Все три целых зарядки прошли
+предобъявленные пороги: time-RMSE25.705/26.857/26.548 mV, max66.56 mV,
+SOC≈0.079..0.9998, заряд2.556–2.558 Ah. Это независимые протоколы той же ячейки,
+НЕ независимые физические ячейки/полная тепловая/стареющая модель.
+
+Профиль `lg-inr18650hg2-25c-charge-validated-v1.json`, реестр
+7bc2fc6d099a109102488d97a578d283393abd87c1556fa0e598bb74fc23af4b.
+Кандидат связки `lg-inr18650hg2-electrothermal-aging-candidate-v1.json`, реестр
+259f575312dcb15d30f5dffb5cb95019b7abf782da7543dfaa7237335a25fd2c.
+Исторический v3 не изменён; каталог/access receipts отмечают5 открытых final,
+39 HG2 McMaster final файлов ещё закрыты. Код планов сохранён для воспроизведения.
+
+Запущен `model-hg2-lifetime-feedback-20261119-r2`: три P055 при40 C,125–178 дней,
+те же параметры и парные fresh/aging расчёты. На момент записи процесс жив,
+первая fresh история завершилась RMSE0.571 C. Монитор переключён на r2.
+Все параметры и ограничения, исходники и неудачные проверки сохранены;
+module-4x4.json не изменён. Общая цель ещё не завершена.
+
+### 19 ноября — HG2: общая RC-ёмкость, температурная обратная связь и замкнутый SOC
+
+Уточнение критерия от пользователя: ошибка1–2 C сама по себе не блокирует
+калибровку при нагреве20–100 C; сохраняем форму и проверку на целых отложенных
+опытах. На малом тепловом сигнале отдельно показываем абсолютную ошибку.
+
+`model-hg2-common-capacitance-20261119-r1` перенёс seed совместного warm v2.
+Независимые C25=3383.7 F/C40=1311.3 F нельзя просто переключать с температурой:
+это меняло бы энергию .5*C*Vp² без работы. Новый кандидат имеет общую
+C=2289.815 F; tau25=tau40=60 s. Параметры выбраны по каждому пятому300 s блоку
+только fit HPPC и interior-SOC fit KIT, затем переоценены на всех fit-точках.
+Development и final не участвовали в выборе. Общая U25, фиксированная энтропия,
+материал оболочки/внутренностей, контакт и ванна перенесены без подгонки.
+Mean development voltage RMSE25 C:23.031→23.560 mV;40 C:29.548→31.128 mV.
+Все точки KIT, включая проблемные концы SOC:96.487→97.456 mV.
+
+`polarization.variable_resistance` сохраняет фиксированную C и непрерывное Vp
+при смене сопротивления. Аналитический баланс разделяет работу, тепло R и
+энергию C. Тесты сверяют скачки R/нулевой dt/пассивное затухание и отдельное
+DOP853-интегрирование работы и тепла. `hg2_feedback.py` интерполирует положительные
+R0/R1 по температуре и использует рассчитанную температуру внутренних слоёв.
+Холодные группы не переобучены и не заявлены квалифицированными.
+
+`model-hg2-rc-thermal-20261119-r4`: девять уже просмотренных24 h KIT режимов,
+замкнутая температурная обратная связь, SOC из источника. Shell RMSEmean0.374 C,
+max по случаям0.546 C; thermal residual<=1.99e-7 J. Это development, не final.
+Физическая температура core достигает47 C: закон сопротивления при этом
+экстраполирован за25/40 C, доля таких точек явно записана, ограничения сохранены.
+
+`model-hg2-rc-thermal-20261119-r5`: без подгонки тех же параметров SOC считается
+из начальной оценки источника и интеграла тока с предыдущей измеренной ёмкостью,
+без сбросов/обрезки/будущих измерений. Mean shell RMSE0.379 C, max0.540 C;
+mean voltage RMSE80.34 mV. SOC выходит примерно-0.039..1.014, что не скрывается:
+это диагностирует грубый30 s ток/начальную оценку/нормировку ёмкости. Таблица
+вне0..1 использует крайнее значение, доля явно сообщается. Полная замкнутая
+электрическая модель от этого ещё не квалифицирована; ёмкость за24 h фиксирована,
+связь со старением ещё не включена.
+
+`data/development/hg2-warm-feedback-20261119-r1`: независимая реальная CUDA
+геометрия получила эквивалентный положительный Joule-источник рассчитанного RC
+тепла. MaxCUDA/reference0.000646 C; ошибка интеграла отображённого источника
+6.57e-6 относительная, thermal ledger6.1e-10 J. Это проверка переноса тепла,
+НЕ реализация RC/старения в native. Уменьшение синтетического шага1→0.5 s:
+9.52e-6 C. На реальном P0431 refinement30→15→7.5 s меняет оболочку максимум
+0.00712/0.00946 C, интеграл17757.750→17757.708 J; отсутствующие частые отсчёты
+эксперимента это не восстанавливает.49 тестов прошли.
+
+Кандидат `examples/battery-models/lg-inr18650hg2-electrical-v3.json`:
+реестр a426caa3e9a5a4c5c520f7b13ec9c7998f034fba8d0e7a651f4c48cc48a889f2; численная запись bf626cb768c2d42c56a61da28f9291621c4dbec585285ee8e8c8503d5e056a39.
+Предыдущие версии и результаты сохранены, final44 McMaster протокола закрыты.
+Монитор показывает thermal-feedback r4. Следующее: initial/SOC boundaries для
+самостоятельной валидации, обратная связь ёмкости/сопротивления при старении,
+холодный домен и остальные модели. Native-ядро и module-4x4.json не менялись.
+
+### 19 ноября — первые календарные и циклические законы Panasonic NCR18650B
+
+Приобретены14 целых HDF5-историй (семь fit, семь development) с MD5/SHA256;
+37 final остаются закрытыми. Адаптер `ncr18650b.py` проверяет split до открытия,
+сортирует только таблицу тестов по исходным датам. Сами отсчёты не сдвигаются
+и не сортируются. Ёмкость — второй полный разряд около1C до2.5 V в RTP25;
+сохранены оба повтора, температура и интеграл тока. Стареющую ячейку не
+исключают только из-за просадки напряжения под нагрузкой: полное начальное
+состояние проверяется также по предшествующему покою выше4.1 V.
+
+Серии `model-ncr18650b-source-20261119-r3/r4` содержат21–22 RTP25 отсчёта
+на большинстве ячеек,16 на наиболее сильно состаренных, около525–555 дней.
+RTP05/15/35/45 также сохранены в аудите, но не смешаны с RTP25 для ёмкости.
+LP-записи календарных ячеек обычно покрывают лишь подготовку к хранению,
+не все недели между проверками. Поэтому нельзя считать зарегистрированную
+температуру непрерывной историей всего хранения. Отдельный аудит границ:
+`data/development/ncr18650b-boundary-audit-20261119-r1/report.json`; в C06
+встречается короткий фрагмент около0 C при номинальном режиме40 C. Граница
+в такие промежутки остаётся неопределённой, не компенсируется скрытой правкой.
+
+Первый адаптер r1 остановился на четырёх коротких обратных шагах времени LP
+ячейки2_009 (до0.0442 s). Префикс и причина сохранены. Для счётчика старения
+теперь они явно записаны в audit без изменения отсчётов; большие развороты
+времени и любые развороты полного контрольного разряда отвергаются.
+Сумма положительного заряда восстанавливается из перешагивающих/сбрасываемых
+счётчиков, не из числа микроциклов. Малый шум счётчика отдельно сохранён.
+Разрядный счётчик и интеграл тока совпали обычно до1.1e-4 Ah, худший отдельный
+сильно состаренный разряд2_096 —0.00844 Ah; эти различия не скрыты.
+
+Календарный r1 не сошёлся из-за неактивного коэффициента заряда в семействе
+без заряда; исходник и причина сохранены. r2 исключил неактивную координату.
+r3 перенёс seed r2 и сравнил формулу медленной sqrt(t) потери плюс
+ускоряющейся степенной потери с отдельной экспоненциальной зависимостью
+каждой от номинальных T/SOC. Выбор только по пропущенным точкам fit-ячеек:
+RMSE3.284%→2.711%. Подобранный член заряда контрольных тестов дошёл до
+нижней границы; это НЕ доказательство отсутствия электрического старения.
+Календарная и контрольная экспозиции сильно коррелированы и не разделены
+однозначно. Общая модель остаётся условной характеристикой полного протокола.
+
+`model-ncr18650b-calendar-development-20261119-r1` проверил замороженный r3
+на остальных физических ячейках. RMSE по L201/L203/L204/L202:
+0.823/1.376/1.569/0.911% исходной ёмкости. C06/L206 при95% SOC:
+5.132/3.699%, максимум10.18/10.51% — этот домен НЕ квалифицирован.
+Параметры по development не менялись. Профиль
+`examples/battery-models/panasonic-ncr18650b-calendar-v1.json`, candidate,
+реестр f17775b2650d8a7fc05ce1e7932699d0381aae22a73d05c4f0eb1fea8f4e3822.
+
+Отдельный `model-ncr18650b-cycling-20261119-r1`: режим L03,40 C, средний
+SOC25%, размах2.5%, наблюдаемая положительная экспозиция / исходные3.25 Ah.
+C/C0=exp[-0.0792414*(Npositive/1000)^0.589267]. Fit2_009 RMSE0.900%,
+development2_010 RMSE1.426%, max3.097%. Это полное старение протокола вместе
+с календарной составляющей; прибавлять к нему отдельный календарный закон
+нельзя. Профиль `panasonic-ncr18650b-l03-aging-v1.json`, candidate,
+реестр cf2a1d20555a6786058e5948dff39fa5798e1f38cb475b4329262b5dd6deff14.
+
+В мониторе добавлена отдельная панель календарной ёмкости с осью в днях,
+без ошибочной подписи «циклы» или HG2-нормировки3 Ah. Сборка -j1 прошла под
+MemoryMax4G/MemorySwapMax0; скрытый UI smoke5 кадров прочитал семь случаев,
+сервис окна перезапущен и показывает шесть development-ячеек Panasonic.
+46 тестов прошли; native-ядро и пользовательский module-4x4.json не менялись.
+Следующее: разобрать высоко-SOC ускорение и границы хранения, расширить
+циклические режимы, завершить замкнутую электротепловую/стареющую связку HG2.
+
+### 19 ноября — восстановлена конвенция входного тока E66, подготовлена NCR18650B
+
+Аудит `data/development/electrical-input-convention-20261119-r1` сравнил
+три интеграла только по времени, току и опубликованному Ah, без отбора по V.
+Во всех шести HPPC E66 правый отсчёт тока относится к предыдущему интервалу:
+на переходах покой→разряд бывают интервалы около100 s, где весь заряд уже
+соответствует новому току. Линейная интерполяция ошибочно делает там разгон.
+Максимальная накопленная ошибка Ah для25/10/0/-10/-20/40 C стала
+0.06609/0.12095/0.06248/0.06210/0.07243/0.05132 вместо
+2.65164/2.46192/1.39768/0.45830/0.35586/2.67147. Это источникозависимая
+конвенция регистрации, НЕ новая универсальная физика. Для HG2 эффект существенно
+меньше, его параметры и траектории этим аудитом не изменены.
+
+Добавлено явное `right_hold` в RC-рекурсию, счётчик и интеграл тепла; по
+умолчанию сохранён прежний linear. Изолированный тест проверяет полный
+100-секундный разряд, аналитическую энергию RC и I²R без половинного импульса.
+43 теста прошли. Реальный CUDA replay прежнего теплового моста
+`hg2-rc-heat-bridge-20261119-r3`: max0.0010071 K, сгущение0.00002077 K,
+энергетические остатки1.02e-9/3.16e-10 J. Этот CUDA replay проверяет прежний
+линейный вход теплового оператора; новый RC/right_hold проверен аналитически,
+как native-электрохимия он не установлен и отдельно не квалифицирован.
+
+`model-electrical-e66-20261119-r2` пересчитан с r1 как параметрическим seed,
+без повторного использования состояний/оценок. RMSE0.5C в том же порядке:
+60.23/28.36/31.91/39.24/59.13/30.36 mV. Старый профиль сохранён, новый —
+`examples/battery-models/lg-e66-electrical-v2.json`, candidate; реестр
+d5c8935011768c679a1fd8b7369c6378b3036557591242d43c23312d05340425.
+Остаточный разрыв счётчика<=0.121 Ah не скрыт. Поля terminal_work в отчёте
+остаются трапецеидальной оценкой по записанным I,V и не являются строгим
+внутриинтервальным балансом; физический RC-баланс сохранён отдельно.
+Тепловая обратная связь, полный SOC и финальная проверка E66 ещё не завершены.
+
+Для Panasonic NCR18650B Zenodo7896429 получены metadata и статья с проверкой
+MD5. Данные:116 физических ячеек,37 режимов; принята номинальная ёмкость
+исследования3.25 Ah. До HDF5-декодирования заморожены40 fit/39 development/
+37 final по номеру целой ячейки modulo3. В таблице статьи есть повторные
+ID в разных режимах, поэтому условия нельзя слепо назначать по этой таблице:
+нужно сверять программу в HDF5. Первые обучающие2_009/2_021 загружаются
+последовательно с MD5/SHA256 и резервом20 GiB свободного диска. Большой
+27-GB набор пока целиком не приобретён. Новый `zenodo.py` сохраняет partial
+при сбое; политику разбиения и сырьё не переписывает.
+
+Загрузка2_009/2_021 завершена:186435242/36135303 байта, оба MD5 совпали.
+Прочитаны только структура и заголовки двух fit-файлов:57/54 теста,
+программы L03/L201 подтверждены. В info встречаются повторные RTP05/RTP15
+позднее начала серии; реальные температуры и порядок RTP нужно проверить
+до извлечения ёмкости, не полагаться на краткое «последующие RTP25» статьи.
+RC-баланс E66 r2 во всех шести группах: max интервальный остаток1.18e-13 J,
+суммарный<=1.12e-10 J; отрицательного тепла нет.
+
+### 19 ноября — финальная проверка старения Samsung 30T и Kokam без подбора
+
+До чтения финальных наблюдений созданы адресуемые по SHA256 планы в
+`data/model-registry/validation-plans/`: 6a9b2f1c… для Samsung, ed9bb0a8… для
+Kokam. Планы фиксируют файлы параметров, исходники, код, целые ячейки,
+критерии RMSE<=3 процентных пунктов исходной ёмкости и max<=6 пунктов.
+Это инженерный допуск первого приближения, не погрешность измерителя.
+Оценивается вся опубликованная кривая; единственное измеренное начальное
+условие — C0. Никаких поправок по дальнейшим ёмкостям, переноса времени,
+отсечения хвоста или повторного подбора нет. До декодирования сохраняется
+квитанция доступа; изменение параметров/кода/плана останавливает проверку.
+
+Samsung CC2:51 контроль,0–1500 пар быстрый заряд/ездовой разряд,
+RMSE2.041%, max4.267%, bias+1.879%. Последняя ёмкость2.0546 Ah против
+прогноза2.18155 Ah — оптимистический остаток виден, не скрыт. Применён
+неизменённый коэффициент CC1. Допуск выполнен, квалифицирован только закон
+ёмкости полного CC2.8C протокола10–80% SOC при25 C. Другие режимы Samsung
+по-прежнему candidate. Параметры и опыт не объявлены общей R1/тепловой моделью.
+
+Kokam Cell4/Cell8:47/76 контролей до5100/8100 циклов Artemis при40 C.
+RMSE1.950/1.744%, max2.704/2.429%; оба допуска выполнены. Параметры исходной
+модели не изменились. Квалифицирован только закон ёмкости этого протокола.
+Новые отдельные профили `samsung-inr21700-30t-cc-aging-validated-v1.json` и
+`kokam-slpb533459h4-aging-validated-v1.json`; старые кандидаты сохранены.
+Реестр:927068092e3da17fcf43a7625c6e3de8980ccf0573ad69e47c928ce7ac1e377b,
+640e0307d95aa48b5e88da36d12b267afdeed6fd5690f83c365bae303f6efdc3.
+
+Эти три физические ячейки теперь просмотрены. Исторические split-файлы
+не переписаны; квитанции `.access.json` и каталог фиксируют открытие.
+Если будущий подбор использует эти результаты, независимость для новой
+версии будет потрачена. Финальные данные HG2/E66/других моделей не открывались.
+Монитор показывает финальную проверку Kokam. Native и его JSON не изменены.
+
+### 19 ноября — E66 электрическая модель и Samsung 30T старение по быстрым зарядам
+
+`model-electrical-e66-20261119-r1`: шесть температурных групп E66, HPPC fit
+и отдельные разряды0.5C development. Сохранена исходная ось времени и
+рекомендованная издателем ёмкость C/20 при40 C для SOC. Для25 C используется
+исправленный контроль из Part2, измеренный ПОСЛЕ основной серии; это явно
+обозначенная условная нормировка, не онлайн-прогноз ёмкости. OCV prior берётся
+из разрядной половины C20DisCh при температуре теста на той же оси ёмкости;
+холодный диапазон не растягивается до SOC0. Тепловые параметры HG2 не перенесены.
+
+В порядке25/10/0/-10/-20/40 C RMSE напряжения HPPC:
+21.96/19.35/14.92/12.96/20.74/24.11 mV; разряды0.5C:
+61.45/30.49/34.28/40.33/59.54/30.54 mV. Все OCV таблицы монотонны.
+Это агрегированные ошибки: максимальная ошибка импульсов при-20 C достигает
+0.543 V. Важное ограничение — исходный счётчик Ah и интеграл записанного
+тока HPPC расходятся до2.672 Ah; закрытая модель SOC/тепла этим не подтверждена.
+У0.5C расхождение<=0.00914 Ah. До native-переноса нужно разобраться в записи
+переходов тока; подправлять Ah по напряжению или скрыто обнулять SOC нельзя.
+
+В40 C HPPC нечисловые строки427365/427367: сохранён конечный валидный префикс,
+пять последних исходных строк исключены без интерполяции. Отдельно действует
+детектор сброса счётчика, его граница сохранена в report. `e66.py` фиксирует
+причину/число строк; raw MAT и все11 финальных файлов неизменны и не открывались.
+Параметры: `examples/battery-models/lg-e66-electrical-v1.json`, кандидат.
+Для всех шести HPPC отдельно сохранён `rc-ledger.json`: максимальный остаток
+интервала1.77e-7 J, суммарный<=2.56e-7 J. Это баланс RC при линейной
+интерполяции записанного тока, не устранение расхождения исходного Ah.
+Монитор `battery-electrical-monitor-20261119-r2.service` активен и показывает E66.
+
+`model-aging-samsung30t-20261119-r1`: по текстовым заголовкам исходной XLSX
+заморожено соответствие колонок четырём fit-ячейкам и одной development.
+Числа второй CC-ячейки не декодируются; тест проверяет отказ ДО открытия файла
+и пропуск запрещённой числовой колонки. Использованы именно Fast charges из
+таблицы — пары быстрый заряд/ездовой разряд, НЕ эквивалентные полные циклы/Ah.
+Закон C/C0=exp[-a_protocol*(N/1000)^power], общий показатель степени и четыре
+коэффициента протоколов. Начальная ёмкость измеренная, не подогнанная.
+RMSE доли исходной ёмкости: CC1.355%, BC1.179%, BCR0.853%, BCNP0.890%.
+Для development BCNP1s заранее выбран неизменённый коэффициент обычного BCNP:
+RMSE2.356%, max4.035%. По этой ячейке ничего не подбиралось. CC2 остаётся final.
+
+Параметры `examples/battery-models/samsung-inr21700-30t-aging-v1.json`,
+реестр bb97aaf3fd6ad8546e314633bc3d46e47ef05c150e99d38349a93d55f81ec7e5.
+Scope — полные протоколы при25 C: календарное старение уже внутри наблюдений,
+нельзя прибавлять его второй раз или считать коэффициенты универсальным R1.
+По одной ячейке на протокол нельзя отделить вариацию ячеек от эффекта зарядки.
+Лицензия производных данных CC-BY-SA4.0 сохранена. Проверки Python:41 passed.
+Native не менялся; пользовательский module-4x4.json имеет прежний SHA256.
+
+### 19 ноября — общий тёплый HG2 v2 и подготовка E66/новых серий старения
+
+Проверена исходная схема KIT `Data Structure v05.3.xlsx`: `soc_est` прямо
+назван rough estimation, в покое использует LUT по OCV, при работе — счётчик
+заряда с ожидаемой ёмкостью. Это не точное измерение SOC. LOG_AGE агрегирует
+его и ток по30 s; `delta_q_Ah` сбрасывается на новых зарядах/разрядах.
+В девяти окнах из dQ/dSOC на стабильных участках следует2.934–2.960 Ah,
+а предшествующий измеренный контрольный разряд даёт2.908–2.929 Ah.
+Использование McMaster C/20 ёмкости2.778/2.687 Ah как единицы KIT SOC было
+условным переносом оси; обнаруженное расхождение не следует трактовать как
+электрическую утечку. `charge_audit` теперь отдельно проверяет непрерывный
+SOC с предшествующей измеренной ёмкостью и только одним начальным SOC.
+Никаких последующих сбросов, clipping или подбора начального заряда по V нет;
+выходы SOC за0/1 сохранены как ограничение реконструкции.
+
+`model-hg2-joint-20261119-r1` подбирает общий U25(SOC), два R0(SOC), два R1.
+Температурная поправка OCV связана с уже выбранным dU/dT; tau100/30 s,
+геометрия, C/k/contact, энтропия и масляный стенд сохранены. По0.5 веса двум
+источникам; KIT — только fit-ячейки,1–18 h, стабильные участки SOC10–90%,
+McMaster — HPPC. Отбор задан до подбора без просмотра остатка напряжения.
+Ошибки конечного SOC всё равно считаются и показываются, не скрываются.
+Средняя RMSE на development-ездовых тестах McMaster25 C38.94→23.03 mV,
+40 C27.17→29.55 mV; на всех точках KIT97.61→96.49 mV. Основная ошибка KIT
+остаётся у конца разряда; точный прогноз там ещё не подтверждён.
+
+Повторный тепловой replay `model-hg2-rc-thermal-20261119-r3` с этими R
+дал среднюю RMSE оболочки0.3559 K, худшую0.4921 K на девяти KIT окнах.
+Тепловые коэффициенты НЕ подбирались заново. Все текущие сравнения —
+development,44 финальных McMaster протокола закрыты. Библиотечный кандидат
+`examples/battery-models/lg-inr18650hg2-electrical-v2.json`, реестр
+`80f10f3f6eb04626437506f9bbb8d616034533447cb9d2cda1aebc93b795ec9d`.
+В публикации уточнён scope тёплой совместной модели; численные параметры
+точно сохранены из r1. Холодные группы унаследованы, но не квалифицированы.
+Непрерывная T-зависимость RC, замкнутый SOC и aging feedback ещё требуют работы.
+38 тестов прошли; монитор показывает тепловой r3. Native не изменён.
+
+Для расширения базы приобретён LG E66 Borealis7JP3NM v1:5 файлов157.88 MB,
+проверены размеры/MD5 издателя и локальные SHA256.76 MAT-файлов извлечены
+с CRC-проверкой, оригинальные ZIP сохранены. Разбиение зафиксировано ДО
+декодирования наблюдений:52fit/13development/11final. В final целиком лежат
+1C разряды, drive-файлы40/0 C, модульный fast charge с подготовкой. Одна E66
+имеет65 Ah по readme и остаётся внутри модуля; исходный возраст — малый
+пробег автомобиля, не новая ячейка. Для модуля есть измерения входа/выхода
+охладителя и плит, но топологию надо сверить с instrumentation PDF: краткая
+аннотация и токи readme нельзя автоматически превращать в готовую геометрию.
+
+Samsung30T aging UYPYDJ имеет версию2, шесть физических ячеек. Малые документы
+и исходная XLSX11.66 MB проверены;23 GB сырых архивов пока только перечислены.
+Четыре протокола fit, отрицательные импульсы1 s — development, вторая CC-ячейка
+целиком final. Для A12323MFNE v1 документы/XLSX0.99 MB проверены:95k/300k fit,
+206k final. Точное обозначение A123 ещё не установлено, потому не объединяем
+его с предполагаемой ANR26650M1B. Все численные листы новых XLSX ещё не читались.
+Правила сохранены в `data/model-registry/splits/`.
+
+Добавлен `borealis.py`. Стандартный API возвращает преобразованные TAB,
+чьи размеры/MD5 не совпали с metadata; эти partial сохранены как не прошедшие
+проверку. `?format=original` вернул XLSX с совпавшими исходными размером и MD5.
+Для Samsung используется CC-BY-SA4.0 из репозитория; у A123 readme говорит
+CC-BY4.0, а репозиторий CC-BY-SA4.0 — расхождение сохранено в каталоге.
+Следующие шаги: адаптер E66, разбор только разрешённых колонок новых таблиц,
+квалификация непрерывной электро-тепловой/стареющей связки HG2 и затем финальные
+проверки замороженных компонентов. Пользовательский module-4x4.json не менялся.
+
+### 19 ноября — совместная проверка напряжения и тепла HG2 на KIT
+
+Пользователь уточнил: погрешность1–2 C не должна блокировать работу при
+значительно большем нагреве. Учтено: неопределённость границы McMaster
+существенна относительно слабого HPPC-сигнала, но не является общим стопом.
+Не вводились сдвиги экспериментальных температур или скрытая поправка тепла.
+
+`scripts/battery_models/hg2_rc_thermal.py` выполнил девять ранее просмотренных
+24-часовых KIT окон. Прогоны `model-hg2-rc-thermal-20261119-r1/r2` сохранены;
+r2 дополнительно оценивает напряжение. Новых коэффициентов не подбирали:
+RC из McMaster HG2 r4, энтропия/сталь/C/k/contact и масляный стенд из выбранного
+KIT r3. Использованы измеренная ванна и опубликованный SOC. Обратная связь
+рассчитанной температуры содержимого на обратимое тепло сошлась за4 итерации.
+Температурная зависимость импеданса внутри группы и накопление старения
+ещё не включены: полноценный связанный прогноз не заявляется.
+
+RMSE оболочки по девяти окнам0.182–0.764 K, напряжения0.068–0.121 V.
+Таким образом, хороший тепловой результат сам по себе не подтверждает общую
+электрическую модель. Расхождение условного SOC-счётчика с интегралом
+30-секундного тока0.119–0.242 Ah требует проверки нормировки ёмкости и
+потерь информации при усреднении; SOC не подгонялся по напряжению.
+Тепловой остаток<=2.0e-7 J, RC<=7.3e-14 J. Это перенос замороженных законов
+между источниками одной модели, а не открытие финальной выборки.
+
+На P043_1_S11_C04 дополнительно выполнено численное сгущение30→15→7.5 s:
+изменение оболочки относительно30 s соответственно0.00601/0.00797 K;
+сумма необратимого тепла26493.7247806 J сохранилась. Проверка касается
+интерполяции имеющегося сигнала и не восстанавливает неизвестные быстрые
+колебания тока. Код `thermal_refinement.py`, результат r2/refinement.json.
+Монитор переключён на этот replay. Следующий этап — согласовать электрические
+параметры и SOC на обучающих KIT/McMaster режимах и затем включить старение;
+не менять принятые тепловые параметры только ради ошибки напряжения.
+
+### 19 ноября — Panasonic PF, общий монитор и мост RC → тепловая сетка
+
+Продолжение расширения библиотеки: `scripts/battery_models/panasonic_pf.py`
+считает только непрерывные блоки HPPC. Пропущенные межблочные разряды не
+заменяются нулевым током; каждый блок имеет отдельное подбираемое начальное
+напряжение RC. Это условные начальные состояния, не новые свойства материала.
+SOC пока задаётся опубликованным Ah. C/20 от8 мая даёт2.99732 Ah после
+вычитания начального счётчика; мартовский HPPC предшествует этому измерению.
+Источник сообщает старение за всю серию, поэтому результаты не названы
+температурной зависимостью одной неизменной свежей ячейки.
+
+Серия `data/calibration/model-electrical-panasonicpf-20261119-r1/` завершена.
+По -20/-10/0/10/25 C: HPPC RMSE47.39/41.67/36.88/28.16/24.92 mV;
+средняя RMSE по development-ездовым файлам181.82/134.46/146.96/43.46/44.49 mV.
+Всего34 ездовые проверки,60 непрерывных HPPC-блоков. Холодная область не
+принята; короткие максимальные ошибки HPPC достигают0.66 V. Состояния перед
+ездовыми проверками предполагаются релаксированными — это явное ограничение.
+11 финальных экспериментов не открыты. Кандидат сохранён отдельно:
+`examples/battery-models/panasonic-ncr18650pf-electrical-v1.json`, реестр
+`157c0f4bd45667c51cc574e358c09cb75e1dbe2e631c0002caeb75f23dd2333d`.
+Максимальный интервальный остаток RC-баланса на этих60 блоках2.66e-11 J;
+пропущенная история не включена в баланс и не объявлена восстановленной.
+
+Общий `response_panel.hpp` обслуживает напряжение и старение по числу циклов.
+Oxford отображает реальные drive cycles/Ah/mAh и не требует KIT-конфигурации.
+Исправлено имя серии при переключении status-указателя. GUI собран -j1 с
+MemoryMax4G/MemorySwapMax0, оба hidden smoke (Kokam6/PF39 кривых) прошли;
+существующий электрический монитор перезапущен и показывает PF.
+
+`heat_bridge.py` разделяет омическое тепло, рассеяние RC и запас конденсатора.
+I²R интегрируется с разбиением по узлам SOC-таблицы; I*Vp не объявляется
+полностью теплом. Учтённая энергия интервала передаётся в прежнюю физическую
+тепловую сетку как постоянная средняя мощность. Граничный поток интегрируется
+независимо, не определяется остатком баланса. Это reference; обратной связи
+температуры на R и нативного внедрения RC пока нет.
+
+Квалификация `hg2-rc-heat-bridge-20261119-r1` сохранила отказ песочницы
+«no CUDA-capable device». Новый r2 выполнен с доступом к GPU архивным ядром
+SHA5b8dae9b...1d0336b8 на изолированном300-секундном опыте с настоящим током,
+сталью и сохранённым HG2-контактом. Отличие от CUDA по оболочкам<=0.001008 K,
+при уменьшении интервала1→0.5 s изменение2.08e-5 K; тепловой остаток reference
+1.03e-9 J, CUDA3.17e-10 J. В реестре квалифицирован только численный оператор
+`numerical_method:hg2-intact-interval-energy-bridge-v1`, не химия/старение/RC
+и не совпадение с экспериментом. 37 Python-тестов пройдены.
+
+Аудит границ McMaster сохранён в r2/mcmaster-boundary-audit.json. После>=600 s
+покоя медиана датчика23.871 C при номинале камеры25 C и38.488 C при40 C.
+AD592 расположен в середине оболочки, заявленная точность±1 C; фактической
+температуры камеры в MAT нет. Номинал нельзя без проверки объявить точной
+границей и компенсировать разницу подбором теплоотдачи. Следующий тепловой
+шаг — связанный replay на KIT с измеренной ванной и сохранёнными C/k/contact,
+затем отдельная квалификация неопределённой границы McMaster. Финальные
+выборки остаются закрытыми; native-физика и module-4x4.json не изменены.
+
+### 19 ноября — расширение библиотеки и неприкосновенная финальная выборка
+
+По поручению расширять базу приобретены полные публичные серии McMaster:
+HG2 v2 (417 файлов), Samsung 30T v1 (420), Panasonic PF v1 (259).
+Размеры и SHA256 проверены по метаданным издателя, исходные MAT/CSV сохранены.
+Oxford Kokam содержит три файла; сохранены локальные SHA256 и размеры,
+но проверка по опубликованным SHA256 для этого источника не заявляется.
+Каталог: `data/model-registry/source-catalog.json`; потоковый загрузчик
+`scripts/battery_models/sources.py` оставляет резерв диска20 GiB.
+
+Пользователь потребовал оставлять эксперименты для валидации. Разбиения
+зафиксированы в `data/model-registry/splits/` до новых подборов:
+
+| Источник | Подбор | Промежуточные проверки | Закрытая финальная выборка |
+| --- | ---: | ---: | ---: |
+| HG2 McMaster | 69 | 93 | 44 |
+| Samsung30T | 72 | 76 | 60 |
+| PanasonicPF | 71 | 116 | 11 |
+| Oxford Kokam | Cell1/2/3/5 | Cell6/7 | Cell4/8 |
+
+Для McMaster единица — целый MAT-эксперимент, CSV-дубликат не отдельный тест.
+Это проверки протоколов одной ячейки, не независимых физических экземпляров.
+Oxford разделён по физическим ячейкам со всеми их циклами. Целевые данные
+финальной выборки не читались; загрузка и хеширование не являются просмотром
+результатов. Уже просмотренные проверки HG2 перенесены в development_check.
+Нельзя после финальной оценки подкручивать модель и сохранять прежнее название
+«независимая валидация». Python-вход электрического подбора требует split-policy
+и отказывает до открытия финального файла; Oxford проверяет непересечение
+групп до чтения и декодирует только разрешённые переменные MAT.
+
+Новые компактные компоненты сохранены в `examples/battery-models/` и реестре:
+`lg-inr18650hg2-electrical-v1.json`, `samsung-inr21700-30t-electrical-v1.json`,
+`kokam-slpb533459h4-aging-v1.json`. Все candidate, native_installed=false;
+прежний выбранный HG2-профиль и геометрия стенда не заменены.
+
+Электрический reference: V=OCV(SOC)+I*R0(SOC)+Vp, один физический RC с
+постоянной C=tau/R1 внутри температурной группы. Источник SOC пока измеренный
+счётчик Ah; это условная электрическая проверка, не замкнутый прогноз SOC.
+HG2 r1/r2 остановлены на несовпадающих наблюдениях одного времени и NaN;
+префиксы сохранены. Разные наблюдения при одинаковом времени теперь остаются,
+dt=0 не создаёт энергию. Сбросы Ah разделяют фазы; исходные часы не сдвигаются
+для совмещения кривых. HG2 r3 с переменными RC-весами оставлен диагностикой;
+его нельзя использовать как доказанный закон выделения тепла.
+
+Актуальные результаты: `data/calibration/model-electrical-hg2-20261119-r4/`
+и `model-electrical-samsung30t-20261119-r1/`. Средняя по development-тестам
+RMSE напряжения HG2 при0/10/25/40/-10/-20 C:
+50.0/43.3/38.9/27.2/103.6/240.7 mV. Samsung при-10/-20/0/10/25/40 C:
+307.0/630.9/184.9/67.6/42.3/62.3 mV. Холодная область явно не принята:
+номинальная температура камеры не учитывает самонагрев тестируемой ячейки.
+Полная тепловая/электрическая/стареющая связка и CUDA-квалификация остаются
+следующим этапом, эти оценки их не заменяют.
+
+В `polarization.py` отдельно учитываются работа ветви, запас .5*C*Vp² и
+неотрицательное тепло Vp²/R1. На шести HPPC-группах HG2 r4 максимальный
+интервальный остаток баланса1.81e-9 J. Это баланс RC, не общий химический
+или native-баланс. Шесть изолированных тестов, включая запрет чтения
+финальной выборки и непересечение Oxford-ячеек, прошли.
+
+Oxford `model-aging-kokam-20261119-r1`: фиксированный Artemis-протокол40 C,
+общий закон hazard выбран по пропущенным точкам только fit-ячеек.
+RMSE доли начальной ёмкости fit Cell1/2/3/5:
+0.00347/0.01468/0.01218/0.02899; development Cell6/7:0.00778/0.03404.
+Экспозиция — реальные drive cycles, не выдуманные Ah или EFC. t в исходном
+MAT соответствует датам MATLAB, хотя readme называет секунды; множитель86400
+проверен по известным740 mA с расхождением<0.35%. Исходник не изменён.
+Сохранены ODbL/DbCL и атрибуция Howey/Birkl; тепловые свойства из FSRI
+на pouch не переносились. Финальные Cell4/8 не декодировались.
+
+PF пока не подбирался: HPPC-файлы пропускают межимпульсные разряды, которые
+лежат отдельно; кроме того, источник сообщает заметное старение в ходе серии.
+Прямое применение непрерывного HG2 RC-loader было бы неверным.
+
+Монитор расширен электрическими кривыми V/mV и правильным физическим временем.
+GUI собран отдельно, -j1, MemoryMax4G, без изменения native-физики; hidden-smoke
+прошёл. Визуализация Oxford cycle_aging ещё требует отдельной панели.
+Прогоны model-* исключены из Git; код, компактные параметры и происхождение
+сохраняются. Пользовательский module-4x4.json не изменён.
+
+### 19 ноября — выбранный профиль HG2 и общие функции старения
+
+По просьбе пользователя зафиксирован первый набросок именно для модели
+LG INR18650HG2: `examples/battery-models/lg-inr18650hg2-v1.json`.
+Внутри сохранены точные коэффициенты r7/холодной03b/календарной02/
+сопротивления01/WLTP04, тепловой prior, контакт, электрические таблицы,
+масштаб сопротивления по температуре и SHA256 источников. Это библиотечный
+профиль, не контракт запуска native. Подтверждённые области и оставшиеся
+ограничения перечислены явно; принятие пользователем как первого наброска
+не изменяет qualification=candidate. Предыдущие профили и прогоны сохранены.
+
+Параметры масляного стенда вынесены отдельно в
+`examples/calibration/hg2-kit-oil-fixture-v1.json`; в свойства ячейки не попали.
+Общие математические функции циклического/календарного hazard и роста R
+вынесены в `scripts/battery_models/aging.py`; HG2-адаптеры используют их.
+Коэффициенты и нормировки HG2 не становятся универсальными для других ячеек.
+Общий native-закон деградации по принятому положительному заряду уже существует
+в electrical/charge_aging.hpp и не изменён. Данные обычных циклов не подтверждают
+закон аварийного перезаряда выше штатного напряжения/SOC. Эмпирическое падение
+ёмкости не установлено как количественный R1 stock; автоматического переноса
+в native-химию нет. Календарный hazard нельзя прибавлять к циклическому без
+разделения уже учтённых временных эффектов.
+
+Проверки: 27 существующих HG2 тестов прошли. Повторно вычислены ёмкость и R10ms
+всех227 ячеек из замороженных коэффициентов нового профиля; максимальные отличия
+от сохранённого итогового монитора равны0 Ah и0 mOhm. Проверены оба способа
+запуска Python (scripts.hg2 и PYTHONPATH=scripts hg2). Native solver не изменён,
+новая CUDA-квалификация не заявляется. module-4x4.json не изменён.
+
+
+### 19 ноября — HG2: последовательный проход по оставшимся сериям
+
+По поручению пользователя выполнены все четыре этапа: сопротивление,
+календарное старение, холодные циклы и WLTP. Исходные228 ячеек представлены
+в cfg; пригодны227: P065_2_S03_C02 не содержит ни одного контрольного разряда.
+Первая строгая подготовка series-003 остановилась на этом факте; её префикс
+и причина сохранены. series-004 явно исключает только эту ячейку и сохраняет
+причины фильтрации:3448 разрядов ёмкости,7062 импульсных наблюдения. Ничего
+не дорисовано. Для новых температур/SOC loader возвращает group=None вместо
+ложного отнесения к прежним четырём группам; старая четырёхгрупповая модель
+отказывается работать вне своей области. Подготовка неполных серий разрешена
+только явным --allow-incomplete. Прогоны и подготовленные серии не коммитятся.
+
+Все результаты: `data/calibration/hg2-lifetime-aging-20261119-all-r1/`.
+Монитор последовательно показывал стадии; итоговый status содержит227 ячеек
+и явно различает прогноз ёмкости и сопротивление по измеренной ёмкости.
+Тепловой монитор оставлен отдельным; native, сталь/C/k, FSRI и пользовательский
+module-4x4.json не менялись.
+
+1. **01-resistance.** Подбор по56 fit-ячейкам тёплых календарных/циклических
+   режимов; затем оценка всех227, включая холодные и профильные. Используются
+   RT/50%SOC/after-charge импульсы, каждая осциллограмма один раз. D берётся
+   только из предшествующего контрольного разряда, без будущей интерполяции.
+   `R10ms/R0=exp(0.301228*D+2.368312*D²)`; температурный член подбора оказался
+   практически нулевым в узком RT-протоколе. Ошибки R10ms на всей серии:
+   5.111% fit,4.888% другие ячейки,4.364% другие режимы. Эти проценты — RMSE
+   относительной ошибки сопротивления, не доля ёмкости. Отдельный закон R1s:
+   5.313/5.706/5.615%; поляризация не добавляется к R10ms вторым источником
+   джоулева тепла. Начальная точка перенесена из старого conductivity_ratio.
+   При подстановке ПРЕДСКАЗАННОЙ ёмкости r7 на тёплых циклах ошибки R10ms
+   5.329/6.096/10.673%; это отдельная сквозная проверка, а не условные4.9%.
+
+2. **02-calendar.** Все48 календарных ячеек:32fit/16другие ячейки, четыре
+   температуры и SOC10/50/90/100%. Из linear/log/power выбран power по
+   пропущенным fit-точкам. `C/C0=exp[-a(T,SOC)*tau*((1+t/tau)^beta-1)/beta
+   -epsilon*Q]`; t в днях, Q=положительные Ah/3Ah. beta=.659043, tau≈1день
+   (нижняя граница поиска, кратковременная форма отдельно не идентифицирована).
+   epsilon=.000244624 сохранён из предыдущего кандидата и НЕ занулён для
+   контрольных зарядов. RMSE ёмкости0.9523% fit/1.0419% другие ячейки.
+   Отделение календарной части условно относительно сохранённого epsilon;
+   это не высокотемпературный закон R1.
+
+3. **03-cold /03b-cold-only.** Сначала общий подбор144 постоянных циклических
+   ячеек с seed r7: холод5.900/6.167/13.626%, тёплые4.317/5.973/7.439%.
+   Совместный подбор ухудшил исходные тёплые fit/другие ячейки; НЕ подменяет r7.
+   Отдельный подбор только72 холодных ячеек с переносом общего seed даёт
+   3.598/3.958/9.490% при0/10°C. Его экстраполяция в25/40°C также сохранена
+   как диагностическая, но исключена из итогового монитора/выбранной области.
+   Старый r7 остаётся для25/40°C. Интервал10..25°C и универсальный переход
+   между ветвями пока не квалифицированы. Это эмпирический отклик, не новая
+   идентификация plating. Все старты, включая один недошедший до сходимости,
+   сохранены; победивший старт сошёлся.
+
+4. **04-wltp /04b-wltp.** Из проверенного solid-архива извлечены35 полных
+   исходных30s-траекторий в profile-cells-r1; архив и CSV сохранены. По словарю
+   Data Structure v05.3.xlsx: profile2=WLTP complete10..100%SOC,
+   profile3=complete10..90%, profile4=extra-high10..90%. Все12ячеек profile3
+   отложены; fit15ячеек profiles2/4, ещё8третьих ячеек проверочные.
+   N берётся из EOC-счётчиков. Моменты усреднённого30s тока служат только
+   приближёнными признаками нагрузки, НЕ точным I²R. Их интеграл положительного
+   тока расходится с отдельным счётчиком до18.303% (complete), около5% (extra-high):
+   усреднение смешивает заряжающие/разряжающие импульсы. Эта потеря НЕ переносится
+   в N, массу или энергетический баланс. Диапазоны вне постоянных токовых
+   режимов помечены. SOC-окно явно приближено номинальными OCV3.3/4.089/4.2V,
+   а не выдано за измеренные отсечки под нагрузкой.
+   Hazard накапливается положительными приращениями H(N_i,s_i)-H(N_prev,s_i),
+   поэтому смена признаков не восстанавливает утраченную ёмкость. Фиксированный
+   перенос прежних ветвей дал10.223/14.000/7.908% ёмкости. Одна общая поправка
+   hazard alpha=exp(.530543) дала7.542/11.468/4.182%. Токовые/температурные
+   зависимости не получили коэффициентов по ID ячеек. Проверка альтернативы
+   с масштабированием накопленного N и температурным коэффициентом не улучшила
+   внутренний критерий; сохранена отдельно в04b. Это лишь условный набросок
+   для WLTP; быстрые профили и поздний перелом пока описаны хуже остальных.
+
+Компактные профили `examples/calibration/hg2-kit-{resistance,calendar,cold,wltp}
+-candidate-20261119-all-r1.json` сохранены раздельно, записи реестра — candidate
+с точной fixture/температурной областью и native_law_installed=false.
+Общий отчёт/ссылки — stage-summary.json. Нет объявления полной сопряжённой
+калибровки или независимой внешней валидации. Все проверки — development checks,
+часть исходных данных уже просматривалась ранее. Старые пользовательские
+профили, прогоны, исходники, балансы и архивированные native бинарники сохранены.
+
+Проверки:27 тестов (старые данные/калибровка/тепло плюс причинность R(D),
+монотонность календарной ёмкости, ненулевой заряд checkup, телескопирование
+hazard постоянного режима); git diff --check чистый. Сборка не требовалась.
+
+### 19 ноября — HG2: аналитическая формула вместо сплайна
+
+По просьбе пользователя проверена компактная положительная монотонная формула
+`C/C0=exp[-A*ln(1+N/tau)-(N/K)^p]`, где N=накопленные положительные Ah/3Ah,
+а не буквальное число циклов переменной глубины. Для r7 общий tau=223.802475,
+A=epsilon*tau, epsilon=.0009*sigmoid(F*a), K=100+exp(F*b),
+p=2+8*sigmoid([1,T,c]*g). F содержит 12 основных/перекрёстных признаков уставки
+ванны, обоих токов и пределов напряжения. Всего28 подбираемых параметров;
+нет идентификатора ячейки. H(1)<=.001, поэтому потеря от первого номинального
+заряда <0.1%; C(0)=C0, ёмкость монотонна и неотрицательна.
+
+Инициализация получена сжатием сохранённого сплайна r5 только на fit-ячейках,
+после чего подбирались экспериментальные ёмкости. Тепловой кандидат r3 и
+native не менялись. В r7 рассмотрены логарифмический и насыщаемый начальные
+вклады, два набора признаков и три силы регуляризации (12 кандидатов).
+Выбор только по каждой третьей пропущенной точке fit-ячеек:2.7539%.
+Полный refit:2.7965% fit,4.3992% другие ячейки,8.2727% другие режимы;
+RMSE дан как доля начальной ёмкости, с равным весом каждой ячейки.
+На переносе между режимами сплайн r5 лучше (5.6531%). Нельзя объявлять
+аналитическую формулу более точной по всем критериям.
+
+r8 перенёс r7 и расширил признаки/зависимость p: пропущенные точки3.0431%,
+ошибки2.8747/4.4427/16.3979%; усложнение ухудшило перенос. r9 использует ту
+же аналитическую формулу по N и аналитические гауссовы зависимости её
+коэффициентов от режима (61 параметр). Получено3.5010% на пропущенных точках,
+3.3295/5.6429/6.1269% на fit/других ячейках/режимах. По исходному внутреннему
+критерию и компактности выбран r7, не по лучшему отдельному holdout.
+Все кандидаты и источники сохранены в aging-r7/r8/r9, без перезаписи r5.
+
+Диагностика будущей части при prefix-refit r7 дала10.5458%. Семейство,
+регуляризация и начальная точка получены из полной истории fit, поэтому
+это НЕ независимый перспективный прогноз. Данные многократно просмотрены;
+проверки остаются developmental, не внешней валидацией. Тяжёлый поздний
+перелом ресурса и разброс ячеек аналитическая формула пока не устраняют.
+
+Профиль `examples/calibration/hg2-kit-analytic-aging-candidate-20261119-r7.json`
+содержит формулу, порядок всех коэффициентов и области применимости. NTC/
+тепловой расчёт не подменён уставкой: уставка используется только в отдельном
+эмпирическом отклике этих фиксированных опытов. Это не идентификация R1,
+не календарное старение и не новая высокотемпературная химия.
+
+Монитор старения показывает r7, тепловой монитор сохранён. Общие оценки и
+сериализация монитора вынесены в aging_evaluation.py. Проверки аналитической
+монотонности, малого первого заряда, якобиана, синтетического восстановления
+и прежних тепловых балансов проходят. Refactored evaluator воспроизводит
+все72 сохранённые кривые r7 в пределах1e-12Ah; исходный fit source.py оставлен.
+В r9 при пустом prefix одной короткой ячейки выдавалось предупреждение о весе
+пустого массива; пустая строка не попадала в objective, а последующий evaluator
+явно пропускает такие интервалы. Исходные результаты/предупреждение сохранены.
+
+### 19 ноября — HG2: полные тепловые истории и эмпирическая аппроксимация старения
+
+Тепловой кандидат cycle-heat-r3 сохранён без изменения C/k/стали и без
+переноса коэффициентов масляной ванны в FSRI. Завершены девять полных историй
+`hg2-thermal-lifetime-20261119-r1`; два исходных pool CSV извлечены целиком,
+бинарные индексы без децимации — `thermal-pool-index-r1`. Семь разрывов >90с
+явно помечены; линейное соединение границы и следующий час исключены из
+температурных оценок. Позднее расхождение 25°C нельзя объяснять новой химией:
+[первичная статья](https://pmc.ncbi.nlm.nih.gov/articles/PMC11405776/)
+описывает отказ охлаждения 27–29 ноября 2022 и Peltier-контура 23 апреля 2023.
+Локальная температура масла после отказа не известна из удалённого pool NTC.
+
+Поэтому `hg2-thermal-conditioned-20261119-r1` восстанавливает внутреннюю
+температуру из измеренной оболочки через прежние конечные C/G: 64 внутренних
+объёма, однородная поверхность по комбинированному NTC — явное приближение.
+Теплоёмкость стали остаётся в балансе внешнего потока. Остаток баланса ядра
+<3.7e-6J на блок. Это УСЛОВНАЯ реконструкция, не независимое совпадение T.
+Свежий закон выделения тепла не учитывает рост сопротивления со старением;
+холодный аварийный режим выходит за область электрической идентификации.
+
+Неудачные aging-r1..r4 сохранены. R1+постоянная малая доля заряда дал ошибки
+ёмкости 7.10% fit /7.23% другие ячейки /12.95% другой ток на девяти историях.
+Варианты пассивации/ускорения также не прошли проверку: r4 3.95/4.82/16.76%.
+Ни один из этих законов не установлен в native и не объявлен калиброванным.
+
+По просьбе пользователя вместо дальнейшего выбора механизма построена
+непосредственная аппроксимация `scripts/hg2/empirical_aging.py`:
+C/C0=exp(-H), H — неотрицательный линейный сплайн по измеренному положительному
+заряду Q/3Ah; коэффициенты интерполируются по T ванны, обоим токам и двум
+пределам напряжения. Нет идентификатора ячейки, сдвига часов/температур или
+изменения исходных данных. Ёмкость монотонна и ограничена 0..C0, потеря за
+первый номинальный заряд <=0.1%. Это НЕ идентификация количества R1.
+Вне последнего узла используется постоянный конечный наклон — предположение,
+не доказанный прогноз. Режимы календарного хранения не включены.
+
+r5: 72 циклических образца (40 fit,20 другие ячейки,12 другие режимы).
+Сглаживание выбрано по каждой третьей исключённой точке fit-ячеек: RMSE2.57%
+начальной ёмкости. После полного refit ошибки 2.361/4.284/5.653% соответственно.
+Это иная, расширенная выборка, поэтому с r1..r4 нельзя сравнивать агрегаты
+напрямую. Поздняя часть при обучении коэффициентов на первых70% дала7.154%;
+сглаживание выбрано по полным fit-историям, так что это диагностическая проверка,
+НЕ вложенная перспективная валидация. Все эти данные уже многократно
+просматривались в разработке, внешняя независимая проверка ещё требуется.
+
+r6 перенёс r5 как seed и проверил анизотропные масштабы/исключение целых
+режимов на fit-ячейках. Результат хуже:4.774/6.734/6.593%; сохранён отдельно.
+Ориентиром оставлен r5, профиль
+`examples/calibration/hg2-kit-empirical-aging-candidate-20261119-r5.json`
+(около11KB). Это fixture-conditioned эмпирический ориентир: температура
+здесь — уставка ванны, НЕ внутренняя T. Аварии ванны не отделены от отклика,
+поэтому переносить таблицу в универсальную химию нельзя. Тепловая модель
+остаётся отдельным прежним кандидатом; native не менялся.
+
+Монитор старения переключён на r5, тепловой монитор оставлен отдельным окном.
+Текущий evaluator воспроизводит все72 сохранённых кривых с ошибкой<7e-16Ah;
+replay-source.py и replay-check.json добавлены к результатам, исходные
+provenance/прогоны не переписаны. Проверки монотонности, свежего заряда,
+синтетического восстановления и тепловых балансов:15 тестов прошли.
+Калибровка старения не объявлена завершённой; поздний перелом и перенос на
+другой режим остаются главным ограничением аппроксимации.
+
+### 19 ноября — HG2: джоулево тепло длительного цикла и обратимый источник
+
+Продолжение thermal-fit-r4, без сброса цилиндрических C/k/стали FSRI059.
+Недогрев до3.38K при глубоком разряде нельзя устранить постоянным R10ms(50%SOC).
+Сохранены неудачные heat-source-r1/r2: совместная идентификация R/энтропии по
+первым6ч переобучалась на диагностическом импульсе, а следующий цикл ухудшался.
+Они не перенесены в рабочие профили. Данные не сдвигались/не масштабировались.
+
+Новая серия hg2-thermal-windows-20261119-r7 расширяет те же заранее выбранные
+начала до24ч. Часы1..18 шести исходных fit-ячеек обучающие;18..24 временная
+проверка. Прежние4..6ч теперь часть обучения, НЕ независимая валидация.
+Две третьи ячейки и P042 с другим током не участвуют в подборе. В r3 сначала
+только по V/I/SOC найдены общие OCV(SOC) и R длительной нагрузки; RMSE27.6mV.
+Измеренный soc_est используется как приближение, с ограничением таблицы на
+0/100%; грубое ocv_est_V за измеренное OCV не выдаётся. Быстрые переходы тока
+исключены из квазистационарной электрической идентификации по фиксированному
+пороговому правилу. Нет индивидуальных поправок времени/температуры/химии.
+
+После фиксации электрических потерь подобраны общая таблица обратимого тепла,
+контакт содержимое–сталь и два коэффициента ванны. Q=I²R + I*Tcore*dUoc/dT,
+положительный ток — зарядка. Джоулев источник остаётся положительным при
+ОБОИХ знаках тока; обратимый может иметь любой знак и не является R2.
+Закон и знак: Bedürftig et al., J.Power Sources506(2021)230110,
+https://web.mit.edu/braatzgroup/Bedurftig_JPowerSource_2021.pdf . Это опора для
+формы закона, не источник численных HG2 коэффициентов. Энтропия независимо
+не измерена; профиль остаётся низкотемпературным candidate, не high-T химией.
+В поиске линейная оценка использовала T ванны, финальные оценки заново
+посчитаны с обратной связью по РАСЧЁТНОЙ Tcore до сходимости. T измеренной
+оболочки в источник не подставляется. Аналитическая суперпозиция допустима
+только для intact экспортированной сетки с неизменной проводимостью.
+
+hg2-thermal-source-20261119-r3: h25=44.77218,h40=50.26008W/(m²K),
+контакт x1.2974785 относительно полного исходного FSRI закона. Меняется
+только сопротивление контакта; объёмные полусопротивления, C/k не изменены.
+R25(SOC0/10/30/50/70/100%)=118.623/73.139/43.262/46.047/44.140/47.517mOhm.
+Это sustained effective R, НЕ подмена отдельно измеренного10ms R.
+RMSE по23часам: fit0.278703K,other-cell0.522019K,other-current0.415722K.
+Max по всем9случаям1.36227K. Строгий первоначальный screen0.5K/1.5K
+НЕ полностью пройден: P055_3 RMSE0.61815K с bias+0.55134K. Его нельзя
+скрывать индивидуальным сдвигом. report r3 legacy-поля fit/later_time
+считаются по старой границе4ч; all_scored корректно. Для новых отчётов
+граница явно передаётся из frozen fit_end_h=18; r3 исходник не переписан.
+
+hg2-thermal-source-20261119-r4-check: те же замороженные параметры на9сутках
+черезнеделю, без refit и без изменения R по будущим наблюдениям. RMSE0.375775K,
+max1.494071K; P055_3 остаётся выше0.5K RMSE (0.571799). Сохранены раздельные
+Qirreversible/Qreversible и независимый аналитический интеграл потока в ванну;
+max thermal residual<2e-7J за сутки. Это тепловой баланс; полной химической
+реализации SOC/энтропии в production CUDA пока нет, её не заявляем.
+
+data/development/hg2-cycle-source-qualification-20261119-r1: два свежих CUDA
+теста при25/40C, с новым h/контактом, заданными токовыми рампами и ванной.
+Это изолированная калориметрия, НЕ замена экспериментального тока sqrt(Q).
+max node error линейного power reference0.001242875K; CUDA energy<1.3e-9J,
+reference energy<4.9e-9J, conductance change0. 28 HG2 Python-тестов PASS,
+включая знаки I²R/ITalpha, теплоёмкость и независимый баланс signed source.
+Native binary не менялся; сборка не требовалась. Экспериментальные суточные
+траектории остаются qualified reference, не переименованы в CUDA.
+
+Компактный новый seed: examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json.
+Registry candidate scopes: constitutive_law:hg2-kit-v2-normal-cycle-heat и
+geometry_prior:hg2-kit-v2-cycle-oil-baths; старые records/profile сохранены.
+Новые модули thermal_source/thermal_windows/thermal_source_qualify разделяют
+входные окна, идентификацию и CUDA квалификацию. FSRI059, его UI/ярлыки,
+module-4x4.json и химические скорости не менялись. Следующий шаг: непрерывная
+история Tcore по полным9cell_log_age и измеренным P2/P3, затем R1/зарядное
+старение. Полные два pool CSV извлекаются отдельным ограниченным процессом;
+исходные архивы сохраняются. Частота входных LOG_AGE30s — ограничение данных,
+не изменение minimum_dt нативного ядра.
+
+### 19 ноября — продолжение физической HG2: девять ячеек, две ванны, повторная неделя
+
+Финальное расширение этой же серии: thermal-check-r6 проверяет9 полных
+суточных участков через7сут, без refit и без сброса состояния между циклами.
+RMSE0.388228K. Это продолжение коротких r5-окон, не9 новых независимых ячеек.
+Текущий открытый monitor-r6 содержит9 первых окон и9 поздних суток;
+краткие остатки глубокого разряда первого набора остаются видимыми.
+Полный набор10 аналитических/регрессионных Python-тестов PASS. Поддержка
+resume явно сохраняет отдельные h25/h40; новый поиск не должен снова
+сводить их к одному общему начальному h. Профиль и два registry-candidate
+ниже неизменны; r6 добавляет проверку длительности, не новую подгонку.
+
+После одиночного thermal-r1 выполнена серия по P041_1/P042_1/P043_1/2/3
+и P053_1/P055_1/2/3. Из проверенного cell_log_age одним проходом извлечены
+девять полных исходных CSV (361 MiB); дополнительно первые12сут pool P3.
+Исходные архивы и префиксы сохранены. Распаковка ограничена MemoryMax2G,
+SwapMax0, CPU100%; рабочий RSS7z около531MB, лимит cgroup включает page cache.
+Сборки в этом продолжении не требовалось: CUDA/GUI из предыдущего
+квалифицированного build/hg2-charge-aging, SHA256 thermal_replay
+5b8dae9b064ded31323119a0011a0a51d8b0a5dd81a1674f3995a03f1d0336b8.
+
+Новые модули thermal_series / thermal_followup / thermal_verify / thermal_plot
+отделяют отбор входных окон, подбор, позднюю проверку, CUDA и представление.
+Шесть ячеек fit, третьи повторы — holdout_cell, P042 с разными токами —
+holdout_condition. Первое OT after-discharge R10ms при50%SOC используется
+одинаково для обеих ванн; RT after-charge из r1 с ним не смешивается.
+Один час условной инициализации исключён, следующие3часа fit, последние2
+temporal check. В fit-интервале требуется >=10% отсчётов номинального заряда
+И >=10% номинального разряда. Выбор только по I/границе/непрерывности/протоколу,
+не по остатку температуры. Никаких сдвигов или масштаба температур.
+Физические C/k/полный контакт FSRI059 и цилиндр/сталь неизменны.
+
+Сохранены неудачи: thermal-r2 остановлен до вычисления (Python3.10 не имеет
+hashlib.file_digest; исправлено потоковым SHA256). thermal-r3 ошибочно допускал
+длинный покой в fit и рабочий ток лишь в конце окна: h25 упёрся в5,
+получился перегрев в продолжении. Этот результат НЕ принят. Добавлен
+регрессионный тест отбора возбуждённого fit-интервала; r4 снова стартует
+с совместимого h11.019868 r1, а не с неидентифицируемого r3.
+
+data/calibration/hg2-thermal-fit-20261119-r4: h25=15.5420253,
+h40=16.6493806 Вт/(м²К). Это параметры конкретных масляных ванн KIT, НЕ
+газового переноса FSRI и НЕ универсальные свойства HG2. RMSE по всем
+оцениваемым5часам: fit0.432359K, other-cell0.771069K, other-current0.481729K.
+Независимо пересчитаны свежие CUDA окна P043_1 и P055_1: по107901шагу,
+max node discrepancy0.000449205/0.000382611K, thermal residual<2.1e-9J.
+Наблюдения сравниваются по неизменным исходным индексам, без повторного
+разбиения на fit/holdout по округлённому времени CUDA.
+
+data/calibration/hg2-thermal-check-20261119-r5: ещё девять окон минимум
+через7сут после первых. h и material priors полностью заморожены; R —
+последний измеренный OT after-discharge импульс ДО окна, а не предсказание
+старения и не будущая информация. RMSE0.393577K; худшая ячейка0.752806K.
+Это условные окна, не сквозная lifetime-валидация. Строгий screen0.5K RMSE /
+1.5K max для каждого случая не пройден. В первом наборе краткие остатки
+до3.379K совпадают с концом глубокого разряда при напряжении около2.5V.
+Уменьшать теплоёмкость или незаметно менять границу ради этих пиков нельзя:
+модель источника здесь пока использует постоянное R50%, без SOC/polarization/
+entropic heat. residual-diagnostics.json сохраняет реальные V/I на максимумах.
+Поле ocv_est_V источник прямо называет грубой оценкой из LUT и V-R_est*I;
+его не выдали за независимое измерение OCV/тепловой мощности.
+
+Продолжена электрическая идентификация: resistance_calibrate.py извлёк45
+первых OT импульсов при SOC10/30/50/70/90%,25/40C. Тридцать точек fit,
+10 other-cell и5 other-current проверены после freeze. R10ms и R1s
+сохранены РАЗДЕЛЬНО; 1s не добавляется вторым источником тепла.
+R50 при25C=18.360248mOhm, при40C=15.373414mOhm. При10%SOC соответственно
+20.644663/17.155891mOhm. Относительный RMSE R10ms: fit1.66055%,
+other-cell2.69811%, other-current3.18458%. Ни экстраполяция ниже10%SOC,
+ни новое сопротивление в нативной динамике пока не установлены/не квалифицированы.
+Это измеренный electrical candidate, не калибровка предсказания старения.
+
+Компактный seed5543байта:
+examples/calibration/hg2-kit-thermal-electrical-candidate-20261119.json.
+Registry сохраняет раздельные candidate-записи:
+geometry_prior:hg2-kit-v2-oil-baths
+059a508e87d9beb9882fef08ed0c66e39120b8692330c4e7e770b7e1919f5a20;
+constitutive_law:hg2-kit-v2-fresh-pulse-resistance
+75e99388c6aaee5076a7e83093bb2effd08ecf81234be9823ce760038cff5f54.
+Полный профиль НЕ promoted/validated. Старение/R1/R2 и FSRI059 не изменены.
+В открытом HG2 monitor r5 доступны все18 тепловых окон; кривые P043_1/P055_1 первого окна
+заменены соответствующими реальными CUDA трассами, остальные явно reference.
+Расчёты завершены, UI показывает сохранённые результаты, не имитирует поиск.
+Новые payloads hg2-thermal/hg2-resistance исключены из Git; код, компактные
+параметры и ссылки на доказательства сохранены отдельно. module-4x4.json SHA
+0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d неизменен.
+
+
+### 19 ноября — HG2: физическая цилиндрическая тепловая основа до нового подбора
+
+По уточнению пользователя предыдущие hg2-fit-r1..r4 остаются условными
+диагностическими аппроксимациями ёмкости, НЕ физической калибровкой HG2.
+Новый стенд examples/scenarios/hg2-cylinder-thermal-prior.json: номинальный
+цилиндр 18x65 мм, явная сталь 0.2 мм, содержимое 35.6 Дж/К (включая электролит),
+сталь 3.214686 Дж/К по физическому объёму. Из выбранного FSRI059 перенесены
+k=8/8/80, bulk connectivity, k стали15, rho7800, cp500, полный закон контакта
+contents_connectivity_per_m2, а не только номинальный contents_contact_h500.
+Это перенесённый material PRIOR, не независимо измеренные свойства HG2.
+Газовые пути/нагреватель/химические скорости FSRI не перенесены. Для низко-T
+тепловой квалификации реакций нет; теплоёмкость электролита не добавляется
+повторно. Исходные FSRI059 и module-4x4.json не изменены.
+
+Обнаружена и исправлена ошибка build_electrical_mesh: цилиндрические размеры
+[r,h] ошибочно читались как прямоугольные [x,y,z], включая выход за границу.
+Первый CUDA прогон остановился invalid flags128, до подбора. Новая ветвь
+использует реальные грани/площади/плечи цилиндрических CV, периодических
+соседей и осевые электроды; неподдерживаемые поперечные электроды явно
+отклоняются. Полная исходная R нормирует геометрию, локальный I²R учитывает
+неравные объёмы колец. Аналитические KCL/мощность и CUDA при обоих знаках
+тока, nr1/2/3,nz1/2/4 прошли; прежний cuda_joule также PASS.
+
+scripts/hg2/thermal_fixture.py отделяет материалы от масляной ванны.
+thermal_network.py — низкотемпературный линейный reference/быстрый replay
+ЭКСПОРТИРОВАННОЙ нативной тепловой сетки, не новая газодинамика и не модель
+разгона. На меняющихся проводимостях отказывается работать; реакции и
+температурно-зависимая электрическая проводимость требуют native replay.
+Пять CUDA проверок (pulse+bath ramp, cooling, adiabatic, base, finer) PASS:
+максимум ошибка0.001644К, энергия<1e-9Дж, изменение температуры датчика
+при удвоении nr/nt/nz=0.000207К. Минимальный физический шаг .005с сохранён.
+Результаты/исходники/бинарник: data/development/hg2-physical-thermal-20261119-r1/.
+Сборка один процесс, MemoryMax6G/SwapMax0, peak1.33GB, OOM0.
+
+KIT Data Structure v05.3.xlsx подтверждает: t_cell_degC = среднее двух NTC,
+при разности>3К максимум. Статья размещает NTC сбоку и снизу; пока координаты
+не уточнены, используются средние соответствующих физических поверхностей,
+не температура содержимого. Аналогичный механизм измерения у pool T.
+Монитор получил отдельный тепловой режим, показывает core/side/bottom/sensor/bath;
+синтетические проверки явно помечены как НЕ экспериментальная калибровка.
+Загружены и проверены по издательским MD5 официальные cell_log_age
+(7138760906 байт) и pool_log (927872598 байт), v2
+DOI10.35097/kww7jv8ajuvchcah, для синхронных I(t), T_shell(t), T_bath(t). Старые EOC endpoints не подменяют
+эти трассы. Новый подбор химии до этой проверки не запускался.
+LOG_AGE содержит timestamp_s относительно1665593100 Unix и i_raw_A;
+POOL_LOG — абсолютный timestamp. Преобразование времени задано авторами
+(Data Structure v05.3), не оптимизируется. Извлекаются ограниченные исходные
+CSV-префиксы без полной распаковки67GB; сжатые архивы неизменны.
+Финальные viewer/headless/probe собраны из одного ядра; повторные3native
+теста PASS, pulse-bath на финальном бинарнике совпал побитно по температуре
+с квалифицированным replay. Архивы обоих бинарников сохранены (.bin).
+Первый новый подбор — только h масляной ванны на свежем P043_1_S11_C04,
+с фиксированным первым RT after-charge R10ms и физическими FSRI thermal priors.
+Один час условной инициализации исключается из оценки, следующие3часа fit,
+последние2часа — временная проверка. Это не независимая валидация другой ячейки
+и не новое подтверждение химии. Скрипт thermal_calibrate.py проверяет наличие
+пройденной тепловой квалификации перед fit; отдельный native replay кандидата
+и проверка других ячеек остаются условиями перехода к старению.
+Первый screen: data/calibration/hg2-thermal-fit-20261119-r1,10оценок,
+h=11.019868Вт/(м²К),R10ms=.018169Ом; RMSE fit=.165303К, temporal-check=.320488К,
+maxabs=.6380/.8789К. Материальные C/k/контакты и параметры старения НЕ
+подбирались. Коэффициент h пока условный: отсутствуют обратимое энтропийное
+тепло и поляризационная динамика, LOG_AGE агрегирован по30с. Запущен отдельный
+native-candidate replay на полном CUDA ядре завершён:108051шаг, максимальная
+разница с быстрым replay=.000277К, residual<7e-10Дж, native RMSE=.165301/.320490К.
+Оценка использует те же индексы наблюдений, что frozen fit; погрешность
+плавающего времени CUDA не должна менять принадлежность граничной точки
+участку оценки. Монитор показывает именно native траекторию. Нельзя выдавать один screen за
+калибровку физической химии или переносить h масляной ванны в газ FSRI.
+
+### 19 ноября — продолжение HG2: 84 ячейки, сравнительный подбор r2–r4
+
+По просьбе продолжать калибровку сохранён seed первого подбора; добавлены
+серия hg2-series-002 (84 HG2,1305 RT capacity observations,2674 pulses) и
+подборы hg2-fit-20261119-r2/r3/r4. Исходные36ячеек/архивы/r1 не перезаписаны.
+Новые группы: все P041..P064 при25/40C, включая1.67C и окно3.249..4.2V,
+плюс прежние четыре календарные группы.48fit/24other-cell/12other-condition.
+P042/054 были просмотрены вr1; P048/060 впервые проверены после freeze r2.
+Последующие holdout-оценки — повторные проверки разработки, НЕ независимая
+валидация. Нет индивидуально подобранных коэффициентов ячеек.
+
+scripts/hg2/response.py сравнивает constant, stress, passivation_knee,
+sharper_knee. Это условные surrogate законы ёмкости, НЕ новая химия R1
+в нативном ядре. Начальные измеренные Q/R остаются условиями наблюдения.
+Неотрицательный cumulative hazard содержит замедляющуюся log1p часть и
+ускоряющуюся часть q²(1+q/100)^p. Коэффициенты зависят от T/токов/окна V;
+календарные группы всё ещё условные, не Arrhenius. First-charge loss электрической
+ветви ограничен0.1%; всё проверено без температурных подпорок/потерь энергии.
+Нативный chemistry/GPU код в этой серии не менялся; продвижения профиля нет.
+
+Выбор формы: fit по первым70%замеров каждой fit-ячейки, оценка последних30%,
+затем общий refit всех fit-данных. Это developmental CV, ранее виденные данные.
+У двух самых коротких рядов нет хвоста: оценка по46из48ячеек. R4 получил
+CV-tail RMSE6.95%, r3 7.23%; улучшение full-fit не подменяет этот результат.
+Исходный постоянный закон заново fit по всем48:8.40%RMSE; другиеячейки10.35%,
+другиережимы10.64% (matched-baseline.json), не сравнивать расширенные данные
+непосредственно с7.76% старой серии36ячеек.
+
+Результаты ёмкости (equal-cell RMSE / начальная измереннаяQ, безфиксированной
+первойточки): r2=3.22/5.50/6.14%; r3=2.59/4.53/6.32%; r4=2.55/4.38/6.32%
+для fit/other-cell/other-condition. Максимальная ошибка отдельнойячейкиr4:
+8.04/9.33/16.98%. Пороги3%aggregate/5%worst не пройдены. R10ms ошибкаr4:
+6.71/7.72/9.84%, ratio=.26333658, свежийR0fit=.0186012917ohm. Ускорение старения
+после колена остаётся проблемой. Разброс повторов сохранён, плохие точки не
+удалены, допуски не расширены. r4 — лучший текущий ориентир по CV, не
+законченная физическая калибровка. Следующий seed: frozen-candidate.json r4;
+для исходного нативного закона epsilon всё ещё только кандидатr1, не переносить
+30 коэффициентов response напрямую в ConversionLaw.
+
+scripts/hg2/exposure.py читает исходный EOC без загрузки полных2sлогов:
+температуры начала/конца рабочих циклов усредняются по положительному заряду
+ВНУТРИ интервала между CU; operation/other charge разделены исходными
+счётчиками. Неотрицательные приращения hazard интегрируются по интервалам,
+будущие условия не изменяют раннюю историю. Other-charge приближён полным
+окномRT; интерполяция H для pulse и условный календарный фон задокументированы.
+EOC endpoints не выдаются за полнуюT(t). Источник подтверждает температурные
+сбои: https://www.nature.com/articles/s41597-024-03831-x . Первоначальный
+накопленный диагностический вариант eoc-exposure.json сохранён, вr4 используется
+ТОЛЬКО eoc-interval-exposure.json. СверкаQ_op+Q_other=Q_total до9.1e-13
+номинального заряда; отсутствующих температур на заряжаемых интервалах нет
+(остаток5e-16Ah — округление).
+
+r2:16multistart fits, r3:15, r4:15; r4=44547 residual evaluations,257.87sCPU.
+Один стартr4 достигmax_nfev, его отказ сохранён; выбранные CV/full-fit решения
+оба сошлись. Автоматическая заморозка параметров до очередного holdout.
+policy/source snapshots/hashes, все старты и метрики сохранены. Добавлены
+checks.json, continuity-summary.json, capacity-overview.png и python-tests.log.
+12Python checksPASS: наблюдения/известные параметры/отсечениеholdout+future,
+finite retention, smallfreshcharge, монотонный causal interval integration.
+Все84итоговые кривые монотонны; snapshot SHA256 совпадают сpolicy.
+
+Монитор показывает r4, unit battery-hg2-monitor-20261119-r4.service; новое
+название линии Conditional capacity model исключает выдачу surrogate за
+нативныйR1. Окно IsViewable, hidden smokePASS. Сборкаguarded1job/6GiB:
+peak417.5MB,swap0,OOM0. Логи hg2-charge-aging-20261119-r1/monitor-response-... .
+FSRI059/вентиляция/ярлыки/development-index не менялись. module-4x4 SHA256
+0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d неизменён.
+
+
+
+### 19 ноября — запущен первый подбор HG2 с отдельным монитором
+
+Серия hg2-fit-20261119-r1 использует подготовленные 36 ячеек из
+hg2-series-001. scripts/hg2/calibrate.py выполняет 12 multistart bounded
+least-squares по 20 fit ячейкам: общий epsilon и четыре календарных hazard
+по температуре/хранению SOC. Аналитическое H=exp(-epsilon Q+/Qnom-k*t)
+совпадает с точным решением ранее проверенного R1 при заданном условном k;
+это идентификация capacity proxy, НЕ годовой electrothermal/CUDA replay.
+Циклический календарный фон условно взят от 50% SOC при той же T ванны.
+Из этого нельзя выводить Arrhenius law или количество опасного прекурсора.
+Положительный заряд включает CU; начальные измеренные Q/R каждой ячейки
+явно служат условием наблюдения. Для импульсов Q+ интерполируется только
+между окружающими измерениями, без экстраполяции. Оставлены RT, 50% SOC,
+после зарядки; 1s сопротивление — отдельная диагностика поляризации.
+
+До поиска записаны policy/bounds/пороги. Epsilon<=-ln(.999): не более0.1%
+здорового запаса за положительный номинальный заряд. 624 вычисления residual,
+12 стартов,0.42s одногоCPU; R0fit=0.01854495ohm, epsilon=0.0002446242631,
+product_conductivity_ratio=0.365355575. Это ~0.02446% за один полный заряд.
+Параметры frozen-candidate.json записаны ДО оценки holdouts. Capacity RMSE
+относительно начальной Q: fit7.759%, другиеячейки7.708%, другиережимы6.239%.
+Resistance relative RMSE:10.96/12.07/14.77%. Пороги3% capacity,5%worstcell,
+10%resistance не пройдены. Статус candidate_not_promoted; рабочие профили
+и development-index не изменены, успех не объявлен.
+
+Отдельная fit-only диагностика после общего подбора: календарный k уточнён
+только по календарным fit-ячейкам, epsilon — по целому режиму, без holdouts
+и без индивидуальных коэффициентов ячеек. P041/P043/P049 дают3.61e-4/8.08e-4/
+7.80e-5; P053/P055/P061 дают3.23e-4/3.38e-4/8.02e-5. Даже такие условные
+коэффициенты оставляют2.47..4.40%RMSE. Это свидетельство зависимости от
+режима и несовершенства формы закона/наблюдения, не готовая универсальная
+химия. Диагностические кривые подписаны отдельно, общий кандидат неизменен.
+
+Новый native/apps/hg2_monitor, target battery_sim_hg2_monitor: выбор ячейки,
+capacity/time илиQ+, residual, R10ms/R1s, параметры и best-fit history.
+Atomic status.json читается1Hz; solver не блокируется. Окно реально открыто
+и IsViewable (unit battery-hg2-monitor-20261119-r1), остаётся показывать
+завершённый первый подбор. Сборка guarded1job/6GiB; hidden smoke загрузил
+36ячеек. Три дополнительных Python-теста: recovery известных коэффициентов,
+исключение holdout изobjective, finite stock/resistance PASS. Исходники,
+политика, старты, улучшения и результаты сохранены в каталоге серии; точные
+fit source snapshots совпадают с SHA256 policy. Никакого переноса FSRI059
+в HG2 или изменения module-4x4.json нет.
+
+
+### 19 ноября — электрическое старение R1, модульная химия и первая серия HG2
+
+На базе commit 1aa39a7 добавлен опциональный
+charge_degradation_per_nominal_charge (epsilon), default 0. Положительный
+фактически принятый терминальный заряд расходует исходный здоровый запас
+H=A+Bc по H=H0 exp(-epsilon Q+/Qnom). Это дополнительный hazard R1, общий
+precursor/inert split, общий деградированный запас и доступность ISC; не новая
+реакция с добавочным теплом. Разряд/покой не старят эту ветвь и не лечат.
+Учтены пересечения нуля тока и voltage compliance. Электрический hazard не
+масштабируется runaway_power_scale и не ограничивается тепловым access time.
+R1, R2, chemical/thermal/mass/O2 ledgers и finite electrical reserve сохранены.
+
+Conversion.hpp разделён на material_inventory.hpp (запасы/точные переходы),
+internal_short.hpp (доступ/вероятность/разряд) и conversion.hpp (heat/gas closure).
+Закон тока вынесен в electrical/charge_aging.hpp, добавлен парсинг, validation,
+поле/справка в редакторе. Состояние checkpoint не расширялось. Рабочий JSON
+module-4x4 не менялся (SHA2560d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d).
+По уточнению пользователя FSRI считаем новым: все 30 initial aging/damage/
+precursor fractions 059 равны 0, epsilon отсутствует и читается как 0. Профили
+FSRI059/вентиляции и ярлыки не перезаписывались. Epsilon=1e-4 в отдельном тесте
+даёт <0.01% за заряд; это иллюстрация малости, НЕ назначенный HG2 параметр.
+
+Свежая O3 CUDA89 сборка ядра, headless, compiler и UI:build/hg2-charge-aging.
+Ofast-compile=min — оптимизация времени компиляции, не fast-math. Guard 6 GiB,
+1 job, резерв 4 GiB; peak 1.220 GB, swap 0 / OOM 0. 11 native checks PASS (аналитический
+R1, mesh/step CUDA, signed current, voltage compliance, local/shared stochastic
+ISC, старые chemistry/joule/kinetic/contract и editor). CUDA balances в новом
+тесте:mass<1e-11kg,chemical/thermal<1e-8J,O2<1e-12kg. Live hidden UI 5 кадров
+до 1.160 s PASS. Первые отказы тестов: неполная конфигурация coupled films
+в fixture, недопустимый тестовый electrical/enabled и устаревшее ожидание UI 0
+отрисовок. Исправлены тестовые входы; UI штатно рисует один frozen preview,
+затем сохраняет t=0 при открытом редакторе. Физические допуски не ослаблялись.
+
+Подготовлены оригиналы KIT LG INR18650HG2 v2, DOI 10.35097/1969, CC-BY 4.0:
+EOC/PULSE/cfg и документация, 120085961 bytes. Отдельные downloads получали 429;
+получен официальный datasetBinaryTreeStream TAR и выбранные файлы проверены
+по издательским MD5 и SHA256. Архивы не модифицированы. Подробные 878 GB логи
+не загружались. Источник:data/experiments/hg2-kit-v2/source-manifest.json.
+
+Первая серия:data/calibration/hg2-series-001/series.json. 36 ячеек, 649 измеренных
+RT контрольных разрядов,1328 импульсов 50% SOC; 20 fit / 10 holdout-cell / 6 holdout-condition.
+Параметры P010/011/014/015(calendar 50/90% SOC),P041/042/043/049 и P053/054/055/061
+(cycling 25/40 C). P042/P054 полностью отложены, у остальных replica 3 отложена.
+Граница до 2024-01-05, CU<=23 исключает recovery вмешательство января 2024
+и финальный CU29 с другим охлаждением. Ёмкость=-delta_q_dischg_Ah, не cap_aged_est
+и не особая SoH шкала издателя. Заряд CU сохраняется и для календарныхячеек.
+Timestamp/единицы/номер сырой строки/источник времени сохранены, отказы подсчитаны.
+4 Python проверки отбора/единиц/holdout PASS. Повторная подготовка из оригиналов
+дала 74 побайтно идентичных выходных файла. Скрипты:scripts/hg2; протокол:
+docs/hg2-calibration-series.md. Калибровка epsilon и thermal/high-T laws пока
+НЕ выполнена; ёмкость как proxy R1 остаётся гипотезой, газ/FSRI коэффициенты
+в HG2 не переносились. Для Аррениуса/теплоёмкости понадобится реальная история T(t),
+а не только назначенная T ванны. Checks/hashes/logs:hg2-charge-aging-20261119-r1.
+
+
+### 18 ноября — по запросу пользователя: отверстия40mm и принудительные20L/s
+
+Создан отдельный fsri30-selfheat-059-forced-flow-40mm.json. Штатным редактором
+геометрии увеличены оба отверстия до40mm (каждое1.256637e-3m2,20каналов),
+пересчитаны площади теплообмена и теплоёмкости стенок. Батареи/chemistry,
+условия подогрева и numerics059 не менялись. Старые JSON/записи сохранены.
+Нижний pressure plenum3kPa заменён ambient-pressure reservoir. Добавлен
+явный ideal prescribed flow20L/s при101325Pa/298.15K (~23.68g/s); физические
+отверстия сохраняют дополнительный pressure relief. Вентилятор не моделирует
+свою напорную характеристику/мощность: это согласованное пользователем демо,
+не новая калибровка FSRI. Нижний распределитель/верхний коллектор не разрешены;
+поток разделён по18 вертикальным колоннам из4 свободных газовых объёмов.
+
+Новый модуль forced_throughflow: положительный implicit upwind по энтальпии,
+chemical/oxygen/vapor/latent, постоянная масса каждой ячейки при throughflow.
+Вынесенные массы, тепло, химия и кислород записаны в signed ambient ledgers;
+внутренние потоки и суммарные отверстия отражены в channel ledgers/UI/записи.
+Температурных ограничителей и скрытых потерь нет. При отключённом модуле
+обычная численная схема не меняется. Активация через явный
+BATTERY_FORCED_VENTILATION_CONFIG (полный JSON), только при совпадении scenario
+name; другой опыт в этом UI не наследует вентилятор. Launcher задаёт этот
+параметр, manifest записи сохраняет его; JSON содержит весь descriptor.
+
+18 isolated stock/max-principle случаев, независимая аналитическая цепочка
+4CSTR при сгущении шагов:PASS. Max energy residual4.55e-13J. Первоначальный
+строгий max-principle тест отклонил300.00000000000011K при bound300K; введён
+только численный допуск теста1e-10K, сама схема не ограничивалась.
+СвежиеCUDA10s cold: вход/выход0.23682629kg; thermal residual2.89e-8J.
+Отдельная стресс-проверка: вся камера1000C и18kJ gas chemical изначально.
+При0.124s mean53.3C/max147.6C, chemical0.0021J; к10s mean25.6C/max26.7C.
+Thermal residual<3.36e-8J, chemical<9.04e-8J, mass<1.63e-14kg,
+oxygen<1.18e-14kg. Это очистка заданного горячего запаса, не доказательство
+подавления длительного каскада. Full-from-zero3000s здесь не квалифицирован.
+Контроль без fan: cold10s совпадает с production по всем flow diagnostics,
+разность thermal residual5.73e-13J. Min physical step5ms неизменен.
+
+Артефакты fsri30-forced-flow-20261118-r1: исходники и отдельный native archive,
+точные compile flagsO3/Ofast-compile=min (не fast-math), geometry/provenance,
+аналитические и CUDA проверки, checks.json, ограниченная сборка/ресурсы.
+Нулевой discharge coefficient в первоначальном config был отвергнут validator;
+сохранён как неудачный config-before-validation, рабочие отверстия оставлены
+со штатным0.7 и естественным сбросом давления. Основное ядро/ярлык без
+вентиляции не заменяются; меняется только вентиляционный launcher/UI.
+Финальный UI smoke:5live кадров,t0.124s,PASS. Прежний закреплённыйdesktop
+обновлён; новый live запущен unit battery-viewer-ventilation40 --play.
+Сборка peak1.32GB,swap0/OOM0; старые открытые окна/записи не закрывались.
+
+
+### 18 ноября — вентиляция059 усиливает горение; расход численно не квалифицирован
+
+По жалобе пользователя прочитаны записи experiment-1795022348505 (вентиляция)
+и experiment-1795018459461 (selected059 без нижнего притока). Рабочий расчёт,
+ярлык, ядро и конфигурации не менялись. При ~1900s cumulative gas reaction heat
+в 72 aligned-inner объёмах:19.56kJ против1.534kJ. При1800s газ в камере
+105.4..117.4kPa при supply104.325kPa, нижний net inflow=-0.0456g/s: обратный
+поток через нагнетатель. Между выбросами продувка всё же охлаждает средний газ
+(при1900s63.6C против68.1C); это не доказательство отсутствия выходного потока.
+Температуры здесь массово-взвешенные по внешней камере, не max UI и не поры.
+
+Свежие10s CUDA probes на том же core/runtime059: baseline top net0.77417g,
+free exposure500→100us:1.05281g (+36%); coupled interval25→5ms вместе с
+maxdt200→5ms:1.38718g (+79%). Minimum physical step5ms не менялся. Снижение
+сопротивления верхнего отверстия25→1 даёт побайтно те же численные результаты.
+Значит вывод "ограничивает только маленький выход" не обоснован: существенное
+насыщение/зависимость от разбиения остаётся в непрерывной продувке. Free parcel
+ограничен pressure-equality mass; обновление ambient вне цикла free revisits.
+Нужна isolated steady-throughflow проверка сопряжения резервуаров и CUDA
+сходимость до продвижения исправления. Внешний renewal10L/s не расход камеры;
+фактический холодный mean0.0774g/s≈0.065L/s. Подача воздуха подпитывает горение,
+при этом газообмен недостаточно разрешён численно. Проверка загрузки10s из
+предыдущей записи не квалифицировала мощную вентиляцию.
+
+Артефакты fsri30-059-ventilation-20261118-r1: inspect_recording.py,
+hot-flow-audit.json/control-flow-audit.json, отдельные diagnostic JSON и probe
+результаты, ventilation-diagnosis.json сhashes. Сохраняются все6 инвентарей;
+во всех cold probes thermal residual<2.5e-8J, mass<2.0e-14kg. Это не исправление
+численной точности и не новая калибровка. Исходные записи сохранены.
+
+
+### 18 ноября — проверена замкнутая аппроксимация мембраны; не установлена
+
+По запросу пользователя реализован изолированный fast predictor для mechanical-only,
+one-stage локального обмена: линейная податливость давлений + замкнутый корень
+implicit sqrt-flow. Энергия переносится по тому же backward-Euler cp*T endpoint,
+что у исходного решателя. Choked/большие изменения остаются на исходном solver;
+после предиктора проверяются давление, положительность и дефект расхода <=0.5%.
+MC-округление и clocks, запасы, поры/разрушение, глобальная сетка и шаг не менялись.
+Никакого выравнивания давления во всей камере, скрытого охлаждения или нового
+материального коэффициента не добавлено. Все изменения только в частном архиве.
+
+4374 isolated режима (объёмы1e-9..1e-5m3,300..1800K, LTE capacities0..1J/K,
+малые/большие перепады,dt0.0005/0.025s):1378 приняты fast branch, остальные fallback.
+Ошибка переносимой массы/энергии относительно FP64 reference <=0.446% на
+разрешённых переносах; symmetry2.23e-16, stock/matrix ledgers PASS. Первоначальная
+проверка относительной ошибки микроскопической энергии дала ложное42%: reference
+имеет абсолютную невязку2e-11. Исправлена именно метрика: общий bound5e-10+0.006*delta,
+relative reporting только при delta>1e-7. Ранний отчёт сохранён, точность reference
+или самого ядра не ослаблялась.
+
+Две полные сборки и по3 paired CUDA replay исходного hot076 checkpoint
+2141.152897..2144.227290s,128 accepted steps, core/runtime059/exposure0.0005.
+O2/Ofast-compile=min: median1.82888→2.02570s, max cell-temperature diff0.013662K.
+O3 как production:1.87566→1.91320s, max diff0.008615K, физическое время совпадает.
+Последний maxabs thermal1.43e-7J, mass2.34e-14kg, chemical2.57e-8J.
+Это условная проверка численного метода, НЕ full-from-zero calibration и не
+проверка времён следующих выбросов. GPU registers255 сохранены; O3 stack9008B
+против8976B уbaseline. Ускорения нет: не промотировано, ярлыки используют старое
+проверенное ядро05449d2a. Не выдавать CPU/isolated успех за ускорение полной сети.
+
+Артефакты gas-membrane-closed-form-20261118-r1/r2: исходники, hashes,
+бинарники, флаги, сырые paired reports, isolated checks иreport.json.
+Первая O3 сборка остановлена guard при host available<4GiB, безOOM.
+O2 peak1.17GB. После освобождения памяти пользователем O3 завершена:
+peak6.10GB, build swap0/OOM0; только её MemoryMax поднят с6 до8GiB,
+резерв4GiB сохранён. Рабочие процессы не останавливали.
+
+
+### 18 ноября — вентиляционный стенд на выбранном059
+
+По запросу пользователя создан отдельный examples/contracts/fsri30-selfheat-059-bottom-flush.json.
+На полный059 перенесена только проверенная разница геометрии/границ между
+старым fsri30-demo-cascade и fsri30-demo-bottom-flush: нижнее отверстие30mm,
+пленум с избыточным давлением3kPa,25C/air0.232, прежний верхний выход15mm,
+корпус нагнетателя и соответствующее уменьшение нижней ABS теплоёмкости,
+контактов и излучающей площади. Renewal0.01m3/s относится к внешним
+резервуарам, не является предписанным расходом через камеру. Закон вентилятора
+идеализирован; это новая граница стенда, не экспериментальная калибровка.
+
+Батареи, chemistry, heating_protocols, numerics, interfaces, ports и rupture
+channels059 совпадают с исходным059. Старые JSON, selected059 иmodule4x4
+сохранены побайтно. Артефакт fsri30-059-ventilation-20261118-r1 содержит
+воспроизводимый перенос с проверкой каждого изменяемого поля, SHA/provenance,
+архив старогоdesktop и новыйdesktop, UI smoke и свежий10s CUDA prefix.
+Баланс maxabs: thermal2.53e-8J, chemical7.97e-8J, mass1.27e-14kg,
+oxygen5.22e-15kg. Это проверка загрузки/границ, не квалификация каскада.
+
+Существующий закреплённый battery-sim-fsri30-ventilation.desktop переведён
+на scripts/run_fsri30_ventilation.sh --editor: актуальный viewer-frozen-tracking,
+архивное ядро059 и те же12 runtime settings, exposure0.0005s. WM_CLASS
+иdesktop ID сохранены. Проверены desktop-file-validate и скрытый live запуск
+5кадров. Новый мембранный прототип здесь НЕ включён. Идущие окна не закрывались.
+
+
+### 18 ноября — Stop tracking сохраняет последний кадр без затемнения
+
+По замечанию пользователя полноэкранная заглушка заменена последним полным
+кадром окна. На нажатии кадр сохраняется в GPU framebuffer, в фоне только
+копируется без повторной отрисовки сцены и без чтения worker-owned solver.
+Небольшая нижняя полоса показывает Resume tracking, время и REC. Исходная
+яркость сохранена; resize масштабирует кеш. Физическое ядро,059 и запись
+не менялись. CUDA/UI regression на FSRI30 PASS: верхняя половина изображения
+пиксельно совпадает до/после отключения отслеживания, в фоне идут вычисления
+и запись, возврат показывает текущую сцену. Сборка последовательная,
+peak586969088B, swap0/OOM0. Артефакты viewer-frozen-tracking-20261118-r1:
+build/source manifests, tests.json, before-background.ppm/background.ppm.
+Закреплённый ярлык переведён на эту сборку; запущен UI с059/--play.
+
+### 18 ноября — фоновый расчёт с записью и исправленный проигрыватель
+
+Пользователь остановил дальнейшую оптимизацию газа. Изолированные gas-warp /
+finite-specialization кандидаты не установлены: замедление или незавершённая
+квалификация. Физическое ядро059 и выбранный профиль059 сохранены.
+
+Проигрыватель BATTVIEW1/2/4 больше не рисует выдуманные радиальные отверстия:
+в старых записях отсутствует карта пикселей, UI явно сообщает об этом. BATTVIEW3/5
+используют сохранённые пиксели. Исправлен Copy recording path после открытия
+другого файла и запуска --replay. Сжатие/запись асинхронные, батчами30wall seconds.
+
+Stop tracking автоматически включает запись и передаёт live-сессию отдельному
+потоку. UI читает только mutex-protected status; сцена и панели отключены.
+Resume tracking присоединяет worker и показывает актуальное состояние того же
+solver/writer. Автопауза сохраняется. Сворачивание не останавливает расчёт;
+закрытие приложения останавливает его и финализирует файл. Используется
+Simulation::finished(), включая допуск ядра на округление конечного времени.
+
+Проверки: короткие CUDA-прогоны laboratory-demo и FSRI30/059, совпадение полей
+и thermal/mass/chemical ledgers с контрольным solver; расчёт без UI advance,
+непрерывная запись, повторный detach/resume, завершение и закрытие в фоне;
+UI без live-сцены в фоне и возврат к актуальной сцене; legacy4/pixels5 replay.
+Артефакты: data/development/viewer-background-recording-20261118-r2/tests.json,
+build-manifest.json, build-resources.jsonl. Сборки последовательные, peak<600MB,
+swap0/OOM0. Это проверка UI и передачи владения, не новая калибровка.
+
+Запущен новый визуализатор из viewer-background-recording-20261118-r2 с --play;
+прежний закреплённый ярлык использует обновлённый scripts/run_fsri30_selfheat.sh.
+Предыдущее окно с паузой около561s не закрывали, его состояние сохранено.
+module-4x4.json и выбранные физические параметры не изменялись.
+
+### 18 ноября — пиксели в записи и измеренный аудит скорости UI/газа
+
+Пользователь обнаружил радиальные повреждения при проигрывании. Причина:
+BATTVIEW4 намеренно удалял fracture_pixels; renderer использовал радиальную
+тепловую сетку вместо Cartesian fracture mesh. Старые файлы сохранены;
+восстановление отсутствующих масок не выдумывается. BATTVIEW5 сохраняет
+разреженные int32 object/local и FP64 opening_fraction, без потерь в ключевом
+кадре. Каждый кадр независим для перемотки; появление/закрытие пикселя и
+изменение открытия на 0.01 выбирают новый кадр. Сжатие, асинхронная очередь
+и пакетная запись 30 wall seconds / 32 MiB сохранены. Чтение BATTVIEW1–4
+сохранено, проверены реальные архивы 3/4 и новый 5.
+
+Отрисовка повреждений подготавливает ширины один раз на поверхность и
+пропускает exp-выражения, чей FP32 результат точно нулевой. 200000 сравнений
+с предыдущей реализацией дали побитно одинаковые RGBA; локальный тест
+0.2171 → 0.0378 s. Полный renderer regression PASS, включая Cartesian caps,
+закрытие повреждений, отсутствие мерцания, газ и редактирование геометрии.
+Recording stream (30-second flush, sparse masks, reverse seek, failure prefix)
+и реальный CUDA recording-on/off regression PASS. Три реальных replay UI
+smoke PASS; скрытый запуск ярлыка с059 прошёл 4 кадра до0.139s.
+
+Профиль точного archived core059 на условном hot checkpoint076,128 accepted
+steps: window_transfer занимает83.2% GPU времени. У него255 регистров и8976B
+стека на поток. cudaMemcpy API91.3% включает ожидание GPU, это не доказательство
+стоимости PCIe-копирования. Отдельная выгрузка наблюдений добавляет~2.4% к
+solver; renderer~8%. Приоритет: ресурсная нагрузка локального pore endpoint,
+затем синхронизации и планирование свободных граней. Исторические phase shares
+55.9% pores/36.5% free/7.35% mix обозначены именно историческими. Простое
+разделение tail и перебор launch geometry уже не дали полезного выигрыша;
+не предлагать их заново как доказанное ускорение. Двойная выгрузка thermal
+field найдена, но её потенциальный выигрыш мал относительно газового ядра.
+
+Три парных замера baseline/fixed (включая обратный порядок), один и тот же
+restart, runtime .0005 и128 шагов: median render0.13510→0.10330s (−23.54%),
+полный цикл без финального закрытия записи1.91597→1.89130s (−1.29%). Это
+не ускорение газового solver. Температуры, физическое время и измеренные
+mass/chemical/thermal ledgers совпадают точно во всех режимах и повторах.
+Новое газовое ядро не устанавливалось. Такой условный тест не является
+калибровкой с нуля или независимой экспериментальной валидацией.
+
+Артефакты: data/development/viewer-gas-performance-20261118-r1/audit.json,
+nsys trace/CSV, tests.json, ui-smoke.json, baseline/fixed/paired timings,
+source/build manifests, pixel-preview и скриншот. Первая общая CMake-сборка
+остановлена guard при снижении доступной памяти ниже4GiB, безOOM. Последующая
+прямая сборка только изменённых файлов/тестов с serial LTO: peak587517952B,
+swap0, OOM0; отдельный benchmark build peak374534144B. Все старые бинарники
+и записи сохранены.
+
+Тот же pinned launcher scripts/run_fsri30_selfheat.sh теперь указывает на
+viewer-gas-performance-20261118-r1/battery_sim_viewer,
+SHA0c8bb00de38d89527112a487abc182ea783e0ecbca5cc24138d036bc663671eb.
+Архив ядра прежний05449d2a; профиль059 прежний811d8eba, minstep/exposure и
+физические законы неизменны. module-4x4 иbest076 hashes также неизменны.
+Текущее пользовательское окно с записью не закрывалось; новая сборка будет
+использована при следующем запуске через тот же ярлык.
+
+
+### 18 ноября —059 выбран пользователем; сохранён и открыт в живомUI
+
+Пользователь остановил дальнейший подбор и выбрал059 как рабочее приближение.
+Свежий059 завершён2220с, wall791.42с; все численные ограниченияPASS.
+B10front1765.8046/peak1776.4833, B17front2143.1232/peak2156.9778с:
+все четыре времени в±6с. Ошибка предварительного архивного прогноза для
+второгоfront−0.84с иpeak−0.35с; это одна свежая проверка ориентира,
+не универсальная точность регрессии. B10early601.52, late581.80C;
+B17plateau181.31C. Остаточные2180–2220 B10/B17=638.29/603.08C,
+недогрев сохранён в отчётах. Firstvent1358.0323с приshell127.47C;
+preburst иheater-off квалификация также не объявляются завершёнными.
+
+Byte-identical export examples/contracts/fsri30-selfheat-selected-059.json,
+SHA811d8eba1f64769da9140a87a9b6f77cde7d3b77fbd41dbb5ced76f7d5ce4f4a.
+Sidecar/selected059-export и три отдельные записиdevelopment-index сохраняют
+material/fixture/numerics и непройденные критерии. calibrated/independent
+validation=false; это принятый пользователем рабочий профиль.
+
+UI перелинкован с тем же архивомlibbattery_native_core.a, что использовался
+privateprobe56e92c7c для059, без измененияsolver sources. Публичныеheaders
+совпадают; разницаprivatecore только в двух внутреннихgasCUDAheaders.
+ViewerSHA5c23361b6b45bd09c2c18eda34ba0801e3423e7d61ec9f472418141f06c5bb09.
+Guard: peak454557696B, swap0, OOM0, serialLTO. Существующийярлык вызывает
+обновлённыйscripts/run_fsri30_selfheat.sh с059 и архивнымUIbinary;
+предыдущийlauncher сохранён selected059-ui/run_fsri30_selfheat.before059.sh.
+Gioпервыйзапускнеоставилпроцесса; устойчивыйзапуск тойже команды через
+user service battery-viewer-selected059. Проверенывидимоеокно, WM_CLASS
+battery-sim-laboratory, argvconfig059/--play, SHAexe и все12runtimeenv.
+Отчётselected059-ui/launch-report.json. module4x4,best076,selected031
+побайтнонеизменны. Калибровочный059 завершён, живойUI запущенснуля.
+
+
+### 18 ноября —058 остановлен; архивная модель и ориентир059
+
+058 остановлен по запросу пользователя на1975.247с: B17mean1820–1900
+206.41C вместо159.07C. Сохраняется весь префикс и балансы. Второй выброс
+не наблюдался до остановки; это цензурированное время, не отсутствие каскада.
+Первое стравливание1350.31675с при интерполированной оболочке126.70C.
+
+Собран каталог539 архивных папок в fsri30-surrogate-20261118-r1;
+366 содержат извлекаемые native B10/B17shell+x. Остальные сохранены
+в каталоге с причиной исключения. Core/fixture/numerics/boundary разделены;
+повтор последнего идентичного отсчёта устранён только при анализе.
+Полные результаты разных схем обучения сохранены. Общая модель недостаточно
+точна для обещания±10с; пользователь запросил ориентир, не точный прогноз.
+
+Выбрано хорошо определённое локальное направление: spentcontact.
+У пар052/055 и056/057 наклон B17front по ln(contact) составляет
+−64.04 и−65.54с соответственно при разной химии. Модель с отдельными
+химическими intercept и ln(contact),ln(film) обучена на049/050/052/055/056/057.
+По сетке40–55 минимум худшей ошибки front/peak дал45.4 вместо55 у057.
+Прогноз059: B10front1765.80/peak1776.48; B17front2143.96/peak2157.33с.
+Это ориентир; тепловой прогноз всё ещё недогрет после второго выброса,
+не принятость. Химия057 (включая автономный изолированный R2), heater,
+finite stocks, gasgeometry, films, coreSHA56e92c7c и minstep.005 сохранены.
+Новый fresh059 до2220с запущен вGUI. Usermodule4x4 иbest076 не изменялись.
+
+
+### 18 ноября —057 первый хвост и полка совпали, второй недогрет;058 перераспределение заряда
+
+057 full2220, numericalPASS: thermal1.22e-7J, chemical1.42e-7J,
+minstep.005, retries/saturation0. B10front1765.80/peak794.41@1776.48,
+earlytail621.31 (exp619.82), late587.47 (569.87), at1790640.85.
+B17plateau185.31 (185.51), front2131.38 (2139.30), peak773.11@2143.96
+(exp2162). Residual2180–2220 B10/B17=643.53/626.18C против769.62/734.76;
+second B17 slope снова слишком пологий. Не принят. Vent127.72 и preburst
+B10 error−8.96K/slope.116 также остаются невыполненными.
+
+058 fresh от057: ISCgate.45→.65 (доступный заряд18.66→26.96кДж,
+полный41472J прежний), access240→150.306s, R1ref.0002257763441,
+R2ref.00003201762886, EaR2 прежние45кДж/моль. Spentcontact55→50.
+clock_scan058_* — условные экраны на границах056/057, не полная модель.
+Выбранp015: условные gate shifts0/+8.5с; изменениеcontact может добавить~6с.
+40 native изолированных профилей проверены: cold100 остывает300с,
+hot165 достигает200 безISC/нагревателя; finite balances сохранены.
+Сборка подguard: peak112189440B, swap0, OOM0. Full heater-off boundary
+для новой химии ещё обязателен. Никакого увеличения запасов, измененияgas
+геометрии/films, ядра, minstep или пользовательских JSON.
+
+### 18 ноября —056 резкий второй фронт, но недогрев;057 умеренный внутренний перенос
+
+056 завершён2220с, numericsPASS,thermal2.69e-7J/chemical1.42e-7J,
+mass4.91e-14kg/O28.21e-13kg,minstep.005,no retries/saturation.
+B10front1765.80/peak782.92@1776.48,at1790606.47C;
+earlytail582.65C,late574.94C. B17front2154.93 (поздно15.63с),
+peak753.21@2169.20,front250→4003.75с вместо41.87с в052.
+B17plateau177.70C,drift12.47K. Однако residual2180–2220 B10/B17
+636.39/585.94C против769.62/734.76: пользователь справедливо отверг недогрев.
+На2200 B17core1076.85,shell581.89,liquid1.28g,stored38.06кДж;
+core→shell16.66W,gas→shell−20.30W. Химический shoulder устранён,
+недогрев остался. Саморазогрев ещё требует нового heater-off boundary.
+
+057 fresh от056: только spent core-shell38.4→55W/m2/K. Четыре прошлых
+полныхCUDA прогона с одинаковой химией дали thermal-sensitivity052.json:
+ориентировочно earlytail+35K,late+9K,secondfront−24с. Это эмпирическая
+оценка на другой кинетике, не гарантированное предсказание. Новая химия056,
+конечные запасы, нагреватель и все gas films/paths сохранены;90 не повторён.
+Критерии времени и обоих residual обязательны, принятости нет.
+
+### 18 ноября —055 отвергнут;056 согласование химического разгона и пробоя
+
+055 numerical PASS, но B17front2083.59с/peak2119.45с вместо2139.30/2162.
+Первый хвостB10 682.48C вместо619.82; поздний593.66 вместо569.87.
+Residual2180–2220 B10/B17=695.63/696.17C, оба ниже769.62/734.76;
+окно B10 также затронуто следующим подъёмом к2220. Принятия нет.
+Постоянный spent contact90 не переносится в следующий seed.
+
+clock_scan056*.py — только условные finite-stock экраны на thermal history052.
+Широкий поиск R1 Ea/access/gate без измененияR2 не дал нужного согласования.
+НизкаяEaR2 дала более компактное выделение, но лучшие35kJ/mol варианты
+отвергнуты изолированной native проверкой: саморазогрев уже на100C.
+200 вариантов проверены сdt.005/.01, cold100 иhot165, безISC/нагревателя.
+Сборка одного g++ подresource_guard: peak165572608B, swap cgroup0, OOM0.
+
+056 от052, не055: R2Ea75→45kJ/mol, reference5.604706511245948e-5/s;
+R1ref1.1783188834291677e-4/s, gate.50→.45/full.4505. Access240 сохранён.
+Выбран candidate077 экрана: cold100 охлаждается, hot165 достигает200.
+Условные сдвиги B10gate−6.5с, B17gate−11с; B17preISC R2~3.67кДж
+вместо14.50 в той же условной модели. Это НЕ предсказание полногоGPU.
+Контакты/films052, исправленныйнагреватель046, все конечные запасы прежние.
+Новый core/закон пробоя НЕ вводился. Свежий CUDA до2220с сGUI; дальше
+обязательны реальные времена, residual обеих оболочек и ledgers.
+
+### 18 ноября —054 остановлен; по новой просьбе пользователя точный повтор055 доB17
+
+054 остановлен SIGINT на1957.225с до прихода сообщения пользователя
+«пока норм, смотрим на b17». Причина остановки: mean1820–1900 B10=682.48C
+против619.82C; at1790=735.29C против671.49C. Peak822.42C@1779.70с,
+front1771.00с,drop10/drop60=.651. Префикс сохранён, не принят.
+После сообщения пользователя запущен055: byte-identical contract054,
+тот же core/seed, fresh0 до2220с. Никакой скрытой смены параметров;
+это повтор для наблюдения B17, не независимая валидация. До второго
+выброса не отбрасывать по прежнему критерию хвоста B10, согласно просьбе.
+
+### 18 ноября — остаточные температуры обоих выбросов и диагностический054
+
+По уточнению пользователя короткая вершина менее надёжна, но остаточное
+тепло после обоих выбросов обязательно. first_two_report.py дополнен
+фиксированным окном2180–2220с для обеих оболочек и изменением среднего
+2200–2220 минус2180–2200. Рабочие допуски30K по среднему/20K по изменению,
+не погрешности датчиков. Критерии времён и резкости сохранены; красивый
+хвост не компенсирует отсутствующий/ранний выброс. Старые отчёты050/052/053
+сохранены как first-two-report-before-residual-criteria.json.
+ЭкспериментT5/T4:769.62/734.76C;052:646.01/603.56C;053:599.27/622.25C.
+Следовательно больший короткий пик053 не устранил хронический недогрев.
+
+В052 на2200с B17 core1150.98C,shell601.43C; Gcore-shell(+x)=.03397W/K,
+core->shell18.74W,gas->shell−21.93W. После разрушения контакта G падает
+с1.10127 на2170 до.03397W/K на2180, то есть примерно32раза. Внутри остаётся
+37.46кДж sensible energy. Фиксированная оценка при shell735C и gas334.76C
+даёт требуемый G~.079W/K. Это диагностическая оценка, не coupled prediction.
+
+054 свежий от052: только destroyed_background_conductance38.4→90W/m2/K,
+все30ячейки одинаково. Явный возврат с неудачного053 к химии052;
+R1/R2/ISC, конечные запасы, нагреватель, газовые пути/films неизменны.
+Гипотеза — недостаточная передача уже накопленного тепла через разрушенный
+контакт. Риск — перегрев первого хвоста; его обязательно оценивать.
+Новая гипотеза hazard пока НЕ реализована. Численное ядро то же
+56e92c7cd449163b4bf8cb321f495a844fbefe5bccccfd075b59cb8e177f4959;
+minstep.005 и все балансы неизменны. Один CUDA процесс, unit054,
+GUI следует status.json. Лучшие профили и пользовательские JSON не менялись.
+
+### 18 ноября —053 отвергнут; проверка механизма пробоя перед дальнейшим fit
+
+053 завершён2220с, numerical PASS: thermal2.35e-7Дж,chemical1.11e-7Дж,
+mass3.94e-14кг,O23.48e-13кг,minstep.005,retries/saturation0.
+Первыйfront1775.18с,peak820.36C@1782.97с,mean1820–1900625.15C.
+Но mean1950–2100524.64C: остывание слишком сильное. Vent128.63C ниже130.
+B17plateau171.62C,drift.076K; front2502105.73с,front4002141.32с,
+width35.58с (05241.87с),peak814.73C@2154.70с. B10second650.26C.
+Перераспределение к gas fraction.65 НЕ решило форму и ухудшило остаточный
+нагрев. В лучшие профили не переносить. Дальше газовую долю не увеличивать.
+
+Текущий shared ISC hazard использует gate(D_R1)/tau_electrical и Eaccess/Q;
+при onset.50/full.5005 он строго нулевой до накопления50% R1. Это
+конститутивная гипотеза, не выявленная ошибка арифметики. Для быстрого
+нагрева B17 химический R2 runaway успевает отдать тепло намного раньше
+пробоя, хотя доступный электрический запас уже существует. Проверяется
+альтернативная гипотеза: частота попыток пробоя задаётся температурной
+скоростью R1, доступность энергии по-прежнему ограничена преобразованной
+массой; tau_electrical задаёт только скорость разряда после возникновения
+пути. Сначала изолированные аналитические/CUDA проверки, без установки
+в рабочее ядро и без объявления альтернативного закона установленной физикой.
+Физический seed для этой проверки052, а не отвергнутый053; откат gas fraction
+иaccess должен быть явно записан в новом кандидате. Полные запасы сохранены.
+
+### 18 ноября —053: проверка распределения конечного импульса, не очередной gas-film tweak
+
+После отказа пользователя от052 разобраны R2/ISC: доISC2155.72с B17 уже
+выделила14.210кДж локальногоR2, core494.49C, shell~440C. B10 перед своим
+ISC1770с имеет лишь3.593кДж R2 и core222.21C. Один gateR1=.50 разделяет
+chemical runaway и electrical pulse по-разному в медленном и быстром нагреве.
+
+clock_alignment053*.py — только условные сканы, не принятые траектории.
+Сканы R1/R2, access/gate и низкойEa не дают одновременно всех целевых
+сдвигов при прежнем полном локальном химическом импульсе. Не утверждать
+невозможность любого параметрического fit по этим ограниченным моделям.
+
+053 от052 проверяет перераспределение: gas_chemical_fraction.30→.65,
+то есть локальный R2.70→.35; газ получает явный дополнительный chemical
+reserve, все R3/fuel/outflow ledgers сохраняются. Полные химические,
+электрические и летучие запасы НЕ меняются. Gate.50→.70/full.7005
+номинально перемещает8.294кДж из защищённого electrical tail в быстрый
+импульс20.736→29.030кДж. При той же reacted mass preISC B17 локальноеR2
+14.210→7.105кДж; это оценка распределения, НЕ предсказанная траектория.
+Access240→120с,R1refx1.6,R2refx1.3,Ea75k неизменна. Для фиксированногоBd
+локальная начальная мощность совпадает с условным access-scan R2x.65
+(1.3*.35=.65*.70); более быстрое исчерпаниеBd меняет последующий разгон.
+Температурные/газовые контакты, нагреватель052 и численные настройки прежние.
+
+Сценарий гипотетический: нельзя объявлять gas fraction.65 измеренным
+свойством батареи или переносить его в другую геометрию. Предыдущие040
+(gate.8) и048(access120) провалили хвост; эти риски явно вproposal.
+Изолированная native dt.005/.01 PASS: cold100≤82.31C,hot165≥200C,
+charge41472Дж unchanged; chemical8.30e-10Дж,thermal2.39e-10Дж.
+Маленькая CPU-сборка подresource_guard: peak105MiB, swap0,OOM0.
+Fresh053 запущен0→2220с unit battery-calibration-053.service, GUIследует053.
+Полный heater-off ещё требуется; никакого продвижения best076/031.
+
+### 18 ноября —052: хороший первый тайминг/поздний хвост, повторный провал формы B17
+
+052 завершён2220с; пользователь отверг повторение растянутого второго
+подъёма. Это НЕ принятие калибровки. Первый front4001771.00с,
+peak785.65C@1779.70с, rise7.11с; mean1820–1900 601.42C,
+mean1950–2100 574.87C. Vent134.49C. B17front4002138.13с почти совпал,
+но front2502096.26с: подъём250→40041.87с вместо≈4.93с экспериментального.
+B17peak775.23C@2170с, полка182.86C с drift22.46K. ВторойB10peak698.36C.
+Численные проверки PASS: тепло1.74e-7Дж, химия1.37e-7Дж,
+масса5.02e-14кг, O25.62e-13кг, minstep.005, retries/saturation0.
+Средняя скорость2.90x. Старые лучшие профили и desktop core не заменялись.
+
+Выявлено разделение chemical runaway/ISC: на2085–2090с B17 R2 уже
+229–2621Вт, D≈.32–.33, доступно≈13.3кДж electrical, но gate доD=.50
+строго0. Первый sampledISC2155.72с, оболочка уже445.99C.
+Следующая произвольная поправка gas films не запускается. Выполнен
+clock_alignment053.py: фиксированные access240/gate.50, совместный
+скан R1/R2 не даёт нужного относительного сдвига обоих часов; лучшие
+предложения дают только≈6с задержки thermal B17 вместо40с и портят
+предвыбросный нагрев B10. Эти предложения НЕ применены.
+Проверяется совместное изменение access/gate/R1/R2 без изменения запасов:
+clock_alignment053_access.py. Это условные предложения на frozen boundaries,
+не нативная квалификация и не экспериментальное совпадение.
+
+### 18 ноября —051: автономный R2 есть, оболочка запаздывает;052 запущен
+
+051 завершён fresh1900с. Нагреватель защёлкнут на1723.8319с при165C,
+дальше мощность строго0. До первого КЗ core151.43→218.90C за36.82с,
+R2 20.06→357.17Вт, выделено2478.02Дж химического тепла, заряд41472Дж
+неизменён, ISC0. Shell400 достигнута1763.09с уже без нагревателя.
+Это подтверждает внутренний саморазгон в данной модели, а не соответствие
+эксперименту после искусственного отключения. При этом shell+x опускается
+до143.40C; максимальный sampled спад за10с12.34K. Пользователь отверг
+видимый провал. Ни температурный ограничитель, ни дополнительный источник
+не добавлены. Контакт +x имеет G≈.023–.025Вт/K; на1734.70с core158.62C,
+shell152.09C и поток к +x лишь.158Вт; на1754.94с core188.03C,
+shell143.88C, поток1.076Вт. Требуется учитывать задержку теплоотдачи.
+Численные проверки PASS: тепло1.06e-7Дж, химия1.50e-7Дж,
+масса4.87e-14кг, O22.49e-13кг, minstep.005, retries/saturation0.
+Нативные raw, boundary-audit, qualification-audit и график сохранены.
+
+052 запущен fresh0→2220с unit battery-calibration-052.service с обычным
+нагревателем050 и ранее подготовленным масштабом теплового пути1.2.
+Это отдельная калибровка первых двух событий, не продолжение051 и не
+исправление провала после cutoff: intact contact и R1/R2 в052 неизменны.
+GUI следует052. Никакого принятия по одному пику; best076/031 сохранены.
+
+### 18 ноября —050 улучшил ранний хвост/полку, но не закончил fit;051 boundary и подготовка052
+
+050 завершён2220с, numerical PASS (thermal2.34e-7Дж, chemical1.50e-7Дж,
+mass4.87e-14кг, O25.17e-13кг, minstep.005, retries/saturation0).
+B10front1762.43с, peak793.51C@1771.24с, rise6.74с. На1790с621.25C —
+спад сильнее экспериментального. Средняя1820–1900с610.69C vs619.82C,
+1950–2100с596.67C vs569.87C: ранний уровень улучшен, позднее охлаждение
+всё ещё слишком пологое. B17полка178.29C, drift13.82K; front4002146.78с,
+но peak787.85C@2183.21с поздний; width250→40035.91с, rise10–90 65.57с.
+B10second713.02C@2184.45с.050 НЕ принимается как законченная калибровка.
+
+После050 запущен fresh051 с cutoff165C (unit battery-calibration-051.service)
+для проверки автономного R2 доISC. Граница изменена: экспериментальный fit
+после cutoff не оценивается. Проверка shell cooling доISC обязательна.
+
+Подготовлен, ещё НЕ запущен052 от050: масштаб1.2 одновременно для
+spent contact32→38.4 и4960 battery-shell gas films h4→4.8,
+c4 4.32e-8→5.184e-8. Цель — быстрее выводить тепло через весь путь
+ядро–оболочка–газ при близком отношении сопротивлений, а не удерживать
+лишнее тепло внутри посредством одного ослабленного контакта.
+Газовый отклик B17 требует fresh CUDA; это не предсказанное совпадение.
+Все R1/R2/ISC, finite stocks, cold contact, heater046, case films,
+массовые газовые маршруты и численные ограничения сохранены.051 проверяет
+050; для продвижения052 потребуется собственная heater-off граница.
+
+### 18 ноября —049: первый фронт восстановлен, ранний R2 B17;050 меняет только spent contact
+
+Уточнение измерителя: second front ищется с1900с, rise10–90 измеряется
+от полки2000с, окно поиска второго максимума2100–2220с сохранено.
+Старое начало2100с вырезало ранний chemical shoulder: в049 crossing250
+2085.15с, crossing4002120.91с, width35.76с; rise10–90 68.75с вместо39.20с.
+Экспериментальный front4002139.30с не изменился; старый отчёт049 сохранён.
+Подготовлен, но пока НЕ запущен051: paired050 с heater cutoff165C,
+cutoff_rate0, fresh0→1900с. Это проверка границы, не FSRI fit после cutoff.
+
+049 завершён2220с. B10front1762.42с, peak804.51C@1771.24с, rise6.67с,
+drop10с125.35K, на1790с658.47C. Но средняя1820–1900с647.23C против619.82C,
+1950–2100с610.88C против569.87C. B17front4002120.91с (рано18.39с),
+peak796.16C@2162.97с (время максимума хорошее), rise39.20с; R2 разгоняется
+при core196C уже2070с, до КЗ2149с. Plateau194.81C с сильным поздним ростом.
+B10second717.22C@2160.49с недостаточен. Пользователь требует исправить
+ранний подъём B17/пологий B10 tail и сохранить автономный саморазогрев.
+049 numerical PASS: thermal1.55e-7Дж, chemical1.50e-7Дж, mass4.87e-14кг,
+O25.05e-13кг; minstep.005, retries/saturation0. Это не экспериментальный pass.
+
+В balance1850с B10shell653C/core1146C, контакт core→+x19.15Вт,
+gas→shell−18.71Вт; Gspent=.0388716Вт/K. Оболочка подпитывается ядром.
+Двухъячеечные условные kinetic scans clock_proposal050*.py сохранены, но
+НЕ применены: повышение gate/изменение R1/R2 в этих упрощённых моделях
+не обеспечило одновременно оба фронта. Это не численные проверки ядра.
+
+Fresh050 от049 меняет только destroyed_background_conductance_w_per_k
+контакта внутренности–оболочка44→32 (−27.27%). До разрушения контакт,
+heater046, R1/R2/ISC, все finite stocks, газовые плёнки/геометрия и minstep
+неизменны. Цель — снизить подпитку оболочки/камеры, ускорить охлаждение
+оболочки и задержать вторичный R2; энергия остаётся в ядре или уходит через
+явные сбалансированные потоки. Это кандидат, направление обратной связи
+и второй тайминг требуют native replay. Изолированный kinetic screen049
+применим без изменений закона; полной fresh heater-off проверки ещё нет.
+
+Запущен fresh050 до2220с unit battery-calibration-050.service, один CUDA
+через глобальную flock, без мониторинга ресурсов обычного запуска.
+GUI следует050. Пользовательские JSON и лучшие профили сохранены.
+
+### 18 ноября —048 отвергнут за повторный нагрев;049 сохраняет медленный хвост
+
+Дополнительный аудит048: через59.5с после собственного пика R2+ISC
+164.91Вт против109.47Вт047 при том же возрасте после пика. Core1346.48C
+против1175.52C; источник лишнего нагрева — ускоренный расход того же
+остаточного запаса, не нарушение баланса. Ledgers048: тепло1.21e-7Дж,
+химия1.18e-7Дж, масса4.27e-14кг, O22.57e-13кг. Добавлена проверка средней
+B10 на1820–1900с: T5=619.82C, рабочий допуск±25K;048=714.23C — провал.
+Старый отчёт048 до добавления критерия сохранён отдельным файлом.
+
+048 адресно остановлен по замечанию пользователя, native префикс до1942.47с
+сохранён. Первый peak806.07C@1775.74с, спад за10с110.55K: часы сблизились.
+Но после спада оболочка снова поднимается к720C; на1942.47с B10698.0C,
+B17206.54C. Сокращение access ускорило не только КЗ, но и раскрытие
+защищённого остатка: вариант НЕ принимается, второй выброс не досчитан.
+
+049 построен заново от047, явно возвращён access240с. Меняются только
+R1ref x1.65→1.44477783944e-4/с, R2ref x.725→1.14673247155e-5/с.
+Цель: больше накопленной деградации до выброса при прежней скорости
+раскрытия горячего защищённого остатка1/240с. Запасы, gate.50, heater046,
+газовые контакты/пути, прочие законы и численные параметры неизменны.
+clock_proposal049.py до1300с использует measured047 core, далее связанную
+R1/R2 с measured shell до1750с и экстраполяцией. Условный сдвиг core200
+−1.5с, gate −40.8с; абсолютные времена не квалифицированы. Это предложение,
+не доказательство сохранения хвоста/полки: только fresh CUDA подтвердит.
+
+Изолированная native dt.005/.01 проходит: cold100≤84.83C, hot165≥200C,
+chemical<2.4e-9Дж, thermal<2.2e-10Дж, заряд неизменён.049 запущен с0
+до2220с, unit battery-calibration-049.service, тот же mechanical-color core.
+По уточнению пользователя ресурсный монитор для обычного запуска не
+используется; глобальная flock исключает одновременную тяжёлую сборку.
+GUI следует049. Лучшие и пользовательские профили сохранены.
+
+### 18 ноября — уточнение критерия стравливания и мониторинга
+
+Пользователь уточнил: допустимое первое стравливание130–150C по отчёту,
+а не цель130±5C. plan.json уже содержал этот допустимый диапазон, но
+first_two_report.py ошибочно применял более узкий критерий. Исправлена
+только оценка на140±10C; физические параметры и старые отчёты сохранены.
+Первое sampled vent048:1445с, shell136.346C — внутри допустимого диапазона.
+Не подгонять вент к130C. Ранее сделанные выводы о неудачном vent136/142C
+по узкому критерию отозваны; остальные ошибки формы/времени остаются.
+Пользователь также уточнил: мониторинг ресурсов нужен для сборок,
+обычные запуски не сопровождать такими отчётами.
+
+### 18 ноября —047: разрыв R2/КЗ;048 сокращает время раскрытия вещества
+
+047 завершён до2220с. R2 разгоняет B10 около1760с, но D на1760с лишь.399,
+на1800с.492; gate.50 достигается около1804с. Получается плечо оболочки
+170→350C перед электрическим импульсом. Front4001803.89с, peak802.70C
+@1814.20с, rise10–90 40.42с. B17front4002161.52с, peak801.93C@2204.70с;
+его подъём250→400 занимает49.87с. B10tail633.25C слишком горячий;
+B17plateau184.96C. Пользователь отверг форму. Численные проверки проходят:
+thermal1.87e-7Дж, chemical1.29e-7Дж, mass5.38e-14кг, O24.61e-13кг,
+minstep.005, retries/saturation0. Холодный heater046 сохранён.
+
+048 от047: access240→120с, R1ref x.96075204886 (сохранение интеграла
+холодной деградации до1500с по истории047), R2ref x.925. Конечные запасы,
+ISCgate.50/full.5005/tau.05, газовые контакты/геометрия и ядро неизменны.
+clock_proposal048.py оценивает связанную R1/R2 динамику с измеренной
+оболочкой047 до1750с и затем линейной экстраполяцией. Предложение даёт
+относительный сдвиг core200 −1.3с, gate −39.4с, их разрыв10.9с вместо49с.
+Абсолютные времена модели неверны (baseline core2001740.9с), latent/gas
+обратной связи нет: это предложение, НЕ квалификация. Сокращение access
+также ускоряет остаточное выделение — хвост и второе событие нужно проверить.
+
+Изолированная native dt.005/.01: cold100≤87.11C, hot165≥200C,
+chemical<2.5e-9Дж, thermal<2.1e-10Дж; заряд41472Дж неизменён.
+048 запущен fresh0→2220с одним resource_guard job6GiB/no swap,
+unit battery-heavy-1794997671-13782.service; GUI следует048.
+Никаких изменений лучших профилей или пользовательских конфигов.
+
+### 18 ноября —046 запоздал;047 усиливает предвыбросный R2 при сохранённом разогреве
+
+Пользователь подтвердил хорошее совпадение холодной части046 и попросил
+наблюдать выброс. На455с shell45.55C vsT5 45.84C;845с81.05 vs81.02C;
+1100с104.45 vs103.40C. Но vent открылся при142.20C на1505с,
+на1635с shell154.16 vs160.08C. Первый front4001855.84с (+92.41с),
+peak811.63C@1864.20с, drop10с135.20K. После сообщения пользователя
+о пропущенном окне расчёт адресно остановлен на1948.71с; префикс сохранён.
+Не продолжать его до второго события ради формального завершения.
+
+047 от046 меняет только reference rate R2 x2.3:6.876956e-6→1.581700e-5/с.
+Ea75кДж/mol, начальный setpoint/gain аппарата, R1, ISCgate.50, gas films.8,
+газовые пути, вент, finite stocks и численные ограничения сохранены.
+r2_gain_proposal047.py использует native046 boundary и конечные H/Bd с
+положительной температурной обратной связью; старт1300с, цель — относительное
+ускорение90с. Предложение x2.3 даёт−91.1с доcore200 в этой модели;
+её исходный core2001833.8с против native1854.55с, то есть абсолютное время
+неточно. Изменение shell/gas/latent обратной связи не моделируется — это
+только начальная точка свежего CUDA, не подтверждение совпадения.
+
+Изолированная native dt.005/.01: cold100≤88.14C, hot165≥200C,
+химия<2.8e-9Дж, тепло<1.5e-10Дж, заряд41472Дж неизменён. Full heater-off
+boundary ещё требуется.047 запущен с0 до2220с под resource_guard,
+единственный CUDA-процесс; GUI следует047. Старые артефакты сохранены.
+
+### 18 ноября —046: разогрев контроллера и резкость R2 после неудачного045
+
+045 завершён2220с/773.01с. B10front1725.52с (рано37.92с), peak813.94C
+@1735.25с, drop10с130.56K; B10second714.77C. B17front4002103.86с,
+peak793.99C@2141.24с, полка206.58C с большим подъёмом. Кандидат отвергнут
+по форме/времени, хотя ledgers проходят (thermal2.41e-7Дж, chemical1.09e-7Дж,
+mass2.80e-14кг, O27.09e-13кг), minstep.005, retries/saturation0.
+
+Контроллер выполняет свой P-закон правильно: telemetry power совпадает
+с gain*(target-sensor) до точности печати. Но заданный разогрев неверен:
+045 shell B10 на600с+11.79K,1000с+9.90K против T5. У043 уже были+11.01/+8.39K.
+На1700с045 R2=43.81Вт против11.39Вт043: увеличение R1 усилило обратную связь,
+которую замороженная оценка045 не учитывала. Это не программный дефект контроля.
+
+heater_proposal046.py оценивает два положительных тепловых резервуара по
+холодной native045 истории до1450с. RMSE воспроизведения shell/core .353/.305K.
+Затем подобраны только параметры аппарата при прежнем ramp .1K/s:
+initial setpoint298.15→277.128K, gain.273101→.613008Вт/K. Setpoint ниже ambient
+означает отложенное включение мощности (~210с), НЕ охлаждение и НЕ смену
+начальных температур материалов. Экспериментальные времена не сдвигаются.
+Это гипотеза настройки аппарата по разогреву, не подтверждённое измерение
+времени включения. Surrogate RMSE .775K не является native qualification.
+
+046 от045 также R2 Ea55→75кДж/mol, reference rate3.698774e-5→6.876956e-6/с,
+с нормировкой скорости при165C x.85. Относительно045:100C x.327,140C x.610,
+200C x1.276,400C x5.778. Цель — меньше раннего плавного R2, более резкое
+горячее превращение. Кинетика R1, gate.50, film.8, контакты, volatile043,
+газовые пути, все конечные запасы и численные ограничения сохранены.
+Изолированные native dt.005/.01: cold100≤81.82C, hot165≥200C безISC/heater,
+химия<2e-9Дж, тепло<2.3e-10Дж, заряд неизменён. Full heater-off ещё не проверен.
+Fresh046 запущен на том же квалифицированном mechanical-color core до2220с,
+один guarded job6GiB/no swap, GUI следует046. Старые прогоны сохранены.
+
+### 18 ноября —045: усиленный доступный импульс КЗ и слабее газовые плёнки
+
+По явной команде «сделай запусти» подготовлен fresh045 от043. Порог
+ISC .445→.50 (full .4455→.5005), номинально доступный заряд18.455→20.736кДж,
+общий заряд41.472кДж сохранён. Это оценка доступности при однородной
+деградации; реальное распределение и hazard измеряются в CUDA.
+4960 газовых контактов всех30 оболочек: линейный h5→4 и c4 5.4e-8→4.32e-8,
+одинаково в обоих направлениях. Контакты кейса и газовая геометрия сохранены.
+
+Компенсация задержки первого КЗ оценена по замороженной температурной
+истории среднего B10 из043 до1764.25с: относительный интеграл R1 должен
+вырасти как log(1-.50)/log(1-.445). При прежнем access240с множитель
+reference rate1.343409 (6.517917e-5→8.756229e-5/с). Обратное влияние R2,
+оболочки и газа в этой оценке отсутствует; это начальное предложение,
+НЕ обещание сохранённого времени. Новых физических законов не добавлено.
+Кинетика R2, полный химический/электрический/летучий запас, газовая доля.30,
+ранее принятые solid contacts и volatile rate043 сохранены;044 не наследуется.
+
+propose045.py и proposal.json сохраняют расчёт и происхождение.
+Изолированная native R1/R2 проверка dt.005/.01 проходит: cold100≤94.93C,
+hot165≥200C без нагревателя/ISC, химический остаток1.84e-9Дж, тепло1.40e-10Дж,
+электрический запас неизменён. Это не заменяет full heater-off qualification.
+Сравнение JSON подтверждает только заявленные изменения физических полей.
+045 запущен с0 до2220с на квалифицированном mechanical-color core под
+resource_guard; один CUDA-job, MemoryMax6GiB/SwapMax0. GUI следует045.
+Профиль остаётся кандидатом; старые прогоны и пользовательские JSON сохранены.
+
+### 18 ноября —044 остановлен пользователем; гипотеза импульса КЗ и газового теплообмена
+
+По сообщению «стой» service044 остановлен на635с физического времени,
+154.77с compute. Префикс сохранён; status явно stopped by user, не failed fit.
+Проверено отсутствие процесса mechanical-color/probe. Новый расчёт не запущен.
+
+Пользователь предложил увеличить быстрый запас КЗ и уменьшить газовый
+теплообмен оболочек. По043 непосредственно перед первым ISC B10 доступно
+18.405кДж при общем заряде41.472кДж; B17 —18.072кДж. Поэтому ускорение
+уже короткой tau=.05с не добавляет энергии. Увеличение доступной доли
+.445→.50 номинально переносит2.281кДж из защищённого хвоста в быстрый
+импульс, но в текущем законе доступность и вероятность пробоя связаны с R1:
+одно повышение gate также задержит пробой. Это оценка, не новый параметр.
+Газовый закон двунаправленный: уменьшение коэффициентов снижает нагрев
+соседей, но также охлаждение горячих оболочек и меняет последующий фронт.
+По043 около2170с газ уB17~407C при shell734C, поток через+x направлен
+ИЗ оболочки (~45.3Вт); уB10~675C при shell680C. Ослабление потока
+может повысить пики через удержание тепла, но требует проверки хвоста,
+полки и времени обоих событий. Ни новый закон доступности, ни изменение
+gate/charge/film пока не внесены. Ожидается продолжение обсуждения гипотезы.
+
+### 18 ноября —043 завершён; недогрев второго события и проверка выхода пара044
+
+Fresh043 дошёл до2220с за784.65с (2.829x). ПолкаB17 181.30C,
+B10tail1950..2100 575.82C. Первый пик775.95C@1779.45с;
+второй B17 749.02C@2171.48с, B10 679.71C@2170.25с.
+B17cross4002155.15с (+15.85с к T4), cross2502126.77с:
+фронт всё ещё растянут28.38с. Пять first-two checks не пройдены,
+включая preburst slope; не считать калибровку завершённой.
+Тепловой остаток1.93e-7Дж, химический1.02e-7Дж, mass2.58e-14кг,
+O2 7.05e-13кг; minstep.005, retries/saturation0. Guard: peak RAM419MiB,
+без OOM/swap задания, свободная RAM хоста>10GiB.
+
+second_energy_audit.py потоково читает исходную heat-path телеметрию.
+В окне2140..2200с 58.318кДж R3 выделяется в exterior (air-*),
+в chamber только0.947Дж, pores0.078Дж: >99.998% газового горения
+снаружи. Это локализация энергии в модели, не измерение эксперимента.
+На2170.25с B17core1033.05C, shell734.26C, остаётся2.745g жидкости;
+газ уB10 675.18C. Поэтому повышение gas_chemical_fraction само по себе
+не исправило слабые пики. Изменять общий запас без проверки пути тепла нельзя.
+
+Fresh044 — отдельный тест от043: только volatile_phase.relaxation_per_s
+13.07897→26.15793. Это скорость1/с, НЕ постоянная времени13с.
+Сатурационная кривая, latent, масса/химия/заряд, R1/R2/ISC, все контакты,
+газовая геометрия и численные ограничения сохранены. Гипотеза — ускорить
+поступление конечного горячего пара; при ограничении истечением эффект
+может быть слабым. Shell-only оценка:100K соответствует~322Дж, но она
+не включает потери/перенос и не предсказывает траекторию.
+044 запущен единственным CUDA-заданием под resource_guard (6GiB/no swap).
+GUI следует044.041/043/031/076 и пользовательские конфиги сохранены.
+
 ### 18 ноября — возврат к калибровке, 043 и исправление показателя скорости
 
 Пользователь остановил дальнейшее занятие производительностью и вернул приоритет

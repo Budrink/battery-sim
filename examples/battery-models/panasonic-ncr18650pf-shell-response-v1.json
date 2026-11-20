@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650pf",
+  "component": "panasonic-ncr18650pf-shell-response-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650pf",
+    "geometry": {
+      "kind": "cylinder",
+      "radius_m": 0.009,
+      "length_m": 0.065,
+      "wall_m": 0.0002,
+      "shell_density_kg_m3": 7850.0,
+      "shell_cp_j_kg_k": 500.0,
+      "shell_conductivity_w_m_k": 15.0,
+      "evidence": "Nominal PF18650 envelope; finite 0.2mm steel casing prior, not fitted NCR/FSRI properties"
+    },
+    "parameters": [
+      15.198015618218427,
+      -0.325071231968646,
+      3.565202028154445,
+      -0.49999999999999994,
+      -0.1678332121626955,
+      0.15608741356288744,
+      0.10258742707400713,
+      -0.04678285746680276
+    ],
+    "fixture_log_h": {
+      "25degC": 3.565202028154445,
+      "-10degC": 3.4920180436609454,
+      "-20degC": 3.5397209180832023,
+      "0degC": 3.6190778806941064,
+      "10degC": 3.7060221065451735
+    },
+    "baths_k": {
+      "-10degC": 262.99428536,
+      "-20degC": 252.82282927999998,
+      "0degC": 274.1178155833333,
+      "10degC": 283.9215422222222,
+      "25degC": 298.8479514285714
+    },
+    "qualification": "candidate",
+    "native_installed": false,
+    "source_plan": "data/calibration/model-pf-shell-20261120-r1/plan.json"
+  },
+  "qualification": "candidate",
+  "native_installed": false,
+  "evidence": {
+    "source_profile": "data/calibration/model-pf-shell-20261120-r1/frozen-candidate.json",
+    "source_sha256": "4f73079c76f60fc1f37b4fb7e4d5743c2e8f5a9369767118ab5fe30ac1934540",
+    "report": "data/calibration/model-pf-shell-20261120-r1/report.json",
+    "report_sha256": "066ce18285d947cdad333c60198d7966edfd00f9ca1c610fd04acdfd759a4f64",
+    "plan": "data/calibration/model-pf-shell-20261120-r1/plan.json",
+    "scope": "54 conditional complete drives and chamber pauses. One 25C warmup pause fails constant-bath assumption; retained, not removed.",
+    "annotation_correction": "Original run shared nominal18650 geometry dictionary with NCR: values unchanged, evidence label clarified for PF"
+  },
+  "registry_record": "009057c2deb2621dcb6a12894f6a5e288a19002687d421a9a8afaa90dfeb9e4e"
+}

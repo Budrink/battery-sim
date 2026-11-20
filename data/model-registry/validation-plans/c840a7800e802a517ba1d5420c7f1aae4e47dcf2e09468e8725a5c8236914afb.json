@@ -1,0 +1,54 @@
+{
+  "model_id": "lg-inr18650hg2",
+  "profile_path": "examples/battery-models/lg-inr18650hg2-electrical-v5.json",
+  "profile_sha256": "e495ea2e84c36864841a305ff600094df06b2ccd17185e941e0b3ff153af6c2f",
+  "policy_path": "data/model-registry/splits/hg2-mcmaster-v2-v1.json",
+  "policy_sha256": "4d68f0d56995060e65c720f6d2eafcdf6de29fb0b184dada17e5e24cf07fe05a",
+  "source": "data/experiments/hg2-mcmaster-v2",
+  "files": [
+    {
+      "path": "raw/0degC/02-12-18_16.25 590_PausCycl_0degC_LGHG2.mat",
+      "role": "final_validation",
+      "sha256": "8324bf050fc05e08bb6ba24cb9b3d67258e0d062a5d3e33a1a48a7d11f544fe2",
+      "previously_scored": false,
+      "temperature_group": "0degC"
+    },
+    {
+      "path": "raw/10degC/11-16-18_03.56 571_PausCycl_10degC_LGHG2.mat",
+      "role": "final_validation",
+      "sha256": "4bfeb9bf01ab1f8e3d7966420d534fea08452f56bc6cc04b7e52e82fa922cfc7",
+      "previously_scored": false,
+      "temperature_group": "10degC"
+    }
+  ],
+  "readme": "data/experiments/hg2-mcmaster-v2/raw/Readme file - Description of Experimental Tests.txt",
+  "readme_sha256": "809c0045eabcf4913a380ad520e4016f52a9c4186e6d15958992df3baf0e1427",
+  "output": "data/calibration/model-hg2-cold-validation-20261119-r1",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_turnigy_validation.py": "ff94566fadd03c2c02defc9757cc75bb4a28dc60953f79d11dfa653eaedd73aa",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "5ae6ccaba6ecb36e69dfdcb574eff251a045d0b37894ab1b60020a6c1a86ff59",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/sources.py": "56ff19bbc8f4e2db4fa7e66d92d064529bdfb64ae443bb3b3ec6a1498bc0c878",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/turnigy.py": "6adbab69a734f584e7e895ccd354e5c3cc0aba88e5a703b7761a4d695441157e",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38"
+  },
+  "scope": "0/10C whole PausCycl protocols on the same HG2 source cell; measured shell conditions impedance; no thermal/aging/native qualification",
+  "initial_condition": "SOC=1 after publisher-declared4.2V/0.05A charge; each initialRC=R(Tfirst,SOC1)*0.05A; no fitted SOC offset or subsequent reset; initial relaxation during chamber equilibration unknown",
+  "charge_cutoff_a": 0.05,
+  "remaining_final_protocols": 42,
+  "current_convention": "Right-held input as selected from fit HPPC counter audit; full history, no sourceAh input toSOC",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "soc_min": -0.03,
+    "soc_max": 1.03,
+    "absolute_throughput_ah_min": 0.3,
+    "max_input_gap_s": 20.0,
+    "counter_error_ah_max": 0.03,
+    "rc_residual_j_max": 1e-06
+  },
+  "tolerance_scope": "Predeclared engineering limits, not instrument accuracy",
+  "after_opening": "No refit on these outcomes; subsequent tuning spends independence",
+  "created_at": "2026-11-19T18:53:58.687347+00:00"
+}

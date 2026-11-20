@@ -1,5 +1,7 @@
 #pragma once
 #include "battery_native/thermal/thermal_mesh.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
+#include <cmath>
 #include <stdexcept>
 
 namespace battery {
@@ -27,6 +29,33 @@ inline ElectricalMesh build_electrical_mesh(const Scenario& s, const ThermalMesh
         const auto n = c.thermal_divisions;
         const int axis = c.electrical.terminal_axis;
         const auto& d = c.dimensions_m;
+        if (c.control_volumes && c.shape == ShapeKind::Cylinder) {
+            // Use the physical faces, including periodic angular neighbours.
+            // Cylinder dimensions are [radius,height], never Cartesian [x,y,z].
+            if (axis != 2)
+                throw std::runtime_error("Physical electrical mesh currently requires an axial cylinder");
+            const auto& geometry = *c.control_volumes;
+            const int begin = mesh.object_offsets[object];
+            if (mesh.object_offsets[object+1]-begin != int(geometry.volumes.size()))
+                throw std::runtime_error("Electrical/thermal physical meshes differ");
+            const double length=d.at(1), area=std::acos(-1.)*d.at(0)*d.at(0);
+            for (std::size_t i=0;i<geometry.volumes.size();++i)
+                out.initial_potential[begin+i]=.5-geometry.volumes[i].center.z/length;
+            for (const auto& f : geometry.faces) {
+                if (f.b < 0 && f.boundary != "-z" && f.boundary != "+z") continue;
+                const int a=begin+f.a, b=f.b < 0 ? -1 : begin+f.b;
+                const int id=static_cast<int>(out.edges.size());
+                const double factor=area/(length*f.area_m2);
+                out.edges.push_back({a,b,factor*f.distance_a_m,
+                    b < 0 ? 0. : factor*f.distance_b_m, f.boundary=="-z" ? 1. : 0.});
+                rows[a].push_back(id);
+                if (b>=0) rows[b].push_back(id);
+            }
+            out.edge_offsets.push_back(static_cast<int>(out.edges.size()));
+            continue;
+        }
+        if (d.size()!=3)
+            throw std::runtime_error("Electrical Cartesian mesh requires three dimensions");
         const double length = d[axis], area = d[(axis + 1) % 3] * d[(axis + 2) % 3];
         const int begin = mesh.object_offsets[object];
         if (mesh.object_offsets[object + 1] - begin != n[0] * n[1] * n[2])

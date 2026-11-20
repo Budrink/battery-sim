@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "samsung-inr21700-30t-cc-aging-validated-v1",
+  "parameters": {
+    "model_id": "samsung-inr21700-30t",
+    "equation": "C/C0 = exp[-a_protocol*(N_fast_charge/1000)^power]",
+    "a_protocol": 0.19639254112523782,
+    "power": 1.128753358981388,
+    "temperature_c": 25.0,
+    "nominal_capacity_ah": 3.0,
+    "exposure": "Published fast-charge/drive-cycle pairs; NOT EFC or Ah throughput",
+    "protocol": {
+      "charge_rate_c": 2.8,
+      "charge_soc_range": [
+        0.1,
+        0.8
+      ],
+      "charge_duration_minutes": 15
+    },
+    "initial_capacity": "Measured C0 supplied once; no future capacity updates"
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": true,
+      "scope": "CC 2.8C fast charge 10-80% SOC / drive-cycle protocol at nominal 25 C; capacity retention only",
+      "report": "data/calibration/model-aging-samsung30t-validation-20261119-r1/report.json",
+      "sha256": "0e86916469743de2a0037a92dcd4f2e1b7507268218396fc80d50391924ef852",
+      "plan": "data/model-registry/validation-plans/6a9b2f1ca3824bd971e25132029968cde963e8a474c0c6674cbe5134ca7df637.json"
+    },
+    "full_electrothermal_validation": false
+  },
+  "compatibility": {
+    "model_id": "samsung-inr21700-30t",
+    "component": "protocol_capacity_aging",
+    "scope": "CC 2.8C fast charge 10-80% SOC / drive-cycle protocol at nominal 25 C; capacity retention only"
+  },
+  "qualification": "validated",
+  "producer_core": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

@@ -58,6 +58,9 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(glm)
 
 find_package(OpenGL REQUIRED)
+add_executable(battery_sim_hg2_monitor native/apps/hg2_monitor/main.cpp)
+target_link_libraries(battery_sim_hg2_monitor PRIVATE implot_lib OpenGL::GL nlohmann_json::nlohmann_json)
+
 add_executable(battery_sim_calibration_monitor native/apps/calibration_monitor/main.cpp)
 target_compile_definitions(battery_sim_calibration_monitor PRIVATE
     BATTERY_MONITOR_EXPERIMENT="${CMAKE_SOURCE_DIR}/data/visualization/fsri30-plots-3000/experimental-temperatures-c.csv")

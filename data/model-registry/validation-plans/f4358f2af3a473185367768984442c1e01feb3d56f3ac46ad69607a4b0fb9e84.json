@@ -1,0 +1,53 @@
+{
+  "model_id": "lg-e66",
+  "source": "data/experiments/lg-e66-mcmaster-v1",
+  "profile_path": "examples/calibration/lg-e66-module-response-candidate-v1.json",
+  "profile_sha256": "8b29ced3785f937261dc2399a0d6dda331b81f69d43b3a1dfcf1eb3dd5ed5ef0",
+  "policy_path": "data/model-registry/splits/lg-e66-mcmaster-v1-v1.json",
+  "policy_sha256": "59a725640f1c05f8d2b53406aadbbf0ff69942ca953b8815e80992b06f4a6100",
+  "readme": "data/experiments/lg-e66-mcmaster-v1/raw/2-Readme - Module.txt",
+  "readme_sha256": "bbeb81ea8033e0379c24e81f6708bbfbc0f8e0ee8eefd0102c9348fae39c359c",
+  "files": [
+    {
+      "path": "extracted/Module Data/20240322_TopUp&DC_for_FC.mat",
+      "archive": "data/experiments/lg-e66-mcmaster-v1/raw/4-Module Data.zip",
+      "archive_sha256": "a5628a9d56d2e097158620346c3f69b5ff5c6269bb2770f643e91f397abcac7e",
+      "sha256": "e4b6bc960ef4de1306cb6f28a01e3f5f0acd81f95fc1f9160d5842bff7c36a08",
+      "bytes": 775267,
+      "role": "final_validation"
+    },
+    {
+      "path": "extracted/Module Data/20240323_Fast_Charge.mat",
+      "archive": "data/experiments/lg-e66-mcmaster-v1/raw/4-Module Data.zip",
+      "archive_sha256": "a5628a9d56d2e097158620346c3f69b5ff5c6269bb2770f643e91f397abcac7e",
+      "sha256": "eaba9084b1720d2a310a5dd863a59e1270d0a1e1ac270c1f7b303bf86383e82d",
+      "bytes": 249715,
+      "role": "final_validation"
+    }
+  ],
+  "output": "data/calibration/model-e66-module-validation-20261119-r1",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_e66_module_validation.py": "e937e50ab9af5e78ef2808383a018df12a3a04c7713967ce758b532a8cb0ecff",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/e66_module_response.py": "baee3a38e81dc3de02966192874c938cd3ca39b79045bdffc4a62e158ace9a1d",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/e66_module_audit.py": "ed5d20a4a6bd2936a76b63508503d851daa3a2aef79e2ee892fbae6aad588fce",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/matlab_tables.py": "2757812218f13539e185b7d8cd950da6faecd75d7c94f3efb12ed0a5685b5d68",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/sources.py": "56ff19bbc8f4e2db4fa7e66d92d064529bdfb64ae443bb3b3ec6a1498bc0c878",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_turnigy_validation.py": "bcaa2d97cd4bb37211da924ca60a3e6801d2a94e1e24127a387faaac090a546f"
+  },
+  "scope": "Frozen CP-only reduced response transferred to two previously sealed whole module protocols",
+  "initialization": "Each file starts at its first measured mean surface temperature; core assumed equal. No cross-file state bridging or hidden elapsed-time reconstruction.",
+  "acceptance": {
+    "rmse_k_max": 2.0,
+    "max_abs_k_max": 5.0,
+    "normalized_energy_residual_max": 1e-09
+  },
+  "source_policy": "No sorting/filling/prefix selection; only one wholly NaN final spreadsheet row allowed; original 1s clock",
+  "limits": [
+    "Conditioned initial state and measured plate/ambient; not a full module model or absolute calorimetry",
+    "Preparation and fast charge belong to one experimental sequence, not two independent cells",
+    "Current/counter source audit reported separately; no closed electrochemical qualification"
+  ],
+  "after_opening": "No refit during this validation; future refits cannot reuse independent status",
+  "created_at": "2026-11-19T17:36:08.685540+00:00"
+}

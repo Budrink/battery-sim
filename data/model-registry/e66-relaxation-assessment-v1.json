@@ -1,0 +1,125 @@
+{
+  "model_id": "lg-e66",
+  "retained_prior": "examples/battery-models/lg-e66-electrical-v2.json",
+  "selected_candidate": "examples/battery-models/lg-e66-electrical-v3.json",
+  "reports": {
+    "r1": {
+      "path": "data/calibration/model-e66-relaxation-20261119-r1/report.json",
+      "sha256": "46235e83a9580c937af258cea50ea6d8662d8dfa71fc9eee4ec193a663dea133",
+      "groups": {
+        "10degC": {
+          "08-27-23_07.58 32005_HPPC.mat": {
+            "role": "training HPPC/GITT",
+            "baseline_rmse_v": 0.01933778973352541,
+            "candidate_rmse_v": 0.0210718046705252,
+            "rc_max_interval_residual_j": 2.433608869978343e-13
+          },
+          "08-29-23_17.25 32005_GITT.mat": {
+            "role": "training HPPC/GITT",
+            "baseline_rmse_v": 0.04416205252180409,
+            "candidate_rmse_v": 0.032926964285257765,
+            "rc_max_interval_residual_j": 2.466915560717098e-13
+          },
+          "09-03-23_00.41 32005_Dis_0p5C.mat": {
+            "role": "development; not used for coefficients",
+            "baseline_rmse_v": 0.028360285677653613,
+            "candidate_rmse_v": 0.11503608099061838,
+            "rc_max_interval_residual_j": 4.263256414560601e-12
+          },
+          "08-26-23_21.53 32005_Cap_C_3.mat": {
+            "role": "development; not used for coefficients",
+            "baseline_rmse_v": 0.021559597584622572,
+            "candidate_rmse_v": 0.08192588297745104,
+            "rc_max_interval_residual_j": 2.644995333866973e-12
+          }
+        },
+        "25degC": {
+          "07-28-23_02.06 31974_HPPC.mat": {
+            "role": "training HPPC/GITT",
+            "baseline_rmse_v": 0.021928045701747726,
+            "candidate_rmse_v": 0.0232090699582678,
+            "rc_max_interval_residual_j": 1.9273471707492718e-13
+          },
+          "07-30-23_06.21 31974_GITT.mat": {
+            "role": "training HPPC/GITT",
+            "baseline_rmse_v": 0.043223860540642374,
+            "candidate_rmse_v": 0.03391812339234348,
+            "rc_max_interval_residual_j": 2.473576898864849e-13
+          },
+          "08-03-23_12.33 31974_Dis_0p5C.mat": {
+            "role": "development; not used for coefficients",
+            "baseline_rmse_v": 0.060230191953416584,
+            "candidate_rmse_v": 0.10540813960987805,
+            "rc_max_interval_residual_j": 4.0243364196612674e-12
+          },
+          "07-27-23_19.28 31974_Cap_C_3.mat": {
+            "role": "development; not used for coefficients",
+            "baseline_rmse_v": 0.036984711182511704,
+            "candidate_rmse_v": 0.07383668861541434,
+            "rc_max_interval_residual_j": 2.1440627051561023e-12
+          }
+        }
+      }
+    },
+    "r2": {
+      "path": "data/calibration/model-e66-relaxation-20261119-r2/report.json",
+      "sha256": "a1b13513bd49fb2eb4cf3684a97c23e34c84f75558e02deb567da8064f724894",
+      "groups": {
+        "10degC": {
+          "08-27-23_07.58 32005_HPPC.mat": {
+            "role": "training HPPC/GITT/0.5C",
+            "baseline_rmse_v": 0.01933778973352541,
+            "candidate_rmse_v": 0.023005888579062005,
+            "rc_max_interval_residual_j": 5.700995231450179e-14
+          },
+          "08-29-23_17.25 32005_GITT.mat": {
+            "role": "training HPPC/GITT/0.5C",
+            "baseline_rmse_v": 0.04416205252180409,
+            "candidate_rmse_v": 0.03683778288487794,
+            "rc_max_interval_residual_j": 3.3861802251067274e-14
+          },
+          "09-03-23_00.41 32005_Dis_0p5C.mat": {
+            "role": "training HPPC/GITT/0.5C",
+            "baseline_rmse_v": 0.028360285677653613,
+            "candidate_rmse_v": 0.012070212889288334,
+            "rc_max_interval_residual_j": 1.1191048088221578e-13
+          },
+          "08-26-23_21.53 32005_Cap_C_3.mat": {
+            "role": "development; not used for coefficients",
+            "baseline_rmse_v": 0.021559597584622572,
+            "candidate_rmse_v": 0.02094646716579676,
+            "rc_max_interval_residual_j": 4.196643033083092e-14
+          }
+        },
+        "25degC": {
+          "07-28-23_02.06 31974_HPPC.mat": {
+            "role": "training HPPC/GITT/0.5C",
+            "baseline_rmse_v": 0.021928045701747726,
+            "candidate_rmse_v": 0.02471512150511779,
+            "rc_max_interval_residual_j": 8.834599718454683e-14
+          },
+          "07-30-23_06.21 31974_GITT.mat": {
+            "role": "training HPPC/GITT/0.5C",
+            "baseline_rmse_v": 0.043223860540642374,
+            "candidate_rmse_v": 0.03737944636634278,
+            "rc_max_interval_residual_j": 3.042011087472929e-14
+          },
+          "08-03-23_12.33 31974_Dis_0p5C.mat": {
+            "role": "training HPPC/GITT/0.5C",
+            "baseline_rmse_v": 0.060230191953416584,
+            "candidate_rmse_v": 0.01497477372972502,
+            "rc_max_interval_residual_j": 8.504308368628699e-14
+          },
+          "07-27-23_19.28 31974_Cap_C_3.mat": {
+            "role": "development; not used for coefficients",
+            "baseline_rmse_v": 0.036984711182511704,
+            "candidate_rmse_v": 0.02030063847340976,
+            "rc_max_interval_residual_j": 3.419486915845482e-14
+          }
+        }
+      }
+    }
+  },
+  "selection_scope": "Development-only; no final1C outcomes used for candidate coefficients or scoring",
+  "decision": "r1 rejected on development0.5C/C3; r2 saved as broader calibration candidate; no independent-validation promotion"
+}

@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-l03-aging-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L03",
+    "condition": {
+      "temperature_c": 40.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.07924138498566441,
+    "power": 0.5892668552548825,
+    "source_series": "data/calibration/model-ncr18650b-source-20261119-r3",
+    "source_manifest_sha256": "fc83351ff9e889538745fd1cc85d03fbe8f82f49edf5530721bfbe05edeb765f",
+    "training_cells": [
+      "2_009"
+    ],
+    "development_cells": [
+      "2_010"
+    ],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total L03 protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "40 C nominal chamber, mean SOC25%, swing2.5%; other cycling regimes not yet identified",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "evidence": {
+    "source_run": "data/calibration/model-ncr18650b-cycling-20261119-r1",
+    "report_sha256": "e590546b103c56a190f41d5be15c4808d50d9b0dfb7551f57620eeba701d727b",
+    "final_validation_opened": false
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "component": "cycling_protocol_capacity",
+    "source": "Zenodo 7896429 v1.0.0",
+    "protocols": "L03"
+  },
+  "qualification": "candidate",
+  "producer_core": "8f4c22903b1b1980614bfa81d4c83291c48c2a1dc9e2cd8e48c6749fba7f44c1",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

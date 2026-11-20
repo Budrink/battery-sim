@@ -1,0 +1,122 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "samsung-inr21700-30t-chamber-shell-response-v1",
+  "parameters": {
+    "model_id": "samsung-inr21700-30t",
+    "qualification": "candidate",
+    "native_installed": false,
+    "geometry": {
+      "kind": "cylinder",
+      "radius_m": 0.0105,
+      "length_m": 0.07,
+      "wall_m": 0.0002,
+      "shell_density_kg_m3": 7850.0,
+      "shell_cp_j_kg_k": 500.0,
+      "shell_conductivity_w_m_k": 15.0,
+      "evidence": "Nominal21700 envelope; steel0.2mm/rho/cp/k priors, no FSRI gas fixture coefficients"
+    },
+    "thermal_parameters": [
+      15.201804919084163,
+      -0.43295682352740716,
+      4.01012411421714,
+      -0.2731859107958509,
+      -0.2783873258266044,
+      0.11126450814071281,
+      -0.13852620689746203,
+      0.07541269350804436
+    ],
+    "electrical": {
+      "model_id": "samsung-inr21700-30t",
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_reference_v": [
+        2.382962405236562,
+        3.0042255982720265,
+        3.209041347603493,
+        3.3496638488828956,
+        3.476084178371781,
+        3.570777408607009,
+        3.633678254351742,
+        3.7109995184304894,
+        3.8231056051780983,
+        3.9110831675052196,
+        4.016342852475497,
+        4.074162221317948,
+        4.091877382123936,
+        4.1817398745104075
+      ],
+      "reference_temperature_k": 297.2313,
+      "r0_reference_ohm": [
+        0.018871984732832095,
+        0.018871984241709234,
+        0.01749234450534434,
+        0.015453804787264562,
+        0.011608206610365513,
+        0.01004200855018014,
+        0.00933582064484325,
+        0.009057808386757037,
+        0.009029293552256401,
+        0.009105970768323306,
+        0.009232360912696875,
+        0.009300039203754133,
+        0.009579213091566844,
+        0.009862517431792308
+      ],
+      "r0_alpha_per_k": [
+        0.001975594673083996,
+        0.010932848308799658,
+        0.031073642294612253,
+        0.04176265650591663,
+        0.027470770108472552,
+        0.015383397455562654,
+        0.009828018011720117,
+        0.009368803939329467,
+        0.007028747962067719,
+        0.003933855219479807,
+        0.007900459640408083,
+        0.013692794547966469,
+        0.014760630408553589,
+        0.01563970807280757
+      ],
+      "r1_reference_ohm": 0.007535809919930664,
+      "r1_alpha_per_k": 0.020756229831195617,
+      "capacitance_f": 2723.8296633166065
+    },
+    "source_plan": "data/calibration/model-samsung-warm-shell-20261120-r4/plan.json",
+    "scope": "Warm complete first-counter histories; conditional initial-equilibrium bath; autonomous internal temperature feedback"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-samsung-warm-shell-20261120-r4/frozen-candidate.json",
+    "source_sha256": "404e29ad13d4b4f4306fd51b85512dab5b76f1c79311a9155659766d27d6b324",
+    "report": "data/calibration/model-samsung-warm-shell-20261120-r4/report.json",
+    "report_sha256": "2ceb7497e7285f4e9d926d10a14c65aab0292b7e9b4746f5395c0079886f1e34",
+    "plan": "data/calibration/model-samsung-warm-shell-20261120-r4/plan.json",
+    "scope": "Conditional offline component. No final test opened; no native promotion. Failures remain in report.",
+    "numerical_check_report": "data/development/cell-thermal-time-refinement-20261120-r1"
+  },
+  "compatibility": {
+    "model_id": "samsung-inr21700-30t",
+    "fixture": "Source-specific chamber, initial equilibrium ambient proxy",
+    "scope": "Intact cell component; not FSRI gas law"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

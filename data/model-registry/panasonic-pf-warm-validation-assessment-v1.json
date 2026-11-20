@@ -1,0 +1,22 @@
+{
+  "model_id": "panasonic-ncr18650pf",
+  "profile": "examples/battery-models/panasonic-ncr18650pf-electrical-v2.json",
+  "profile_sha256": "160f8c6596522cc367f128f7a2471d31df124c3d20a497f2c9b7b8a8bbf87896",
+  "validation_report": "data/calibration/model-panasonic-pf-warm-validation-20261119-r1/report.json",
+  "validation_report_sha256": "8582f25e63a6842918b31ab1aff6f2b7d0fe5248233c61bc2405522582f41e3c",
+  "validation_plan": "data/model-registry/validation-plans/b9ad9980c9e5421bbc4ab6257c58ad3becfd06d95a5ff868b982f8fd63c36c19.json",
+  "qualification": "candidate",
+  "full_campaign_accepted": false,
+  "parameters_unchanged": true,
+  "passed_cases": 0,
+  "total_cases": 2,
+  "remaining_unread_final_files": 9,
+  "limits": [
+    "Both whole-protocol RMS checks passed; maximum errors0.458/0.476V exceed frozen0.25V gate.",
+    "10C also fails20s maximum sample gap:60s gap has zero current at both endpoints; source documents slower pause logging, but no retroactive gate change.",
+    "Source charge/current counter closure within0.00318Ah; current-integrated SOC without target feedback.",
+    "Same source cell only; thermal, aging and native qualification unresolved.",
+    "Final composite files duplicate whole subtests and cannot count as independent validation of those subtests.",
+    "No refit on opened LA92 outcomes. Archived profile retains pre-validation flags; access receipt and this assessment describe actual subsequent exposure."
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "format_version": 1,
+  "status": "development candidate; not complete HG2 calibration",
+  "cell_model": "LG INR18650HG2",
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.008799999999999999,
+      0.0646
+    ]
+  },
+  "physical_thermal_prior": {
+    "contents": {
+      "bulk_connectivity": {
+        "active_factor": 1.98,
+        "background_factor": 0.01,
+        "destroyed_active_factor": 0,
+        "destroyed_background_factor": 1,
+        "kind": "directed_geometry"
+      },
+      "conductivity_w_per_m_k": [
+        8.0,
+        8.0,
+        80.0
+      ],
+      "heat_capacity_j_per_k": 35.6,
+      "initial_temperature_k": 298.15,
+      "divisions": [
+        2,
+        16,
+        2
+      ],
+      "internal_heat_transfer": "finite_volume"
+    },
+    "steel_shell": {
+      "conductivity_w_per_m_k": [
+        15.0,
+        15.0,
+        15.0
+      ],
+      "contents_connectivity_per_m2": {
+        "active_conductance_w_per_k": 6237.0,
+        "background_conductance_w_per_k": 1.5,
+        "damage_onset_k": 423.15,
+        "damage_rate_at_onset_per_s": 0.00010090290607050965,
+        "damage_temperature_scale_k": 100.0,
+        "destroyed_active_conductance_w_per_k": 0,
+        "destroyed_background_conductance_w_per_k": 45.4,
+        "destruction_damage": 1,
+        "endpoint_damage_weight": 0,
+        "geometry_reference_logit": -5.609052105851911,
+        "interface_damage_log_response": 21.16448001028808,
+        "kind": "directed_geometry"
+      },
+      "contents_contact_h": 499.99999999999983,
+      "damage_onset_k": 423.15,
+      "damage_rate_per_s": 0.01,
+      "damage_scale_k": 40,
+      "density_kg_m3": 7800,
+      "destroyed_conductance_factor": 1.0,
+      "face_materials": {
+        "+z": {
+          "conductivity_w_per_m_k": [
+            15.0,
+            15.0,
+            15.0
+          ],
+          "material_id": "steel-can-PROXY",
+          "damage_rate_per_s": 0.0,
+          "destroyed_conductance_factor": 1.0
+        },
+        "-z": {
+          "conductivity_w_per_m_k": [
+            15.0,
+            15.0,
+            15.0
+          ],
+          "material_id": "steel-can-PROXY",
+          "destroyed_conductance_factor": 1.0
+        }
+      },
+      "material_id": "steel-can-PROXY",
+      "seam_contact_h": 1000000.0,
+      "specific_heat_j_kg_k": 500,
+      "thickness_m": 0.0002,
+      "contents_id": "HG2",
+      "initial_temperature_k": 298.15
+    }
+  },
+  "thermal_boundary": {
+    "scope": "KIT v2 agitated oil pools only; not FSRI gas",
+    "bath_h_w_per_m2_k": {
+      "25": 15.542025280553199,
+      "40": 16.64938057047967
+    }
+  },
+  "electrical_measurements": {
+    "status": "measured electrical candidate; native SOC-dependent law not installed",
+    "model": "LG INR18650HG2",
+    "temperature_c": [
+      25,
+      40
+    ],
+    "soc_percent": [
+      10,
+      30,
+      50,
+      70,
+      90
+    ],
+    "grids": {
+      "resistance_10ms_ohm": {
+        "25": [
+          0.020644663171618425,
+          0.01893910641756917,
+          0.018360248013461877,
+          0.01848917380164131,
+          0.019226835790928525
+        ],
+        "40": [
+          0.01715589068003396,
+          0.015864098968933142,
+          0.015373413553525403,
+          0.015328564506775541,
+          0.016275626558165765
+        ]
+      },
+      "resistance_1s_ohm": {
+        "25": [
+          0.02367760428534939,
+          0.01962900914736812,
+          0.01916550896248418,
+          0.01916829502906859,
+          0.020345995598788174
+        ],
+        "40": [
+          0.018200925740811526,
+          0.01644751130598247,
+          0.01585995388102549,
+          0.01604978370653289,
+          0.01662500194817849
+        ]
+      }
+    },
+    "interpolation": "log-linear only inside measured temperature/SOC domain",
+    "protocol": "first OT after-discharge pulses; each waveform counted once",
+    "heat_interpretation": "10ms is ohmic proxy; 1s includes polarization, not an extra independent heat source",
+    "source_archive": "data/experiments/hg2-kit-v2/raw/cell_plsv2.zip",
+    "source_sha256": "2a67cd36cf012b635754e207b6b665d16efb7b53c943ef7479f4d4caf6a8432b",
+    "thermal_series": "data/calibration/hg2-thermal-fit-20261119-r4",
+    "thermal_policy_sha256": "389d4225a9b8c7cb9f2ea9a8de02008ab9a7a64afe212c07b76881bd290bd770",
+    "limits": "No entropy identification, no below-10% SOC evidence, no aging fit or native SOC-law qualification"
+  },
+  "observation": {
+    "side": "HG2:case:+x",
+    "bottom": "HG2:case:-z",
+    "combine": "mean; max if abs(side-bottom)>3 K",
+    "location_status": "face averages until exact NTC coordinates known",
+    "source": "KIT Data Structure v05.3.xlsx, t_cell_degC"
+  },
+  "provenance": {
+    "thermal_fit": "data/calibration/hg2-thermal-fit-20261119-r4",
+    "later_week_check": "data/calibration/hg2-thermal-check-20261119-r5",
+    "electrical_fit": "data/calibration/hg2-resistance-fit-20261119-r1",
+    "thermal_material_seed": "examples/contracts/fsri30-selfheat-selected-059.json",
+    "thermal_material_seed_sha256": "811d8eba1f64769da9140a87a9b6f77cde7d3b77fbd41dbb5ced76f7d5ce4f4a"
+  },
+  "qualification": {
+    "fresh_cuda_25_40": "passed, max node error <0.00045 K, thermal residual <2.1e-9 J",
+    "experimental_status": "conditioned window checks; all-domain thermal screen not passed",
+    "unresolved": "short end-of-discharge temperature peaks near 2.5 V; native SOC/polarization law not qualified",
+    "aging": "unchanged, not fitted by these thermal/electrical screens"
+  }
+}

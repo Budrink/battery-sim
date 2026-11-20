@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "kokam-slpb533459h4-shell-response-v1",
+  "parameters": {
+    "model_id": "kokam-slpb533459h4",
+    "qualification": "candidate",
+    "native_installed": false,
+    "geometry": {
+      "kind": "pouch",
+      "width_m": 0.0335,
+      "length_m": 0.059,
+      "thickness_m": 0.00535,
+      "wall_m": 0.0001,
+      "shell_density_kg_m3": 1800.0,
+      "shell_cp_j_kg_k": 1000.0,
+      "shell_conductivity_w_m_k": 0.5,
+      "source": "https://asset.conrad.com/media10/add/160267/c1/-/en/000206535DS01/datenblatt-206535-kokam.pdf",
+      "evidence": "Kokam manufacturer envelope 33.5x59x5.35mm; 19+/-1g. Laminate0.1mm/rho/cp/k are disclosed priors, not steel.",
+      "conduction": "Symmetric through-thickness slabs with independent finite laminate casing; broad-face convection only"
+    },
+    "parameters": [
+      15.160644736440862,
+      -2.995731122738665,
+      3.355194225111356,
+      0.03601364532669466,
+      -0.3620921523826684,
+      -0.24062273781790935,
+      0.23322536706499641,
+      -0.2102824346277467
+    ],
+    "contents_volumetric_capacity_j_m3_k": 3838701.57717546,
+    "contents_conductivity_w_m_k": 0.0500000575407994,
+    "fixture_h_w_m2_k": 28.651168426710097,
+    "entropy_soc": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "entropy_mv_k": [
+      0.03601364532669466,
+      -0.3620921523826684,
+      -0.24062273781790935,
+      0.23322536706499641,
+      -0.2102824346277467
+    ],
+    "training_block_rmse_k": [
+      0.12218531731613079,
+      0.12781998560119884,
+      0.19432060670046777,
+      0.18477364102888297
+    ],
+    "electrical": "examples/battery-models/kokam-slpb533459h4-electrical-v1.json",
+    "electrical_sha256": "87fab0a3c27d8c7848c414f4a2c983afe71cf8f39b879ad9a3e98fd979998453",
+    "source_plan": "data/calibration/model-kokam-shell-thermal-20261120-r2/plan.json",
+    "ambient_measured": false,
+    "geometry_layers": 24,
+    "limits": [
+      "Laminate properties are priors; source has nominal bath only",
+      "Initial-state conditioned shell response; small heating limits identifiability",
+      "Fresh only; no aging or native thermal qualification"
+    ]
+  },
+  "evidence": {
+    "profile": "examples/battery-models/kokam-slpb533459h4-shell-response-v1.json",
+    "profile_sha256": "695ab228d6d5f790e71ff7fee17ea89d51b74f93b6e0bcf481cb8c44adfe2c25",
+    "report": "data/calibration/model-kokam-shell-thermal-20261120-r2/report.json",
+    "report_sha256": "43bbd67d0977838f5383bdd3912ef441a9be1e973b362c4778c529dd34c18def",
+    "native_installed": false,
+    "final_validation_opened": false
+  },
+  "compatibility": {
+    "model_id": "kokam-slpb533459h4",
+    "component": "conditional pouch shell response",
+    "scope": "conditional pouch shell response"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

@@ -1,0 +1,73 @@
+{
+  "format_version": 1,
+  "model_id": "kokam-slpb533459h4",
+  "component": "protocol_capacity_aging",
+  "qualification": "validated",
+  "scope": "Artemis protocol at nominal 40 C; capacity retention only",
+  "parameters": {
+    "model_id": "kokam-slpb533459h4",
+    "nominal_capacity_ah": 0.74,
+    "family": "saturation_power",
+    "epsilon": 5.4393947182917195e-05,
+    "tau_drive_cycles": 8260.701209104964,
+    "knee_drive_cycles": 99999.9626138659,
+    "power": 7.999975831760248,
+    "equation": "C/C0=exp[-epsilon*tau*f(n/tau)-(n/knee)^power]; n=Artemis drive-cycle count",
+    "exposure": "Actual protocol cycle count, not full equivalent cycles or positive-charge throughput",
+    "temperature_c": 40.0,
+    "initial_capacity": "Measured C0 supplied once; no future capacity updates"
+  },
+  "independent_validation": {
+    "accepted": true,
+    "scope": "Artemis protocol at nominal 40 C; capacity retention only",
+    "cases": {
+      "Cell4": {
+        "accepted": true,
+        "rmse_fraction": 0.01950123395673964,
+        "max_abs_fraction": 0.02704464947661817,
+        "bias_fraction": 0.018194496961586922,
+        "checks": 47,
+        "cycle_count_max": 5100.0,
+        "initial_capacity_ah": 0.7340756158938327,
+        "final_measured_capacity_ah": 0.581233771613044,
+        "final_predicted_capacity_ah": 0.5968283239820011
+      },
+      "Cell8": {
+        "accepted": true,
+        "rmse_fraction": 0.01744463498513273,
+        "max_abs_fraction": 0.02428797489042711,
+        "bias_fraction": -0.015743860896950884,
+        "checks": 76,
+        "cycle_count_max": 8100.0,
+        "initial_capacity_ah": 0.7275279508776245,
+        "final_measured_capacity_ah": 0.5589581404180535,
+        "final_predicted_capacity_ah": 0.5494223812425296
+      }
+    },
+    "plan": "data/model-registry/validation-plans/ed9bb0a8db4f2e90cc2503ed3f3aba67e32d9f2a5611a8b7654a0f702254f15c.json",
+    "parameters_unchanged": true,
+    "native_installed": false,
+    "full_electrothermal_validation": false
+  },
+  "native_installed": false,
+  "full_electrothermal_validation": false,
+  "license": "ODbL-1.0; individual contents DbCL-1.0",
+  "attribution": "Oxford Battery Degradation Dataset 1, Howey and Birkl, 2017; doi:10.5287/bodleian:KO2kdmYGg; Birkl, Diagnosis and Prognosis of Degradation in Lithium-Ion Batteries, DPhil thesis, Oxford 2017",
+  "frozen_candidate": {
+    "path": "data/calibration/model-aging-kokam-20261119-r1/frozen-candidate.json",
+    "sha256": "914d28c00fd2714825ff49164bf8e2b99eabfad280bf6bb84e215c6201b17531"
+  },
+  "source": {
+    "path": "data/experiments/kokam-oxford-v1/raw/Oxford_Battery_Degradation_Dataset_1.mat",
+    "sha256": "a8f0b928f4ea77d7ba98b97194b78cc77336f2338fee8b57573d043f0cf26781"
+  },
+  "validation_plan": "data/model-registry/validation-plans/ed9bb0a8db4f2e90cc2503ed3f3aba67e32d9f2a5611a8b7654a0f702254f15c.json",
+  "validation_report_sha256": "a338ded8f05c1b31f7ed04aa9c27e7c206828b1a012a09f37a68cb038de3b15c",
+  "limits": [
+    "One fixed 40 C protocol; no temperature/current generalization identified",
+    "No material thermal coefficients or microscopic R1 stock inferred",
+    "Pseudo-OCV has finite 40mA load; it is not an exact equilibrium potential",
+    "Validation does not establish accuracy outside this protocol or across arbitrary temperature/current histories",
+    "Final observations are now exposed; refitting against them invalidates independence for new versions"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "model_id": "samsung-inr21700-30t",
+  "component": "protocol_capacity_aging",
+  "qualification": "validated",
+  "scope": "CC 2.8C fast charge 10-80% SOC / drive-cycle protocol at nominal 25 C; capacity retention only",
+  "parameters": {
+    "model_id": "samsung-inr21700-30t",
+    "equation": "C/C0 = exp[-a_protocol*(N_fast_charge/1000)^power]",
+    "a_protocol": 0.19639254112523782,
+    "power": 1.128753358981388,
+    "temperature_c": 25.0,
+    "nominal_capacity_ah": 3.0,
+    "exposure": "Published fast-charge/drive-cycle pairs; NOT EFC or Ah throughput",
+    "protocol": {
+      "charge_rate_c": 2.8,
+      "charge_soc_range": [
+        0.1,
+        0.8
+      ],
+      "charge_duration_minutes": 15
+    },
+    "initial_capacity": "Measured C0 supplied once; no future capacity updates"
+  },
+  "independent_validation": {
+    "accepted": true,
+    "scope": "CC 2.8C fast charge 10-80% SOC / drive-cycle protocol at nominal 25 C; capacity retention only",
+    "cases": {
+      "CONSTANT CURRENT SECOND CELL": {
+        "accepted": true,
+        "rmse_fraction": 0.020413543487036067,
+        "max_abs_fraction": 0.04266519476688501,
+        "bias_fraction": 0.018789528467106142,
+        "checks": 51,
+        "cycle_count_max": 1500.0,
+        "initial_capacity_ah": 2.9755,
+        "final_measured_capacity_ah": 2.0546,
+        "final_predicted_capacity_ah": 2.1815502870288666
+      }
+    },
+    "plan": "data/model-registry/validation-plans/6a9b2f1ca3824bd971e25132029968cde963e8a474c0c6674cbe5134ca7df637.json",
+    "parameters_unchanged": true,
+    "native_installed": false,
+    "full_electrothermal_validation": false
+  },
+  "native_installed": false,
+  "full_electrothermal_validation": false,
+  "license": "CC-BY-SA-4.0",
+  "attribution": "Duque et al., Fifteen Minutes Fast Charge Aging Dataset, Borealis UYPYDJ v2",
+  "frozen_candidate": {
+    "path": "data/calibration/model-aging-samsung30t-20261119-r1/frozen-candidate.json",
+    "sha256": "f0a5b3cdb2bc89e46ec6b426955b217ab424b06ff62af5a29db2abb4072a5576"
+  },
+  "source": {
+    "path": "data/experiments/samsung-30t-aging-v2/raw/02-Samsung 30T Fast Charging-Aging Tests_Data Summary - SIX Protocols.xlsx",
+    "sha256": "5c096abb77616c28367791560227d73eeb9d0511cf1d55e71c4d45832dba44eb"
+  },
+  "validation_plan": "data/model-registry/validation-plans/6a9b2f1ca3824bd971e25132029968cde963e8a474c0c6674cbe5134ca7df637.json",
+  "validation_report_sha256": "0e86916469743de2a0037a92dcd4f2e1b7507268218396fc80d50391924ef852",
+  "limits": [
+    "One cell per fitted protocol; cell variability and protocol effects are confounded",
+    "Capacity summaries only; thermal history, charge energy and resistance not yet replayed",
+    "Total protocol aging includes calendar effects; do not add a calendar law again",
+    "Not microscopic R1 depletion, overcharge chemistry, or a universal current/temperature law",
+    "Validation does not establish accuracy outside this protocol or across arbitrary temperature/current histories",
+    "Final observations are now exposed; refitting against them invalidates independence for new versions"
+  ]
+}

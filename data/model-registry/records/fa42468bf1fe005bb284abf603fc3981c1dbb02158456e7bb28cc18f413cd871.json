@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-electrothermal-aging-v2",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "lg-inr18650hg2",
+    "component": "electrothermal-aging-composition",
+    "qualification": "candidate",
+    "native_installed": false,
+    "components": {
+      "examples/battery-models/lg-inr18650hg2-electrical-v3.json": "465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+      "examples/battery-models/lg-inr18650hg2-v1.json": "4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
+      "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json": "bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf"
+    },
+    "law": "Cpred=C0*warm_retention(positive terminal Ah / 3 Ah); R0aged=R0fresh*exp(a*D+b*D\u00b2), D=1-Cpred/C0. R1/C unchanged.",
+    "temperature": "Predicted core temperature drives electrical R; nominal bath drives fitted fixed-protocol aging. No double-counted calendar loss.",
+    "evidence": "data/development/hg2-lifetime-coverage-20261119-r1/report.json",
+    "phase_audit": [
+      "data/development/hg2-lifetime-boundary-20261119-r1/report.json",
+      "data/development/hg2-lifetime-boundary-20261119-r2/report.json",
+      "data/development/hg2-lifetime-boundary-20261119-r3/report.json"
+    ],
+    "scope": "Nine previously exposed KIT physical cells;18 paired frozen-parameter lifetime replays over72\u2013428 days; publisher SOC conditioning retained",
+    "limits": [
+      "SOC is publisher-conditioned; free integrated SOC is not qualified; charge-deficit candidates not installed",
+      "Measured core/shell self-heating varies by protocol; 1\u20132 C tolerance for20\u2013100 C rises does not automatically qualify weak-excitation histories",
+      "Aging R0 multiplier improves six cases slightly and worsens three slightly; independent lifetime validation not claimed",
+      "Unmasked all-row errors, boundary-qualified errors and metadata regular-operation scores retained separately; large isolated boundary errors not hidden",
+      "Nominal bath drives empirical capacity aging; predicted core drives electrical coefficients. No independent calendar double count",
+      "Native RC/aging installation and full closed SOC/thermal/aging validation remain incomplete"
+    ],
+    "evidence_sha256": "2b4810e2e9595f7ba21aaa3fb93f90b3c75b52de7856c954014acc78d99a85aa",
+    "prior_profile": "examples/battery-models/lg-inr18650hg2-electrothermal-aging-candidate-v1.json",
+    "prior_profile_sha256": "e9f071133876317efcfc8484d46c9f391872e148ae9681ff8f91f24684891ae1",
+    "parameters_refitted": false
+  },
+  "evidence": {
+    "coverage_report": "data/development/hg2-lifetime-coverage-20261119-r1/report.json",
+    "report_sha256": "2b4810e2e9595f7ba21aaa3fb93f90b3c75b52de7856c954014acc78d99a85aa",
+    "physical_cells": 9,
+    "paired_runs": 18,
+    "final_validation_opened": false,
+    "publisher_soc_conditioned": true
+  },
+  "compatibility": {
+    "model_id": "lg-inr18650hg2",
+    "fixture": "KIT oil bath",
+    "electrical": "v3 common physical RC capacitance",
+    "observable": "Frozen development composition"
+  },
+  "qualification": "candidate",
+  "producer_core": "e202455f43f6a4938d946ea4dcddeb87d6a43264e70324f1a1f7ab081c936839",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

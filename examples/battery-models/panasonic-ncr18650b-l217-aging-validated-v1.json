@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "cycling_protocol_capacity",
+  "qualification": "validated",
+  "native_installed": false,
+  "parameters": {
+    "protocol": "L217",
+    "condition": {
+      "temperature_c": 20.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.5,
+      "nominal_average_discharge_c_rate": 1.5,
+      "nominal_peak_discharge_c_rate": 1.5,
+      "discharge_pulse_frequency_hz": 0.0,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.040183427357975206,
+    "power": 0.41683580374520823,
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "scope": "L217 total fixed-protocol capacity aging; one independent physical cell; no additional calendar term",
+  "source_candidate": "examples/battery-models/panasonic-ncr18650b-l217-aging-v1.json",
+  "source_candidate_sha256": "c1c644a138419ecd9ce3e39932903591f2e42aed2a471b6c8f11f157131321fd",
+  "independent_validation": "data/calibration/model-ncr18650b-l217-validation-20261119-r1/report.json",
+  "independent_validation_sha256": "d28665ec03fbef79834949e5e4782efb16106217e5c799c416e6f4e736a20efb",
+  "final_validation_opened": true,
+  "license": "CC-BY-4.0",
+  "attribution": "Galijatovic et al., Zenodo7896429 v1.0.0",
+  "limitations": [
+    "Only the specified fixed protocol and capacity observable; one independent physical cell",
+    "Total aging includes calendar/reference tests; no additional calendar term",
+    "No thermal, electrical, runaway or native qualification"
+  ]
+}

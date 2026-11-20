@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-l217-aging-validated-v1",
+  "parameters": {
+    "protocol": "L217",
+    "condition": {
+      "temperature_c": 20.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.5,
+      "nominal_average_discharge_c_rate": 1.5,
+      "nominal_peak_discharge_c_rate": 1.5,
+      "discharge_pulse_frequency_hz": 0.0,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.040183427357975206,
+    "power": 0.41683580374520823,
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "evidence": {
+    "profile": "examples/battery-models/panasonic-ncr18650b-l217-aging-validated-v1.json",
+    "profile_sha256": "6b211ad0568ba870e1d6ce115c4c676e818cee2d207ba596fb8f7c320669c283",
+    "independent_validation": {
+      "accepted": true,
+      "gates": {
+        "rmse": true,
+        "maximum": true,
+        "references": true,
+        "parameters_unchanged": true
+      },
+      "scope": "L217 total fixed-protocol capacity aging; one independent physical cell; no additional calendar term",
+      "cell": "2_116",
+      "rmse_fraction": 0.01058053904367966,
+      "max_abs_fraction": 0.02757064771943532,
+      "bias_fraction": -0.0028532640697202503,
+      "reference_count": 24,
+      "elapsed_days": 524.6578383666056,
+      "nominal_charges": 3619.9209216054387,
+      "initial_capacity_ah": 3.109861135482788,
+      "final_measured_capacity_ah": 2.894402265548706,
+      "final_predicted_capacity_ah": 2.90339826760015,
+      "plan": "data/model-registry/validation-plans/bef034b48235f8d03e58b87a63bbc3fa1286fe049733162d02f34c04bb570db7.json",
+      "parameters_unchanged": true,
+      "native_installed": false,
+      "full_electrothermal_validation": false
+    }
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "protocol": "L217",
+    "scope": "Fixed-protocol total capacity aging only"
+  },
+  "qualification": "validated",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

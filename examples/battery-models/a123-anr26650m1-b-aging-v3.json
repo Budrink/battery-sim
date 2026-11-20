@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "model_id": "a123-anr26650m1-b",
+  "component": "nominal-exposure capacity",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "a123-anr26650m1-b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "equation": "C/C0=exp[-exp(p0)*(1-exp(-x/exp(p1)))-(x/exp(p2))^p3]; x=(Qnominal/1000Ah)*(Irms/7A)^p4",
+    "training_cells": [
+      "95k km case",
+      "300k km case"
+    ],
+    "final_cells": [
+      "206k km case"
+    ],
+    "final_validation_opened": false,
+    "source_observations": "data/calibration/model-a123-aging-source-20261119-r3/observations.json",
+    "source_observations_sha256": "5c2ab7a6c589b5851fab3d41e23cf3de3f60844fbe807cd65ad9bb5f16932eff",
+    "identity_evidence": "data/model-registry/a123-anr26650m1b-identity-v2.json",
+    "identity_sha256": "8aa0f1b5b81814dfd2df7ef91ab2ed0ae31db97a47a929f712ba33dcd371f12c",
+    "initialization": "Retained compatible nominal-exposure seed; charge-convention label corrected, input magnitudes unchanged.",
+    "retained_seed": "examples/battery-models/a123-anr26650m1-b-aging-v1.json",
+    "retained_seed_sha256": "2e34ba2f58c3b76ac57c42f9f50fadfe139c3f8c2df00bd5e62cfd21433f577c",
+    "nominal_chamber_c": 25.0,
+    "nominal_capacity_ah": 2.5,
+    "current_rms_support_a": [
+      6.19,
+      10.36
+    ],
+    "scope": "Two fixed WLTP/characterization schedules only; no independent validation, thermal, SOC, or microscopic R1 qualification",
+    "unresolved": [
+      "Article describes60 repetitions repeated5 times, dataset README20 repeated15 times; both300 but auxiliary conditioning differs. Use dataset logs before calling nominal exposure physically qualified.",
+      "Source summary columns N-S contain equivalent-cycle estimates; not decoded as independent inputs. Target lifetime labels must not be regressors.",
+      "Dataset charge-balance resets and auxiliary tests mean WLTP-only throughput is not total measured lifetime throughput.",
+      "Original university PDF fetch403; primary article text obtained from author-posted context and indexed institutional manuscript.",
+      "Raw training logs show a different initial program and varying actual throughput with aging. Nominal-dose capacity fit remains provisional; per-block and auxiliary exposure not yet fitted."
+    ],
+    "limits": [
+      "RMS stress dependence is inferred from only two distinct input profiles and two cells",
+      "Intervening characterization and rebalancing implicitly included; do not add independent calendar aging",
+      "Published nominal input exposure needs raw current-log verification before final cross-protocol validation",
+      "No nominal target lifetime, final capacity, or measured intermediate capacity enters a predictor"
+    ],
+    "parameters": [
+      -1.3745276131835142e-07,
+      4.036472678868833,
+      3.112063502546468,
+      3.4092180009945796,
+      1.0617736129007993
+    ],
+    "family": "saturating_plus_accelerating_nominal_exposure",
+    "retained_prior": "examples/battery-models/a123-anr26650m1-b-aging-v2.json",
+    "retained_prior_sha256": "5dd369f81062601ff38ac7c62ded9eeec037ae387b16b106dab4956c5de93064",
+    "selection": {
+      "withheld_training_rmse_fraction": 0.010105729914230244,
+      "previous_full_fit_at_same_points": 0.022767923436641063
+    }
+  },
+  "source_run": "data/calibration/model-a123-capacity-refined-20261120-r1",
+  "report_sha256": "91acd0ec943b9f5df65401c301ad841f1236a72bd205412c2b4484e05bdf21d2"
+}

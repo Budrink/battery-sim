@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "lg-e66-module-thermal-response-v2",
+  "parameters": {
+    "core_to_surface_rate_s-1": 0.002352789427135584,
+    "surface_to_core_rate_s-1": 0.023527897365731777,
+    "surface_to_plate_rate_s-1": 1.5004064713714597e-06,
+    "surface_to_ambient_rate_s-1": 0.01638817607154489,
+    "current_squared_core_gain_K_per_s_A2": 4.254260412697716e-07
+  },
+  "evidence": {
+    "assessment": "data/model-registry/e66-module-joint-assessment-v1.json",
+    "report": "data/calibration/model-e66-module-joint-20261119-r4/report.json",
+    "report_sha256": "97b0693abfa9f160b9b1351bafa137077709a38b7f17c76677738b09b660ea39"
+  },
+  "compatibility": {
+    "fixture": "Taycan6s2p measured plates/ambient",
+    "scope": "Normalized two-store conditional response; mean9 cell4TC"
+  },
+  "qualification": "candidate",
+  "producer_core": "4cf2094cb9096e70b7f0ed213d38569c8444c43ef62a7afa6549cffe78e381ba",
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

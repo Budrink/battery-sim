@@ -1,0 +1,76 @@
+{
+  "status": "conditioned cycle heat candidate; not native aging law",
+  "qualification": "data/development/hg2-physical-thermal-20261119-r1/qualification",
+  "bath_h_w_per_m2_k": {
+    "25": 44.77217963581915,
+    "40": 50.260081990556905
+  },
+  "contents_contact_scale": 1.2974784965497672,
+  "soc_percent": [
+    0.0,
+    10.0,
+    30.0,
+    50.0,
+    70.0,
+    100.0
+  ],
+  "sustained_resistance_25c_ohm": [
+    0.11862316568912955,
+    0.07313885800840302,
+    0.043262182035309425,
+    0.04604670999406393,
+    0.04414016559855019,
+    0.047517131012072354
+  ],
+  "entropy_mv_per_k": [
+    -0.41645829910394183,
+    -0.11738206460193418,
+    -0.06120183874379168,
+    0.11701492081537217,
+    0.012446748097046169,
+    0.05550856269560144
+  ],
+  "source": "data/calibration/hg2-thermal-windows-20261119-r7",
+  "source_sha256": "c9f375cf2cf3960f3b6d0c8df3aa282073feb1b10d408bcf5a18374ed1604bcf",
+  "converged": true,
+  "regularization": 0.025,
+  "fit_end_h": 18.0,
+  "electrical_fit": {
+    "ocv_v": [
+      2.890941781610553,
+      3.3353058268267204,
+      3.57569024620581,
+      3.721334919658248,
+      3.93263362066453,
+      4.195456064187507
+    ],
+    "resistance_ohm": [
+      0.11862316668912953,
+      0.073138859008403,
+      0.04326218103530943,
+      0.046046708994063934,
+      0.0441401645985502,
+      0.04751713001207236
+    ],
+    "fit_rmse_v": 0.02761412691530351,
+    "scope": "quasi-static shared electrical fit; not independent entropy measurement",
+    "limits": "Uses publisher SOC estimates; charge/discharge hysteresis and short RC relaxation unresolved"
+  },
+  "sign": "I>0 charging; Q=I^2 R_sustained(SOC,T)+I*T*dUoc/dT",
+  "temperature_scale": "fixed independent pulse resistance ratio 25/40 C",
+  "limits": "SOC is publisher estimate; clipped at table ends. Reversible coefficient not independently measured. Not a native material promotion.",
+  "material_scope": "LG INR18650HG2 normal cycling; low-temperature cylindrical thermal calibration",
+  "thermal_material_prior": "examples/contracts/fsri30-selfheat-selected-059.json: C/k/steel geometry unchanged; HG2 contact multiplier fitted",
+  "evidence": {
+    "fit": "data/calibration/hg2-thermal-source-20261119-r3",
+    "later_week": "data/calibration/hg2-thermal-source-20261119-r4-check",
+    "cuda_numerical_qualification": "data/development/hg2-cycle-source-qualification-20261119-r1"
+  },
+  "acceptance": {
+    "strict_screen_passed": false,
+    "reason": "P055_3 remains above 0.5 K RMSE; no per-cell offset correction",
+    "first_day_max_error_k": 1.362268313109098,
+    "later_week_rmse_k": 0.3757746859703307
+  },
+  "production_status": "Preserved candidate. Native entropy/SOC source and lifetime aging parameters not installed. FSRI profiles unchanged."
+}

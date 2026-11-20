@@ -93,7 +93,7 @@ void draw_model_properties(J& model) {
         ImGui::PushID("conversion");
         if (section("R1: degradation")) {
             ImGui::TextWrapped(
-                "Thermally accelerated degradation produces R2 precursor. R1 is heat-neutral.");
+                "Thermal and optional charge-induced degradation share the finite R1 inventory. R1 is heat-neutral.");
             number(c, "degradation_rate_per_s", "Degradation rate at reference temperature [1/s]");
             number(c, "degradation_reference_k", "R1 reference temperature [C]", 1, -273.15);
             number(c, "degradation_activation_j_per_mol", "R1 Arrhenius activation energy [kJ/mol]", .001);
@@ -103,6 +103,10 @@ void draw_model_properties(J& model) {
                 c["degradation_access_time_s"] = access_time;
             ImGui::TextWrapped("At high temperature R1 approaches 1 / timescale per second. "
                                "This slows access to the remaining stock; it adds no energy or mass.");
+            double charge_aging = c.value("charge_degradation_per_nominal_charge", 0.);
+            if (form::input("R1 aging per nominal charge [0 = disabled]", &charge_aging,
+                            "%.8g", "charge_degradation_per_nominal_charge") && std::isfinite(charge_aging))
+                c["charge_degradation_per_nominal_charge"] = charge_aging;
             number(c, "precursor_yield", "Fraction of degraded mass becoming R2 precursor [0..1]");
             number(c, "initial_precursor_fraction", "Initial degraded R2 precursor mass fraction [0..1]");
             number(c, "initial_charged_fraction", "Initial protected charged mass fraction [0..1]");

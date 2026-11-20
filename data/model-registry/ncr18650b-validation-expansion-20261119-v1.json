@@ -1,0 +1,25 @@
+{
+  "model_id": "panasonic-ncr18650b",
+  "jobs": [
+    {
+      "protocol": "L214",
+      "cell": "2_101",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l214-aging-v1.json",
+      "profile_sha256": "6bf6fa592f4fa4784506a1e81148818f1941b1dd8fba4b29a057df68595c79b0"
+    },
+    {
+      "protocol": "L217",
+      "cell": "2_116",
+      "profile": "examples/battery-models/panasonic-ncr18650b-l217-aging-v1.json",
+      "profile_sha256": "c1c644a138419ecd9ce3e39932903591f2e42aed2a471b6c8f11f157131321fd"
+    }
+  ],
+  "selection": "Promising frozen fixed-protocol candidates after separate development cells; final data unopened at selection. Protocol identity must still match inside final HDF.",
+  "acceptance": {
+    "rmse_fraction_max": 0.03,
+    "max_abs_fraction_max": 0.06,
+    "minimum_reference_count": 10
+  },
+  "scope": "Independent physical cell per fixed protocol; capacity law only, not native/electrothermal or cross-condition validation",
+  "final_observations_opened": false
+}

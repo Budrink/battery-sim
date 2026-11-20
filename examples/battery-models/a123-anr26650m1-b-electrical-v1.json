@@ -1,0 +1,164 @@
+{
+  "format_version": 1,
+  "model_id": "a123-anr26650m1-b",
+  "component": "fresh electrical",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "c20_discharge_capacity_ah": 2.5,
+    "capacity_axis_kind": "rated 2.5Ah; c20 field is legacy evaluator key only",
+    "soc": [
+      0.0,
+      0.025,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      0.95,
+      1.0
+    ],
+    "ocv_v": [
+      2.902347441865736,
+      2.902347441865736,
+      2.90520056766142,
+      3.1356502459030278,
+      3.2129556399976873,
+      3.2575593580777746,
+      3.29421725416243,
+      3.300948651825704,
+      3.306471831559058,
+      3.3154106878787193,
+      3.3365105923831777,
+      3.3365105923831777,
+      3.3365105923831777,
+      3.4336711578542105
+    ],
+    "r0_ohm": [
+      0.016802369634340543,
+      0.01680223049044233,
+      0.016760190971158745,
+      0.014361749699501962,
+      0.00997947649575024,
+      0.00724125891585254,
+      0.0058215776306479745,
+      0.00458140017537485,
+      0.003714853254238835,
+      0.0035872844540871824,
+      0.004391412597862674,
+      0.005704013991647321,
+      0.0077085096158383565,
+      0.00955688526336682
+    ],
+    "rc_branches": [
+      {
+        "tau_s": 10.0,
+        "resistance_ohm": 0.008636745957316148,
+        "capacitance_f": 1157.8434805679385
+      },
+      {
+        "tau_s": 300.0,
+        "resistance_ohm": 0.029252478078774197,
+        "capacitance_f": 10255.54140036027
+      }
+    ],
+    "current_interpolation": "right_hold",
+    "selection": [
+      {
+        "taus_s": [
+          1.0
+        ],
+        "fit_block_rmse_v": 0.0337315923704971,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          3.0
+        ],
+        "fit_block_rmse_v": 0.03261696691264101,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          10.0
+        ],
+        "fit_block_rmse_v": 0.029486183686484698,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          30.0
+        ],
+        "fit_block_rmse_v": 0.02593975508771003,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          100.0
+        ],
+        "fit_block_rmse_v": 0.025601498162713357,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          300.0
+        ],
+        "fit_block_rmse_v": 0.02610771389084388,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          0.3,
+          10.0
+        ],
+        "fit_block_rmse_v": 0.02948622482094219,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          1.0,
+          30.0
+        ],
+        "fit_block_rmse_v": 0.025939607547118847,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          3.0,
+          100.0
+        ],
+        "fit_block_rmse_v": 0.02436808018967668,
+        "monotonic_ocv": true
+      },
+      {
+        "taus_s": [
+          10.0,
+          300.0
+        ],
+        "fit_block_rmse_v": 0.024010490281368153,
+        "monotonic_ocv": true
+      }
+    ],
+    "electrical_model": "passive_multi_rc",
+    "model_id": "a123-anr26650m1-b",
+    "geometry": "cylinder_26650",
+    "qualification": "candidate",
+    "native_installed": false,
+    "temperature_c": 25.0,
+    "limits": [
+      "Initial SOC/RC boundary assumed, not measured internal state",
+      "No thermal or native qualification; chamber is not the FSRI fixture",
+      "206k physical cell sealed; 300k is development only",
+      "Passive RC fit does not identify LFP hysteresis"
+    ],
+    "source_plan": "data/calibration/model-a123-fresh-electrical-20261120-r2/plan.json",
+    "source_plan_sha256": "7f69955dae2e3af70112d31a58e7dfc84d65b7ceb6ecd0468df4cf6eb75835cd"
+  },
+  "source_run": "data/calibration/model-a123-fresh-electrical-20261120-r2",
+  "report_sha256": "b3c1fe0bcc8fa68fef406010d9bf33617ca0a33c0ec1c77506e832974f67e9f8"
+}

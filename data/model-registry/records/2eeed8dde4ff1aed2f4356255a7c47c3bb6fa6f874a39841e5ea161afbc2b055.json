@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "lg-inr18650hg2-cold-shell-response-v1",
+  "parameters": {
+    "model_id": "lg-inr18650hg2",
+    "qualification": "candidate",
+    "native_installed": false,
+    "fixture_groups": {
+      "0degC": {
+        "log_boundary_conductance": 4.957885616534627,
+        "training_objective": 0.04993131930995704
+      },
+      "10degC": {
+        "log_boundary_conductance": 4.831577606009206,
+        "training_objective": 0.029225624648017378
+      },
+      "n10degC": {
+        "log_boundary_conductance": 5.182728958351814,
+        "training_objective": 0.555373074225581
+      },
+      "n20degC": {
+        "log_boundary_conductance": 5.021678814975994,
+        "training_objective": 0.6995341075416658
+      }
+    },
+    "retained_electrical": "examples/battery-models/lg-inr18650hg2-electrical-v5.json",
+    "retained_thermal": "data/calibration/model-hg2-warm-shell-20261120-r2/frozen-candidate.json",
+    "source_plan": "data/calibration/model-hg2-cold-shell-20261120-r1/plan.json"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-hg2-cold-shell-20261120-r1/frozen-candidate.json",
+    "source_sha256": "39a48491812ad41facc2a9736d0a4ac1ef90fcd95feb4201e546539e7eb80474",
+    "report": "data/calibration/model-hg2-cold-shell-20261120-r1/report.json",
+    "report_sha256": "bcc0027ceb97ea5b670f3731352be22713e7281df95fc9b8dfa094f01d66242c",
+    "plan": "data/calibration/model-hg2-cold-shell-20261120-r1/plan.json",
+    "scope": "Conditional offline component. No final test opened; no native promotion. Failures remain in report."
+  },
+  "compatibility": {
+    "model_id": "lg-inr18650hg2",
+    "fixture": "Source-specific chamber, initial equilibrium ambient proxy",
+    "scope": "Intact cell component; not FSRI gas law"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

@@ -1,0 +1,60 @@
+{
+  "model_id": "panasonic-ncr18650b",
+  "source": "data/experiments/panasonic-ncr18650b-vvirtual-v1",
+  "split_policy": "data/model-registry/splits/panasonic-ncr18650b-vvirtual-v1-v1.json",
+  "split_policy_sha256": "bca896a031bea433185f6eff2a842e46ab46f2c0e5dd961b4c693d6d25e517dc",
+  "jobs": [
+    {
+      "protocol": "L35",
+      "fit_cell": "2_012",
+      "development_cell": "2_013"
+    },
+    {
+      "protocol": "L26",
+      "fit_cell": "2_015",
+      "development_cell": "2_016"
+    },
+    {
+      "protocol": "L06",
+      "fit_cell": "2_087",
+      "development_cell": "2_085"
+    },
+    {
+      "protocol": "L208",
+      "fit_cell": "2_027",
+      "development_cell": "2_028"
+    },
+    {
+      "protocol": "L211",
+      "fit_cell": "2_033",
+      "development_cell": "2_034"
+    },
+    {
+      "protocol": "L213",
+      "fit_cell": "2_060",
+      "development_cell": "2_058"
+    },
+    {
+      "protocol": "L214",
+      "fit_cell": "2_102",
+      "development_cell": "2_103"
+    },
+    {
+      "protocol": "L217",
+      "fit_cell": "2_117",
+      "development_cell": "2_118"
+    },
+    {
+      "protocol": "L224",
+      "fit_cell": "2_081",
+      "development_cell": "2_079"
+    }
+  ],
+  "procedure": "Verify source MD5/SHA; decode fit only; fit with retained L03 initialization; freeze parameters before development decode; evaluate development unchanged; final remains sealed",
+  "final_validation_opened": false,
+  "scope": "Separate fixed-protocol capacity laws, not a shared cross-protocol chemistry law",
+  "previously_completed": [
+    "L35 fit/development completed before this queue document; source split itself predates observations"
+  ],
+  "source_protocol_mapping": "Galijatovic 2023 Table2 plus actual HDF expname; Table2 cell-number transcription conflicts must not override HDF identity"
+}

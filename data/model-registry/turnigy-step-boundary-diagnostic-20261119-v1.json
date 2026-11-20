@@ -1,0 +1,17 @@
+{
+  "model_id": "turnigy-graphene-5000mah-65c",
+  "prior": "examples/battery-models/turnigy-graphene-5000mah-65c-electrical-v1.json",
+  "prior_sha256": "d1a9e8a39bf00f1ddd99b3b6374c1782ba854faa9f3715b75596960627ff8af2",
+  "source_adapter": "scripts/battery_models/turnigy.py",
+  "source_adapter_sha256": "6adbab69a734f584e7e895ccd354e5c3cc0aba88e5a703b7761a4d695441157e",
+  "frozen_replay": "data/calibration/model-turnigy-boundary-20261119-r4",
+  "parameters_refitted": false,
+  "final_validation_opened": false,
+  "source_boundary": "Constant-current elapsed initial step from original CSV Prog/Step Time, triple-row I/V/time agreement with MAT; raw MAT clock and targets unchanged",
+  "limits": [
+    "Explicit constant-current assumption before first sampled row, not a recovered waveform",
+    "Dynamic TABLE startup retains previous first-observation initial state and remains marked uncertain",
+    "C20 usable capacity denominators retained from v1; no cross-model parameter transfer",
+    "Input gaps in25C HWFET/Mixed1 preclude continuous heat/freeSOC qualification"
+  ]
+}

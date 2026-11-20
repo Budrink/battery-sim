@@ -228,11 +228,13 @@ __global__ void gas_limit_kernel(int count, const GasState* gas, DeviceRows chan
                 const int j = source_rows.ids[k];
                 const auto& m = materials[volumes[j].object];
                 const auto& c = m.conversion;
-                const double aging = degradation_rate(c, solid[j].temperature_k);
+                const double aging = degradation_rate(c, solid[j].temperature_k) * speed +
+                    charge_degradation_rate(c, m.electrical,
+                        maximum_charging_current(m.electrical, m.current, time, time + horizon));
                 const double phi = precursor_branch(c, solid[j].temperature_k);
-                power += (completion_rate(c, solid[j].temperature_k) * available_precursor_mass(solid[j]) +
+                power += (completion_rate(c, solid[j].temperature_k) * speed * available_precursor_mass(solid[j]) +
                           phi * aging * healthy_mass(solid[j])) *
-                         speed * maximum_gas_yield(c) * model.cv_j_per_kg_k *
+                         maximum_gas_yield(c) * model.cv_j_per_kg_k *
                          fabs(solid[j].temperature_k - s.temperature_k);
             }
         // CPU groups resolve pressure/mass stiffness internally. Keep the

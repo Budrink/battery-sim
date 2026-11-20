@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "model_id": "kokam-slpb533459h4",
+  "scope": "Artemis protocol at nominal 40 C; capacity retention only",
+  "profile_path": "data/calibration/model-aging-kokam-20261119-r1/frozen-candidate.json",
+  "profile_sha256": "914d28c00fd2714825ff49164bf8e2b99eabfad280bf6bb84e215c6201b17531",
+  "source": "data/experiments/kokam-oxford-v1/raw/Oxford_Battery_Degradation_Dataset_1.mat",
+  "source_sha256": "a8f0b928f4ea77d7ba98b97194b78cc77336f2338fee8b57573d043f0cf26781",
+  "policy_path": "data/model-registry/splits/kokam-oxford-v1-v1.json",
+  "policy_sha256": "b4daf3ec62c0c2de43aa29f874d6cc80976305b04fb0479db0890343c7d8e8e0",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/oxford.py": "ac616e490b3dd4088cd65fc13953c31328efdb54d9a05568ed4efe5b474e53e7",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/aging.py": "bd134208441882e229d0adb2f95a067dfc1696b2b199d8591e01d9b3f304a6f2"
+  },
+  "final_cells": [
+    "Cell4",
+    "Cell8"
+  ],
+  "output": "data/calibration/model-aging-kokam-validation-20261119-r1",
+  "acceptance": {
+    "each_cell_rmse_fraction_max": 0.03,
+    "each_cell_max_abs_fraction_max": 0.06,
+    "rationale": "Engineering first-pass capacity prediction tolerance: 3 percentage points RMSE and 6 points worst error; not instrument uncertainty"
+  },
+  "initial_condition": "Only the first measured capacity normalizes C0; no subsequent measured capacity feeds prediction",
+  "scoring": "Every published capacity observation; no tail cut, time shift, refit, cell-specific rate, or residual-based exclusion",
+  "exposure": "Published protocol-cycle count; no inferred Ah or equivalent-full-cycle substitution",
+  "after_opening": "Frozen-check evidence only; subsequent fitting against these outcomes spends their independence",
+  "created_at": "2026-11-19T12:52:04.494985+00:00"
+}

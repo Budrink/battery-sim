@@ -128,6 +128,7 @@ void model(const J& m) {
             "reaction_reference_k",
             "reaction_activation_j_per_mol",
             "charge_conversion_per_nominal_charge",
+            "charge_degradation_per_nominal_charge",
             "precursor_yield",
             "precursor_yield_temperature_per_k",
             "precursor_temperature_ref_k",

@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "protocol": "L217",
+  "condition": {
+    "temperature_c": 20.0,
+    "soc_mean": 0.25,
+    "soc_swing": 0.025,
+    "kind": "cycling",
+    "nominal_charge_c_rate": 0.5,
+    "nominal_average_discharge_c_rate": 1.5,
+    "nominal_peak_discharge_c_rate": 1.5,
+    "discharge_pulse_frequency_hz": 0.0,
+    "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+  },
+  "scope": "L217 total fixed-protocol capacity aging; one independent physical cell; no additional calendar term",
+  "profile_path": "examples/battery-models/panasonic-ncr18650b-l217-aging-v1.json",
+  "profile_sha256": "c1c644a138419ecd9ce3e39932903591f2e42aed2a471b6c8f11f157131321fd",
+  "policy_path": "data/model-registry/splits/panasonic-ncr18650b-vvirtual-v1-v1.json",
+  "policy_sha256": "bca896a031bea433185f6eff2a842e46ab46f2c0e5dd961b4c693d6d25e517dc",
+  "source": "data/experiments/panasonic-ncr18650b-vvirtual-v1/raw/2_116.h5",
+  "source_sha256": "cf3084cd8e4fe869aa2b7fab309624ec323c42d5bddedef84739fd56ae9d439e",
+  "publisher_md5": "ea4743d64510f1a4c244c2af310fa354",
+  "final_cells": [
+    "2_116"
+  ],
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_ncr_validation.py": "fa55435995870e4abe54c4bb6003553bfa18e0c95cb37273ab87ba55ed43cab8",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/ncr18650b.py": "18e114a08610295fd617261ef2a8bd18741566c30677234915852ad9f15d5886",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/sources.py": "56ff19bbc8f4e2db4fa7e66d92d064529bdfb64ae443bb3b3ec6a1498bc0c878"
+  },
+  "output": "data/calibration/model-ncr18650b-l217-validation-20261119-r1",
+  "acceptance": {
+    "rmse_fraction_max": 0.03,
+    "max_abs_fraction_max": 0.06,
+    "minimum_reference_count": 10,
+    "rationale": "Engineering first-pass capacity tolerance: 3 pp RMS and 6 pp maximum, not instrument uncertainty"
+  },
+  "measurement": "Second complete ~1C discharge to2.5V in every RTP25 with exactly two full repeats; retain both and all source test summaries",
+  "exposure": "Accepted positive charge from original reset-aware counters / original3.25Ah, relative to first capacity reference",
+  "initialization": "Only first measured reference capacity normalizes C0; no subsequent measured capacity feeds prediction",
+  "scoring": "All qualifying RTP25 references; no tail cut, time shift, cell-specific rate or refit",
+  "after_opening": "Frozen validation only; subsequent tuning against this outcome spends its independence",
+  "created_at": "2026-11-19T14:59:29.203982+00:00"
+}

@@ -1,0 +1,41 @@
+{
+  "parameters": {
+    "family": "power",
+    "penalty": 0.01,
+    "parameters": [
+      -6.809867758598954,
+      0.26233355411591,
+      0.29713411837628834,
+      0.07906713905739059,
+      -0.07821486528198267,
+      -0.07407051435100133,
+      7.219008497854148e-19,
+      0.6590431162207455
+    ],
+    "epsilon": 0.00024462426314547463,
+    "optimizer_success": true,
+    "status": "calendar candidate, not native promotion",
+    "source_seed": "data/calibration/hg2-fit-20261119-r1/frozen-candidate.json",
+    "equations": "C/C0=exp(-a(T,SOC)*clock(t)-epsilon*Q); a=exp(F*coeff), t in days; Q=positive_Ah/3Ah",
+    "feature_names": [
+      "1",
+      "(T-25)/15",
+      "(SOC-50)/40",
+      "T*S",
+      "S^2",
+      "T*S^2"
+    ],
+    "clock": "tau*((1+t/tau)^beta-1)/beta",
+    "parameter_layout": "6 rate coefficients, log(tau_days), beta",
+    "scope": "KIT nominal storage conditions; checkup charge nonzero; not high-temperature R1 or native coupling"
+  },
+  "status": "candidate, not native promotion",
+  "source_run": "data/calibration/hg2-lifetime-aging-20261119-all-r1/02-calendar",
+  "report_sha256": "1b674837a0ea351ec1ad030142b857d88ae2abbd1a567b0cc0ec3c043815e8e7",
+  "scores": {
+    "fit": 0.009523309441319206,
+    "holdout_cell": 0.010418728972684069
+  },
+  "retained_thermal_profile": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+  "development_check_only": true
+}

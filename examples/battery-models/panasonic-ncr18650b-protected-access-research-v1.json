@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "competing_reversible_accessibility",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": [
+    -15.32298014125178,
+    3.4591327182754923,
+    -9.210259596607683,
+    7.93637196509746,
+    7.757969726265755,
+    -0.3877635785693692
+  ],
+  "coefficients": {
+    "a": 2.214696801007416e-07,
+    "b": 31.789394194957232,
+    "d0": 0.00010000807786309177,
+    "beta": 7.93637196509746,
+    "kappa": 2340.1486366392737,
+    "tau_days": 0.6785727534423109
+  },
+  "law": "A=1-D-B; Ddot=(a/(D+d0)+b*D^2)*positive_rate*A; Bdot=kappa*D*absolute_rate*A-B/tau",
+  "observation": "C/C0=A/A_at_initial_reference; proxy for measured complete-discharge capacity, not a closed voltage-cutoff replay",
+  "units": {
+    "time": "day",
+    "exposure": "Ah/(3.25Ah*1000), voltage-weighted by exp(beta*(V-3.7))"
+  },
+  "states": {
+    "D": "irreversibly destroyed fraction of initial stock",
+    "B": "protected temporarily blocked fraction of initial stock",
+    "A": "1-D-B"
+  },
+  "limits": [
+    "Development research fit only.117/079 fit;118/081 previously exposed checks; no final validation.",
+    "Best among tested variants by forecast on last25% of training-cell references, not by other-cell scores.",
+    "Other-cell081 remains failed:23.7176pp RMS, final0.43436Ah versus1.94569Ah measured.",
+    "State identification is weak: changing the allowed blocking coefficient trades irreversible loss against blocked stock while preserving training capacity.",
+    "d0 reached lower bound1e-4; no claim of robust constitutive coefficients.",
+    "Measured voltage/current are conditional inputs. Capacity observations alone do not identify physical destruction versus accessibility.",
+    "Input time/voltage refinement changes capacity by up to0.80932 percentage points; not CUDA qualified.",
+    "No SOC, energy, native chemistry, FSRI coefficients, or user contract changed."
+  ],
+  "evidence": {
+    "run": "data/calibration/model-ncr-protected-access-20261120-r2",
+    "report_sha256": "238af886b6adbfb69f9cc0d1119b0cd83c906b7e1e0eedb54ac659e88884ab94",
+    "input_manifest_sha256": "c11ae752351dc5b7e380e26fbd37f4aaebff1a312d5edf2b529b3a31103c49e1",
+    "numerical_report": "data/development/ncr-protected-qualification-20261120-r2/report.json",
+    "numerical_sha256": "68f7c3bd96235557c9d6ba1e8c0bc69a84a8946b64a5725bf9b2ba18962e95e8",
+    "targeted_tests_passed": 22
+  }
+}

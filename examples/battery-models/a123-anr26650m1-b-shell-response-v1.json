@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "model_id": "a123-anr26650m1-b",
+  "component": "conditional cylinder shell response",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "a123-anr26650m1-b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "geometry": {
+      "kind": "cylinder",
+      "radius_m": 0.013,
+      "length_m": 0.065,
+      "wall_m": 0.00025,
+      "shell_density_kg_m3": 7850.0,
+      "shell_cp_j_kg_k": 500.0,
+      "shell_conductivity_w_m_k": 15.0,
+      "evidence": "26650 nominal envelope; wall thickness and steel properties are disclosed priors, not source measurements",
+      "contents_anisotropy": "isotropic effective conductivity; axial/radial anisotropy unobserved"
+    },
+    "contents_volumetric_capacity_j_m3_k": 3664970.4424204184,
+    "contents_conductivity_w_m_k": 2.1098336134475266,
+    "fixture_h_w_m2_k": 45.14891362762093,
+    "entropy_soc": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "entropy_mv_k": [
+      -0.499999999997931,
+      -0.022581717250220967,
+      0.339038764333622,
+      0.22363383689384111,
+      -0.044482591695591385
+    ],
+    "parameters": [
+      15.114330828446471,
+      0.7466090881926564,
+      3.8099662181697695,
+      -0.499999999997931,
+      -0.022581717250220967,
+      0.339038764333622,
+      0.22363383689384111,
+      -0.044482591695591385
+    ],
+    "selection": [
+      {
+        "entropy": true,
+        "training_block_rmse_k": 0.10430539843680342,
+        "parameters": [
+          15.077044329464325,
+          0.6807512402979143,
+          3.7919091344988645,
+          -0.49999999999999895,
+          -0.009985852667689147,
+          0.3413946144529117,
+          0.2223360773288721,
+          -0.040806270327028354
+        ]
+      }
+    ],
+    "radial_layers": 48,
+    "electrical": "data/calibration/model-a123-fresh-electrical-20261120-r2/frozen-candidate.json",
+    "electrical_sha256": "f5c2b488954ff5499166a5b7c0a7e9b1ed0286355b0d514dbe32ea8c1ed6621f",
+    "scope": "Fresh 25C nominal chamber; conditional initial-equilibrium boundary, shell observation",
+    "geometry_qualified": false,
+    "ambient_measured": false,
+    "source_plan": "data/calibration/model-a123-shell-thermal-20261120-r3/plan.json"
+  },
+  "source_run": "data/calibration/model-a123-shell-thermal-20261120-r3",
+  "report_sha256": "c3ccfc22a469fd0e3f21dd850199a44a28317755ab3412f5e97e1a085737fa56",
+  "transfer_limits": "Jointly identified thermal stores/transfer/entropy depend on geometry and unlogged ambient; not universal material coefficients"
+}

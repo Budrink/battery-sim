@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "samsung-inr21700-30t-cold-shell-response-v1",
+  "parameters": {
+    "model_id": "samsung-inr21700-30t",
+    "qualification": "candidate",
+    "native_installed": false,
+    "fixture_groups": {
+      "-10degC": {
+        "log_boundary_conductance": 4.08437683544938,
+        "training_objective": 0.29057826954065
+      },
+      "-20degC": {
+        "log_boundary_conductance": 3.8045061956023036,
+        "training_objective": 1.0431367493040742
+      },
+      "0degC": {
+        "log_boundary_conductance": 3.900197133340475,
+        "training_objective": 0.3439561137258131
+      },
+      "10degC": {
+        "log_boundary_conductance": 4.512738247625997,
+        "training_objective": 0.27519218814879115
+      }
+    },
+    "retained_electrical": "examples/battery-models/samsung-inr21700-30t-cold-seed-v1.json",
+    "retained_thermal": "data/calibration/model-samsung-warm-shell-20261120-r4/frozen-candidate.json",
+    "source_plan": "data/calibration/model-samsung-cold-shell-20261120-r1/plan.json"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-samsung-cold-shell-20261120-r1/frozen-candidate.json",
+    "source_sha256": "8379b4a549af01e9be2cb17ce851c0d4d75fb266e61cbe13a78c303a71697d4f",
+    "report": "data/calibration/model-samsung-cold-shell-20261120-r1/report.json",
+    "report_sha256": "7395f81c1e9eab8a8d7bb68d8cb9c6afab05c140ab36185c08e029c3be708f2c",
+    "plan": "data/calibration/model-samsung-cold-shell-20261120-r1/plan.json",
+    "scope": "Conditional offline component. No final test opened; no native promotion. Failures remain in report."
+  },
+  "compatibility": {
+    "model_id": "samsung-inr21700-30t",
+    "fixture": "Source-specific chamber, initial equilibrium ambient proxy",
+    "scope": "Intact cell component; not FSRI gas law"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

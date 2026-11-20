@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "fixed-protocol capacity family selection",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L209",
+    "condition": {
+      "temperature_c": 45.0,
+      "soc_mean": 0.55,
+      "soc_swing": 0.025,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.05,
+      "nominal_average_discharge_c_rate": 0.9,
+      "nominal_peak_discharge_c_rate": 1.5,
+      "discharge_pulse_frequency_hz": 0.25,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp(-exp(p0)*sqrt(x)-exp(p1)*x^p2); x=positive nominal charges/1000",
+    "source_series": "data/calibration/model-ncr18650b-expansion-20261119-r1/L209/fit-source",
+    "source_manifest_sha256": "6285f55b2ea97a171ac24ee26cf514003897953ba4afa0a47818472cf0cfcc2a",
+    "retained_seed": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "retained_seed_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+    "seed_use": "Numerical initialization only; no claim of cross-protocol qualification",
+    "training_cells": [
+      "2_099"
+    ],
+    "development_cells": [],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ],
+    "family": "sqrt_plus_power",
+    "parameters": [
+      -1.9173601749845468,
+      -3.3251047516472942,
+      1.6477906886211389
+    ],
+    "selection": [
+      {
+        "family": "power",
+        "withheld_training_rmse_fraction": 0.0032331413164357766
+      },
+      {
+        "family": "sqrt_plus_power",
+        "withheld_training_rmse_fraction": 0.00284286083199554
+      }
+    ],
+    "retained_prior": "examples/battery-models/panasonic-ncr18650b-l209-aging-v1.json",
+    "retained_prior_sha256": "7373f23ff95f710aa192ff23eb9753281f7e0f91d1ba94a084fa99131eac8337"
+  },
+  "source_run": "data/calibration/model-ncr-two-rate-campaign-20261120-r2/L209",
+  "development_results": [
+    {
+      "id": "2_099",
+      "split": "fit",
+      "rmse_fraction": 0.0029832919513384654,
+      "max_abs_fraction": 0.008102367849782556,
+      "previous_rmse_fraction": 0.0032308502333879023,
+      "references": 22
+    },
+    {
+      "id": "2_100",
+      "split": "development_check",
+      "rmse_fraction": 0.0033664840126034776,
+      "max_abs_fraction": 0.008493632949876801,
+      "previous_rmse_fraction": 0.003426632328732911,
+      "references": 22
+    }
+  ],
+  "previous_validated_profiles_unchanged": true
+}

@@ -1,0 +1,181 @@
+{
+  "name": "HG2 physical cylinder / steel casing / oil bath",
+  "source": "KIT HG2 v2; FSRI059 thermal material prior",
+  "simulation": {
+    "duration_s": 600.0,
+    "max_dt_s": 0.2,
+    "minimum_dt_s": 0.005,
+    "output_interval_s": 5.0,
+    "stability_factor": 0.4
+  },
+  "cells": [
+    {
+      "id": "HG2",
+      "material_id": "HG2-contents-thermal-prior",
+      "geometry": {
+        "kind": "cylinder",
+        "dimensions_m": [
+          0.008799999999999999,
+          0.0646
+        ]
+      },
+      "thermal": {
+        "bulk_connectivity": {
+          "active_factor": 1.98,
+          "background_factor": 0.01,
+          "destroyed_active_factor": 0,
+          "destroyed_background_factor": 1,
+          "kind": "directed_geometry"
+        },
+        "conductivity_w_per_m_k": [
+          8.0,
+          8.0,
+          80.0
+        ],
+        "heat_capacity_j_per_k": 35.6,
+        "initial_temperature_k": 298.15,
+        "divisions": [
+          2,
+          16,
+          2
+        ],
+        "internal_heat_transfer": "finite_volume"
+      },
+      "electrical": {
+        "resistance_ohm": 0.0186012916667,
+        "terminal_axis": "z",
+        "current_input": "measured",
+        "reference_temperature_k": 298.15,
+        "temperature_log_slope_per_k": 0.0,
+        "current_a": 3.0
+      },
+      "runaway": {
+        "energy_j": 0.0,
+        "duration_s": 1.0
+      }
+    }
+  ],
+  "shells": [
+    {
+      "conductivity_w_per_m_k": [
+        15.0,
+        15.0,
+        15.0
+      ],
+      "contents_connectivity_per_m2": {
+        "active_conductance_w_per_k": 6237.0,
+        "background_conductance_w_per_k": 1.5,
+        "damage_onset_k": 423.15,
+        "damage_rate_at_onset_per_s": 0.00010090290607050965,
+        "damage_temperature_scale_k": 100.0,
+        "destroyed_active_conductance_w_per_k": 0,
+        "destroyed_background_conductance_w_per_k": 45.4,
+        "destruction_damage": 1,
+        "endpoint_damage_weight": 0,
+        "geometry_reference_logit": -5.609052105851911,
+        "interface_damage_log_response": 21.16448001028808,
+        "kind": "directed_geometry"
+      },
+      "contents_contact_h": 499.99999999999983,
+      "damage_onset_k": 423.15,
+      "damage_rate_per_s": 0.01,
+      "damage_scale_k": 40,
+      "density_kg_m3": 7800,
+      "destroyed_conductance_factor": 1.0,
+      "face_materials": {
+        "+z": {
+          "conductivity_w_per_m_k": [
+            15.0,
+            15.0,
+            15.0
+          ],
+          "material_id": "steel-can-PROXY",
+          "damage_rate_per_s": 0.0,
+          "destroyed_conductance_factor": 1.0
+        },
+        "-z": {
+          "conductivity_w_per_m_k": [
+            15.0,
+            15.0,
+            15.0
+          ],
+          "material_id": "steel-can-PROXY",
+          "destroyed_conductance_factor": 1.0
+        }
+      },
+      "material_id": "steel-can-PROXY",
+      "seam_contact_h": 1000000.0,
+      "specific_heat_j_kg_k": 500,
+      "thickness_m": 0.0002,
+      "contents_id": "HG2",
+      "initial_temperature_k": 298.15
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "bath:+x",
+      "port_id": "HG2:case:+x:outer",
+      "temperature_k": 298.15,
+      "conductance_w_per_k": 0.09189158511750145
+    },
+    {
+      "id": "bath:-x",
+      "port_id": "HG2:case:-x:outer",
+      "temperature_k": 298.15,
+      "conductance_w_per_k": 0.09189158511750145
+    },
+    {
+      "id": "bath:+y",
+      "port_id": "HG2:case:+y:outer",
+      "temperature_k": 298.15,
+      "conductance_w_per_k": 0.09189158511750145
+    },
+    {
+      "id": "bath:-y",
+      "port_id": "HG2:case:-y:outer",
+      "temperature_k": 298.15,
+      "conductance_w_per_k": 0.09189158511750145
+    },
+    {
+      "id": "bath:+z",
+      "port_id": "HG2:case:+z:outer",
+      "temperature_k": 298.15,
+      "conductance_w_per_k": 0.02432849350939935
+    },
+    {
+      "id": "bath:-z",
+      "port_id": "HG2:case:-z:outer",
+      "temperature_k": 298.15,
+      "conductance_w_per_k": 0.02432849350939935
+    }
+  ],
+  "ports": [],
+  "interfaces": [],
+  "primary_failures": [],
+  "heating_protocols": [],
+  "metadata": {
+    "calibration_status": "thermal qualification; not HG2 calibrated",
+    "geometry_status": "nominal 18 x 65 mm cylinder; explicit 0.2 mm steel",
+    "thermal_seed": "examples/contracts/fsri30-selfheat-selected-059.json",
+    "thermal_seed_sha256": "811d8eba1f64769da9140a87a9b6f77cde7d3b77fbd41dbb5ced76f7d5ce4f4a",
+    "transferred": [
+      "contents thermal law including bulk connectivity",
+      "steel capacity/conductivity and complete contents-contact law"
+    ],
+    "omitted": [
+      "FSRI gas geometry",
+      "FSRI heater",
+      "FSRI chemistry rates"
+    ],
+    "contents_capacity_includes_electrolyte": true,
+    "chemistry_mode": "thermal qualification only; inventory unchanged, no reaction",
+    "bath_h_w_per_m2_k": 100.0,
+    "observation": {
+      "side": "HG2:case:+x",
+      "bottom": "HG2:case:-z",
+      "combine": "mean; max if abs(side-bottom)>3 K",
+      "location_status": "face averages until exact NTC coordinates known",
+      "source": "KIT Data Structure v05.3.xlsx, t_cell_degC"
+    }
+  }
+}

@@ -5,13 +5,16 @@
 // Fixed 128-thread blocks, GPU reductions only, no host readbacks/atomics.
 __global__ void shared_short_reserve_kernel(const int* ids, const int* offsets,
                                            const ThermalState* state, double* reserve,
-                                           const Material* materials, double horizon, double speed) {
+                                           const Material* materials, double horizon, double speed, DeviceScalar time_input) {
     const int object=ids[blockIdx.x], lane=threadIdx.x;
     double q=0.;
-    const auto& c=materials[object].conversion;
+    const auto& m=materials[object];
+    const auto& c=m.conversion;
+    const double charge_aging=charge_degradation_rate(c,m.electrical,
+        maximum_charging_current(m.electrical,m.current,time_input,double(time_input)+horizon));
     for(int i=offsets[object]+lane;i<offsets[object+1];i+=128)
         q+=c.internal_short_degradation_limited
-            ?internal_short_accessible_bound(c,state[i],horizon,speed)
+            ?internal_short_accessible_bound(c,state[i],horizon,speed,charge_aging)
             :state[i].precursor_charge_energy_j;
     __shared__ double sums[128];sums[lane]=q;__syncthreads();
     for(int stride=64;stride;stride/=2) {
@@ -61,7 +64,8 @@ template<bool Leading>
 __global__ void shared_short_kernel(const int* ids, const int* offsets,
                                     const DeviceVolume* volumes, const Material* materials,
                                     const ThermalState* old, ThermalState* local,
-                                    double* heat, const double* step, double speed) {
+                                    double* heat, const double* step, double speed,
+                                    DeviceScalar time_input, const ElectricalState* electrical) {
     const int object=ids[blockIdx.x],lane=threadIdx.x;
     const auto& m=materials[object];const auto& c=m.conversion;
     const double dt=*step;
@@ -69,11 +73,15 @@ __global__ void shared_short_kernel(const int* ids, const int* offsets,
         degradation_short_stage<Leading>(object,lane,offsets,volumes,m,old,local,heat,dt,speed);
         return;
     }
+    const double charging=m.electrical.enabled
+        ? (m.electrical.voltage_limited_current ? electrical[object].step_charge_c
+           : positive_current_integral(m.electrical,m.current,time_input,dt))/dt : 0.;
+    const double charge_aging=charge_degradation_rate(c,m.electrical,charging);
     double reserve=0.,exposure=0.;
     for(int i=offsets[object]+lane;i<offsets[object+1];i+=128) {
         const auto& s=old[i];const double f=volumes[i].capacity_j_per_k/m.capacity;
         const double d=s.degraded_mass_kg/(c.mass_kg*f),h=healthy_mass(s)/(c.mass_kg*f);
-        const double r=degradation_rate(c,s.temperature_k)*speed;
+        const double r=degradation_rate(c,s.temperature_k)*speed+charge_aging;
         const double first=internal_short_exposure(c,d,h,r,.5*dt)*speed;
         const double x=Leading?first:fmax(0.,internal_short_exposure(c,d,h,r,dt)*speed-first);
         reserve+=(Leading?s:local[i]).precursor_charge_energy_j;
@@ -89,7 +97,7 @@ __global__ void shared_short_kernel(const int* ids, const int* offsets,
         const auto& previous=old[i];auto s=Leading?previous:local[i];
         const double f=volumes[i].capacity_j_per_k/m.capacity;
         const double d=previous.degraded_mass_kg/(c.mass_kg*f),h=healthy_mass(previous)/(c.mass_kg*f);
-        const double r=degradation_rate(c,previous.temperature_k)*speed;
+        const double r=degradation_rate(c,previous.temperature_k)*speed+charge_aging;
         const double first=internal_short_exposure(c,d,h,r,.5*dt)*speed;
         const double x=Leading?first:fmax(0.,internal_short_exposure(c,d,h,r,dt)*speed-first);
         // Debit every inventory by the same fraction; credit heat to open paths.

@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "protocol capacity aging",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L03",
+    "condition": {
+      "temperature_c": 40.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp(-exp(p0)*sqrt(x)-exp(p1)*x^p2); x=positive nominal charges/1000",
+    "source_series": "data/calibration/model-ncr-all-protocols-20261120-r3/L03/sources",
+    "source_manifest_sha256": "028491a59de454f60e9ab3f880af8509f55172e1c4cd4b8670bbc4a14e855cd8",
+    "training_cells": [
+      "2_009"
+    ],
+    "development_cells": [
+      "2_010"
+    ],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total L03 protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "40 C nominal chamber, mean SOC25%, swing2.5%; other cycling regimes not yet identified",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ],
+    "family": "sqrt_plus_power",
+    "parameters": [
+      -2.612161782974661,
+      -7.151792193306542,
+      5.999998362690927
+    ],
+    "selection": [
+      {
+        "family": "power",
+        "withheld_training_rmse_fraction": 0.010629555549262596
+      },
+      {
+        "family": "sqrt_plus_power",
+        "withheld_training_rmse_fraction": 0.0069492079674746375
+      }
+    ],
+    "retained_prior": "examples/battery-models/panasonic-ncr18650b-l03-aging-v2.json",
+    "retained_prior_sha256": "699e5aec6e20ad2015b4e7b761a83831e63ddda49eb79f578b6c9c6fa9f25aa3"
+  },
+  "qualification": "candidate",
+  "native_installed": false,
+  "evidence": {
+    "source_profile": "data/calibration/model-ncr-all-protocols-20261120-r3/L03/frozen-candidate.json",
+    "source_sha256": "9504726fcdb559fa56e2f41f28a797db196a036cfeb16a182249e52ff1465300",
+    "report": "data/calibration/model-ncr-all-protocols-20261120-r3/L03/report.json",
+    "report_sha256": "173c790acc5a77646e49707ecfa7231cd8fd4331188f89fd7ab7f5a1a52061cf",
+    "plan": "data/calibration/model-ncr-all-protocols-20261120-r3/plan.json",
+    "qualification_scope": "All usable unsealed source histories; training-only family choice. Other-cell failures preserved, no universal chemistry/native promotion."
+  },
+  "registry_record": "ae1390cb21f9a371e9b01d05ee31dc0f2709421d32bb01610e48d1886ef1cb25"
+}

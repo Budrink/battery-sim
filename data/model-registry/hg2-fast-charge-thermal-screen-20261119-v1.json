@@ -1,0 +1,26 @@
+{
+  "model_id": "lg-inr18650hg2",
+  "cells": [
+    "P044_1_S11_C00",
+    "P056_1_S16_C00"
+  ],
+  "source_archive": "data/experiments/hg2-kit-v2/raw/cell_log_age_ultracompr.7z",
+  "source_sha256": "facce9aed8719913c98e0a293b0c3e599d74b42d62dc2f550863364f5a2b05e6",
+  "prefix_days": 12,
+  "selection": "Nominal +5A charge / -3A discharge, full SOC,25/40C; chosen by protocol before decoding new temperature logs",
+  "profiles": {
+    "examples/battery-models/lg-inr18650hg2-electrical-v3.json": "465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+    "examples/battery-models/lg-inr18650hg2-v1.json": "4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
+    "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json": "bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf"
+  },
+  "scope": "New thermal-condition screen; capacity/aging summaries of these cells were previously exposed, so NOT whole-cell independent validation",
+  "soc": "Publisher SOC conditioning explicitly retained; no free SOC closure claim",
+  "parameters_refitted": false,
+  "scoring": "All rows and declared boundary-qualified/regular-phase subsets separately; no residual-based exclusion",
+  "screening_limits": {
+    "shell_rmse_k": 0.5,
+    "shell_max_abs_k": 1.5,
+    "meaning": "Existing weak-excitation thermal screening thresholds; not sensor uncertainty"
+  },
+  "final_validation_opened": false
+}

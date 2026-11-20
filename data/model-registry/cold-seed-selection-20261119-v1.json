@@ -1,0 +1,226 @@
+{
+  "lg-inr18650hg2": {
+    "profile": "examples/battery-models/lg-inr18650hg2-cold-seed-v1.json",
+    "groups": {
+      "0degC": {
+        "score": [
+          false,
+          0.028478417520001683,
+          0.2459100858489105
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/lg-inr18650hg2/lg-inr18650hg2/0degC/parameters.json",
+        "sha256": "0a9cc45760d4e5fa7f36edfcf617d28709bebbcec41063401e2a15dd9d84e37d",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.028478417520001683,
+          "dev_baseline_mean_rms_v": 0.03535238770572675,
+          "dev_max_abs_v": 0.2459100858489105,
+          "rc_max_interval_residual_j": 7.105427357601002e-14,
+          "development_screen_passed": true
+        }
+      },
+      "10degC": {
+        "score": [
+          false,
+          0.03803349500130748,
+          0.23063501043683532
+        ],
+        "path": "data/calibration/model-cold-temperature-20261119-r2/lg-inr18650hg2/lg-inr18650hg2/10degC/parameters.json",
+        "sha256": "98f10460519372f7b8c857bccf421b3865e5f859226d28b40aec8b797152ece2",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 15,
+          "development_experiments": 12,
+          "dev_mean_rms_v": 0.03803349500130748,
+          "dev_baseline_mean_rms_v": 0.03733789047335793,
+          "dev_max_abs_v": 0.23063501043683532,
+          "rc_max_interval_residual_j": 1.092459456231154e-13,
+          "development_screen_passed": true
+        }
+      },
+      "n10degC": {
+        "score": [
+          true,
+          0.04254596740831354,
+          0.370162817093886
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/lg-inr18650hg2/lg-inr18650hg2/n10degC/parameters.json",
+        "sha256": "22c87385def9d6a3aa2958953006c6c68a4d4bb61f68fd50cf727e627dc8b3c5",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 16,
+          "development_experiments": 13,
+          "dev_mean_rms_v": 0.04254596740831354,
+          "dev_baseline_mean_rms_v": 0.05733340134400254,
+          "dev_max_abs_v": 0.370162817093886,
+          "rc_max_interval_residual_j": 3.552713678800501e-14,
+          "development_screen_passed": false
+        }
+      },
+      "n20degC": {
+        "score": [
+          true,
+          0.13591222911429315,
+          0.5742841834414847
+        ],
+        "path": "data/calibration/model-cold-temperature-soc-20261119-r2/lg-inr18650hg2/lg-inr18650hg2/n20degC/parameters.json",
+        "sha256": "fa7d85928df89014790ded9534e5d80279a9366ba91531017f21f85a5fe8165e",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 16,
+          "development_experiments": 13,
+          "dev_mean_rms_v": 0.13591222911429315,
+          "dev_baseline_mean_rms_v": 0.1999176246452511,
+          "dev_max_abs_v": 0.5742841834414847,
+          "rc_max_interval_residual_j": 6.181721801112872e-13,
+          "development_screen_passed": false
+        }
+      }
+    }
+  },
+  "samsung-inr21700-30t": {
+    "profile": "examples/battery-models/samsung-inr21700-30t-cold-seed-v1.json",
+    "groups": {
+      "-20degC": {
+        "score": [
+          true,
+          0.21925819629360338,
+          0.9118117133299712
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/samsung-inr21700-30t/samsung-inr21700-30t/-20degC/parameters.json",
+        "sha256": "5be387021251979faefca6214bd505ca35c57c3be4dbc1f64798b564da56a3cd",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.21925819629360338,
+          "dev_baseline_mean_rms_v": 0.27526881789987523,
+          "dev_max_abs_v": 0.9118117133299712,
+          "rc_max_interval_residual_j": 1.2505552149377763e-12,
+          "development_screen_passed": false
+        }
+      },
+      "-10degC": {
+        "score": [
+          true,
+          0.08010681821014712,
+          0.8128940105167022
+        ],
+        "path": "data/calibration/model-cold-temperature-soc-20261119-r2/samsung-inr21700-30t/samsung-inr21700-30t/-10degC/parameters.json",
+        "sha256": "67fdef063f9233313ebe3e42082cd0562feb96ecade2df807e7603db4b9fe364",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.08010681821014712,
+          "dev_baseline_mean_rms_v": 0.15389152365353656,
+          "dev_max_abs_v": 0.8128940105167022,
+          "rc_max_interval_residual_j": 5.6288307348495437e-14,
+          "development_screen_passed": false
+        }
+      },
+      "0degC": {
+        "score": [
+          true,
+          0.11845411033471014,
+          0.8449575358967389
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/samsung-inr21700-30t/samsung-inr21700-30t/0degC/parameters.json",
+        "sha256": "f2996573aaaaa56021188a5ff0b3c3692ccc227d5a1ba9218b8f01d7d11b2065",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.11845411033471014,
+          "dev_baseline_mean_rms_v": 0.13677772482009312,
+          "dev_max_abs_v": 0.8449575358967389,
+          "rc_max_interval_residual_j": 1.4779288903810084e-12,
+          "development_screen_passed": false
+        }
+      },
+      "10degC": {
+        "score": [
+          true,
+          0.05050530817631244,
+          0.40147116652297576
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/samsung-inr21700-30t/samsung-inr21700-30t/10degC/parameters.json",
+        "sha256": "7f97fc2306524b5bd61cdae95b5a13200fcabd09f823e2408034e1324b51404c",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 15,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.05050530817631244,
+          "dev_baseline_mean_rms_v": 0.058663547991400694,
+          "dev_max_abs_v": 0.40147116652297576,
+          "rc_max_interval_residual_j": 2.842170943040401e-14,
+          "development_screen_passed": false
+        }
+      }
+    }
+  },
+  "turnigy-graphene-5000mah-65c": {
+    "profile": "examples/battery-models/turnigy-graphene-5000mah-65c-cold-seed-v1.json",
+    "groups": {
+      "-10 degC": {
+        "score": [
+          true,
+          0.04877520969905252,
+          0.6581153217712865
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/turnigy-graphene-5000mah-65c/turnigy-graphene-5000mah-65c/-10 degC/parameters.json",
+        "sha256": "cf94c3dabe3e5194eb8cd2671584fbcb35f96a3c368bf0dba37f8a72e3816523",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.04877520969905252,
+          "dev_baseline_mean_rms_v": 0.0600185718867322,
+          "dev_max_abs_v": 0.6581153217712865,
+          "rc_max_interval_residual_j": 6.039613253960852e-14,
+          "development_screen_passed": false
+        }
+      },
+      "0 degC": {
+        "score": [
+          true,
+          0.03939327471770523,
+          0.4509353248264185
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/turnigy-graphene-5000mah-65c/turnigy-graphene-5000mah-65c/0 degC/parameters.json",
+        "sha256": "ecb90c2f5fee484de8e804e482f6de0589d1063349be0ba6869f7eac086f4cf6",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 13,
+          "development_experiments": 10,
+          "dev_mean_rms_v": 0.03939327471770523,
+          "dev_baseline_mean_rms_v": 0.045276817172627735,
+          "dev_max_abs_v": 0.4509353248264185,
+          "rc_max_interval_residual_j": 1.4210854715202004e-13,
+          "development_screen_passed": false
+        }
+      },
+      "10 degC": {
+        "score": [
+          true,
+          0.027897384181058613,
+          0.42926158627944
+        ],
+        "path": "data/calibration/model-cold-temperature-20261119-r1/turnigy-graphene-5000mah-65c/10 degC/parameters.json",
+        "sha256": "c819feed6872e5b0731e53d8cf5a07e10ff3fc4989ac0257228b9b66c49f9409",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.027897384181058613,
+          "dev_baseline_mean_rms_v": 0.033892272979930714,
+          "dev_max_abs_v": 0.42926158627944,
+          "rc_max_interval_residual_j": 2.842170943040401e-14,
+          "development_screen_passed": false
+        }
+      }
+    }
+  }
+}

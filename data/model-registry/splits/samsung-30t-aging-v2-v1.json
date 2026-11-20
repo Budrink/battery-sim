@@ -1,0 +1,21 @@
+{
+  "model_id": "samsung-inr21700-30t",
+  "dataset": "Borealis 10.5683/SP3/UYPYDJ",
+  "version": 2,
+  "fit": [
+    "CONSTANT CURRENT first cell",
+    "BOOST CHARGING",
+    "BOOST CHARGING WITH REST",
+    "BOOST CHARGING WITH NEGATIVE PULSES"
+  ],
+  "development_check": [
+    "BOOST CHARGING WITH NEGATIVE PULSES 1s PERIOD"
+  ],
+  "final_validation": [
+    "CONSTANT CURRENT SECOND CELL"
+  ],
+  "unit": "whole physical cell, all cycle summaries, capacities, resistance and raw traces",
+  "format_version": 1,
+  "selection": "Protocol identity fixed from publisher metadata before reading numeric observations",
+  "final_validation_opened": false
+}

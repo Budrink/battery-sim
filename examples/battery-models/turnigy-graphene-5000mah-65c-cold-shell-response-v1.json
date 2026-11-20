@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "model_id": "turnigy-graphene-5000mah-65c",
+  "component": "turnigy-graphene-5000mah-65c-cold-shell-response-v1",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "turnigy-graphene-5000mah-65c",
+    "qualification": "candidate",
+    "native_installed": false,
+    "fixture_groups": {
+      "-10 degC": {
+        "log_boundary_conductance": -1.7748507251399575,
+        "training_objective": 0.5452750405781868
+      },
+      "0 degC": {
+        "log_boundary_conductance": -2.002599432808454,
+        "training_objective": 10.46952923134761
+      },
+      "10 degC": {
+        "log_boundary_conductance": -1.1275899984962683,
+        "training_objective": 0.6478465162596275
+      }
+    },
+    "retained_electrical": "examples/battery-models/turnigy-graphene-5000mah-65c-cold-seed-v1.json",
+    "retained_thermal": "data/calibration/model-turnigy-warm-shell-20261120-r3/frozen-candidate.json",
+    "source_plan": "data/calibration/model-turnigy-cold-shell-20261120-r1/plan.json"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-turnigy-cold-shell-20261120-r1/frozen-candidate.json",
+    "source_sha256": "c5ad6024169337a8e89ed4cb0d24f707a75e5727c6e876d86d39e409b662fd07",
+    "report": "data/calibration/model-turnigy-cold-shell-20261120-r1/report.json",
+    "report_sha256": "64c06bdf4b473606b3023af11dd822ce09d428f3318c9d46d82ae81d653423da",
+    "plan": "data/calibration/model-turnigy-cold-shell-20261120-r1/plan.json",
+    "scope": "Conditional offline component. No final test opened; no native promotion. Failures remain in report."
+  },
+  "registry_record": "6049efd80e66f16157ba4f7ba7aaff15d1f5e89e3fefa6a3408651b8c9af678e"
+}

@@ -1,0 +1,47 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "profile_path": "examples/battery-models/lg-inr18650hg2-electrical-v3.json",
+  "profile_sha256": "465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+  "policy_path": "data/model-registry/splits/hg2-mcmaster-v2-v1.json",
+  "policy_sha256": "4d68f0d56995060e65c720f6d2eafcdf6de29fb0b184dada17e5e24cf07fe05a",
+  "source": "data/experiments/hg2-mcmaster-v2",
+  "files": [
+    {
+      "path": "raw/25degC/10-31-18_15.54 552_PausCycl_25degC_LGHG2.mat",
+      "role": "final_validation",
+      "sha256": "4c624097ab6901754cb4d5f336b3144fdfc2d453f50b991f7ed0c19cca88e348",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/40degC/11-08-18_17.50 562_PausCycl_40degC_LGHG2.mat",
+      "role": "final_validation",
+      "sha256": "79465f8e131704728a31a7ca251168324fb9468cb6dcac44fef651a839b235f3",
+      "previously_scored": false
+    }
+  ],
+  "readme": "data/experiments/hg2-mcmaster-v2/raw/Readme file - Description of Experimental Tests.txt",
+  "readme_sha256": "809c0045eabcf4913a380ad520e4016f52a9c4186e6d15958992df3baf0e1427",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_electrical_validation.py": "77a24a3bc8d9559023622c093fa7dc4699bcf22f3bbe60989256dcbf90e35d64",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "09903a3e80dde82bd6b4e867c742f033ff5f405f6af14bee41d9075d0b73a7a0",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810"
+  },
+  "output": "data/calibration/model-hg2-electrical-validation-20261119-r1",
+  "scope": "Warm 25/40 C whole PausCycl electrical protocols on the same source cell; not independent-cell/thermal/aging validation",
+  "initial_condition": "SOC=1 after source-declared 1C charge to 4.2 V / 50 mA cutoff; Vp=R1*0.05 A. No fitted offset, resets, or temperature correction.",
+  "current_convention": "Linear source current; exact signed charge integration; Ah counter used for diagnostics only",
+  "scoring": "All rows without prefix selection; time-weighted and row-weighted voltage errors; no target-based cut",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "soc_min_allowed": -0.03,
+    "soc_max_allowed": 1.03,
+    "absolute_throughput_ah_min": 0.3,
+    "rc_residual_j_max": 1e-06,
+    "rationale": "First-pass engineering electrical tolerances, not claimed instrument accuracy"
+  },
+  "after_opening": "No refitting against these outcomes; any subsequent fitting spends independence",
+  "created_at": "2026-11-19T13:36:29.465334+00:00"
+}

@@ -1,0 +1,1008 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-e66-electrical-v2-validation",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "lg-e66",
+    "component": "electrical",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": {
+      "model_id": "lg-e66",
+      "nominal_capacity_ah": 65.0,
+      "temperature_groups": {
+        "25degC": {
+          "tau_s": 300.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.8661566832747973,
+            3.0463374461040376,
+            3.165080803681828,
+            3.3060524598631997,
+            3.492179767848261,
+            3.5578438077060333,
+            3.6212453463645637,
+            3.6687752243355667,
+            3.739690113640063,
+            3.8593894297092635,
+            3.9647159004853845,
+            4.070878453479581,
+            4.12643904745866,
+            4.188201492991755
+          ],
+          "r0_ohm": [
+            0.0017021399327111922,
+            0.0014894587381485346,
+            0.0015188116357272951,
+            0.0014731545085825634,
+            0.001068886087162039,
+            0.001057192523111348,
+            0.0010240799703208911,
+            0.0010101790976393124,
+            0.001002584492411365,
+            0.0010433033599686623,
+            0.0010472677136826299,
+            0.0010324984879292827,
+            0.0010645019406247671,
+            0.0010500953830903808
+          ],
+          "r1_ohm": 0.003384465968617555,
+          "polarization_capacitance_f": 88640.27671772995,
+          "c20_discharge_capacity_ah": 61.2034,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.024855432898990785
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.024327284860468125
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.023361568819576035
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.02227729051129319
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.021345645304982192
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.021143301286811942
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "Measured 40 C C/20 capacity; source Ah conditional SOC",
+          "ocv_prior_measured_soc_range": [
+            0.007561671410411863,
+            1.0
+          ],
+          "ocv_monotonic": true,
+          "sources": [
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/25degC/Part 2 (C_20Dis redone at 40degC)/08-06-23_15.10 31976_C20Dis.mat",
+              "sha256": "6b2506b35c65c9ed14a94ba106120253c4bcaad21300686b2795df259766da4b"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/25degC/Part 1 (Full Char - C_20Dis at 25degC)/08-01-23_20.59 31974_C20DisCh.mat",
+              "sha256": "e7e1f037ef9130a02f7a468e17074d8893b92e6fdf63a4ac5903842da5ef3b72"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/25degC/Part 1 (Full Char - C_20Dis at 25degC)/07-28-23_02.06 31974_HPPC.mat",
+              "sha256": "e4b8b271c6a80d294510299a49bd0bcf37f7f1ae0bc973d52c244f6f452d73db"
+            }
+          ],
+          "capacity_reference_after_test": true,
+          "current_interpolation": "right_hold"
+        },
+        "10degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.868062220675396,
+            3.0003985153869976,
+            3.143930291903298,
+            3.301341923466374,
+            3.490503074146068,
+            3.555967928569261,
+            3.617641682075137,
+            3.662876531339418,
+            3.7341987910775924,
+            3.8490716828041736,
+            3.961728782174454,
+            4.068694098625909,
+            4.124987117920307,
+            4.188226847377744
+          ],
+          "r0_ohm": [
+            0.002540187952255524,
+            0.002540187952802185,
+            0.0024271929228930037,
+            0.0020485604139286006,
+            0.0014674252817153703,
+            0.0014156912074826207,
+            0.0013883898196269187,
+            0.0013709457260607705,
+            0.0013667071258902561,
+            0.0014581610965142275,
+            0.0014057991011477968,
+            0.0013917371391747528,
+            0.0014169994989407107,
+            0.0014266861395088792
+          ],
+          "r1_ohm": 0.0028469691447192925,
+          "polarization_capacitance_f": 35125.07333824999,
+          "c20_discharge_capacity_ah": 60.9142,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.030008792340868517
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.029091725338544337
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.02740169843586094
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.02530135259552116
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.024004161898503486
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.02517980976572159
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "Measured 40 C C/20 capacity; source Ah conditional SOC",
+          "ocv_prior_measured_soc_range": [
+            0.0139146537260606,
+            1.0
+          ],
+          "ocv_monotonic": true,
+          "sources": [
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/10degC/08-25-23_18.43 32005_C20Dis.mat",
+              "sha256": "f3a1032f2e423dac08a30c82e29f1fd1e76040c538c55ac9eb473980ba6c0c72"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/10degC/09-01-23_09.10 32005_C20DisCh.mat",
+              "sha256": "e0e6ca7045c3227879f3a597f9a36fba17e2032f86932422da8f6e75ee66db9f"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/10degC/08-27-23_07.58 32005_HPPC.mat",
+              "sha256": "e6483ac3be83e75fa553fc25ca4167f9971fbf91ae213f49597f6b5ef47587ff"
+            }
+          ],
+          "capacity_reference_after_test": false,
+          "current_interpolation": "right_hold"
+        },
+        "0degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.852581555173289,
+            2.949920492290295,
+            3.1193098998380573,
+            3.2896290990679065,
+            3.4856424164505744,
+            3.5530823351847256,
+            3.614023873558564,
+            3.6605974709988702,
+            3.7318832962398183,
+            3.8417391495863265,
+            3.959793470647541,
+            4.066610369746148,
+            4.122646073058693,
+            4.1887532118557855
+          ],
+          "r0_ohm": [
+            0.0039679023385034455,
+            0.0039679023405329705,
+            0.0036448549125249973,
+            0.0031561142908313046,
+            0.0020620975881344076,
+            0.0019547210621501834,
+            0.0018743017486456443,
+            0.0019517335457819047,
+            0.0019369856938392263,
+            0.0021052658741060265,
+            0.0019848832485271153,
+            0.0020208144007001433,
+            0.0020569905539854806,
+            0.0020621320910461
+          ],
+          "r1_ohm": 0.003370615946229636,
+          "polarization_capacitance_f": 29668.167953652446,
+          "c20_discharge_capacity_ah": 60.7479,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.024165214575371186
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.023559577437968944
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.022005005496270123
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.01990207793321884
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.018162102138135044
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.019478734112442057
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "Measured 40 C C/20 capacity; source Ah conditional SOC",
+          "ocv_prior_measured_soc_range": [
+            0.017274671223202698,
+            1.0
+          ],
+          "ocv_monotonic": true,
+          "sources": [
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/0degC/10-02-23_03.37 32020_C20Dis.mat",
+              "sha256": "9d797053fe3ec376e31b791dc75e80d53d4c30e55f135d28eee5ac52c8f99760"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/0degC/10-08-23_23.35 32020_C20DisCh.mat",
+              "sha256": "86197a6edd9530223b833d681490def175294fece6d3d69f3ba202f39a7a8d47"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/0degC/10-03-23_18.12 32020_HPPC.mat",
+              "sha256": "770a5f3990e26742b7b16c64297e6e5ca368e1e52624cbe8c96ccf3f4ba229a1"
+            }
+          ],
+          "capacity_reference_after_test": false,
+          "current_interpolation": "right_hold"
+        },
+        "-10degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.8633561032174124,
+            2.906195973300757,
+            3.104018060972063,
+            3.284071035924725,
+            3.488380019723962,
+            3.5490172743412036,
+            3.610359659002611,
+            3.6596794713473773,
+            3.7318094559897093,
+            3.8332922585787204,
+            3.952479760003195,
+            4.06385787973971,
+            4.120101868383819,
+            4.190115239500124
+          ],
+          "r0_ohm": [
+            0.005137062908380826,
+            0.00513706290179336,
+            0.005137062888618392,
+            0.004930161628940775,
+            0.003713401867630629,
+            0.003350210060351106,
+            0.003215478767921719,
+            0.003207974711975956,
+            0.0031635840248543544,
+            0.0031736823649159297,
+            0.003269732220897271,
+            0.0033122201969800658,
+            0.0033338542545993687,
+            0.0033233169004919477
+          ],
+          "r1_ohm": 0.004751424988984097,
+          "polarization_capacitance_f": 21046.317732436943,
+          "c20_discharge_capacity_ah": 59.8126,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.0243649855825733
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.02356479306856741
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.021007836794105478
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.01737430272578957
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.01493877849421889
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.015972735575172013
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "Measured 40 C C/20 capacity; source Ah conditional SOC",
+          "ocv_prior_measured_soc_range": [
+            0.021891708436015178,
+            1.0
+          ],
+          "ocv_monotonic": true,
+          "sources": [
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/-10degC/03-25-24_18.04 32268_C20Dis.mat",
+              "sha256": "6d5a9e936df5fde393af37963dda99a5eb8b3e293bcf866c4dbb5fc0e8d5b7b3"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/-10degC/04-01-24_03.21 32268_C20DisCh.mat",
+              "sha256": "3ff66271714377fa1ed064b3c060652b1ce841c1384ac6ff248e552447843aee"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/-10degC/03-27-24_11.19 32268_HPPC.mat",
+              "sha256": "79ab460db99339b6c23cb5e8c5c807c63d96068eff6d1804f3d84f8a765ee3b7"
+            }
+          ],
+          "capacity_reference_after_test": false,
+          "current_interpolation": "right_hold"
+        },
+        "-20degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.8997998326936423,
+            2.899799859416767,
+            2.899799914061298,
+            3.183864140473086,
+            3.479280742118771,
+            3.5407805062083884,
+            3.6006944284553892,
+            3.6550101472550534,
+            3.7286454720962374,
+            3.826188223895717,
+            3.9386201270563785,
+            4.05738870229622,
+            4.115157724939449,
+            4.1939077995977305
+          ],
+          "r0_ohm": [
+            0.007284480101152356,
+            0.007284480091350918,
+            0.007284480071748031,
+            0.007284480042343678,
+            0.006887496830453674,
+            0.005548891452119581,
+            0.004982029523507839,
+            0.004795861326374615,
+            0.004671180337920063,
+            0.004793582122113691,
+            0.0048920017449288825,
+            0.0049883128807016825,
+            0.0050746034621681185,
+            0.005111515517891339
+          ],
+          "r1_ohm": 0.007671241494042348,
+          "polarization_capacitance_f": 13035.699642315023,
+          "c20_discharge_capacity_ah": 59.9682,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.03532114736387414
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.03386986987778086
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.030735744734032514
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.027166403605302324
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.026538583569354117
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.029228779978837088
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "Measured 40 C C/20 capacity; source Ah conditional SOC",
+          "ocv_prior_measured_soc_range": [
+            0.07106099566103374,
+            1.0
+          ],
+          "ocv_monotonic": true,
+          "sources": [
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/-20degC/05-05-24_18.51 32339_C20Dis.mat",
+              "sha256": "0365066aa5aeea245f08c93006fbe84f2f0026589e7ea296aaa22f3ff2357455"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/-20degC/05-12-24_04.17 32339_C20DisCh.mat",
+              "sha256": "9237aec340f22c0efcb00f55d811093abc710c0658a1acc7a0d35fdf0423c1df"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/-20degC/05-07-24_14.05 32339_HPPC.mat",
+              "sha256": "c953cc5a3d11bd9ce0f221308d5b2c00025a82c6e64671939cf123fa067e78b2"
+            }
+          ],
+          "capacity_reference_after_test": false,
+          "current_interpolation": "right_hold"
+        },
+        "40degC": {
+          "tau_s": 100.0,
+          "soc": [
+            0.0,
+            0.025,
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            0.95,
+            1.0
+          ],
+          "ocv_v": [
+            2.87219332006515,
+            3.0534733263105145,
+            3.1684166105878426,
+            3.2744627701642868,
+            3.4910121929213127,
+            3.551908879762049,
+            3.6159284778798804,
+            3.669472621025271,
+            3.73939674347632,
+            3.8571151262311676,
+            3.9615867892138814,
+            4.068796551770076,
+            4.12549721506691,
+            4.186330954571525
+          ],
+          "r0_ohm": [
+            0.0012831013373397545,
+            0.001298657883700335,
+            0.001215416931697677,
+            0.001207762030207717,
+            0.0008163261440094838,
+            0.0007571799678545595,
+            0.0006646671110829023,
+            0.0006474510473388551,
+            0.0006705010101044609,
+            0.0006550593450166925,
+            0.0006560362153956408,
+            0.0006960125404524994,
+            0.0007491779315651168,
+            0.0008062874758845344
+          ],
+          "r1_ohm": 0.0023941872955974023,
+          "polarization_capacitance_f": 41767.82667917708,
+          "c20_discharge_capacity_ah": 62.1746,
+          "selection": [
+            {
+              "tau_s": 1.0,
+              "heldout_hppc_block_rmse_v": 0.03766189041997293
+            },
+            {
+              "tau_s": 3.0,
+              "heldout_hppc_block_rmse_v": 0.03666142861223547
+            },
+            {
+              "tau_s": 10.0,
+              "heldout_hppc_block_rmse_v": 0.03398351794560333
+            },
+            {
+              "tau_s": 30.0,
+              "heldout_hppc_block_rmse_v": 0.03041033348818879
+            },
+            {
+              "tau_s": 100.0,
+              "heldout_hppc_block_rmse_v": 0.027787988867469623
+            },
+            {
+              "tau_s": 300.0,
+              "heldout_hppc_block_rmse_v": 0.028666215300798197
+            }
+          ],
+          "initial_rc_voltage_v": 0.0,
+          "capacity_axis": "Measured 40 C C/20 capacity; source Ah conditional SOC",
+          "ocv_prior_measured_soc_range": [
+            0.006407761368790399,
+            1.0
+          ],
+          "ocv_monotonic": true,
+          "sources": [
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/40degC/Part 1 (Up to HPPC)/07-03-23_18.18 31964_C20Dis.mat",
+              "sha256": "c78f3951e8dd99bdef956f7937822fb9d521c4aafcfa4066049cf0bba7531abd"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/40degC/Part 2 (GITT to End)/07-10-23_20.47 31966_C20DisCh.mat",
+              "sha256": "a93eb83e146dbb09dd748af1cbc02c8a6fae52b5d97795cb75049da3d00997d4"
+            },
+            {
+              "path": "data/experiments/lg-e66-mcmaster-v1/extracted/Cell Data/Characterization/40degC/Part 1 (Up to HPPC)/07-05-23_04.12 31964_HPPC.mat",
+              "sha256": "12fd285c99fdde48229bd9012904470507f3ee300a1a1ea418de6b2b61572479"
+            }
+          ],
+          "capacity_reference_after_test": false,
+          "current_interpolation": "right_hold"
+        }
+      },
+      "qualification": "candidate",
+      "native_installed": false,
+      "final_validation_opened": false,
+      "retained_prior": "data/calibration/model-electrical-e66-20261119-r1/frozen-candidate.json",
+      "retained_prior_sha256": "2ff1eb21e010420175be0617edb7e49980039447b43902bbf8bb97ec08506b9e",
+      "input_convention_evidence": "data/development/electrical-input-convention-20261119-r1/report.json",
+      "source_manifest_sha256": "387eff5ce128798111a55ea13ab929d6d9794e1e22a77a395775f6060c40448e",
+      "split_policy": {
+        "path": "data/model-registry/splits/lg-e66-mcmaster-v1-v1.json",
+        "sha256": "59a725640f1c05f8d2b53406aadbbf0ff69942ca953b8815e80992b06f4a6100",
+        "counts": {
+          "fit": 52,
+          "development_check": 13,
+          "final_validation": 11
+        }
+      },
+      "limits": [
+        "Single low-mileage donor cell within actual module; not a fresh-cell population",
+        "25 C capacity normalization uses publisher correction measured after characterization",
+        "Temperature groups are conditional; no continuous electrothermal or aging feedback",
+        "C20 OCV prior clamps outside observed SOC support; no cold low-SOC qualification",
+        "Zero initial polarization and full initial SOC assumed; source Ah is not a closed SOC prediction",
+        "Only HPPC and 0.5C checks processed; bundled drive protocols and module thermal replay pending",
+        "First invalid source row ends a prefix; missing tails are never interpolated"
+      ]
+    },
+    "development_scores": {
+      "25degC": {
+        "07-28-23_02.06 31974_HPPC.mat": {
+          "voltage_rmse_v": 0.021928045701747726,
+          "voltage_bias_v": 0.00011588850652977026,
+          "voltage_max_abs_v": 0.20279297531866458,
+          "soc_min": 0.012739488329079895,
+          "soc_max": 1.000016338961561,
+          "soc_out_of_table_rows": 12421,
+          "counter_vs_current_max_error_ah": 0.06608598477672256,
+          "measured_terminal_work_j": -705700.7907067636,
+          "predicted_terminal_work_j": -704868.4440611947,
+          "counter_initial_ah": 0.0,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "e4b8b271c6a80d294510299a49bd0bcf37f7f1ae0bc973d52c244f6f452d73db",
+          "split": "fit",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 403514,
+          "original_rows": 403514,
+          "measured_shell_temperature_range_c": [
+            23.888,
+            28.6235
+          ]
+        },
+        "08-03-23_12.33 31974_Dis_0p5C.mat": {
+          "voltage_rmse_v": 0.060230191953416584,
+          "voltage_bias_v": -0.05745302384469985,
+          "voltage_max_abs_v": 0.08401715661408815,
+          "soc_min": 0.021250453406183367,
+          "soc_max": 1.0,
+          "soc_out_of_table_rows": 0,
+          "counter_vs_current_max_error_ah": 0.0002081143535193064,
+          "measured_terminal_work_j": -780285.234481096,
+          "predicted_terminal_work_j": -767890.03522568,
+          "counter_initial_ah": -0.018,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "181f1966002a769cc69298c62b975b8bee1c8526760df0bfa8baa9e453c754cb",
+          "split": "development_check",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 6638,
+          "original_rows": 6638,
+          "measured_shell_temperature_range_c": [
+            24.7299,
+            25.8874
+          ]
+        }
+      },
+      "10degC": {
+        "08-27-23_07.58 32005_HPPC.mat": {
+          "voltage_rmse_v": 0.01933778973352541,
+          "voltage_bias_v": -0.0007648380877890791,
+          "voltage_max_abs_v": 0.18949539029926754,
+          "soc_min": 0.02567545826753037,
+          "soc_max": 1.0000147748800772,
+          "soc_out_of_table_rows": 12421,
+          "counter_vs_current_max_error_ah": 0.12095005521191382,
+          "measured_terminal_work_j": -705335.3882385094,
+          "predicted_terminal_work_j": -703920.0899667235,
+          "counter_initial_ah": 0.0,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "e6483ac3be83e75fa553fc25ca4167f9971fbf91ae213f49597f6b5ef47587ff",
+          "split": "fit",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 403167,
+          "original_rows": 403167,
+          "measured_shell_temperature_range_c": [
+            9.0501,
+            12.1019
+          ]
+        },
+        "09-03-23_00.41 32005_Dis_0p5C.mat": {
+          "voltage_rmse_v": 0.028360285677653613,
+          "voltage_bias_v": -0.023677308842899404,
+          "voltage_max_abs_v": 0.0821445374042975,
+          "soc_min": 0.03461261906090851,
+          "soc_max": 1.0,
+          "soc_out_of_table_rows": 0,
+          "counter_vs_current_max_error_ah": 0.0009257863832630164,
+          "measured_terminal_work_j": -759839.8319447811,
+          "predicted_terminal_work_j": -754824.4564513208,
+          "counter_initial_ah": -0.0181,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "92e8b89b56b7b0e568ec0baee8855e61a8589a443134d1859f7b563ea94ddf3b",
+          "split": "development_check",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 6516,
+          "original_rows": 6516,
+          "measured_shell_temperature_range_c": [
+            9.6815,
+            11.0495
+          ]
+        }
+      },
+      "0degC": {
+        "10-03-23_18.12 32020_HPPC.mat": {
+          "voltage_rmse_v": 0.014886877031362279,
+          "voltage_bias_v": -0.0007635181785270344,
+          "voltage_max_abs_v": 0.2509014199565578,
+          "soc_min": 0.04818602782976855,
+          "soc_max": 1.0000082307371942,
+          "soc_out_of_table_rows": 12623,
+          "counter_vs_current_max_error_ah": 0.06248096712466378,
+          "measured_terminal_work_j": -703411.0138898074,
+          "predicted_terminal_work_j": -702829.310294536,
+          "counter_initial_ah": 0.0,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "770a5f3990e26742b7b16c64297e6e5ca368e1e52624cbe8c96ccf3f4ba229a1",
+          "split": "fit",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 403251,
+          "original_rows": 403251,
+          "measured_shell_temperature_range_c": [
+            -0.6314,
+            2.9465
+          ]
+        },
+        "10-10-23_19.10 32020_Dis_0p5C.mat": {
+          "voltage_rmse_v": 0.03191407950028176,
+          "voltage_bias_v": -0.026872478550525082,
+          "voltage_max_abs_v": 0.10757022844972974,
+          "soc_min": 0.05430805015482021,
+          "soc_max": 1.0,
+          "soc_out_of_table_rows": 0,
+          "counter_vs_current_max_error_ah": 0.0002141232530661341,
+          "measured_terminal_work_j": -737008.8288892556,
+          "predicted_terminal_work_j": -731446.3952520527,
+          "counter_initial_ah": -0.018,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "0fa96a415a9a5a1b48613752df044fe08ebe5d177d6f29ff59f0200cc9056f5c",
+          "split": "development_check",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 6366,
+          "original_rows": 6366,
+          "measured_shell_temperature_range_c": [
+            0.1052,
+            3.3675
+          ]
+        }
+      },
+      "-10degC": {
+        "03-27-24_11.19 32268_HPPC.mat": {
+          "voltage_rmse_v": 0.012896261763647781,
+          "voltage_bias_v": -0.000990964826709544,
+          "voltage_max_abs_v": 0.3251023981105785,
+          "soc_min": 0.09221468386259757,
+          "soc_max": 1.0000050156655955,
+          "soc_out_of_table_rows": 12017,
+          "counter_vs_current_max_error_ah": 0.062097130719667604,
+          "measured_terminal_work_j": -656523.5576669395,
+          "predicted_terminal_work_j": -658535.9250830326,
+          "counter_initial_ah": 0.0,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "79ab460db99339b6c23cb5e8c5c807c63d96068eff6d1804f3d84f8a765ee3b7",
+          "split": "fit",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 402715,
+          "original_rows": 402715,
+          "measured_shell_temperature_range_c": [
+            -10.1024,
+            -8.6291
+          ]
+        },
+        "04-03-24_00.23 32268_Dis_0p5C.mat": {
+          "voltage_rmse_v": 0.03923639559369119,
+          "voltage_bias_v": -0.01525132084848552,
+          "voltage_max_abs_v": 0.19285807558563262,
+          "soc_min": 0.10951538639015868,
+          "soc_max": 1.0,
+          "soc_out_of_table_rows": 0,
+          "counter_vs_current_max_error_ah": 0.0002301937597195547,
+          "measured_terminal_work_j": -670012.806658935,
+          "predicted_terminal_work_j": -667081.8028198262,
+          "counter_initial_ah": -0.0181,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "bbe53d690c21865b85e5d9c58e148d2dd5b80064c7d141a58db7de1ab45674ad",
+          "split": "development_check",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 5902,
+          "original_rows": 5902,
+          "measured_shell_temperature_range_c": [
+            -9.6815,
+            -7.2611
+          ]
+        }
+      },
+      "-20degC": {
+        "05-07-24_14.05 32339_HPPC.mat": {
+          "voltage_rmse_v": 0.02067983969160192,
+          "voltage_bias_v": -0.001530862471279997,
+          "voltage_max_abs_v": 0.5422349795252983,
+          "soc_min": 0.16160398344455906,
+          "soc_max": 1.0000016675504684,
+          "soc_out_of_table_rows": 12016,
+          "counter_vs_current_max_error_ah": 0.07243162906783596,
+          "measured_terminal_work_j": -578963.2639516854,
+          "predicted_terminal_work_j": -585966.2382800867,
+          "counter_initial_ah": 0.0,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "c953cc5a3d11bd9ce0f221308d5b2c00025a82c6e64671939cf123fa067e78b2",
+          "split": "fit",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 402664,
+          "original_rows": 402664,
+          "measured_shell_temperature_range_c": [
+            -19.8891,
+            -17.0478
+          ]
+        },
+        "05-14-24_00.27 32339_Dis_0p5C.mat": {
+          "voltage_rmse_v": 0.05913254751645455,
+          "voltage_bias_v": -0.003732558634680174,
+          "voltage_max_abs_v": 0.2302787192465381,
+          "soc_min": 0.22276973462601846,
+          "soc_max": 1.0,
+          "soc_out_of_table_rows": 0,
+          "counter_vs_current_max_error_ah": 0.0002229488346188191,
+          "measured_terminal_work_j": -566528.4840880648,
+          "predicted_terminal_work_j": -565893.710600719,
+          "counter_initial_ah": -0.0181,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "5f020e62f11377eca1c517b22fb220f99ceb7c1298f40f3694733cc5e0a2257f",
+          "split": "development_check",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 5165,
+          "original_rows": 5165,
+          "measured_shell_temperature_range_c": [
+            -19.5734,
+            -16.3112
+          ]
+        }
+      },
+      "40degC": {
+        "07-05-23_04.12 31964_HPPC.mat": {
+          "voltage_rmse_v": 0.024115229641052657,
+          "voltage_bias_v": 0.001697465873889186,
+          "voltage_max_abs_v": 0.17972749502038088,
+          "soc_min": 0.00881067188208684,
+          "soc_max": 1.000874955367626,
+          "soc_out_of_table_rows": 23905,
+          "counter_vs_current_max_error_ah": 0.051321319835349044,
+          "measured_terminal_work_j": 110804.0579150042,
+          "predicted_terminal_work_j": 111289.68371858913,
+          "counter_initial_ah": 0.0,
+          "counter_reset_cut_time_s": 170251.3039972633,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "12fd285c99fdde48229bd9012904470507f3ee300a1a1ea418de6b2b61572479",
+          "split": "fit",
+          "nonfinite_suffix_rows_excluded": 5,
+          "finite_prefix_rows": 427365,
+          "original_rows": 427370,
+          "measured_shell_temperature_range_c": [
+            25.0456,
+            43.0405
+          ]
+        },
+        "07-12-23_12.59 31966_Dis_0p5C.mat": {
+          "voltage_rmse_v": 0.03036458146160107,
+          "voltage_bias_v": -0.016878011778127453,
+          "voltage_max_abs_v": 0.13112054223164993,
+          "soc_min": 0.017511974343220382,
+          "soc_max": 1.0,
+          "soc_out_of_table_rows": 0,
+          "counter_vs_current_max_error_ah": 0.004207568708208875,
+          "measured_terminal_work_j": 30906.090001176344,
+          "predicted_terminal_work_j": 37259.772084712284,
+          "counter_initial_ah": -0.0181,
+          "counter_reset_cut_time_s": null,
+          "zero_duration_transitions_retained": 0,
+          "current_interpolation": "right_hold",
+          "source_sha256": "3b4ba1c3984bc6576540530b54fae2445ea620d3ec551abe9508e264cb132626",
+          "split": "development_check",
+          "nonfinite_suffix_rows_excluded": 0,
+          "finite_prefix_rows": 30160,
+          "original_rows": 30160,
+          "measured_shell_temperature_range_c": [
+            24.8351,
+            40.6201
+          ]
+        }
+      }
+    },
+    "source_url": "https://doi.org/10.5683/SP3/7JP3NM",
+    "source_run": "data/calibration/model-electrical-e66-20261119-r2",
+    "source_report_sha256": "6c0ebbc0c1eac45cdea9ecbc75ca01845cde80b35fe7cc987f0c2c0d6fd7e0b5",
+    "final_validation_opened": false,
+    "license": "CC-BY-4.0",
+    "scope": "Source-conditioned single donor E66 in module; fixed temperature groups",
+    "limitations": [
+      "Right-endpoint hold is a source logging convention, not a transferable material law",
+      "Remaining maximum source Ah vs integrated current discrepancy 0.120950 Ah; full coupled model unqualified"
+    ]
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": false,
+      "path": "data/calibration/model-e66-warm-validation-20261119-r1/report.json",
+      "sha256": "0c4f11fb465f03952201653229fbcf18a1ee448e8c68431e2de95e7cc24b6880"
+    },
+    "assessment": {
+      "model_id": "lg-e66",
+      "profile": "examples/battery-models/lg-e66-electrical-v2.json",
+      "profile_sha256": "af0fc9d4bfc969df638b122ea7539ed2dd91a1f0418607e4a12776fd36152848",
+      "validation_report": "data/calibration/model-e66-warm-validation-20261119-r1/report.json",
+      "validation_report_sha256": "0c4f11fb465f03952201653229fbcf18a1ee448e8c68431e2de95e7cc24b6880",
+      "plan": "data/model-registry/validation-plans/82e3940cfe3513c09d99e604fe3d002153ed4f09b24a156f9f239c6294c532ee.json",
+      "qualification": "candidate",
+      "full_campaign_accepted": false,
+      "parameters_unchanged": true,
+      "remaining_sealed_final_files": 9,
+      "limits": [
+        "Whole1C discharges at10/25C fail RMS gates (83.71/125.84mV); maximum error and source/energy gates pass.",
+        "Only initialAh initializes unlogged constant-current prehistory (~2s); all laterSOC integratescurrent.",
+        "Source counter closure<=0.000358Ah; no evidence that integration error explains voltage mismatch.",
+        "25C capacity reference is the publisher correction after characterization; not a capacity forecast.",
+        "Any subsequent fitting cannot reuse these opened cases as independent validation."
+      ]
+    }
+  },
+  "compatibility": {
+    "model_id": "lg-e66",
+    "scope": "Two whole1C discharges at10/25C; single donor E66 in its module, same-source-cell protocol validation only"
+  },
+  "qualification": "candidate",
+  "producer_core": "e3727163694e91e28d31d7ace5da1d5fcbeb1ae388b316ece1f92debb532d1c1",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

@@ -1,0 +1,312 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "calendar_protocol_capacity",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "component": "calendar_protocol_capacity",
+    "qualification": "candidate",
+    "native_installed": false,
+    "nominal_capacity_ah": 3.25,
+    "parameters": [
+      -2.807863861558228,
+      2.629930789674146,
+      0.6520732704108577,
+      -6.735687334065764,
+      13.087420057493718,
+      7.2202475098196,
+      2.412079389620417,
+      -19.999999999999996
+    ],
+    "with_checkup_charge": true,
+    "equation": "C/C0=exp[-exp(p0+p1*X+p2*S)*sqrt(days/365)-exp(p3+p4*X+p5*S)*(days/365)^p6-exp(p7)*Qpositive/3.25Ah]; X=1000*(1/298.15-1/T_K), S=SOC_fraction-0.5",
+    "epsilon": 2.0611536224385653e-09,
+    "temperature_c_range": [
+      0,
+      45
+    ],
+    "soc_fraction_range": [
+      0.15,
+      0.95
+    ],
+    "maximum_days": 555.3546641800785,
+    "training_cells": [
+      "2_021",
+      "2_018",
+      "2_024",
+      "2_063",
+      "2_093",
+      "2_096"
+    ],
+    "development_cells": [
+      "2_022"
+    ],
+    "source_series": "data/calibration/model-ncr18650b-source-20261119-r3",
+    "source_manifest_sha256": "fc83351ff9e889538745fd1cc85d03fbe8f82f49edf5530721bfbe05edeb765f",
+    "final_validation_opened": false,
+    "license": "CC-BY-4.0",
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "attribution": "Galijatovic et al., Ageing Data of Lithium-ion Panasonic NCR18650B Battery Cells, 2023",
+    "limits": [
+      "Elapsed age and charge exposure are strongly correlated; no unique calendar/checkup decomposition claimed",
+      "Repeated reference tests at other temperatures are part of the observed protocol; nominal storage T is not a resolved temperature history",
+      "Capacity is the second ~1C discharge to 2.5 V in RTP25; it is not equilibrium cyclable lithium",
+      "One fit cell per condition; do not extrapolate as universal material kinetics",
+      "Cycling L03 cases are not fitted by this calendar law; gas/thermal/native coupling not installed"
+    ],
+    "family": "sqrt_plus_power",
+    "retained_prior": "data/calibration/model-ncr18650b-calendar-20261119-r2/frozen-candidate.json",
+    "retained_prior_sha256": "e3bca7b188f7d46da3b67dd40394e154dc819fd150c90511300982254efb2ef1",
+    "apparent_activation_energies_j_mol": [
+      21866.46123867291,
+      108814.86483409494
+    ]
+  },
+  "training_report": {
+    "cases": {
+      "2_021": {
+        "protocol": "L201",
+        "split": "fit",
+        "rmse_fraction": 0.013434705238544623,
+        "max_abs_fraction": 0.019869770283960475,
+        "baseline_rmse_fraction": 0.018869367932747558
+      },
+      "2_022": {
+        "protocol": "L201",
+        "split": "development_check",
+        "rmse_fraction": 0.008234164655204258,
+        "max_abs_fraction": 0.021489314280118334,
+        "baseline_rmse_fraction": 0.008282938061597956
+      },
+      "2_018": {
+        "protocol": "C06",
+        "split": "fit",
+        "rmse_fraction": 0.0414301085821078,
+        "max_abs_fraction": 0.10068180483465834,
+        "baseline_rmse_fraction": 0.04664668264673209
+      },
+      "2_024": {
+        "protocol": "L203",
+        "split": "fit",
+        "rmse_fraction": 0.013194297910575317,
+        "max_abs_fraction": 0.020051102958201443,
+        "baseline_rmse_fraction": 0.013819054819773961
+      },
+      "2_063": {
+        "protocol": "L204",
+        "split": "fit",
+        "rmse_fraction": 0.013944111596833678,
+        "max_abs_fraction": 0.02787083769967019,
+        "baseline_rmse_fraction": 0.028798950532335367
+      },
+      "2_093": {
+        "protocol": "L202",
+        "split": "fit",
+        "rmse_fraction": 0.010237034504551575,
+        "max_abs_fraction": 0.022796185245539953,
+        "baseline_rmse_fraction": 0.027969104589791936
+      },
+      "2_096": {
+        "protocol": "L206",
+        "split": "fit",
+        "rmse_fraction": 0.028064702003142903,
+        "max_abs_fraction": 0.06799593034275168,
+        "baseline_rmse_fraction": 0.025848192968820634
+      }
+    },
+    "internal_missing_fit_points_rmse_fraction": 0.02710705193990909,
+    "baseline_internal_score": 0.03283557468785057,
+    "search": [
+      {
+        "success": true,
+        "cost": 0.00146685452231427,
+        "evaluations": 1516,
+        "parameters": [
+          -2.7868685117841907,
+          2.3739121040907825,
+          0.5818180618488942,
+          -7.19814473621243,
+          14.86661118125046,
+          7.594763164172447,
+          2.363467368294109,
+          -19.84495687584093
+        ]
+      },
+      {
+        "success": true,
+        "cost": 0.001466854409135409,
+        "evaluations": 34,
+        "parameters": [
+          -2.7868705144516857,
+          2.3739077617134767,
+          0.581822042792462,
+          -7.19799285578109,
+          14.866620534013585,
+          7.594422840317587,
+          2.3634667501351467,
+          -19.958783681464006
+        ]
+      },
+      {
+        "success": true,
+        "cost": 0.0014668545699868698,
+        "evaluations": 1816,
+        "parameters": [
+          -2.786868953210588,
+          2.37391248402968,
+          0.5818185082412436,
+          -7.1981325227088835,
+          14.866611713605007,
+          7.594735868200819,
+          2.3634673248333686,
+          -19.80061056932406
+        ]
+      }
+    ],
+    "full_search": [
+      {
+        "success": true,
+        "cost": 0.00166403753628434,
+        "evaluations": 22,
+        "parameters": [
+          -2.807863861558228,
+          2.629930789674146,
+          0.6520732704108577,
+          -6.735687334065764,
+          13.087420057493718,
+          7.2202475098196,
+          2.412079389620417,
+          -19.999999999999996
+        ]
+      },
+      {
+        "success": true,
+        "cost": 0.0016640375362853596,
+        "evaluations": 23,
+        "parameters": [
+          -2.8078639082263743,
+          2.6299301514429674,
+          0.6520725370775452,
+          -6.7356872504272385,
+          13.087417331701147,
+          7.2202490231165655,
+          2.4120788709914924,
+          -19.999999999999513
+        ]
+      },
+      {
+        "success": true,
+        "cost": 0.0016640375362966587,
+        "evaluations": 21,
+        "parameters": [
+          -2.8078637036551126,
+          2.6299305424280432,
+          0.6520728038895979,
+          -6.735694219797795,
+          13.08742140456887,
+          7.2202624161133615,
+          2.412079257959945,
+          -19.999988677124932
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "source_run": "data/calibration/model-ncr18650b-calendar-20261119-r3",
+    "report_sha256": "37d187dce663cd76bedbb2a1dcea576fab30a46086ed798ad3dd673ce4fb8036",
+    "final_validation_opened": false,
+    "development_report": "data/calibration/model-ncr18650b-calendar-development-20261119-r1/report.json",
+    "development_sha256": "bcb976cc683041a11fe7a399461d9151d78ec5946e6832b4e1771ce125e28b8d"
+  },
+  "license": "CC-BY-4.0",
+  "attribution": "Galijatovic et al., Zenodo 7896429, v1.0.0",
+  "development_check": {
+    "cases": {
+      "2_022": {
+        "protocol": "L201",
+        "rmse_fraction": 0.008234164655204258,
+        "max_abs_fraction": 0.021489314280118334,
+        "last_measured_ah": 2.9397940635681152,
+        "last_predicted_ah": 3.0060732849446725
+      },
+      "2_019": {
+        "protocol": "C06",
+        "rmse_fraction": 0.0513196712491065,
+        "max_abs_fraction": 0.10182581362139717,
+        "last_measured_ah": 1.429092288017273,
+        "last_predicted_ah": 1.485574115080103
+      },
+      "2_025": {
+        "protocol": "L203",
+        "rmse_fraction": 0.013757950920994777,
+        "max_abs_fraction": 0.023496738288996767,
+        "last_measured_ah": 2.9395689964294434,
+        "last_predicted_ah": 2.9840807269616576
+      },
+      "2_061": {
+        "protocol": "L204",
+        "rmse_fraction": 0.015692416023929498,
+        "max_abs_fraction": 0.02826960960525136,
+        "last_measured_ah": 2.812037467956543,
+        "last_predicted_ah": 2.8184448446171615
+      },
+      "2_094": {
+        "protocol": "L202",
+        "rmse_fraction": 0.009113883363516892,
+        "max_abs_fraction": 0.01962387974216875,
+        "last_measured_ah": 2.860962390899658,
+        "last_predicted_ah": 2.855261085851441
+      },
+      "2_097": {
+        "protocol": "L206",
+        "rmse_fraction": 0.03698991874115486,
+        "max_abs_fraction": 0.10507382711623393,
+        "last_measured_ah": 0.64780193567276,
+        "last_predicted_ah": 0.7012952259126692
+      }
+    },
+    "profile": "data/calibration/model-ncr18650b-calendar-20261119-r3/frozen-candidate.json",
+    "profile_sha256": "881350e2e7f32e3f451ce6b3255c88d9f490c5f32f1cbde555bb50edc6e29ff1",
+    "inputs": [
+      {
+        "path": "data/calibration/model-ncr18650b-source-20261119-r3/2_022.json",
+        "sha256": "4c0d695c861083431e1a24e70053ed09bbb6d872a105601e75faca57c9b7ff1e",
+        "raw_sha256": "18e8a9f318ce54d9497b48b234c808883f1b328cbd526127d21564ac2b989b5d"
+      },
+      {
+        "path": "data/calibration/model-ncr18650b-source-20261119-r4/2_019.json",
+        "sha256": "b2df80042d1460d5848109095d795e3059f56d64270cfa884944d2b6eff5356e",
+        "raw_sha256": "362fb8227cff593ad893830a48febc0534f7fb083eeaf65d66b9723130bb6353"
+      },
+      {
+        "path": "data/calibration/model-ncr18650b-source-20261119-r4/2_025.json",
+        "sha256": "afe295720b1123afeca9932b137250f60eae65133df3fd5dce27350daea636d6",
+        "raw_sha256": "3fea36da0d612fc7ecfec23735d1617381fc8d2147ce80075a8f60bb717d122e"
+      },
+      {
+        "path": "data/calibration/model-ncr18650b-source-20261119-r4/2_061.json",
+        "sha256": "cf353bf4f15f0fe76128135cd1b79a9be8e56ddd79ce3200a7cac8fd5aec3dd9",
+        "raw_sha256": "3e63046c7d3eb12d99bf0dbaac09b643e67e1ef39474ed1c31d34746dda3e652"
+      },
+      {
+        "path": "data/calibration/model-ncr18650b-source-20261119-r4/2_094.json",
+        "sha256": "d9aab45213eacd907c1d350f81b03d787e2f7f96c93393d3ef5642424cc2b94a",
+        "raw_sha256": "4ed8437e4aabf3f79ce4370d0828fcdc9d213518a278e261ab1a7c19f0139f5c"
+      },
+      {
+        "path": "data/calibration/model-ncr18650b-source-20261119-r4/2_097.json",
+        "sha256": "abbc0fe6a478883e27620e2548880c61179612c327e092cdf5272ce839b1e175",
+        "raw_sha256": "9ded0d23539fac9e4afd1716fd134dc8e3b845d679200739eb184654819173af"
+      }
+    ],
+    "parameters_refitted": false,
+    "final_validation_opened": false
+  },
+  "qualification_limits": [
+    "At nominal 95% SOC, whole development cells have 3.70\u20135.13 percentage point RMSE and about 10.5 points maximum error; this domain is NOT qualified",
+    "Calendar/checkup separation is not identified; fitted epsilon hit its lower bound",
+    "Conditioning traces do not record the complete storage interval; boundary history needs further audit"
+  ]
+}

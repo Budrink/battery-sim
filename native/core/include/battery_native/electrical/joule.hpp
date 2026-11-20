@@ -1,5 +1,6 @@
 #pragma once
 #include "battery_native/thermal/constitutive.hpp"
+#include "battery_native/electrical/charge_aging.hpp"
 #include <cmath>
 #ifdef __CUDACC__
 #define JOULE_HD __host__ __device__

@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "kind": "numerical_method",
+  "scope": "hg2-fixed-capacitance-temperature-feedback-v1",
+  "parameters": {
+    "capacitor": "fixed C; interval-positive R; analytic linear-current update",
+    "thermal": "native-derived cylinder; interval heat; iterated impedance feedback"
+  },
+  "evidence": {
+    "numerical_checks": {
+      "accepted": true,
+      "cuda_vs_rc_reference_k": {
+        "HG2": 0.0002110305322844397,
+        "HG2:case:+x": 0.0006440391504725085,
+        "HG2:case:+y": 0.000644039149051423,
+        "HG2:case:-x": 0.0006440391494493269,
+        "HG2:case:-y": 0.0006440391509272558,
+        "HG2:case:-z": 0.0006455418072164321,
+        "HG2:case:+z": 0.0006455418085806741
+      },
+      "halved_interval_delta_k": 9.512544579592941e-06,
+      "mapped_source_relative_energy_error": 6.566265234653201e-06,
+      "thermal_residual_j": 6.019327258854901e-10,
+      "rc_residual_j": 2.8449465006019636e-15,
+      "cuda_residual_j": 7.396749879262643e-11,
+      "profile": "data/calibration/model-hg2-common-capacitance-20261119-r1/frozen-candidate.json",
+      "profile_sha256": "7ee078d72677f6f689fd9480d2d8e3af184e73de800e7cce4b0242d7abb99fd8",
+      "binary_sha256": "5b8dae9b064ded31323119a0011a0a51d8b0a5dd81a1674f3995a03f1d0336b8",
+      "mesh_sha256": "4af0224e828ecbacb36f8d9b65827a68dc4a4e11a8bc990ab0c1306f0752e0dc",
+      "code_sha256": {
+        "qualify_hg2_feedback.py": "dda7aff71fde81c06b454cbbf846779797e03ff91b7b927d62747ddf8e64fb2d",
+        "hg2_feedback.py": "4ed047ed2c561535ab2a2f5207dfaffe935f65bc9efb11bd6e3663f13720d9d1",
+        "heat_bridge.py": "e6bbe0940a03a78af64775ff8d05306dad7e9afd0bde690b3560bf21c91e5ef5",
+        "polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810"
+      },
+      "scope": "Synthetic positive dissipative RC heat into real CUDA steel/core; no native electrical/aging or experimental qualification"
+    },
+    "analytical_tests": "tests/test_battery_characterization.py",
+    "test_suite_count": 49,
+    "experimental_refinement": "data/development/hg2-warm-feedback-20261119-r1/experimental-refinement.json",
+    "experimental_refinement_sha256": "f822760297e821e3ea9343cf09e813b1ee4864fcae04953e23dc4f95b4ab1932",
+    "scope": "Reference RC ledger and thermal heat mapping only; no native RC/aging implementation"
+  },
+  "compatibility": {
+    "geometry": "intact HG2 steel/core",
+    "source": "linear-current RC dissipative heat",
+    "native_electrical": false
+  },
+  "qualification": "numerically_verified",
+  "producer_core": "5b8dae9b064ded31323119a0011a0a51d8b0a5dd81a1674f3995a03f1d0336b8",
+  "transferable_as": "numerical_method",
+  "calibrated": false,
+  "validation_passed": false
+}

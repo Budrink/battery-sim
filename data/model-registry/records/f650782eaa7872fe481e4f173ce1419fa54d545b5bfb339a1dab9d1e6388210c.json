@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "kind": "geometry_prior",
+  "scope": "panasonic-ncr18650b-shell-response-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": [
+      15.139689301892316,
+      -0.4815388878699373,
+      3.5014815176911736,
+      -0.4999999999999845,
+      -0.40320526403568135,
+      0.055861694977958884,
+      0.15812555671698703,
+      0.0030602335531306653
+    ],
+    "geometry": {
+      "kind": "cylinder",
+      "radius_m": 0.009,
+      "length_m": 0.065,
+      "wall_m": 0.0002,
+      "shell_density_kg_m3": 7850.0,
+      "shell_cp_j_kg_k": 500.0,
+      "shell_conductivity_w_m_k": 15.0,
+      "evidence": "Nominal18650 envelope; steel0.2mm finite shell is a prior, not measured NCR material constants"
+    },
+    "electrical": "data/calibration/model-ncr-fresh-shell-20261120-r1/electrical-candidate.json",
+    "electrical_sha256": "379cd0c76957989bc4dbbcac4923bde22e1060b4a20da73f03c319454211c5bd",
+    "source_plan": "data/calibration/model-ncr-fresh-shell-20261120-r1/plan.json"
+  },
+  "evidence": {
+    "source_profile": "data/calibration/model-ncr-fresh-shell-20261120-r1/frozen-candidate.json",
+    "source_sha256": "ccb68d523b0789dab1b918ca6cc5a15cc276cfc577164ad84a10c1acef6a2293",
+    "report": "data/calibration/model-ncr-fresh-shell-20261120-r1/report.json",
+    "report_sha256": "a40898aba3e1cb9ac78f267917f4d1d1981154af4da31f068b84a0a0a1c74c8a",
+    "plan": "data/calibration/model-ncr-fresh-shell-20261120-r1/plan.json",
+    "scope": "Conditional offline component. No final test opened; no native promotion. Failures remain in report.",
+    "numerical_check_report": "data/development/cell-thermal-time-refinement-20261120-r1"
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "fixture": "Source-specific chamber, initial equilibrium ambient proxy",
+    "scope": "Intact cell component; not FSRI gas law"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "geometry_prior",
+  "calibrated": false,
+  "validation_passed": false
+}

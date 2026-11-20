@@ -1,0 +1,857 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-electrical-v5",
+  "parameters": {
+    "model_id": "lg-inr18650hg2",
+    "nominal_capacity_ah": 3.0,
+    "temperature_groups": {
+      "0degC": {
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.811963857339191,
+          3.0713304310552,
+          3.200832702579909,
+          3.3986377477867458,
+          3.5257751956947714,
+          3.6132550542618946,
+          3.669940272460758,
+          3.756411812030888,
+          3.8474599370665903,
+          3.93624483946356,
+          4.031825456267106,
+          4.0846779958398995,
+          4.097039305931051,
+          4.168173391329322
+        ],
+        "r0_ohm": [
+          0.05554502360836692,
+          0.05552647093482413,
+          0.05428268283834328,
+          0.051203737291283136,
+          0.049317091449719616,
+          0.0490889650988029,
+          0.047406593131883425,
+          0.04579666808157469,
+          0.04479048850140462,
+          0.04518953102881271,
+          0.04694830701543698,
+          0.049097763268570196,
+          0.053466569324548366,
+          0.055195491215524285
+        ],
+        "polarization_capacitance_f": 898.8094177930562,
+        "c20_discharge_capacity_ah": 2.59609,
+        "selection": {
+          "fit_block_rmse_v": 0.040788082361373566,
+          "training_nfev": 27,
+          "full_nfev": 18
+        },
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "sources": [
+          "data/experiments/hg2-mcmaster-v2/raw/0degC/11-27-18_20.41 585_C20DisCh_0degC_LGHG2.mat",
+          "data/experiments/hg2-mcmaster-v2/raw/0degC/11-26-18_22.46 585_HPPC_0degC_LGHG2.mat"
+        ],
+        "source_sha256": [
+          "1ab57d4107193a2802c0d1cce695a5bead00289d676e714d26fe63b6cb402da4",
+          "308bb12a50311ca18bab3df23eb1f81166a6d299df7016e76e726e93c103b389"
+        ],
+        "electrical_model": "measured_shell_temperature_fixed_capacitance",
+        "temperature_reference_c": -0.52579,
+        "r0_alpha_per_k": 0.19999999999999998,
+        "r1_reference_ohm": 0.03609067864079445,
+        "r1_alpha_per_k": 0.03986747401695247,
+        "current_interpolation": "right_hold",
+        "temperature_input": "Measured shell; core and autonomous thermal feedback unqualified",
+        "r1_soc": [
+          0.0,
+          0.1,
+          0.2,
+          1.0
+        ],
+        "r1_ohm_by_soc": [
+          0.20113916781789634,
+          0.10297685704790932,
+          0.10363482625229967,
+          0.03609067864079445
+        ],
+        "instantaneous_current_scale_a": 8.896404686598562,
+        "instantaneous_law": "R_eff(SOC,T)*Iscale*asinh(I/Iscale); passive effective fast drop, not identified metallic resistance",
+        "instantaneous_heat": "I*Vdrop, nonnegative; no instantaneous stored energy"
+      },
+      "10degC": {
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.7802398532915995,
+          3.03775175516004,
+          3.1632410053059923,
+          3.354209634058257,
+          3.4985312943896427,
+          3.603567158552462,
+          3.6682998672709166,
+          3.7572564600290708,
+          3.8554393023283446,
+          3.947329762274601,
+          4.04151721486159,
+          4.087686851188716,
+          4.102844966940512,
+          4.17597785172922
+        ],
+        "r0_ohm": [
+          0.03787465751912176,
+          0.037858638465865735,
+          0.036861117468029295,
+          0.034738951642516704,
+          0.033006758142947866,
+          0.03213259265435176,
+          0.03052698730560021,
+          0.02888447250689789,
+          0.028463733294563667,
+          0.030089784614431413,
+          0.03307579502395753,
+          0.03660346946875805,
+          0.03982475382049691,
+          0.04097605164757232
+        ],
+        "polarization_capacitance_f": 9997.935333948786,
+        "c20_discharge_capacity_ah": 2.64636,
+        "selection": {
+          "fit_block_rmse_v": 0.01529178330529548,
+          "training_nfev": 18,
+          "full_nfev": 8
+        },
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "sources": [
+          "data/experiments/hg2-mcmaster-v2/raw/10degC/11-17-18_20.39 575_C20DisCh_10degC_LGHG2.mat",
+          "data/experiments/hg2-mcmaster-v2/raw/10degC/11-16-18_20.44 575_HPPC_10degC_LGHG2.mat"
+        ],
+        "source_sha256": [
+          "f1292ba8d73812b37b5e467aaaf5b9cd91e750516062ccca992118aa51c7b675",
+          "25fac068eb5176a1c15220dbfeb1b6f7a6f99245d3fdb240b882b09a9edcde34"
+        ],
+        "electrical_model": "measured_shell_temperature_fixed_capacitance",
+        "temperature_reference_c": 9.14879,
+        "r0_alpha_per_k": 0.07273637741711982,
+        "r1_reference_ohm": 0.054096703920498736,
+        "r1_alpha_per_k": 0.05310635966810809,
+        "current_interpolation": "right_hold",
+        "temperature_input": "Measured shell; core and autonomous thermal feedback unqualified"
+      },
+      "25degC": {
+        "tau_s": 60.0,
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.872463040768394,
+          3.099686974226167,
+          3.199663999143452,
+          3.3323267777050445,
+          3.485093575756786,
+          3.5764405108086232,
+          3.6493840622374667,
+          3.728740199231381,
+          3.8350284956157363,
+          3.9276177170948348,
+          4.030238296895739,
+          4.096717047652376,
+          4.106755240077382,
+          4.175839109954842
+        ],
+        "r0_ohm": [
+          0.028440673283247005,
+          0.02778827725464075,
+          0.028411984616389357,
+          0.03392041202586582,
+          0.025910540734053782,
+          0.021251277123569567,
+          0.020125825306550903,
+          0.02018680418023115,
+          0.01965546579284415,
+          0.019982699243220162,
+          0.020407000780352947,
+          0.019361250424773897,
+          0.020566867061646753,
+          0.021122769219161987
+        ],
+        "r1_ohm": 0.02624531777392531,
+        "polarization_capacitance_f": 2286.1220624887965,
+        "c20_discharge_capacity_ah": 2.7782,
+        "selection": [
+          {
+            "tau_s": 1.0,
+            "heldout_hppc_block_rmse_v": 0.023933203167644617
+          },
+          {
+            "tau_s": 3.0,
+            "heldout_hppc_block_rmse_v": 0.023036276355527935
+          },
+          {
+            "tau_s": 10.0,
+            "heldout_hppc_block_rmse_v": 0.021411598107180917
+          },
+          {
+            "tau_s": 30.0,
+            "heldout_hppc_block_rmse_v": 0.019359605936058184
+          },
+          {
+            "tau_s": 100.0,
+            "heldout_hppc_block_rmse_v": 0.019052468104078537
+          },
+          {
+            "tau_s": 300.0,
+            "heldout_hppc_block_rmse_v": 0.021297402052310045
+          }
+        ],
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "sources": [
+          "data/experiments/hg2-mcmaster-v2/raw/25degC/10-26-18_09.29 549_C20DisCh_25degC_LGHG2.mat",
+          "data/experiments/hg2-mcmaster-v2/raw/25degC/10-25-18_07.39 549_HPPC_25degC_LGHG2.mat"
+        ],
+        "source_sha256": [
+          "570746af29365dbe2aa7850a8b095bf4f131a6692a1c47dc065141dfc789260d",
+          "eb3fdfa111a9761d825ce164d8108c09be3129e039eb1fd1c95ba1f3520fcc75"
+        ],
+        "current_interpolation": "right_hold"
+      },
+      "40degC": {
+        "tau_s": 60.0,
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.866216166281835,
+          3.0945616356189904,
+          3.195660196415658,
+          3.3305660467360156,
+          3.483754196481693,
+          3.5755224832274664,
+          3.6498026603530036,
+          3.7304954230436116,
+          3.8359994581325796,
+          3.9278044183162906,
+          4.030640307190187,
+          4.097334367019817,
+          4.10748021398132,
+          4.176671738395276
+        ],
+        "r0_ohm": [
+          0.022401185370684824,
+          0.021893837569005935,
+          0.021458218709699276,
+          0.026295042795493172,
+          0.01694851400384569,
+          0.013905022734463353,
+          0.01171911120654618,
+          0.011780247507335476,
+          0.011282249368757874,
+          0.011326449241296239,
+          0.011832401659405248,
+          0.013259676801169636,
+          0.017393641782100237,
+          0.01819946961593237
+        ],
+        "r1_ohm": 0.02624531777392531,
+        "polarization_capacitance_f": 2286.1220624887965,
+        "c20_discharge_capacity_ah": 2.6873899999999997,
+        "selection": [
+          {
+            "tau_s": 1.0,
+            "heldout_hppc_block_rmse_v": 0.013129547483452233
+          },
+          {
+            "tau_s": 3.0,
+            "heldout_hppc_block_rmse_v": 0.012127372776535155
+          },
+          {
+            "tau_s": 10.0,
+            "heldout_hppc_block_rmse_v": 0.01031675639277324
+          },
+          {
+            "tau_s": 30.0,
+            "heldout_hppc_block_rmse_v": 0.009129457296420231
+          },
+          {
+            "tau_s": 100.0,
+            "heldout_hppc_block_rmse_v": 0.010734503793207483
+          },
+          {
+            "tau_s": 300.0,
+            "heldout_hppc_block_rmse_v": 0.013211753903507567
+          }
+        ],
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "sources": [
+          "data/experiments/hg2-mcmaster-v2/raw/40degC/11-03-18_18.25 555_C20DisCh_40degC_LGHG2.mat",
+          "data/experiments/hg2-mcmaster-v2/raw/40degC/11-02-18_18.30 555_HPPC_40degC_LGHG2.mat"
+        ],
+        "source_sha256": [
+          "82c1a13b05cf9c8eb742a48c01e2dd75d19ec35525772aab54c49ef088de3d5b",
+          "3d9108971b6909db18723a55dea7831ee78bcc6f3a63bc7523fcd09d53c795e8"
+        ],
+        "current_interpolation": "right_hold"
+      },
+      "n10degC": {
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.8406129241367584,
+          3.0906653822361343,
+          3.2137505218850726,
+          3.398575772536932,
+          3.532104182130049,
+          3.610763237740766,
+          3.6701409530359443,
+          3.758356269829569,
+          3.845366461867664,
+          3.933392982750012,
+          4.028255496072019,
+          4.078297527779711,
+          4.084595230192983,
+          4.15171778950512
+        ],
+        "r0_ohm": [
+          0.11848340540524636,
+          0.1184834553395264,
+          0.1183044522083543,
+          0.1167177258945798,
+          0.11361200896426521,
+          0.111684808814051,
+          0.11085097404593151,
+          0.1104278013530009,
+          0.10907282841349882,
+          0.10964326079847987,
+          0.11354939447045914,
+          0.12040448407605354,
+          0.12953036491811315,
+          0.13280211169032602
+        ],
+        "polarization_capacitance_f": 588.267220681748,
+        "c20_discharge_capacity_ah": 2.56113,
+        "selection": {
+          "fit_block_rmse_v": 0.02463806321376482,
+          "training_nfev": 18,
+          "full_nfev": 11
+        },
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "sources": [
+          "data/experiments/hg2-mcmaster-v2/raw/n10degC/12-05-18_20.13 593_C20DisCh_n10degC_LGHG2.mat",
+          "data/experiments/hg2-mcmaster-v2/raw/n10degC/12-04-18_22.00 593_HPPC_n10degC_LGHG2.mat"
+        ],
+        "source_sha256": [
+          "23fa8f5b3dbd923f42353389e26db3adc0d8c5808713c24b3d9758607d79fc73",
+          "4459c01a348288d65437a62ec3b77539946c084a214759213066ffb29713ce35"
+        ],
+        "electrical_model": "measured_shell_temperature_fixed_capacitance",
+        "temperature_reference_c": -10.20038,
+        "r0_alpha_per_k": 0.0862260519976106,
+        "r1_reference_ohm": 0.034982094132675896,
+        "r1_alpha_per_k": 0.048693136668169434,
+        "current_interpolation": "right_hold",
+        "temperature_input": "Measured shell; core and autonomous thermal feedback unqualified",
+        "r1_soc": [
+          0.0,
+          0.1,
+          0.2,
+          1.0
+        ],
+        "r1_ohm_by_soc": [
+          0.2641792276397262,
+          0.22175839439633585,
+          0.1529039614091334,
+          0.034982094132675896
+        ],
+        "instantaneous_current_scale_a": 1.8101362685256968,
+        "instantaneous_law": "R_eff(SOC,T)*Iscale*asinh(I/Iscale); passive effective fast drop, not identified metallic resistance",
+        "instantaneous_heat": "I*Vdrop, nonnegative; no instantaneous stored energy"
+      },
+      "n20degC": {
+        "soc": [
+          0.0,
+          0.025,
+          0.05,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "ocv_v": [
+          2.867579890746698,
+          3.087247025184174,
+          3.207511422032356,
+          3.4080467290242966,
+          3.541311216494551,
+          3.6079669301659942,
+          3.6857408592586935,
+          3.7818622723359545,
+          3.8721686125191748,
+          3.952251066838757,
+          4.0311906899961025,
+          4.068807462751168,
+          4.069583481699963,
+          4.130010676296004
+        ],
+        "r0_ohm": [
+          0.11089262860279953,
+          0.1108926143774003,
+          0.11089258684421635,
+          0.11058122769115168,
+          0.10897916557972342,
+          0.10663775648812862,
+          0.10434923892074456,
+          0.10369053579716318,
+          0.10295714248333619,
+          0.10555868457065723,
+          0.11413919788837966,
+          0.12615492013366975,
+          0.13636640147488469,
+          0.13963231664867767
+        ],
+        "c20_discharge_capacity_ah": 2.4922899999999997,
+        "selection": {
+          "fit_block_rmse_v": 0.04523577935493954,
+          "training_nfev": 39,
+          "full_nfev": 24,
+          "active_bound_parameters": 1
+        },
+        "initial_rc_voltage_v": 0.0,
+        "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+        "sources": [
+          "data/experiments/hg2-mcmaster-v2/raw/n20degC/12-22-18_09.52 607_C20DisCh_n20degC_LGHG2.mat",
+          "data/experiments/hg2-mcmaster-v2/raw/n20degC/12-21-18_13.25 607_HPPC_n20degC_LGHG2.mat"
+        ],
+        "source_sha256": [
+          "7bd2e746c8b52b11d840e8ae8c489f023d3cb06e3eab03f0b7d16ee2b83600f8",
+          "64206d3a4c7afe61c8ab82a537609d9d240a1700af3ffc0ab9091529b35cdab1"
+        ],
+        "electrical_model": "temperature_dependent_rc_spectrum",
+        "temperature_reference_c": -19.66465,
+        "r0_alpha_per_k": 0.18625092869918553,
+        "current_interpolation": "right_hold",
+        "temperature_input": "Measured shell; no autonomous core/thermal qualification",
+        "ocv_policy": "Retained seed OCV and capacity fixed; no target-derived SOC correction",
+        "temperature_rc_branches": [
+          {
+            "r1_soc": [
+              0.0,
+              0.1,
+              0.2,
+              1.0
+            ],
+            "r1_ohm_by_soc": [
+              0.3300939674414265,
+              0.3273039081524799,
+              0.23147938713941005,
+              0.05349497425433108
+            ],
+            "r1_alpha_per_k": 0.12454393027069319,
+            "capacitance_f": 713.6419535654941
+          },
+          {
+            "r1_soc": [
+              0.0,
+              0.1,
+              0.2,
+              1.0
+            ],
+            "r1_ohm_by_soc": [
+              0.11214717528175674,
+              0.1104254872337,
+              0.21747198806204726,
+              0.12459522861196862
+            ],
+            "r1_alpha_per_k": 4.5621750823897836e-24,
+            "capacitance_f": 7266.353803458343
+          }
+        ]
+      }
+    },
+    "model": "V=OCV(SOC)+I*R0(SOC)+Vp; dVp/dt=(I*R1-Vp)/tau; Cpolar=tau/R1",
+    "sign": "positive current charges",
+    "qualification": "candidate",
+    "native_installed": false,
+    "source": "data/experiments/hg2-mcmaster-v2",
+    "source_manifest_sha256": "27980aff0543624d1c0cca4b184c8aad201290c526a8168fbda80bfbd89847ab",
+    "retained_prior": "examples/battery-models/lg-inr18650hg2-electrical-v3.json",
+    "retained_prior_sha256": "465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+    "split_policy": {
+      "path": "data/model-registry/splits/hg2-mcmaster-v2-v1.json",
+      "sha256": "4d68f0d56995060e65c720f6d2eafcdf6de29fb0b184dada17e5e24cf07fe05a",
+      "counts": {
+        "fit": 69,
+        "development_check": 93,
+        "final_validation": 44
+      }
+    },
+    "final_validation_opened": false,
+    "excluded": [
+      {
+        "source": "data/experiments/hg2-mcmaster-v2/raw/10degC/11-25-18_20.59 582_LA92_10degC_LGHG2.mat",
+        "source_sha256": "74606c4ffdec3ae5d324a437cda004192ac161bace4a6f63103af2ddecdd8df8",
+        "reason": "Nonfinite/mismatched raw columns: data/experiments/hg2-mcmaster-v2/raw/10degC/11-25-18_20.59 582_LA92_10degC_LGHG2.mat"
+      }
+    ],
+    "limits": [
+      "Fresh single physical cell; protocol holdout is not another-cell validation",
+      "C/20 capacity and publisher Ah define the SOC axis; not a closed SOC estimator",
+      "No thermal geometry or oil-bath coefficient transfer between models",
+      "RC resistor loss and capacitor energy must be separated before thermal installation",
+      "One fixed warm RC capacitance; continuous thermal feedback requires a separate replay",
+      "Current reconstruction is source-specific, not a material law; KIT retains its own linear logged-input convention",
+      "One fixed warm RC capacitance; continuous thermal feedback requires a separate replay"
+    ],
+    "joint_fit": {
+      "kit_weight": 0.5,
+      "kit_training": {
+        "P041_1_S11_C08": {
+          "rows": 1643,
+          "first_s": 3600,
+          "last_s": 64800,
+          "soc_percent": [
+            10,
+            90
+          ]
+        },
+        "P043_1_S11_C04": {
+          "rows": 1526,
+          "first_s": 3600,
+          "last_s": 64800,
+          "soc_percent": [
+            10,
+            90
+          ]
+        },
+        "P043_2_S12_C04": {
+          "rows": 1203,
+          "first_s": 3600,
+          "last_s": 64800,
+          "soc_percent": [
+            10,
+            90
+          ]
+        },
+        "P053_1_S15_C08": {
+          "rows": 1376,
+          "first_s": 3600,
+          "last_s": 64800,
+          "soc_percent": [
+            10,
+            90
+          ]
+        },
+        "P055_1_S15_C05": {
+          "rows": 1264,
+          "first_s": 3600,
+          "last_s": 64800,
+          "soc_percent": [
+            10,
+            90
+          ]
+        },
+        "P055_2_S16_C04": {
+          "rows": 1272,
+          "first_s": 3600,
+          "last_s": 64800,
+          "soc_percent": [
+            10,
+            90
+          ]
+        }
+      },
+      "entropy_source": "examples/battery-models/lg-inr18650hg2-v1.json",
+      "shared_ocv": "U25(SOC) + frozen dU/dT * (nominal group temperature - 25 C)",
+      "limits": "KIT endpoint SOC is rough; all endpoint scores still reported. Cold groups unchanged/unqualified"
+    },
+    "common_warm_capacitance_f": 2286.1220624887965,
+    "common_capacitance_fit": {
+      "grid_s": [
+        [
+          60.0,
+          100.0,
+          160.0
+        ],
+        [
+          30.0,
+          60.0,
+          100.0
+        ]
+      ],
+      "training_ids": [
+        "25degC/HPPC",
+        "P041_1_S11_C08",
+        "P043_1_S11_C04",
+        "P043_2_S12_C04",
+        "40degC/HPPC",
+        "P053_1_S15_C08",
+        "P055_1_S15_C05",
+        "P055_2_S16_C04"
+      ],
+      "selection": "Every fifth 300 s block from training records only; then refit all training targets",
+      "seed_capacitance_f": 2289.8151585055098,
+      "entropy_source": "examples/battery-models/lg-inr18650hg2-v1.json",
+      "entropy_source_sha256": "4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29"
+    },
+    "source_current_laws": {
+      "McMaster": "right_hold",
+      "KIT": "linear"
+    },
+    "retained_warm_profile": "examples/battery-models/lg-inr18650hg2-electrical-v4.json",
+    "cold_selection": {
+      "0degC": {
+        "score": [
+          false,
+          0.028478417520001683,
+          0.2459100858489105
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/lg-inr18650hg2/lg-inr18650hg2/0degC/parameters.json",
+        "sha256": "0a9cc45760d4e5fa7f36edfcf617d28709bebbcec41063401e2a15dd9d84e37d",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 14,
+          "development_experiments": 11,
+          "dev_mean_rms_v": 0.028478417520001683,
+          "dev_baseline_mean_rms_v": 0.03535238770572675,
+          "dev_max_abs_v": 0.2459100858489105,
+          "rc_max_interval_residual_j": 7.105427357601002e-14,
+          "development_screen_passed": true
+        }
+      },
+      "10degC": {
+        "score": [
+          false,
+          0.03803349500130748,
+          0.23063501043683532
+        ],
+        "path": "data/calibration/model-cold-temperature-20261119-r2/lg-inr18650hg2/lg-inr18650hg2/10degC/parameters.json",
+        "sha256": "98f10460519372f7b8c857bccf421b3865e5f859226d28b40aec8b797152ece2",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 15,
+          "development_experiments": 12,
+          "dev_mean_rms_v": 0.03803349500130748,
+          "dev_baseline_mean_rms_v": 0.03733789047335793,
+          "dev_max_abs_v": 0.23063501043683532,
+          "rc_max_interval_residual_j": 1.092459456231154e-13,
+          "development_screen_passed": true
+        }
+      },
+      "n10degC": {
+        "score": [
+          true,
+          0.04254596740831354,
+          0.370162817093886
+        ],
+        "path": "data/calibration/model-cold-nonlinear-20261119-r1/lg-inr18650hg2/lg-inr18650hg2/n10degC/parameters.json",
+        "sha256": "22c87385def9d6a3aa2958953006c6c68a4d4bb61f68fd50cf727e627dc8b3c5",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 16,
+          "development_experiments": 13,
+          "dev_mean_rms_v": 0.04254596740831354,
+          "dev_baseline_mean_rms_v": 0.05733340134400254,
+          "dev_max_abs_v": 0.370162817093886,
+          "rc_max_interval_residual_j": 3.552713678800501e-14,
+          "development_screen_passed": false
+        }
+      },
+      "n20degC": {
+        "score": [
+          true,
+          0.13591222911429315,
+          0.5742841834414847
+        ],
+        "path": "data/calibration/model-cold-spectrum-20261119-r1/lg-inr18650hg2/lg-inr18650hg2/n20degC/parameters.json",
+        "sha256": "68a90be7be33cc8867def66accccbd72130846d936dfec287f93beaa319063be",
+        "metrics": {
+          "status": "completed candidate",
+          "experiments": 16,
+          "development_experiments": 13,
+          "dev_mean_rms_v": 0.13591222911429315,
+          "dev_baseline_mean_rms_v": 0.1999176246452511,
+          "dev_max_abs_v": 0.5742841834414847,
+          "rc_max_interval_residual_j": 6.181721801112872e-13,
+          "development_screen_passed": false
+        },
+        "decision": "Both mean and maximum development errors improve; still not qualified"
+      }
+    },
+    "selection_limits": "Repeated development protocols select this seed; not independent validation. Source-Ah and measured shell temperature conditional when present.",
+    "retained_cold_seed": "examples/battery-models/lg-inr18650hg2-cold-seed-v1.json",
+    "retained_cold_seed_sha256": "a7bffba768bcaaa84746cf3147330d1b9c5e7e7108f3c101053284b3c01a9f20"
+  },
+  "evidence": {
+    "profile": "examples/battery-models/lg-inr18650hg2-electrical-v5.json",
+    "profile_sha256": "e495ea2e84c36864841a305ff600094df06b2ccd17185e941e0b3ff153af6c2f",
+    "report": "data/calibration/model-hg2-cold-validation-20261119-r1/report.json",
+    "report_sha256": "12f8ef4f0d7a618bd3ca9f4754dbf603c384e33c57af201f7ad0259dfbe10db2",
+    "independent_validation": {
+      "accepted": true,
+      "cases": {
+        "raw/0degC/02-12-18_16.25 590_PausCycl_0degC_LGHG2.mat": {
+          "row_rmse_v": 0.01685270915509469,
+          "time_rmse_v": 0.01685315828783802,
+          "max_abs_v": 0.13335314399275733,
+          "bias_v": 0.007314768058002244,
+          "absolute_throughput_ah": 0.642206557075493,
+          "soc_min": 0.8579948305522666,
+          "soc_max": 1.0,
+          "soc_outside_table_rows": 0,
+          "max_input_gap_s": 0.10899156332015991,
+          "counter_error_ah": 0.001137410648892001,
+          "rc_residual_j": 2.2447321779139884e-15,
+          "rows": 26300,
+          "duration_s": 2629.872005805373,
+          "rc_work_j": 61.04750397553681,
+          "rc_heat_j": 61.04897971350798,
+          "rc_storage_change_j": -0.0014757379711819955,
+          "fast_drop_heat_j": 250.04384664266345,
+          "accepted": true,
+          "gates": {
+            "row_rmse_v": true,
+            "time_rmse_v": true,
+            "max_abs_v": true,
+            "counter_error_ah": true,
+            "rc_residual_j": true,
+            "excitation": true,
+            "lower_soc": true,
+            "upper_soc": true,
+            "complete_input": true
+          }
+        },
+        "raw/10degC/11-16-18_03.56 571_PausCycl_10degC_LGHG2.mat": {
+          "row_rmse_v": 0.017938617800436693,
+          "time_rmse_v": 0.017939265976272212,
+          "max_abs_v": 0.1078068974510189,
+          "bias_v": -0.00873454729820607,
+          "absolute_throughput_ah": 0.6914134300314076,
+          "soc_min": 0.8588734924064034,
+          "soc_max": 1.0,
+          "soc_outside_table_rows": 0,
+          "max_input_gap_s": 0.10900162160396576,
+          "counter_error_ah": 0.0007191744265433453,
+          "rc_residual_j": 4.1728773214622095e-15,
+          "rows": 27830,
+          "duration_s": 2782.8869976103306,
+          "rc_work_j": 32.55550872558475,
+          "rc_heat_j": 32.070653591502094,
+          "rc_storage_change_j": 0.48485513408294006,
+          "fast_drop_heat_j": 213.5673383122655,
+          "accepted": true,
+          "gates": {
+            "row_rmse_v": true,
+            "time_rmse_v": true,
+            "max_abs_v": true,
+            "counter_error_ah": true,
+            "rc_residual_j": true,
+            "excitation": true,
+            "lower_soc": true,
+            "upper_soc": true,
+            "complete_input": true
+          }
+        }
+      },
+      "parameters_unchanged": true,
+      "scope": "0/10C whole PausCycl protocols on the same HG2 source cell; measured shell conditions impedance; no thermal/aging/native qualification",
+      "plan": "data/model-registry/validation-plans/c840a7800e802a517ba1d5420c7f1aae4e47dcf2e09468e8725a5c8236914afb.json",
+      "native_installed": false,
+      "independent_physical_cell": false,
+      "full_electrothermal_validation": false
+    },
+    "limits": [
+      "Same source cell, two new whole protocols only; SOC approximately0.858..1.",
+      "Measured shell temperature input; not autonomous thermal/native qualification.",
+      "Other cold groups remain candidates; no validation of universal aging or runaway chemistry."
+    ]
+  },
+  "compatibility": {
+    "model": "lg-inr18650hg2",
+    "scope": "Source-specific electrical; thermal/aging separate"
+  },
+  "qualification": "candidate",
+  "producer_core": "0a9d2a31c4306dca54bf0bbef1fb3bb5cbc1cda3370cc6d2d08ea7009b902017",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

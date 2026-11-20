@@ -1,0 +1,239 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-25c-charge-validated-v1",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "lg-inr18650hg2",
+    "component": "25c-charge-electrical",
+    "qualification": "validated",
+    "native_installed": false,
+    "parent_candidate": "examples/battery-models/lg-inr18650hg2-electrical-v3.json",
+    "parent_candidate_sha256": "465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+    "parameters": {
+      "tau_s": 60.0,
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.873227338239728,
+        3.099054104217013,
+        3.198615718700032,
+        3.3324185619864037,
+        3.4855952199033817,
+        3.575984477719522,
+        3.64953040947586,
+        3.729114914297411,
+        3.834183500802488,
+        3.9283600256334195,
+        4.030256534813342,
+        4.0957185817998525,
+        4.1073864063796535,
+        4.176556747554075
+      ],
+      "r0_ohm": [
+        0.02843049184324599,
+        0.027775615789365386,
+        0.02840447177768404,
+        0.0339484972118845,
+        0.02594738541928597,
+        0.021289192266733797,
+        0.020163351537867028,
+        0.02022633247358785,
+        0.019683574165200068,
+        0.020031905040014206,
+        0.020422002372920016,
+        0.019299844021223762,
+        0.020604533415091084,
+        0.02118560967058376
+      ],
+      "r1_ohm": 0.026202988384075556,
+      "polarization_capacitance_f": 2289.8151585055098,
+      "c20_discharge_capacity_ah": 2.7782,
+      "selection": [
+        {
+          "tau_s": 1.0,
+          "heldout_hppc_block_rmse_v": 0.023933203167644617
+        },
+        {
+          "tau_s": 3.0,
+          "heldout_hppc_block_rmse_v": 0.023036276355527935
+        },
+        {
+          "tau_s": 10.0,
+          "heldout_hppc_block_rmse_v": 0.021411598107180917
+        },
+        {
+          "tau_s": 30.0,
+          "heldout_hppc_block_rmse_v": 0.019359605936058184
+        },
+        {
+          "tau_s": 100.0,
+          "heldout_hppc_block_rmse_v": 0.019052468104078537
+        },
+        {
+          "tau_s": 300.0,
+          "heldout_hppc_block_rmse_v": 0.021297402052310045
+        }
+      ],
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "sources": [
+        "data/experiments/hg2-mcmaster-v2/raw/25degC/10-26-18_09.29 549_C20DisCh_25degC_LGHG2.mat",
+        "data/experiments/hg2-mcmaster-v2/raw/25degC/10-25-18_07.39 549_HPPC_25degC_LGHG2.mat"
+      ],
+      "source_sha256": [
+        "570746af29365dbe2aa7850a8b095bf4f131a6692a1c47dc065141dfc789260d",
+        "eb3fdfa111a9761d825ce164d8108c09be3129e039eb1fd1c95ba1f3520fcc75"
+      ]
+    },
+    "scope": "Three previously unopened charge protocols at nominal 25 C; same physical source cell, not thermal/aging or independent-cell validation",
+    "initial_condition": "Before preceding full drive: SOC=1, Vp=R1*0.05 A from README charge boundary. Integrate all drive current; carry state through timestamped idle gap. No voltage-derived or target-fitted SOC.",
+    "independent_validation": "data/calibration/model-hg2-charge-validation-20261119-r1/report.json",
+    "independent_validation_sha256": "82a4b03f75de76473ace566b05fb362249c90f4a4a6404a788d3b0eed2471afb",
+    "limits": [
+      "Protocol validation on the same physical source cell, not independent-cell validation",
+      "Only source 1C charge to 4.2 V / 50 mA cutoff after a full preceding drive at nominal 25 C",
+      "No thermal chamber, long-term aging, cold, overcharge or runaway qualification",
+      "C20 capacity belongs to the characterized source cell; nominal label remains 3 Ah"
+    ],
+    "license": "CC-BY-4.0"
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": true,
+      "scope": "Three previously unopened charge protocols at nominal 25 C; same physical source cell, not thermal/aging or independent-cell validation",
+      "cases": {
+        "raw/25degC/10-30-18_14.12 552_Charge11.mat": {
+          "accepted": true,
+          "gates": {
+            "boundary": true,
+            "time_error": true,
+            "row_error": true,
+            "maximum_error": true,
+            "soc_domain": true,
+            "excitation": true,
+            "rc_ledger": true
+          },
+          "row_rmse_v": 0.025739673751256516,
+          "time_rmse_v": 0.02570483536471865,
+          "max_abs_v": 0.06655841055998746,
+          "soc_range": [
+            0.07892368359864155,
+            0.9994003763700452
+          ],
+          "initial_soc_from_preceding_drive": 0.07892368359864155,
+          "idle_gap_s": 60.20400121808052,
+          "boundary_current_a": [
+            0.0,
+            0.0
+          ],
+          "net_charge_ah": 2.5572683478575136,
+          "rc_residual_j": 6.217248937900877e-15,
+          "source_temperature_range_c": [
+            23.45035,
+            25.23805
+          ],
+          "rows": 206,
+          "duration_s": 12270.198000222445
+        },
+        "raw/25degC/10-30-18_19.38 552_Charge12.mat": {
+          "accepted": true,
+          "gates": {
+            "boundary": true,
+            "time_error": true,
+            "row_error": true,
+            "maximum_error": true,
+            "soc_domain": true,
+            "excitation": true,
+            "rc_ledger": true
+          },
+          "row_rmse_v": 0.026894429421040433,
+          "time_rmse_v": 0.026856621509103683,
+          "max_abs_v": 0.06419178547396287,
+          "soc_range": [
+            0.07927408261707414,
+            0.9994739333808031
+          ],
+          "initial_soc_from_preceding_drive": 0.07927408261707414,
+          "idle_gap_s": 59.887008994817734,
+          "boundary_current_a": [
+            0.0,
+            0.0
+          ],
+          "net_charge_ah": 2.556499225391792,
+          "rc_residual_j": 4.440892098500626e-15,
+          "source_temperature_range_c": [
+            23.45035,
+            25.13289
+          ],
+          "rows": 207,
+          "duration_s": 12273.080000281334
+        },
+        "raw/25degC/10-31-18_01.13 552_Charge13.mat": {
+          "accepted": true,
+          "gates": {
+            "boundary": true,
+            "time_error": true,
+            "row_error": true,
+            "maximum_error": true,
+            "soc_domain": true,
+            "excitation": true,
+            "rc_ledger": true
+          },
+          "row_rmse_v": 0.026527537612369,
+          "time_rmse_v": 0.026548209230235324,
+          "max_abs_v": 0.06434052466613682,
+          "soc_range": [
+            0.07898972488466427,
+            0.9998178585410217
+          ],
+          "initial_soc_from_preceding_drive": 0.07898972488466427,
+          "idle_gap_s": 60.60399143397808,
+          "boundary_current_a": [
+            0.0,
+            0.0
+          ],
+          "net_charge_ah": 2.558244720924092,
+          "rc_residual_j": 4.440892098500626e-15,
+          "source_temperature_range_c": [
+            23.66067,
+            25.13289
+          ],
+          "rows": 208,
+          "duration_s": 12260.011000558734
+        }
+      },
+      "plan": "data/model-registry/validation-plans/d4eb765e02c9ea49ef301c7009e780edb9229dd1b44d576b166ca9bc43ef3f23.json",
+      "parameters_unchanged": true,
+      "native_installed": false,
+      "full_electrothermal_validation": false
+    },
+    "profile_path": "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v1.json",
+    "profile_sha256": "7b9686e96a8f9892e189ae8a6583588e2130c2e7acdefccf88359e46edc5f8c4",
+    "native_installed": false
+  },
+  "compatibility": {
+    "model_id": "lg-inr18650hg2",
+    "observable": "terminal voltage during named 25 C charge protocols",
+    "temperature": "source actual 23.45..25.24 C"
+  },
+  "qualification": "validated",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

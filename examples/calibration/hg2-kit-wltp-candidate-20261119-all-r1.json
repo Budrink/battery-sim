@@ -1,0 +1,26 @@
+{
+  "parameters": {
+    "degree": 1,
+    "parameters": [
+      0.5305427891877316
+    ],
+    "optimizer_success": true,
+    "status": "WLTP conditional candidate, not native promotion",
+    "warm_seed": "examples/calibration/hg2-kit-analytic-aging-candidate-20261119-r7.json",
+    "cold_seed": "data/calibration/hg2-lifetime-aging-20261119-all-r1/03b-cold-only/frozen-candidate.json",
+    "equation": "retention=exp(-alpha(T)*sum_i[H(N_i,s_i)-H(N_(i-1),s_i)]); alpha=exp(a0+a1*(T-25)/25)",
+    "window_proxy": "SOC 10% -> 3.3 V nominal OCV; 90% -> 4.089 V; 100% -> 4.2 V; not terminal voltage observations",
+    "limits": "Coarse current moments and nominal OCV proxy for SOC window; conditional exposure screen, not resolved electrothermal validation",
+    "source_profiles": "KIT Data Structure v05.3.xlsx cycling_profile_t: profiles 2,3,4"
+  },
+  "status": "candidate, not native promotion",
+  "source_run": "data/calibration/hg2-lifetime-aging-20261119-all-r1/04-wltp",
+  "report_sha256": "d3e1974db082571ef43e28102b447c75e2ba28ad265b70450276a1250c0bafeb",
+  "scores": {
+    "holdout_cell": 0.11468181313887306,
+    "fit": 0.07541829489241454,
+    "holdout_condition": 0.04182111228334627
+  },
+  "retained_thermal_profile": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+  "development_check_only": true
+}

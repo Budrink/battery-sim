@@ -1,0 +1,424 @@
+{
+  "model_id": "lg-e66",
+  "qualification": "candidate",
+  "profile": "examples/calibration/lg-e66-module-response-candidate-v1.json",
+  "profile_sha256": "8b29ced3785f937261dc2399a0d6dda331b81f69d43b3a1dfcf1eb3dd5ed5ef0",
+  "source_adapter": {
+    "path": "scripts/battery_models/matlab_tables.py",
+    "sha256": "2757812218f13539e185b7d8cd950da6faecd75d7c94f3efb12ed0a5685b5d68",
+    "audit": "data/development/e66-module-source-audit-20261119-r1/report.json",
+    "method": "Explicit MCOS v4 object/property references; no array-order inference; unknown schema rejected",
+    "numeric_experiments_decoded": 10,
+    "final_module_files_opened": false,
+    "invalid_rows": "One final all-channel invalid row in each file, retained in raw and explicitly excluded for numerical replay",
+    "input_caveat": "CP net Ah discrepancies reach 2.403Ah; no full closed electrical qualification"
+  },
+  "experiments": {
+    "model-e66-module-response-20261119-r1": [
+      {
+        "rmse_k": 0.15258287969497253,
+        "max_abs_k": 0.3291484213863036,
+        "bias_k": -0.0940109678314881,
+        "surface_excursion_k": 11.146666666666672,
+        "normalized_energy_residual_max": 1.919037845299343e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240207_1.5C_CP_Loss.mat",
+        "role": "fit",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.4684383587696506,
+            "max_difference_to_linear_k": 0.7204743433357734
+          },
+          "right_hold": {
+            "rmse_k": 0.46825205189922947,
+            "max_difference_to_linear_k": 0.7205603454491936
+          }
+        }
+      },
+      {
+        "rmse_k": 0.3126311638390428,
+        "max_abs_k": 0.41608836898753765,
+        "bias_k": 0.3042661940747372,
+        "surface_excursion_k": 2.53444444444445,
+        "normalized_energy_residual_max": 1.610040226140974e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240209_0.7C_CP_Loss.mat",
+        "role": "fit",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.45017802450413236,
+            "max_difference_to_linear_k": 0.15613636919347584
+          },
+          "right_hold": {
+            "rmse_k": 0.45041239026628505,
+            "max_difference_to_linear_k": 0.15615401219420022
+          }
+        }
+      },
+      {
+        "rmse_k": 0.15464305655677696,
+        "max_abs_k": 0.3362173459738962,
+        "bias_k": 0.12168736959779322,
+        "surface_excursion_k": 4.847777777777779,
+        "normalized_energy_residual_max": 1.734723475976807e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240209_1C_CP_Loss.mat",
+        "role": "fit",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.4018001745856949,
+            "max_difference_to_linear_k": 0.33191640865322825
+          },
+          "right_hold": {
+            "rmse_k": 0.4018182562998938,
+            "max_difference_to_linear_k": 0.33189399439718414
+          }
+        }
+      },
+      {
+        "rmse_k": 2.610003357841939,
+        "max_abs_k": 9.795913276578453,
+        "bias_k": -0.826706468897525,
+        "surface_excursion_k": 20.407777777777774,
+        "normalized_energy_residual_max": 1.9081958235744878e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240313_1.5C_Test (MCCC).mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 2.609552461857096,
+            "max_difference_to_linear_k": 0.0040233395731021915
+          },
+          "right_hold": {
+            "rmse_k": 2.6100680147233364,
+            "max_difference_to_linear_k": 0.007396711147180213
+          }
+        }
+      },
+      {
+        "rmse_k": 1.8840422674924326,
+        "max_abs_k": 6.558015545404814,
+        "bias_k": -0.38010535763998177,
+        "surface_excursion_k": 12.173333333333325,
+        "normalized_energy_residual_max": 1.6263032587282567e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240314_1C_Test (MCCC).mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.883874717495938,
+            "max_difference_to_linear_k": 0.0019777915533296664
+          },
+          "right_hold": {
+            "rmse_k": 1.8840984156608873,
+            "max_difference_to_linear_k": 0.0032886138799135267
+          }
+        }
+      },
+      {
+        "rmse_k": 0.6929757413475434,
+        "max_abs_k": 0.8913092601212433,
+        "bias_k": 0.6535880116905327,
+        "surface_excursion_k": 0.454444444444448,
+        "normalized_energy_residual_max": 1.3552527156068805e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240315_0.5C_Test (MCCC) Part1.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.6930190616415283,
+            "max_difference_to_linear_k": 0.00026054095622285445
+          },
+          "right_hold": {
+            "rmse_k": 0.6930978831546831,
+            "max_difference_to_linear_k": 0.00029148847390558785
+          }
+        }
+      },
+      {
+        "rmse_k": 1.2710092147172554,
+        "max_abs_k": 3.2163338136402047,
+        "bias_k": -0.2722059102214467,
+        "surface_excursion_k": 5.685555555555567,
+        "normalized_energy_residual_max": 1.571415523746178e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240315_0.5C_Test (MCCC) Part2.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.2709417796797422,
+            "max_difference_to_linear_k": 0.0005716628924830047
+          },
+          "right_hold": {
+            "rmse_k": 1.2710112472410846,
+            "max_difference_to_linear_k": 0.0008226267762587725
+          }
+        }
+      },
+      {
+        "rmse_k": 1.5058645746623358,
+        "max_abs_k": 10.831106370698272,
+        "bias_k": -0.33158181165781137,
+        "surface_excursion_k": 25.845555555555563,
+        "normalized_energy_residual_max": 2.2551405187698492e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240318_2C_Test (MCCC) Part 1.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.5063526991727352,
+            "max_difference_to_linear_k": 0.008113855414144666
+          },
+          "right_hold": {
+            "rmse_k": 1.5050858760230077,
+            "max_difference_to_linear_k": 0.011617345329511863
+          }
+        }
+      },
+      {
+        "rmse_k": 0.9202549722071253,
+        "max_abs_k": 1.5745091063382048,
+        "bias_k": -0.39261203374744114,
+        "surface_excursion_k": 5.465555555555561,
+        "normalized_energy_residual_max": 1.734723475976807e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240318_2C_Test (MCCC) Part 2.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.9191197503763128,
+            "max_difference_to_linear_k": 0.008000830901664813
+          },
+          "right_hold": {
+            "rmse_k": 0.9197692386064533,
+            "max_difference_to_linear_k": 0.011724044983786541
+          }
+        }
+      },
+      {
+        "rmse_k": 0.9344135327344202,
+        "max_abs_k": 1.468011668443154,
+        "bias_k": 0.8488052699120516,
+        "surface_excursion_k": 7.4722222222222285,
+        "normalized_energy_residual_max": 1.9081958235744878e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240323_1.2C_CP_Loss.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.0656183816507023,
+            "max_difference_to_linear_k": 0.4633028383546929
+          },
+          "right_hold": {
+            "rmse_k": 1.065746037256397,
+            "max_difference_to_linear_k": 0.46334584114343613
+          }
+        }
+      }
+    ],
+    "model-e66-module-response-20261119-r2": [
+      {
+        "rmse_k": 0.15217451079542807,
+        "max_abs_k": 0.32953500807656866,
+        "bias_k": -0.09289731866753301,
+        "surface_excursion_k": 11.146666666666672,
+        "normalized_energy_residual_max": 1.3444106938820255e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240207_1.5C_CP_Loss.mat",
+        "role": "fit",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.37207202071634593,
+            "max_difference_to_linear_k": 0.5974550701959771
+          },
+          "right_hold": {
+            "rmse_k": 0.3718399297726767,
+            "max_difference_to_linear_k": 0.5974533218983211
+          }
+        }
+      },
+      {
+        "rmse_k": 0.3128792072149157,
+        "max_abs_k": 0.4167551946388315,
+        "bias_k": 0.3045448532512626,
+        "surface_excursion_k": 2.53444444444445,
+        "normalized_energy_residual_max": 1.1817803680091998e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240209_0.7C_CP_Loss.mat",
+        "role": "fit",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.4267891680873511,
+            "max_difference_to_linear_k": 0.1295011434098754
+          },
+          "right_hold": {
+            "rmse_k": 0.4270244888931096,
+            "max_difference_to_linear_k": 0.1295022209681136
+          }
+        }
+      },
+      {
+        "rmse_k": 0.15442712369018244,
+        "max_abs_k": 0.3367365951422805,
+        "bias_k": 0.12088264715403915,
+        "surface_excursion_k": 4.847777777777779,
+        "normalized_energy_residual_max": 1.1709383462843448e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240209_1C_CP_Loss.mat",
+        "role": "fit",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.35490485967773266,
+            "max_difference_to_linear_k": 0.274966275448449
+          },
+          "right_hold": {
+            "rmse_k": 0.3549217018108178,
+            "max_difference_to_linear_k": 0.27489706088545063
+          }
+        }
+      },
+      {
+        "rmse_k": 3.79149142741469,
+        "max_abs_k": 14.066757063219498,
+        "bias_k": 1.8505212408263807,
+        "surface_excursion_k": 20.407777777777774,
+        "normalized_energy_residual_max": 2.3418766925686896e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240313_1.5C_Test (MCCC).mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 3.791341483407208,
+            "max_difference_to_linear_k": 0.014995460497949864
+          },
+          "right_hold": {
+            "rmse_k": 3.792028456003514,
+            "max_difference_to_linear_k": 0.017546850171889616
+          }
+        }
+      },
+      {
+        "rmse_k": 2.0838809149879185,
+        "max_abs_k": 6.099354232107615,
+        "bias_k": 1.2441041495757112,
+        "surface_excursion_k": 12.173333333333325,
+        "normalized_energy_residual_max": 1.5612511283791264e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240314_1C_Test (MCCC).mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 2.083713370366707,
+            "max_difference_to_linear_k": 0.006657448166123459
+          },
+          "right_hold": {
+            "rmse_k": 2.084193776576401,
+            "max_difference_to_linear_k": 0.007798737058600125
+          }
+        }
+      },
+      {
+        "rmse_k": 0.8124478300673392,
+        "max_abs_k": 1.2485644773262052,
+        "bias_k": 0.7459344984665042,
+        "surface_excursion_k": 0.454444444444448,
+        "normalized_energy_residual_max": 1.0001765041178778e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240315_0.5C_Test (MCCC) Part1.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 0.8123661793802187,
+            "max_difference_to_linear_k": 0.00038160800044195753
+          },
+          "right_hold": {
+            "rmse_k": 0.8126602488233147,
+            "max_difference_to_linear_k": 0.000525308993118756
+          }
+        }
+      },
+      {
+        "rmse_k": 1.273511827412741,
+        "max_abs_k": 2.561767920001415,
+        "bias_k": 0.8061694740312911,
+        "surface_excursion_k": 5.685555555555567,
+        "normalized_energy_residual_max": 1.1709383462843448e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240315_0.5C_Test (MCCC) Part2.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.2734273881656892,
+            "max_difference_to_linear_k": 0.0016678674625367762
+          },
+          "right_hold": {
+            "rmse_k": 1.2736497197771794,
+            "max_difference_to_linear_k": 0.00195390756839231
+          }
+        }
+      },
+      {
+        "rmse_k": 2.971249259545748,
+        "max_abs_k": 22.236143539191573,
+        "bias_k": 1.0160620321325007,
+        "surface_excursion_k": 25.845555555555563,
+        "normalized_energy_residual_max": 2.7755575615628914e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240318_2C_Test (MCCC) Part 1.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 2.96806406681418,
+            "max_difference_to_linear_k": 0.02767465073931419
+          },
+          "right_hold": {
+            "rmse_k": 2.9747131210123836,
+            "max_difference_to_linear_k": 0.030173051059072975
+          }
+        }
+      },
+      {
+        "rmse_k": 1.6893537368529947,
+        "max_abs_k": 3.688350063576678,
+        "bias_k": 1.33021865801425,
+        "surface_excursion_k": 5.465555555555561,
+        "normalized_energy_residual_max": 1.3877787807814457e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240318_2C_Test (MCCC) Part 2.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.6901805285612426,
+            "max_difference_to_linear_k": 0.01679188808139287
+          },
+          "right_hold": {
+            "rmse_k": 1.6901664845866449,
+            "max_difference_to_linear_k": 0.020024319424742032
+          }
+        }
+      },
+      {
+        "rmse_k": 1.3148420080840548,
+        "max_abs_k": 2.404744488630371,
+        "bias_k": 1.2297154645279118,
+        "surface_excursion_k": 7.4722222222222285,
+        "normalized_energy_residual_max": 1.179069862577986e-17,
+        "source": "data/experiments/lg-e66-mcmaster-v1/extracted/Module Data/20240323_1.2C_CP_Loss.mat",
+        "role": "development_check",
+        "input_sensitivity": {
+          "left_hold": {
+            "rmse_k": 1.3925106100203068,
+            "max_difference_to_linear_k": 0.3841613860788371
+          },
+          "right_hold": {
+            "rmse_k": 1.3926212750424236,
+            "max_difference_to_linear_k": 0.38412980775014205
+          }
+        }
+      }
+    ]
+  },
+  "selected_scope": "CP reduced fixture response only",
+  "rejected_transfer": "Both I-squared and frozen25C/70%SOC RC variants fail general MCCC thermal transfer; largest errors 10.83K and22.24K respectively",
+  "identifiability": "Absolute R/C scale not identifiable; plate coefficient hits lower bound and two Jacobian directions are weak; do not interpret fitted rates as intrinsic cell materials",
+  "numerical_checks": {
+    "accepted": false,
+    "analytic_tests_passed": true,
+    "source_tests_passed": true,
+    "full_suite_passed": 49,
+    "thermal_normalized_energy_residual_max": 2.7755575615628914e-17,
+    "note": "Normalized ledger has arbitrary common capacity scale, not absolute joules; no native CUDA replay or material promotion"
+  },
+  "independent_validation": {
+    "accepted": false,
+    "performed": false,
+    "final_module_files_remaining": 2
+  },
+  "next_work": [
+    "Qualify module source switching-current/counter discrepancy without fitted clock shifts",
+    "Couple SOC/temperature-dependent electrical heat and module boundary; fixed25C RC heat is insufficient",
+    "Resolve thermal coefficient identifiability before installing any material coefficient"
+  ],
+  "record": "a844112d31cdec860c1a77a71273caedf54d05d2d875c045dd75be8eb814595e"
+}

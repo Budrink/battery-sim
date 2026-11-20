@@ -1,0 +1,89 @@
+{
+  "candidate_record": "27e0e46a7ca99875f4899c3560d21de2e37b207b260cd67f18738c28ed9d66f0",
+  "validated_component_record": "67022ac82655f95e5e7235fabc171a0b4b35c96975eb2b7ba065060e43695a94",
+  "evidence": {
+    "profile": "examples/battery-models/lg-inr18650hg2-electrical-v5.json",
+    "profile_sha256": "e495ea2e84c36864841a305ff600094df06b2ccd17185e941e0b3ff153af6c2f",
+    "report": "data/calibration/model-hg2-cold-validation-20261119-r1/report.json",
+    "report_sha256": "12f8ef4f0d7a618bd3ca9f4754dbf603c384e33c57af201f7ad0259dfbe10db2",
+    "independent_validation": {
+      "accepted": true,
+      "cases": {
+        "raw/0degC/02-12-18_16.25 590_PausCycl_0degC_LGHG2.mat": {
+          "row_rmse_v": 0.01685270915509469,
+          "time_rmse_v": 0.01685315828783802,
+          "max_abs_v": 0.13335314399275733,
+          "bias_v": 0.007314768058002244,
+          "absolute_throughput_ah": 0.642206557075493,
+          "soc_min": 0.8579948305522666,
+          "soc_max": 1.0,
+          "soc_outside_table_rows": 0,
+          "max_input_gap_s": 0.10899156332015991,
+          "counter_error_ah": 0.001137410648892001,
+          "rc_residual_j": 2.2447321779139884e-15,
+          "rows": 26300,
+          "duration_s": 2629.872005805373,
+          "rc_work_j": 61.04750397553681,
+          "rc_heat_j": 61.04897971350798,
+          "rc_storage_change_j": -0.0014757379711819955,
+          "fast_drop_heat_j": 250.04384664266345,
+          "accepted": true,
+          "gates": {
+            "row_rmse_v": true,
+            "time_rmse_v": true,
+            "max_abs_v": true,
+            "counter_error_ah": true,
+            "rc_residual_j": true,
+            "excitation": true,
+            "lower_soc": true,
+            "upper_soc": true,
+            "complete_input": true
+          }
+        },
+        "raw/10degC/11-16-18_03.56 571_PausCycl_10degC_LGHG2.mat": {
+          "row_rmse_v": 0.017938617800436693,
+          "time_rmse_v": 0.017939265976272212,
+          "max_abs_v": 0.1078068974510189,
+          "bias_v": -0.00873454729820607,
+          "absolute_throughput_ah": 0.6914134300314076,
+          "soc_min": 0.8588734924064034,
+          "soc_max": 1.0,
+          "soc_outside_table_rows": 0,
+          "max_input_gap_s": 0.10900162160396576,
+          "counter_error_ah": 0.0007191744265433453,
+          "rc_residual_j": 4.1728773214622095e-15,
+          "rows": 27830,
+          "duration_s": 2782.8869976103306,
+          "rc_work_j": 32.55550872558475,
+          "rc_heat_j": 32.070653591502094,
+          "rc_storage_change_j": 0.48485513408294006,
+          "fast_drop_heat_j": 213.5673383122655,
+          "accepted": true,
+          "gates": {
+            "row_rmse_v": true,
+            "time_rmse_v": true,
+            "max_abs_v": true,
+            "counter_error_ah": true,
+            "rc_residual_j": true,
+            "excitation": true,
+            "lower_soc": true,
+            "upper_soc": true,
+            "complete_input": true
+          }
+        }
+      },
+      "parameters_unchanged": true,
+      "scope": "0/10C whole PausCycl protocols on the same HG2 source cell; measured shell conditions impedance; no thermal/aging/native qualification",
+      "plan": "data/model-registry/validation-plans/c840a7800e802a517ba1d5420c7f1aae4e47dcf2e09468e8725a5c8236914afb.json",
+      "native_installed": false,
+      "independent_physical_cell": false,
+      "full_electrothermal_validation": false
+    },
+    "limits": [
+      "Same source cell, two new whole protocols only; SOC approximately0.858..1.",
+      "Measured shell temperature input; not autonomous thermal/native qualification.",
+      "Other cold groups remain candidates; no validation of universal aging or runaway chemistry."
+    ]
+  },
+  "remaining_sealed_final_files": 35
+}

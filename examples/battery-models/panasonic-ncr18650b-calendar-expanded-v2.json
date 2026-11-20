@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "calendar-with-characterization",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "component": "calendar_protocol_capacity",
+    "qualification": "candidate",
+    "native_installed": false,
+    "nominal_capacity_ah": 3.25,
+    "parameters": [
+      -2.7530426249505964,
+      2.478560347290685,
+      0.769484411040498,
+      -7.11642948553215,
+      13.469072206945079,
+      7.823884023959454,
+      2.47243628363789,
+      -19.999999999999996
+    ],
+    "with_checkup_charge": true,
+    "equation": "C/C0=exp[-exp(p0+p1*X+p2*S)*sqrt(days/365)-exp(p3+p4*X+p5*S)*(days/365)^p6-exp(p7)*Qpositive/3.25Ah]; X=1000*(1/298.15-1/T_K), S=SOC_fraction-0.5",
+    "epsilon": 2.0611536224385653e-09,
+    "temperature_c_range": [
+      0,
+      45
+    ],
+    "soc_fraction_range": [
+      0.15,
+      0.95
+    ],
+    "maximum_days": 555.3546641800785,
+    "training_cells": [
+      "2_021",
+      "2_018",
+      "2_024",
+      "2_063",
+      "2_093",
+      "2_096",
+      "2_114"
+    ],
+    "development_cells": [
+      "2_022",
+      "2_019",
+      "2_025",
+      "2_061",
+      "2_094",
+      "2_097",
+      "2_115"
+    ],
+    "source_series": "data/calibration/model-ncr18650b-calendar-expanded-20261119-r1",
+    "source_manifest_sha256": "fc83351ff9e889538745fd1cc85d03fbe8f82f49edf5530721bfbe05edeb765f",
+    "final_validation_opened": false,
+    "license": "CC-BY-4.0",
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "attribution": "Galijatovic et al., Ageing Data of Lithium-ion Panasonic NCR18650B Battery Cells, 2023",
+    "limits": [
+      "Elapsed age and charge exposure are strongly correlated; no unique calendar/checkup decomposition claimed",
+      "Repeated reference tests at other temperatures are part of the observed protocol; nominal storage T is not a resolved temperature history",
+      "Capacity is the second ~1C discharge to 2.5 V in RTP25; it is not equilibrium cyclable lithium",
+      "One fit cell per condition; do not extrapolate as universal material kinetics",
+      "Cycling L03 cases are not fitted by this calendar law; gas/thermal/native coupling not installed"
+    ],
+    "family": "sqrt_plus_power",
+    "retained_prior": "examples/battery-models/panasonic-ncr18650b-calendar-v1.json",
+    "retained_prior_sha256": "a6daeeb85673bf3c365165dae7cab4500473845eccec6265e411696177ec8b43",
+    "apparent_activation_energies_j_mol": [
+      20607.897354005498,
+      111988.09736378762
+    ]
+  }
+}

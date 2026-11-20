@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "fixture_id": "hg2-kit-oil-baths",
+  "cell_model": "lg-inr18650hg2",
+  "bath_h_w_per_m2_k": {
+    "25": 44.77217963581915,
+    "40": 50.260081990556905
+  },
+  "sensor": {
+    "side": "shell +x",
+    "bottom": "shell -z",
+    "combination": "mean; maximum if difference exceeds 3 K"
+  },
+  "source": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json",
+  "source_sha256": "bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf",
+  "qualification": "candidate",
+  "scope": "KIT stirred oil baths only; not a transferable cell coefficient"
+}

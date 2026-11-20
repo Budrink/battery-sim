@@ -1,0 +1,50 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "fixed protocol capacity from initial measured reference",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L09",
+    "condition": {
+      "temperature_c": 5.0,
+      "soc_mean": 0.8,
+      "soc_swing": 0.025,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.2,
+      "nominal_average_discharge_c_rate": 1.0,
+      "nominal_peak_discharge_c_rate": 3.0,
+      "discharge_pulse_frequency_hz": 0.2,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.11703737976163409,
+    "power": 0.3085777984489438,
+    "source_series": "data/calibration/model-ncr-l09-source-20261120-r1",
+    "source_manifest_sha256": "b456593137255f28c5252f96afb0548d27a737a8f2efcfc4940ddffb66e03020",
+    "retained_seed": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "retained_seed_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+    "seed_use": "Numerical initialization only; no claim of cross-protocol qualification",
+    "training_cells": [
+      "2_075"
+    ],
+    "development_cells": [
+      "2_073"
+    ],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "source_run": "data/calibration/model-ncr-l09-aging-20261120-r1",
+  "report_sha256": "4061df842f4f9fffb542f2a4ab5a68845dc1581c7a6570edba194db6d297cc01",
+  "initial_boundary": "Bad clock in RTP05 preceding initial RTP25 excluded from exposure; source untouched, no pre-reference thermal/energy qualification"
+}

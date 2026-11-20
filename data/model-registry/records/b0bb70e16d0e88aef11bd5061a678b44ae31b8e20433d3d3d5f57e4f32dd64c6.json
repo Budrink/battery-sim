@@ -1,0 +1,85 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-l06-aging-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L06",
+    "condition": {
+      "temperature_c": 20.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling",
+      "nominal_charge_c_rate": 0.5,
+      "nominal_average_discharge_c_rate": 0.2,
+      "nominal_peak_discharge_c_rate": 0.2,
+      "discharge_pulse_frequency_hz": 0.0003,
+      "condition_source": "Publisher article Table2; actual HDF expname/schedule verified before using mapping"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp[-a*(Npositive/1000)^power]; Npositive=measured positive Ah/3.25 Ah",
+    "a": 0.06445658483551754,
+    "power": 0.2955536588552191,
+    "source_series": "data/calibration/model-ncr18650b-source-20261119-r21",
+    "source_manifest_sha256": "2b160edd4c49bea07fbb9b4164ca3891976b6da9ba5246c538656e1e2a468f6f",
+    "retained_seed": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "retained_seed_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac",
+    "seed_use": "Numerical initialization only; no claim of cross-protocol qualification",
+    "training_cells": [
+      "2_087"
+    ],
+    "development_cells": [],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "Only the declared fixed protocol; no cross-condition material law inferred",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ]
+  },
+  "evidence": {
+    "profile": "examples/battery-models/panasonic-ncr18650b-l06-aging-v1.json",
+    "profile_sha256": "d6c480d6b6e2fb78b373ffa9591f15190749b94c24e915eea9696ccb00ff5266",
+    "training": {
+      "2_087": {
+        "split": "fit",
+        "rmse_fraction": 0.003985819981172036,
+        "max_abs_fraction": 0.01509353796888311
+      }
+    },
+    "development": {
+      "model_id": "panasonic-ncr18650b",
+      "protocol": "L06",
+      "parameters_unchanged": true,
+      "profile_sha256": "9b77de7d28c889592cded3e5c95a97e9c00592e87232a2e9c6a094f97fc6f429",
+      "final_validation_opened": false,
+      "cases": {
+        "2_085": {
+          "split": "development_check",
+          "reference_count": 22,
+          "rmse_fraction": 0.013827915693947127,
+          "max_abs_fraction": 0.029536735294554653,
+          "bias_fraction": 0.012846359415998924,
+          "initial_capacity_ah": 3.1592133045196533,
+          "final_measured_capacity_ah": 2.8447179794311523,
+          "final_predicted_capacity_ah": 2.9380308265457846,
+          "elapsed_days": 524.6577842105617
+        }
+      },
+      "qualification": "development check, not final validation"
+    }
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "protocol": "L06",
+    "scope": "Fixed protocol total capacity loss; no additional calendar term"
+  },
+  "qualification": "candidate",
+  "producer_core": null,
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

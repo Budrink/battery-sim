@@ -1,0 +1,63 @@
+{
+  "model_id": "lg-e66",
+  "scope": "Frozen CP-only reduced response transferred to two previously sealed whole module protocols",
+  "qualification": "candidate",
+  "accepted": false,
+  "parameters_unchanged": true,
+  "profile": "examples/calibration/lg-e66-module-response-candidate-v1.json",
+  "profile_sha256": "8b29ced3785f937261dc2399a0d6dda331b81f69d43b3a1dfcf1eb3dd5ed5ef0",
+  "plan": "data/model-registry/validation-plans/f4358f2af3a473185367768984442c1e01feb3d56f3ac46ad69607a4b0fb9e84.json",
+  "report": "data/calibration/model-e66-module-validation-20261119-r1/report.json",
+  "report_sha256": "8ba9072766a4050bf7e7c3c096124f6917d9983b7e8fc5d5f323e733531156e2",
+  "cases": {
+    "extracted/Module Data/20240322_TopUp&DC_for_FC.mat": {
+      "rmse_k": 1.3122628176290652,
+      "max_abs_k": 3.6496071359700153,
+      "bias_k": -0.586585845513366,
+      "normalized_energy_residual": 1.4040418133687282e-17,
+      "observed_peak_c": 34.94222222222223,
+      "predicted_peak_c": 31.373189904196927,
+      "observed_peak_time_s": 2245.0,
+      "predicted_peak_time_s": 2901.0,
+      "surface_excursion_k": 5.374444444444453,
+      "rows": 24846,
+      "excluded_nan_suffix_rows": 1,
+      "gates": {
+        "rmse_k": true,
+        "max_abs_k": true,
+        "normalized_energy_residual": true
+      },
+      "accepted": true
+    },
+    "extracted/Module Data/20240323_Fast_Charge.mat": {
+      "rmse_k": 6.416454809458158,
+      "max_abs_k": 11.72543041704759,
+      "bias_k": -4.979204885288436,
+      "normalized_energy_residual": 2.2551405187698492e-17,
+      "observed_peak_c": 57.580000000000005,
+      "predicted_peak_c": 46.89086916145041,
+      "observed_peak_time_s": 1750.0,
+      "predicted_peak_time_s": 1553.0,
+      "surface_excursion_k": 27.46666666666667,
+      "rows": 4826,
+      "excluded_nan_suffix_rows": 1,
+      "gates": {
+        "rmse_k": false,
+        "max_abs_k": false,
+        "normalized_energy_residual": true
+      },
+      "accepted": false
+    }
+  },
+  "final_module_files_opened": 2,
+  "remaining_sealed_module_files": 0,
+  "remaining_sealed_cell_files": 7,
+  "interpretation": "Frozen CP response fails fast charge. Preparation meets declared numerical error gates but does not establish material identification or general charge behavior.",
+  "limits": [
+    "Conditioned initial state and measured plate/ambient; not a full module model or absolute calorimetry",
+    "Preparation and fast charge belong to one experimental sequence, not two independent cells",
+    "Current/counter source audit reported separately; no closed electrochemical qualification"
+  ],
+  "next_use": "Opened protocols remain frozen historical validation evidence; any future refit makes them development checks",
+  "record": "ef59e972b67554ee60633dec67a2eb26afa95fc01a4bd311c749ec97225008d6"
+}

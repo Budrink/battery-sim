@@ -1,0 +1,65 @@
+{
+  "model_id": "lg-e66",
+  "profile_path": "examples/battery-models/lg-e66-electrical-v4.json",
+  "profile_sha256": "1e9d67dffb289fb15d61010759ed4345bc330cd8cd57e50ff9cc435f43638ae4",
+  "policy_path": "data/model-registry/splits/lg-e66-mcmaster-v1-v1.json",
+  "policy_sha256": "59a725640f1c05f8d2b53406aadbbf0ff69942ca953b8815e80992b06f4a6100",
+  "source": "data/experiments/lg-e66-mcmaster-v1",
+  "files": [
+    {
+      "path": "extracted/Cell Data/Characterization/0degC/10-11-23_04.50 32020_Dis_1C.mat",
+      "archive": "data/experiments/lg-e66-mcmaster-v1/raw/1-Cell Data.zip",
+      "archive_sha256": "fc65efb69fe196952b430443b0e3c8df0ff789076f91ecebe3f8e10d86937e65",
+      "sha256": "e12c184559c5c3a3f74243e58580eb0135b28c473bb7edd72f589eccf22c149a",
+      "bytes": 78372,
+      "role": "final_validation",
+      "temperature_group": "0degC"
+    },
+    {
+      "path": "extracted/Cell Data/Characterization/40degC/Part 2 (GITT to End)/07-12-23_19.50 31966_Dis_1C.mat",
+      "archive": "data/experiments/lg-e66-mcmaster-v1/raw/1-Cell Data.zip",
+      "archive_sha256": "fc65efb69fe196952b430443b0e3c8df0ff789076f91ecebe3f8e10d86937e65",
+      "sha256": "d956f4cd5437777ab8110e78cfbb23439789f9f93610860604805297225ff059",
+      "bytes": 388964,
+      "role": "final_validation",
+      "temperature_group": "40degC"
+    }
+  ],
+  "readme": "data/experiments/lg-e66-mcmaster-v1/raw/0-Readme - Cell.txt",
+  "readme_sha256": "2b700b53b45d531b5077fc08c2b22fdede20ed2e3fa5f83ea442335cec5a31f1",
+  "output": "data/calibration/model-e66-expanded-validation-20261119-r1",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_e66_validation.py": "b1ceddb09f9848aa933b0b59f7d156fdb7951fd70e0ef85e40750fa15449e18c",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "5ae6ccaba6ecb36e69dfdcb574eff251a045d0b37894ab1b60020a6c1a86ff59",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/sources.py": "56ff19bbc8f4e2db4fa7e66d92d064529bdfb64ae443bb3b3ec6a1498bc0c878",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_turnigy_validation.py": "bcaa2d97cd4bb37211da924ca60a3e6801d2a94e1e24127a387faaac090a546f",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/turnigy.py": "6adbab69a734f584e7e895ccd354e5c3cc0aba88e5a703b7761a4d695441157e"
+  },
+  "scope": "Whole1C discharges at 0degC, 40degC; single donor E66 in its module, same-source-cell protocol validation only",
+  "initialization": "Full charge before declaredCC; first logged Ah gives unobserved charge. InitialVp from constant firstI over q0/I duration, starting at restedVp0. No later counter feedback.",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "counter_error_ah_max": 0.05,
+    "rc_residual_j_max": 1e-06,
+    "max_input_gap_s": 5.0,
+    "min_discharge_ah": 40.0,
+    "initial_ah_min": -0.1,
+    "initial_ah_max": 0.0,
+    "initial_elapsed_s_max": 10.0,
+    "cc_current_a_min": -67.0,
+    "cc_current_a_max": -63.0,
+    "soc_min": -0.03,
+    "soc_max": 1.03
+  },
+  "limits": [
+    "Original source capacity/OCV/R retained;25C uses the publisher C20 correction measured after characterization.",
+    "No thermal/module/aging/native qualification or extrapolation beyond tested groups; no prefix substituted for failed full input.",
+    "Prehistory is a stated constant-current initialization approximation, not reconstructed measurements."
+  ],
+  "after_opening": "No refit; later fitting spends independence",
+  "created_at": "2026-11-19T18:30:30.143386+00:00"
+}

@@ -1,0 +1,126 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-state-load-research-v1",
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "family": "state_voltage",
+    "parameters": [
+      -7.467058887203367,
+      -1.7126380503195044,
+      -4.380870251451748,
+      9.83518389949536
+    ],
+    "qualification": "two-protocol offline candidate",
+    "native_installed": false,
+    "selection": [
+      {
+        "family": "constant",
+        "parameters": [
+          -2.283200573400092
+        ],
+        "forecast_rmse_pp": 35.21024127556219
+      },
+      {
+        "family": "voltage",
+        "parameters": [
+          -4.156798966609502,
+          9.019408583006998
+        ],
+        "forecast_rmse_pp": 14.878669144640524
+      },
+      {
+        "family": "state",
+        "parameters": [
+          -4.661061506098597,
+          -15.98029341328723,
+          -7.2284009880735605
+        ],
+        "forecast_rmse_pp": 34.70733981791736
+      },
+      {
+        "family": "state_voltage",
+        "parameters": [
+          -9.516107238057486,
+          -4.003750129285877,
+          -5.516815340340668,
+          14.999999995444664
+        ],
+        "forecast_rmse_pp": 5.847586897229932
+      }
+    ],
+    "plan": {
+      "training": [
+        "L217/2_117",
+        "L224/2_079"
+      ],
+      "checks": [
+        "L217/2_118",
+        "L224/2_081"
+      ],
+      "role_change": "2_079 was exposed development, now explicitly used to fit the requested failed experiment; 2_081 previously fitted old model, reserved from this fit. Checks are development, not independent final validation.",
+      "families": [
+        "constant",
+        "voltage",
+        "state",
+        "state_voltage"
+      ],
+      "state": "Single normalized accumulated damage D. C/C0=1-D is an observation hypothesis, NOT identification of microscopic R1 mass.",
+      "law": "dD/dt=(1-D)*(a/(D+d0)+b*D^2)*Iplus/(Qnom*1000)*exp(beta*(V-3.7)); constant ablation omits damage factors",
+      "inputs": "Actual positive charge counter and simultaneous terminal voltage. Temperature audited, not fitted; both nominal20C. Current measured boundary, not generated electrical trajectory.",
+      "selection": "Fit first75% of reference points on two declared fit cells; choose family by last25%, then refit same two complete histories. No check cell targets in selection.",
+      "native_installed": false,
+      "source_sha256": "442d767e8f9e2f09927aedbfc4a2d1b5933a8bf1f9a6db58533bff5aa1b4d705",
+      "purpose": "Add load-only ablation to isolate accumulated-damage contribution; no check targets used in fit or selection.",
+      "retained_state_seed": "data/calibration/model-ncr-state-rate-20261120-r1/frozen-candidate.json"
+    },
+    "seed_scale_from_retained": 0.08700005487035214,
+    "state": "D; h=-log(1-D) is a numerical coordinate, not another physical state",
+    "units": "Exposure x=positive Ah/(3.25 Ah*1000); voltage V; a,b per x; beta per V",
+    "observation": "C=C0*(1-D); cannot identify microscopic R1 from capacity alone",
+    "coefficients": {
+      "a": 0.0005716069876842002,
+      "b": 0.18038928835257975,
+      "d0": 0.012514463151137621,
+      "beta": 9.83518389949536
+    },
+    "limits": [
+      "Two-protocol empirical candidate only; both nominal20C. Temperature dependence not identified.",
+      "Capacity=C0*(1-D) is an observation hypothesis, NOT calibrated microscopic R1 mass.",
+      "Current/voltage are observed boundary inputs; no closed-loop lifetime electrical replay.",
+      "Rate is effective cycling-protocol loss; no additional calendar term may be added without refitting. Rest recovery not represented.",
+      "Previously exposed failed cell2_079 deliberately promoted to fitting;2_081 held out of this new fit but trained previous law. No final-validation claim.",
+      "Other-cell L2242_081 fails:29.71pp RMS and predicted final0.0876Ah versus measured1.9457Ah.",
+      "Training-prefix beta reached15/V bound; fitted coefficients are not robust universal constants.",
+      "Native core, FSRI profiles and user module-4x4 configuration unchanged."
+    ],
+    "accepted_for_native": false,
+    "report": "data/calibration/model-ncr-state-rate-20261120-r2/report.json",
+    "report_sha256": "d37da6ceac40dd96d678f983a9780bdf4fb21097882f9ece000ec41359cb4d2d"
+  },
+  "evidence": {
+    "report": "data/calibration/model-ncr-state-rate-20261120-r2/report.json",
+    "report_sha256": "d37da6ceac40dd96d678f983a9780bdf4fb21097882f9ece000ec41359cb4d2d",
+    "numerical_checks": {
+      "accepted": true,
+      "report": "data/development/ncr-state-rate-resolution-20261120-r1/report.json",
+      "sha256": "f4bae50f098daae965b9644604d1227c056204bc9fc75e588f33cec26a9f323b",
+      "unit_tests": 3
+    },
+    "experimental_transfer_accepted": false,
+    "final_validation_opened": false,
+    "source_code": "scripts/battery_models/state_aging_pair.py",
+    "source_sha256": "e97be9356ca02fddca784952eb33bb6bd7e44825be2dc9098a71cb9505874d05"
+  },
+  "compatibility": {
+    "model": "panasonic-ncr18650b",
+    "scope": "L217+L224 observed-input conditional aging",
+    "state": "capacity-proxy single damage",
+    "native_installed": false
+  },
+  "qualification": "candidate",
+  "producer_core": "e97be9356ca02fddca784952eb33bb6bd7e44825be2dc9098a71cb9505874d05",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

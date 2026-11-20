@@ -1,0 +1,132 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-25c-charge-validated-v2",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "lg-inr18650hg2",
+    "component": "electrical-25c-charge",
+    "qualification": "validated",
+    "native_installed": false,
+    "parent_candidate": "examples/battery-models/lg-inr18650hg2-electrical-v4.json",
+    "parent_candidate_sha256": "8167fc323254aaac6e1e9985948ba0f412a30eb1816e7df9822dd1438bf97696",
+    "parameters": {
+      "tau_s": 60.0,
+      "soc": [
+        0.0,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "ocv_v": [
+        2.872463040768394,
+        3.099686974226167,
+        3.199663999143452,
+        3.3323267777050445,
+        3.485093575756786,
+        3.5764405108086232,
+        3.6493840622374667,
+        3.728740199231381,
+        3.8350284956157363,
+        3.9276177170948348,
+        4.030238296895739,
+        4.096717047652376,
+        4.106755240077382,
+        4.175839109954842
+      ],
+      "r0_ohm": [
+        0.028440673283247005,
+        0.02778827725464075,
+        0.028411984616389357,
+        0.03392041202586582,
+        0.025910540734053782,
+        0.021251277123569567,
+        0.020125825306550903,
+        0.02018680418023115,
+        0.01965546579284415,
+        0.019982699243220162,
+        0.020407000780352947,
+        0.019361250424773897,
+        0.020566867061646753,
+        0.021122769219161987
+      ],
+      "r1_ohm": 0.02624531777392531,
+      "polarization_capacitance_f": 2286.1220624887965,
+      "c20_discharge_capacity_ah": 2.7782,
+      "selection": [
+        {
+          "tau_s": 1.0,
+          "heldout_hppc_block_rmse_v": 0.023933203167644617
+        },
+        {
+          "tau_s": 3.0,
+          "heldout_hppc_block_rmse_v": 0.023036276355527935
+        },
+        {
+          "tau_s": 10.0,
+          "heldout_hppc_block_rmse_v": 0.021411598107180917
+        },
+        {
+          "tau_s": 30.0,
+          "heldout_hppc_block_rmse_v": 0.019359605936058184
+        },
+        {
+          "tau_s": 100.0,
+          "heldout_hppc_block_rmse_v": 0.019052468104078537
+        },
+        {
+          "tau_s": 300.0,
+          "heldout_hppc_block_rmse_v": 0.021297402052310045
+        }
+      ],
+      "initial_rc_voltage_v": 0.0,
+      "capacity_axis": "C/20 usable capacity, not original rated aging denominator",
+      "sources": [
+        "data/experiments/hg2-mcmaster-v2/raw/25degC/10-26-18_09.29 549_C20DisCh_25degC_LGHG2.mat",
+        "data/experiments/hg2-mcmaster-v2/raw/25degC/10-25-18_07.39 549_HPPC_25degC_LGHG2.mat"
+      ],
+      "source_sha256": [
+        "570746af29365dbe2aa7850a8b095bf4f131a6692a1c47dc065141dfc789260d",
+        "eb3fdfa111a9761d825ce164d8108c09be3129e039eb1fd1c95ba1f3520fcc75"
+      ],
+      "current_interpolation": "right_hold"
+    },
+    "scope": "2 previously unopened charge protocols at nominal 25 C; same physical source cell, not thermal/aging or independent-cell validation",
+    "initial_condition": "Before preceding full drive: SOC=1, Vp=R1*0.05 A from README charge boundary. Integrate all drive current; carry state through timestamped idle gap. No voltage-derived or target-fitted SOC.",
+    "independent_validation": "data/calibration/model-hg2-charge-validation-20261119-r2/report.json",
+    "independent_validation_sha256": "828063625a53a5c768798ce657663014bc3a890e9ce77bc56924fb5e1fa6f215",
+    "limits": [
+      "Same-source-cell protocol validation, not independent-cell validation.",
+      "Only1C charge includingCV after the preceding full drive at nominal25C; source-specific right-held input.",
+      "Long-term aging/freeSOC closure, cold, native electrical state and full thermal qualification remain incomplete.",
+      "C20 capacity belongs to characterized source cell; nominal capacity remains3Ah."
+    ],
+    "license": "CC-BY-4.0"
+  },
+  "evidence": {
+    "independent_validation": {
+      "accepted": true,
+      "path": "data/calibration/model-hg2-charge-validation-20261119-r2/report.json",
+      "sha256": "828063625a53a5c768798ce657663014bc3a890e9ce77bc56924fb5e1fa6f215"
+    }
+  },
+  "compatibility": {
+    "model_id": "lg-inr18650hg2",
+    "scope": "2 previously unopened charge protocols at nominal 25 C; same physical source cell, not thermal/aging or independent-cell validation"
+  },
+  "qualification": "validated",
+  "producer_core": "ced67295546fe547b4ecfeaad62bc8e127c37d80b62c9cb315c181b894866922",
+  "transferable_as": "constitutive_law",
+  "calibrated": true,
+  "validation_passed": true
+}

@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "fixed-protocol capacity family selection",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "model_id": "panasonic-ncr18650b",
+    "qualification": "candidate",
+    "native_installed": false,
+    "protocol": "L03",
+    "condition": {
+      "temperature_c": 40.0,
+      "soc_mean": 0.25,
+      "soc_swing": 0.025,
+      "kind": "cycling"
+    },
+    "nominal_capacity_ah": 3.25,
+    "equation": "C/C0=exp(-exp(p0)*sqrt(x)-exp(p1)*x^p2); x=positive nominal charges/1000",
+    "source_series": "data/calibration/model-ncr18650b-source-20261119-r3",
+    "source_manifest_sha256": "fc83351ff9e889538745fd1cc85d03fbe8f82f49edf5530721bfbe05edeb765f",
+    "training_cells": [
+      "2_009"
+    ],
+    "development_cells": [
+      "2_010"
+    ],
+    "final_validation_opened": false,
+    "source_url": "https://doi.org/10.5281/zenodo.7896429",
+    "license": "CC-BY-4.0",
+    "limits": [
+      "Total L03 protocol aging includes calendar and reference tests; never add an independent calendar loss to this fit",
+      "40 C nominal chamber, mean SOC25%, swing2.5%; other cycling regimes not yet identified",
+      "Capacity is second full ~1C discharge at RTP25; no native microscopic R1 identification"
+    ],
+    "family": "sqrt_plus_power",
+    "parameters": [
+      -2.612161782974661,
+      -7.151792193306542,
+      5.999998362690927
+    ],
+    "selection": [
+      {
+        "family": "power",
+        "withheld_training_rmse_fraction": 0.01062966592955269
+      },
+      {
+        "family": "sqrt_plus_power",
+        "withheld_training_rmse_fraction": 0.006949856098510294
+      }
+    ],
+    "retained_prior": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",
+    "retained_prior_sha256": "388b134852877cbac39e970b0affcceeddaba8f0ef61fd124c621a69fae14eac"
+  },
+  "source_run": "data/calibration/model-ncr-two-rate-campaign-20261120-r2/L03",
+  "development_results": [
+    {
+      "id": "2_009",
+      "split": "fit",
+      "rmse_fraction": 0.006738379366537665,
+      "max_abs_fraction": 0.02223403622688082,
+      "previous_rmse_fraction": 0.009000414020625675,
+      "references": 21
+    },
+    {
+      "id": "2_010",
+      "split": "development_check",
+      "rmse_fraction": 0.014172064151421311,
+      "max_abs_fraction": 0.0264772394742998,
+      "previous_rmse_fraction": 0.014263906384606872,
+      "references": 21
+    }
+  ],
+  "previous_validated_profiles_unchanged": true
+}

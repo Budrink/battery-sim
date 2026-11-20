@@ -1,0 +1,56 @@
+{
+  "model_id": "lg-e66",
+  "kind": "fixture_metadata",
+  "sources": [
+    {
+      "path": "data/experiments/lg-e66-mcmaster-v1/raw/0-Readme - Cell.txt",
+      "sha256": "2b700b53b45d531b5077fc08c2b22fdede20ed2e3fa5f83ea442335cec5a31f1"
+    },
+    {
+      "path": "data/experiments/lg-e66-mcmaster-v1/raw/2-Readme - Module.txt",
+      "sha256": "bbeb81ea8033e0379c24e81f6708bbfbc0f8e0ee8eefd0102c9348fae39c359c"
+    },
+    {
+      "path": "data/experiments/lg-e66-mcmaster-v1/raw/3-Taycan Module Instrumentation.pdf",
+      "sha256": "c7a21d62ba0330b2a741b53a327d809696605ce71cceda8acc886631716da146"
+    }
+  ],
+  "source_only": true,
+  "native_installed": false,
+  "configuration": {
+    "series": 6,
+    "parallel": 2
+  },
+  "cell_voltage_limits_v": [
+    2.8,
+    4.18
+  ],
+  "ambient_setpoint_c": 30.0,
+  "coolant_initial_inlet_c": 30.0,
+  "coolant": "50/50 water/glycol; mass/volume fraction not specified",
+  "coolant_total_flow_l_min": 1.75,
+  "cooling_plates": 2,
+  "cooling_plate_connection": "parallel; total flow split, branch flow distribution not specified",
+  "sensor_locations": {
+    "cell4": "9 thermocouples between cell4 and foam pad",
+    "under_module": 3,
+    "cooling_plate": 3,
+    "stock_sensor_positions": 2
+  },
+  "modeled_cell_test": "Single65Ah donor cell remains inside module; no HG2 cylinder coefficients may be transferred",
+  "limitations": [
+    "No numeric cell dimensions, layer stack, material masses or thermal-pad conductivity identified in the supplied README/text extraction.",
+    "PDF photographs/schematics retain spatial placement, but image pixel distances have not been converted to physical geometry.",
+    "Equal parallel cell currents would be a modeling assumption, not measured branch currents.",
+    "Module top-up and fast-charge were opened in frozen validation model-e66-module-validation-20261119-r1; fast-charge transfer failed."
+  ],
+  "numeric_decode_audit": {
+    "source": "extracted/Module Data/20240209_0.7C_CP_Loss.mat",
+    "role": "fit",
+    "reader": "scripts/battery_models/matlab_tables.py",
+    "result": "10 unsealed module files decoded through explicit MCOS references; scalar columns and row counts verified",
+    "next_action": "Qualify switching-current/Ah discrepancy and heat law before general thermal transfer",
+    "audit": "data/development/e66-module-source-audit-20261119-r1/report.json"
+  },
+  "module_validation_assessment": "data/model-registry/e66-module-validation-assessment-v1.json"
+}

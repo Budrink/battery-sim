@@ -1,0 +1,114 @@
+{
+  "model_id": "lg-inr18650hg2",
+  "profile_path": "examples/battery-models/lg-inr18650hg2-electrical-v3.json",
+  "profile_sha256": "465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+  "policy_path": "data/model-registry/splits/hg2-mcmaster-v2-v1.json",
+  "policy_sha256": "4d68f0d56995060e65c720f6d2eafcdf6de29fb0b184dada17e5e24cf07fe05a",
+  "source": "data/experiments/hg2-mcmaster-v2",
+  "files": [
+    {
+      "path": "raw/25degC/10-30-18_14.12 552_Charge11.mat",
+      "role": "final_validation",
+      "sha256": "a6b826ffaa1b81b136a99391f74e9e4aadc7dbe9c3a1eb48d8b22b9050c98371",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/25degC/10-30-18_11.56 552_Mixed4_25degC_LGHG2.mat",
+      "role": "development_check",
+      "sha256": "ddd908addee5212c7dd231a2d388b5b2d07e6c1fecf04c0c42107bc58c55ffdf",
+      "previously_scored": true
+    },
+    {
+      "path": "raw/25degC/10-30-18_19.38 552_Charge12.mat",
+      "role": "final_validation",
+      "sha256": "1a8ebcf3f30c985792c081ed11d76788eb1254762d910f8e41356301be277c93",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/25degC/10-30-18_17.36 552_Mixed5_25degC_LGHG2.mat",
+      "role": "development_check",
+      "sha256": "9ff7675181f2e93106a0a4513e3f5fa23ce8ea8ca9c841ae55e789ddc52b597c",
+      "previously_scored": true
+    },
+    {
+      "path": "raw/25degC/10-31-18_01.13 552_Charge13.mat",
+      "role": "final_validation",
+      "sha256": "f9cb8902d9362c865eece12a33b9ff8c2d7255f092ac17bdf773a06a85c3bd22",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/25degC/10-30-18_23.02 552_Mixed6_25degC_LGHG2.mat",
+      "role": "development_check",
+      "sha256": "453606081f7a821bf5c8149de085ed57d0a2f8a61ce51da9be087e3a52bb341a",
+      "previously_scored": true
+    }
+  ],
+  "pairs": [
+    {
+      "charge": {
+        "path": "raw/25degC/10-30-18_14.12 552_Charge11.mat",
+        "role": "final_validation",
+        "sha256": "a6b826ffaa1b81b136a99391f74e9e4aadc7dbe9c3a1eb48d8b22b9050c98371",
+        "previously_scored": false
+      },
+      "preceding": {
+        "path": "raw/25degC/10-30-18_11.56 552_Mixed4_25degC_LGHG2.mat",
+        "role": "development_check",
+        "sha256": "ddd908addee5212c7dd231a2d388b5b2d07e6c1fecf04c0c42107bc58c55ffdf",
+        "previously_scored": true
+      }
+    },
+    {
+      "charge": {
+        "path": "raw/25degC/10-30-18_19.38 552_Charge12.mat",
+        "role": "final_validation",
+        "sha256": "1a8ebcf3f30c985792c081ed11d76788eb1254762d910f8e41356301be277c93",
+        "previously_scored": false
+      },
+      "preceding": {
+        "path": "raw/25degC/10-30-18_17.36 552_Mixed5_25degC_LGHG2.mat",
+        "role": "development_check",
+        "sha256": "9ff7675181f2e93106a0a4513e3f5fa23ce8ea8ca9c841ae55e789ddc52b597c",
+        "previously_scored": true
+      }
+    },
+    {
+      "charge": {
+        "path": "raw/25degC/10-31-18_01.13 552_Charge13.mat",
+        "role": "final_validation",
+        "sha256": "f9cb8902d9362c865eece12a33b9ff8c2d7255f092ac17bdf773a06a85c3bd22",
+        "previously_scored": false
+      },
+      "preceding": {
+        "path": "raw/25degC/10-30-18_23.02 552_Mixed6_25degC_LGHG2.mat",
+        "role": "development_check",
+        "sha256": "453606081f7a821bf5c8149de085ed57d0a2f8a61ce51da9be087e3a52bb341a",
+        "previously_scored": true
+      }
+    }
+  ],
+  "readme": "data/experiments/hg2-mcmaster-v2/raw/Readme file - Description of Experimental Tests.txt",
+  "readme_sha256": "809c0045eabcf4913a380ad520e4016f52a9c4186e6d15958992df3baf0e1427",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_charge_validation.py": "a07d70b5138a6634f8a7b648586f7ff3ae6b0254fd11e435dd33a71d67e7b45c",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_electrical_validation.py": "77a24a3bc8d9559023622c093fa7dc4699bcf22f3bbe60989256dcbf90e35d64",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "09903a3e80dde82bd6b4e867c742f033ff5f405f6af14bee41d9075d0b73a7a0",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810"
+  },
+  "output": "data/calibration/model-hg2-charge-validation-20261119-r1",
+  "scope": "Three previously unopened charge protocols at nominal 25 C; same physical source cell, not thermal/aging or independent-cell validation",
+  "initial_condition": "Before preceding full drive: SOC=1, Vp=R1*0.05 A from README charge boundary. Integrate all drive current; carry state through timestamped idle gap. No voltage-derived or target-fitted SOC.",
+  "idle_boundary": "Gap 0..600 s, both endpoint currents <=0.1 A; otherwise boundary gate fails. Input time inferred from original TimeStamp, no graph alignment.",
+  "current_convention": "Linear current; original C20 capacity; entire charge including CV, no counter resets in model",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "soc_min_allowed": -0.03,
+    "soc_max_allowed": 1.03,
+    "positive_charge_ah_min": 1.5,
+    "rc_residual_j_max": 1e-06
+  },
+  "after_opening": "No refit; future tuning spends independence",
+  "created_at": "2026-11-19T13:40:08.485451+00:00"
+}

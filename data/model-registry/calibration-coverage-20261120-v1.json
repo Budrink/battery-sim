@@ -1,0 +1,526 @@
+{
+  "format_version": 1,
+  "date": "2026-11-20",
+  "scope": "Current ten-dataset catalog; usable declared conditional components assessed. Not all public experiments or universal native qualification.",
+  "model_count": 8,
+  "dataset_count": 10,
+  "models": [
+    {
+      "model_id": "lg-inr18650hg2",
+      "datasets": [
+        "hg2-kit-v2",
+        "hg2-mcmaster-v2"
+      ],
+      "reports": [
+        {
+          "path": "data/calibration/model-hg2-warm-shell-20261120-r2/report.json",
+          "sha256": "81ee326ff05f4cd08b18d4992416e125db90376edc4aec16b696b104bc518062",
+          "top_level_entries": 24
+        },
+        {
+          "path": "data/calibration/model-hg2-cold-shell-20261120-r1/report.json",
+          "sha256": "bcc0027ceb97ea5b670f3731352be22713e7281df95fc9b8dfa094f01d66242c",
+          "top_level_entries": 4
+        }
+      ],
+      "limits": "KIT lifetime/charge sampling gaps already audited; no new closed-lifetime qualification. Warm and cold shell candidates retain steel/contact/anisotropy.",
+      "retained_evidence": [
+        {
+          "id": "hg2-kit-v2",
+          "cell_model": "lg-inr18650hg2",
+          "geometry": "cylinder",
+          "source_url": "https://radar.kit.edu/radar/en/dataset/CoNQplSNoVeXExyV",
+          "status": "local first-pass parameters",
+          "observable_scope": "capacity aging; pulse resistance; shell thermal response",
+          "qualification": "candidate",
+          "thermal_feedback_run": "data/calibration/model-hg2-rc-thermal-20261119-r4",
+          "closed_soc_diagnostic": "data/calibration/model-hg2-rc-thermal-20261119-r5",
+          "lifetime_coupling_candidate": "examples/battery-models/lg-inr18650hg2-electrothermal-aging-candidate-v2.json",
+          "coulomb_audit": "data/development/hg2-coulomb-balance-20261119-r1/report.json",
+          "charge_deficit_candidates": [
+            "examples/battery-models/lg-inr18650hg2-charge-deficit-v1.json",
+            "examples/battery-models/lg-inr18650hg2-charge-deficit-v2.json"
+          ],
+          "charge_deficit_qualification": "Not qualified for closed SOC/heat; typical development error0.8Ah",
+          "lifetime_40c_run": "data/calibration/model-hg2-lifetime-feedback-20261119-r2",
+          "lifetime_remaining_run": "data/calibration/model-hg2-lifetime-feedback-20261119-r3",
+          "lifetime_coverage_report": "data/development/hg2-lifetime-coverage-20261119-r1/report.json",
+          "lifetime_replays_complete": true,
+          "charge_resolution_audit": "data/development/hg2-charge-resolution-20261119-r3/report.json",
+          "charge_resolution_limits": "EOC cumulative charge differences versus30s logged current; r1/r2 assumptions rejected. No charge correction or chemical sink inferred.",
+          "fast_charge_thermal_screen": "data/calibration/model-hg2-fast-charge-feedback-20261119-r1/screening.json",
+          "fast_charge_scope": "Frozen development P044/P056 +5A/-3A at25/40C; all-row shell RMS0.836\u20130.886K, charge bias+1.33\u20131.42K. Weak-excitation screening not passed; no refit or native promotion.",
+          "latest_short_closed_soc_diagnostic": "data/calibration/model-hg2-rc-thermal-20261119-r6",
+          "latest_short_closed_soc_profile": "examples/battery-models/lg-inr18650hg2-electrical-v4.json",
+          "warm_v4_assessment": "data/model-registry/hg2-warm-v4-assessment-v1.json"
+        },
+        {
+          "id": "hg2-mcmaster-v2",
+          "cell_model": "lg-inr18650hg2",
+          "geometry": "cylinder",
+          "source_url": "https://data.mendeley.com/datasets/b5mj79w5w9/2",
+          "status": "Warm retained; 0/10C high-SOC paused whole tests passed; colder/full-SOC/native unresolved",
+          "observable_scope": "OCV/SOC; pulse dynamics; capacity; current/voltage/temperature",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/hg2-mcmaster-v2/source-manifest.json",
+          "split_policy": "data/model-registry/splits/hg2-mcmaster-v2-v1.json",
+          "final_validation_opened": true,
+          "candidate_run": "data/calibration/model-hg2-common-capacitance-20261119-r2",
+          "latest_profile": "examples/battery-models/lg-inr18650hg2-electrical-v5.json",
+          "final_validation_remaining_sealed": 35,
+          "frozen_charge_validation": "data/calibration/model-hg2-charge-validation-20261119-r2",
+          "validated_component": "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json",
+          "latest_candidate": "examples/battery-models/lg-inr18650hg2-electrical-v5.json",
+          "final_access_plans": [
+            "data/model-registry/validation-plans/0f8635dc370adbb697eb5a551b998da26e4fc173629bb06a7a6e80895148724f.json",
+            "data/model-registry/validation-plans/d4eb765e02c9ea49ef301c7009e780edb9229dd1b44d576b166ca9bc43ef3f23.json",
+            "data/model-registry/validation-plans/931ec7905f22a374917edca834cf3cbef1240acb274922f8392ce88f3ea44003.json"
+          ],
+          "charge_resolution_audit": "data/development/hg2-charge-resolution-20261119-r3/report.json",
+          "charge_resolution_limits": "EOC cumulative charge differences versus30s logged current; r1/r2 assumptions rejected. No charge correction or chemical sink inferred.",
+          "cc_boundary_diagnostic": "data/calibration/model-hg2-cc-boundary-20261119-r2/report.json",
+          "cc_boundary_limits": "Original entire declared discharge step fromCSV with initial60sCC state; no refit. Warm high-current remains44.5\u201359.3mV rowRMS; cold unqualified.",
+          "warm_v4_assessment": "data/model-registry/hg2-warm-v4-assessment-v1.json",
+          "cold_validation_report": "data/calibration/model-hg2-cold-validation-20261119-r1/report.json",
+          "cold_validation_scope": "Same-cell 0/10C PausCycl protocols; only SOC~0.858..1; measured shell conditions impedance",
+          "warm_shell_response": "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json",
+          "warm_shell_run": "data/calibration/model-hg2-warm-shell-20261120-r2",
+          "warm_shell_qualification": "Conditional chamber candidate; surface predicted with finite steel shell and core, no measured T feedback; material identifiability limited",
+          "cold_shell_response": "examples/battery-models/lg-inr18650hg2-cold-shell-response-v1.json",
+          "cold_shell_development_run": "data/calibration/model-hg2-cold-shell-20261120-r1"
+        }
+      ]
+    },
+    {
+      "model_id": "samsung-inr21700-30t",
+      "datasets": [
+        "samsung-30t-mcmaster-v1",
+        "samsung-30t-aging"
+      ],
+      "reports": [
+        {
+          "path": "data/calibration/model-samsung-warm-shell-20261120-r4/report.json",
+          "sha256": "2ceb7497e7285f4e9d926d10a14c65aab0292b7e9b4746f5395c0079886f1e34",
+          "top_level_entries": 18
+        },
+        {
+          "path": "data/calibration/model-samsung-cold-shell-20261120-r1/report.json",
+          "sha256": "7395f81c1e9eab8a8d7bb68d8cb9c6afab05c140ab36185c08e029c3be708f2c",
+          "top_level_entries": 4
+        }
+      ],
+      "limits": "Cold high-load errors retained;21700 finite steel shell. Prior validated capacity aging separately qualified.",
+      "retained_evidence": [
+        {
+          "id": "samsung-30t-mcmaster-v1",
+          "cell_model": "samsung-inr21700-30t",
+          "geometry": "cylinder",
+          "source_url": "https://data.mendeley.com/datasets/9xyvy2njj3/1",
+          "status": "Warm electricalv2: three of four frozen whole protocols pass;25C Mixed8 maximum transient error failed. Cold unresolved",
+          "observable_scope": "OCV/SOC; pulse dynamics; capacity; drive cycles",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/samsung-30t-mcmaster-v1/source-manifest.json",
+          "split_policy": "data/model-registry/splits/samsung-30t-mcmaster-v1-v1.json",
+          "final_validation_opened": true,
+          "candidate_run": "data/calibration/model-samsung-warm-joint-20261119-r2",
+          "cc_boundary_diagnostic": "data/calibration/model-samsung-cc-boundary-20261119-r3/report.json",
+          "current_input_audit": "data/development/samsung-current-input-20261119-r1/report.json",
+          "source_input_limits": "Some MAT prefixes omit first15minutes; warmDis_2C.csv includes separate1C and2C DCH blocks around recharge. Decode all declared DCH steps separately; names do not define actual current.",
+          "candidate_profile": "examples/battery-models/samsung-inr21700-30t-electrical-v2.json",
+          "source_convention_ablation": "data/calibration/model-samsung-warm-right-hppc-20261119-r1",
+          "final_validation_remaining_sealed": 56,
+          "validation_run": "data/calibration/model-samsung-warm-validation-20261119-r1",
+          "validation_assessment": "data/model-registry/samsung-30t-warm-validation-assessment-v1.json",
+          "polarization_development_assessment": "data/model-registry/samsung-30t-polarization-assessment-v1.json",
+          "warm_shell_candidate_run": "data/calibration/model-samsung-warm-shell-20261120-r4",
+          "warm_shell_prior_failures": [
+            "data/calibration/model-samsung-warm-shell-20261120-r2",
+            "data/calibration/model-samsung-warm-shell-20261120-r3"
+          ],
+          "warm_shell_response": "examples/battery-models/samsung-inr21700-30t-chamber-shell-response-v1.json",
+          "cold_shell_response": "examples/battery-models/samsung-inr21700-30t-cold-shell-response-v1.json",
+          "warm_shell_development_cases": 13
+        },
+        {
+          "id": "samsung-30t-aging",
+          "cell_model": "samsung-inr21700-30t",
+          "geometry": "cylinder",
+          "source_url": "https://doi.org/10.5683/SP3/UYPYDJ",
+          "status": "Frozen capacity-aging law passed independent physical-cell validation; other components retain their previous qualification",
+          "observable_scope": "fast charging and aging",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/samsung-30t-aging-v2/source-manifest.json",
+          "split_policy": "data/model-registry/splits/samsung-30t-aging-v2-v1.json",
+          "final_validation_opened": true,
+          "license": "CC-BY-SA-4.0 per repository metadata",
+          "candidate_run": "data/calibration/model-aging-samsung30t-20261119-r1",
+          "candidate_profile": "examples/battery-models/samsung-inr21700-30t-aging-v1.json",
+          "validation_run": "data/calibration/model-aging-samsung30t-validation-20261119-r1",
+          "validated_component": "examples/battery-models/samsung-inr21700-30t-cc-aging-validated-v1.json",
+          "validated_scope": "CC 2.8C fast charge 10-80% SOC / drive-cycle protocol at nominal 25 C; capacity retention only"
+        }
+      ]
+    },
+    {
+      "model_id": "turnigy-graphene-5000mah-65c",
+      "datasets": [],
+      "reports": [
+        {
+          "path": "data/calibration/model-turnigy-warm-shell-20261120-r3/report.json",
+          "sha256": "3724a2a487f71ac48581515adf9fa2925b3c3fb3518a7981d80b2f8fef5bdeb6",
+          "top_level_entries": 21
+        },
+        {
+          "path": "data/calibration/model-turnigy-cold-shell-20261120-r1/report.json",
+          "sha256": "64c06bdf4b473606b3023af11dd822ce09d428f3318c9d46d82ae81d653423da",
+          "top_level_entries": 3
+        }
+      ],
+      "limits": "Normalized planar pouch;3S pack dimensions NOT single-cell dimensions.0C HWFET/US06 fail transfer17.34/14.47K RMS. Recharge pairs fail input/boundary gates.",
+      "retained_evidence": []
+    },
+    {
+      "model_id": "panasonic-ncr18650pf",
+      "datasets": [
+        "panasonic-pf-mcmaster-v1"
+      ],
+      "reports": [
+        {
+          "path": "data/calibration/model-pf-shell-20261120-r1/report.json",
+          "sha256": "066ce18285d947cdad333c60198d7966edfd00f9ca1c610fd04acdfd759a4f64",
+          "top_level_entries": 54
+        }
+      ],
+      "limits": "18650 finite steel shell.187 unsealed files audited;54 thermal cases assessed. One warming pause fails11.17K RMS; boundary/initial state unresolved.",
+      "retained_evidence": [
+        {
+          "id": "panasonic-pf-mcmaster-v1",
+          "cell_model": "panasonic-ncr18650pf",
+          "geometry": "cylinder",
+          "source_url": "https://data.mendeley.com/datasets/wykht8y7tg/1",
+          "status": "Warm right-held electrical v2; two frozen LA92 checks pass RMS but fail maximum-error gates; candidate only",
+          "observable_scope": "OCV/SOC; pulse/EIS dynamics; drive cycles",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/panasonic-pf-mcmaster-v1/source-manifest.json",
+          "split_policy": "data/model-registry/splits/panasonic-pf-mcmaster-v1-v1.json",
+          "final_validation_opened": true,
+          "candidate_run": "data/calibration/model-panasonic-pf-warm-right-20261119-r1",
+          "candidate_profile": "examples/battery-models/panasonic-ncr18650pf-electrical-v2.json",
+          "candidate_record": "6cfa83d9896b5fc0354bb1e0fdfce648ac23b30f8b17b49794d7299deef27679",
+          "final_validation_assessment": "data/model-registry/panasonic-pf-warm-validation-assessment-v1.json",
+          "remaining_unread_final_files": 9,
+          "remaining_unopened_standalone_final_files": 3,
+          "protocol_aliases": "data/model-registry/panasonic-pf-protocol-aliases-v1.json",
+          "full_input_thermal_audit": "data/development/pf-full-input-thermal-audit-20261120-r1/report.json",
+          "shell_run": "data/calibration/model-pf-shell-20261120-r1",
+          "shell_response": "examples/battery-models/panasonic-ncr18650pf-shell-response-v1.json",
+          "shell_cases_assessed": 54,
+          "shell_scope": "Conditional chamber candidate; finite cylindrical core and steel; all failed cases retained"
+        }
+      ]
+    },
+    {
+      "model_id": "kokam-slpb533459h4",
+      "datasets": [
+        "kokam-oxford-v1"
+      ],
+      "reports": [
+        {
+          "path": "data/calibration/model-kokam-shell-thermal-20261120-r2/report.json",
+          "sha256": "43bbd67d0977838f5383bdd3912ef441a9be1e973b362c4778c529dd34c18def",
+          "top_level_entries": 7
+        },
+        {
+          "path": "data/calibration/model-kokam-aged-coupled-20261120-r1/report.json",
+          "sha256": "7f02324cefdfd5153ab661d0e380df66d4db144b16928dd711e760bd11238557",
+          "top_level_entries": 792
+        },
+        {
+          "path": "data/calibration/model-kokam-aged-ocv-pairs-20261120-r1/report.json",
+          "sha256": "76fc80768020c43bb80fc44a7ba754bec2f26ec7162a23cbc5474f695e01e97f",
+          "top_level_entries": 394
+        }
+      ],
+      "limits": "Manufacturer pouch dimensions, finite laminate prior.792 age snapshots and394 slow pairs. Late common chamber changes unlogged; failures preserved.",
+      "retained_evidence": [
+        {
+          "id": "kokam-oxford-v1",
+          "cell_model": "kokam-slpb533459h4",
+          "geometry": "pouch",
+          "source_url": "https://ora.ox.ac.uk/objects/uuid:03ba4b01-cfed-46d3-9b1a-7d4a7bdf6fac",
+          "status": "Frozen capacity-aging law passed independent physical-cell validation; other components retain their previous qualification",
+          "observable_scope": "capacity aging; pseudo-OCV; characterization temperature",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/kokam-oxford-v1/source-manifest.json",
+          "split_policy": "data/model-registry/splits/kokam-oxford-v1-v1.json",
+          "final_validation_opened": true,
+          "candidate_run": "data/calibration/model-aging-kokam-20261119-r1",
+          "validation_run": "data/calibration/model-aging-kokam-validation-20261119-r1",
+          "validated_component": "examples/battery-models/kokam-slpb533459h4-aging-validated-v1.json",
+          "validated_scope": "Artemis protocol at nominal 40 C; capacity retention only",
+          "electrical_candidate": "examples/battery-models/kokam-slpb533459h4-electrical-v1.json",
+          "electrical_fit_run": "data/calibration/model-kokam-fresh-electrical-20261119-r4",
+          "electrical_development_check": "data/calibration/model-kokam-drive-check-20261119-r1/report.json",
+          "electrical_scope": "Fresh nominal40C; two other cells and example charge/drive; not independent final qualification",
+          "shell_response": "examples/battery-models/kokam-slpb533459h4-shell-response-v1.json",
+          "aged_electrical": "examples/battery-models/kokam-slpb533459h4-aged-electrical-v1.json",
+          "aged_snapshot_run": "data/calibration/model-kokam-aged-coupled-20261120-r1",
+          "aged_snapshot_count": 792,
+          "slow_pair_run": "data/calibration/model-kokam-aged-ocv-pairs-20261120-r1",
+          "slow_pair_count": 394,
+          "thermal_boundary_audit": "data/development/kokam-thermal-boundary-audit-20261120-r1/report.json"
+        }
+      ]
+    },
+    {
+      "model_id": "a123-anr26650m1-b",
+      "datasets": [
+        "a123-26650-aging"
+      ],
+      "reports": [
+        {
+          "path": "data/calibration/model-a123-shell-thermal-20261120-r3/report.json",
+          "sha256": "c3ccfc22a469fd0e3f21dd850199a44a28317755ab3412f5e97e1a085737fa56",
+          "top_level_entries": 6
+        },
+        {
+          "path": "data/calibration/model-a123-aged-coupled-20261120-r3/report.json",
+          "sha256": "58eb75e85d0d6183d091791de9be6e62141ebf2fd4a5e4845f59307d69401be2",
+          "top_level_entries": 211
+        }
+      ],
+      "limits": "26650 finite steel,48rings.211deduplicated aged snapshots. Exposure nominal;206k archive still sealed.",
+      "retained_evidence": [
+        {
+          "id": "a123-26650-aging",
+          "cell_model": "a123-anr26650m1-b",
+          "geometry": "cylinder",
+          "source_url": "https://doi.org/10.5683/SP3/23MFNE",
+          "status": "Both fit archives verified; positive-vs-absolute input convention corrected. Nominal capacity candidate retained; changing actual exposure and auxiliary cycles unresolved. Final206k sealed.",
+          "observable_scope": "ANR26650M1-B capacity aging; original current, voltage and shell temperature available",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/a123-26650-aging-v1/source-manifest.json",
+          "split_policy": "data/model-registry/splits/a123-26650-aging-v1-v3.json",
+          "final_validation_opened": false,
+          "license": "Repository CC-BY-SA-4.0, readme CC-BY-4.0; discrepancy retained",
+          "identity_evidence": {
+            "dataset_readme": "A123 2.5Ah LFP confirmed; exact product not named",
+            "related_paper": "https://doi.org/10.1016/j.apenergy.2021.116440",
+            "university_copy": "https://iris.polito.it/retrieve/handle/11583/2872786/e384c433-07dd-d4b2-e053-9f05fe0a1d67/Anselma_appliedenergy_2021_accepte.pdf",
+            "inference": "Superseded by explicit experimental-cell statement in identity_evidence_record; earlier uncertainty retained as provenance"
+          },
+          "summary_schema": {
+            "sheet": "Capacity",
+            "header_row": 27,
+            "data_start_row": 28,
+            "clock_column": "C",
+            "clock_unit": "publisher WLTP repetitions, not EFC",
+            "fit_capacity_columns": {
+              "95k km case": "E",
+              "300k km case": "G"
+            },
+            "sealed_capacity_column": "F",
+            "observed_fit_reference_counts": {
+              "95k km case": 29,
+              "300k km case": 45
+            },
+            "final_numeric_targets_decoded": false,
+            "other_tabs": "1C Discharge and OCV & R exist; numeric final blocks remain unopened"
+          },
+          "prepared_fit_observations": "data/calibration/model-a123-aging-source-20261119-r3/observations.json",
+          "identity_evidence_record": "data/model-registry/a123-anr26650m1b-identity-v2.json",
+          "candidate_profile": "examples/battery-models/a123-anr26650m1-b-aging-v3.json",
+          "candidate_run": "data/calibration/model-a123-capacity-20261119-r2",
+          "input_audits": [
+            "data/development/a123-load95-20261119-r5",
+            "data/development/a123-load300-20261119-r3"
+          ],
+          "input_limits": "Exact duplicate rows removed without changing clock/value. Full-lifetime exposure unqualified: foreign/copy files, missing blocks, counter reuse and auxiliary phases remain explicit.",
+          "input_inventory": "data/development/a123-archive-inventory-20261119-r1/report.json",
+          "fresh_electrical": "examples/battery-models/a123-anr26650m1-b-electrical-v1.json",
+          "shell_response": "examples/battery-models/a123-anr26650m1-b-shell-response-v1.json",
+          "aged_electrical": "examples/battery-models/a123-anr26650m1-b-aged-electrical-v1.json",
+          "aged_snapshot_run": "data/calibration/model-a123-aged-coupled-20261120-r3",
+          "aged_snapshot_count": 211,
+          "source_duplicates_removed": 3
+        }
+      ]
+    },
+    {
+      "model_id": "panasonic-ncr18650b",
+      "datasets": [
+        "panasonic-ncr18650b-vvirtual-v1"
+      ],
+      "reports": [
+        {
+          "path": "data/calibration/model-ncr-fresh-shell-20261120-r1/report.json",
+          "sha256": "a40898aba3e1cb9ac78f267917f4d1d1981154af4da31f068b84a0a0a1c74c8a",
+          "top_level_entries": 2
+        },
+        {
+          "path": "data/calibration/model-ncr-initial-temperature-20261120-r2/report.json",
+          "sha256": "b3f6164cca4417f3dfd1cf71bdb64a7484b8aaac99080b6c43519d1d2460a81f",
+          "top_level_entries": 209
+        },
+        {
+          "path": "data/calibration/model-ncr-all-protocols-20261120-r3/report.json",
+          "sha256": "b6c68b18f2e66e8783fde9274317913a8a3e9875eadd713e2875a886551d67f8",
+          "top_level_entries": 27
+        }
+      ],
+      "limits": "79 unsealed cells assessed;209 valid initial setting records;27aging protocols. InitialRTP05 lacks declared complete reference.15C equilibrium-bath interpretation failed. L218 sole exposed development cell promoted to fit; L221 lacks other-cell check. L223/L224 transfer fails. Mixed schedules and ambiguous histories excluded.",
+      "retained_evidence": [
+        {
+          "id": "panasonic-ncr18650b-vvirtual-v1",
+          "cell_model": "panasonic-ncr18650b",
+          "geometry": "cylinder",
+          "source_url": "https://zenodo.org/records/7896429",
+          "status": "L03/L214/L217 passed one independent physical cell each. Other protocol candidates retain explicit development results, including failed transfer.",
+          "observable_scope": "aging across 37 protocols; reference electrical tests",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/panasonic-ncr18650b-vvirtual-v1/source-manifest.json",
+          "split_policy": "data/model-registry/splits/panasonic-ncr18650b-vvirtual-v1-v1.json",
+          "final_validation_opened": true,
+          "candidate_series": [
+            "data/calibration/model-ncr18650b-source-20261119-r3",
+            "data/calibration/model-ncr18650b-source-20261119-r4",
+            "data/calibration/model-ncr18650b-source-20261119-r5",
+            "data/calibration/model-ncr18650b-source-20261119-r6",
+            "data/calibration/model-ncr18650b-source-20261119-r7",
+            "data/calibration/model-ncr18650b-source-20261119-r8",
+            "data/calibration/model-ncr18650b-source-20261119-r9",
+            "data/calibration/model-ncr18650b-source-20261119-r10",
+            "data/calibration/model-ncr18650b-source-20261119-r11",
+            "data/calibration/model-ncr18650b-source-20261119-r12",
+            "data/calibration/model-ncr18650b-source-20261119-r13",
+            "data/calibration/model-ncr18650b-source-20261119-r14",
+            "data/calibration/model-ncr18650b-source-20261119-r15",
+            "data/calibration/model-ncr18650b-source-20261119-r16",
+            "data/calibration/model-ncr18650b-source-20261119-r17",
+            "data/calibration/model-ncr18650b-source-20261119-r18",
+            "data/calibration/model-ncr18650b-source-20261119-r19",
+            "data/calibration/model-ncr18650b-source-20261119-r20",
+            "data/calibration/model-ncr18650b-source-20261119-r21",
+            "data/calibration/model-ncr18650b-source-20261119-r22"
+          ],
+          "nominal_capacity_ah": 3.25,
+          "validated_l03_profile": "examples/battery-models/panasonic-ncr18650b-l03-aging-validated-v1.json",
+          "l03_final_validation": "data/calibration/model-ncr18650b-l03-validation-20261119-r1",
+          "final_cells_opened": [
+            "2_011",
+            "2_101",
+            "2_116"
+          ],
+          "final_cells_remaining_sealed": 34,
+          "local_verified_physical_cells": 35,
+          "l35_candidate": "examples/battery-models/panasonic-ncr18650b-l35-aging-v1.json",
+          "l35_development": "data/calibration/model-ncr18650b-l35-development-20261119-r1",
+          "l26_candidate": "examples/battery-models/panasonic-ncr18650b-l26-aging-v1.json",
+          "l26_development": "data/calibration/model-ncr18650b-l26-development-20261119-r1",
+          "l208_candidate": "examples/battery-models/panasonic-ncr18650b-l208-aging-v1.json",
+          "l208_development": "data/calibration/model-ncr18650b-l208-development-20261119-r1",
+          "l211_candidate": "examples/battery-models/panasonic-ncr18650b-l211-aging-v1.json",
+          "l211_development": "data/calibration/model-ncr18650b-l211-development-20261119-r1",
+          "l213_candidate": "examples/battery-models/panasonic-ncr18650b-l213-aging-v1.json",
+          "l213_development": "data/calibration/model-ncr18650b-l213-development-20261119-r1",
+          "l214_candidate": "examples/battery-models/panasonic-ncr18650b-l214-aging-v1.json",
+          "l214_development": "data/calibration/model-ncr18650b-l214-development-20261119-r1",
+          "l217_candidate": "examples/battery-models/panasonic-ncr18650b-l217-aging-v1.json",
+          "l217_development": "data/calibration/model-ncr18650b-l217-development-20261119-r1",
+          "l224_candidate": "examples/battery-models/panasonic-ncr18650b-l224-aging-v1.json",
+          "l224_development": "data/calibration/model-ncr18650b-l224-development-20261119-r1",
+          "failed_development_domains": {
+            "L211": "7.50% C0 RMS; divergent late knee",
+            "L224": "19.67% C0 RMS; divergent late knee; not qualified"
+          },
+          "l06_candidate": "examples/battery-models/panasonic-ncr18650b-l06-aging-v1.json",
+          "l06_development": "data/calibration/model-ncr18650b-l06-development-20261119-r1",
+          "validated_l214_profile": "examples/battery-models/panasonic-ncr18650b-l214-aging-validated-v1.json",
+          "l214_final_validation": "data/calibration/model-ncr18650b-l214-validation-20261119-r1",
+          "validated_l217_profile": "examples/battery-models/panasonic-ncr18650b-l217-aging-validated-v1.json",
+          "l217_final_validation": "data/calibration/model-ncr18650b-l217-validation-20261119-r1",
+          "two_rate_campaign": "data/calibration/model-ncr-two-rate-campaign-20261120-r2",
+          "refined_profiles": "data/model-registry/aged-campaign-retained-20261120-v1.json",
+          "remaining_acquisition": "data/model-registry/ncr-remaining-acquisition-20261120-v1.json",
+          "remaining_campaign": "data/calibration/model-ncr-remaining-campaign-20261120-r1",
+          "fresh_shell_candidate_run": "data/calibration/model-ncr-fresh-shell-20261120-r1",
+          "fresh_shell_response": "examples/battery-models/panasonic-ncr18650b-shell-response-v1.json",
+          "fresh_electrical_response": "examples/battery-models/panasonic-ncr18650b-fresh-electrical-v1.json",
+          "initial_temperature_run": "data/calibration/model-ncr-initial-temperature-20261120-r2"
+        }
+      ]
+    },
+    {
+      "model_id": "lg-e66",
+      "datasets": [
+        "lg-e66-mcmaster"
+      ],
+      "reports": [],
+      "limits": "Pouch cell inside donor module; actual coolant/cooling-plate boundaries. Effective bulk/surface parameters, not isolated-cell material constants.",
+      "retained_evidence": [
+        {
+          "id": "lg-e66-mcmaster",
+          "cell_model": "lg-e66",
+          "geometry": "pouch",
+          "source_url": "https://doi.org/10.5683/SP3/7JP3NM",
+          "status": "Joint CP/charge candidate: nonlinear passive polarization; 2C RMS0.814K and opened fast-charge development RMS0.496K. Internal state bounded by explicit bulk/surface capacity prior, not measured; no native or independent promotion.",
+          "observable_scope": "electrical/thermal characterization; fast charging",
+          "qualification": "candidate",
+          "source_manifest": "data/experiments/lg-e66-mcmaster-v1/source-manifest.json",
+          "split_policy": "data/model-registry/splits/lg-e66-mcmaster-v1-v1.json",
+          "nominal_capacity_ah": 65,
+          "initial_age": "low-mileage vehicle, not assumed new",
+          "fixture": "single cell remains inside donor module; separate module cooling-plate tests",
+          "final_validation_opened": true,
+          "candidate_run": "data/calibration/model-e66-relaxation-20261119-r2",
+          "candidate_profile": "examples/battery-models/lg-e66-electrical-v3.json",
+          "final_validation_assessment": "data/model-registry/e66-warm-validation-assessment-v1.json",
+          "remaining_sealed_final_files": 7,
+          "validation_record": "feacc15daecf52d172393766d47d505348d64e2d11ce6f2613511bc8541b8f0c",
+          "module_boundary_metadata": "data/model-registry/lg-e66-module-boundary-v1.json",
+          "candidate_record": "c44248a8b7c51489ac4052d568467094858b68b720ca16b968cdb2002d8b2cc5",
+          "relaxation_assessment": "data/model-registry/e66-relaxation-assessment-v1.json",
+          "module_response_profile": "examples/calibration/lg-e66-module-response-candidate-v2.json",
+          "module_response_record": "86eab50eb2c94bc40c72237055430ea1cb1faed2fc31d4effee0e4829ab9ce14",
+          "module_response_assessment": "data/model-registry/e66-module-joint-assessment-v1.json",
+          "module_final_validation_opened": true,
+          "module_validation_assessment": "data/model-registry/e66-module-validation-assessment-v1.json",
+          "module_validation_record": "ef59e972b67554ee60633dec67a2eb26afa95fc01a4bd311c749ec97225008d6",
+          "module_heat_record": "c68cc84e1ff05a03294a0925f7c92882612e554881021194852ed4888bb68492",
+          "latest_candidate": "examples/battery-models/lg-e66-electrical-v4.json",
+          "cold_validation_report": "data/calibration/model-e66-expanded-validation-20261119-r1/report.json",
+          "final_validation_remaining_sealed": 3
+        }
+      ]
+    }
+  ],
+  "active_calibration_jobs": 0,
+  "new_final_targets_opened": false,
+  "charge_pairs": {
+    "report": "data/calibration/model-coupled-charge-pairs-20261120-r4/report.json",
+    "complete_pairs": 10,
+    "substantial_pairs": 9,
+    "rejections": "data/calibration/model-coupled-charge-pairs-20261120-r4/input-rejections.json"
+  },
+  "ncr_initial_rejections": {
+    "path": "data/calibration/model-ncr-initial-temperature-20261120-r2/input-rejections.json",
+    "count": 108,
+    "note": "107 individual4-setting replay refusals plus5C training boundary; not108cells"
+  },
+  "parameter_indexes": [
+    "data/model-registry/aged-campaign-retained-20261120-v1.json",
+    "data/model-registry/coupled-campaign-retained-20261120-v1.json",
+    "data/model-registry/ncr-complete-campaign-retained-20261120-v1.json",
+    "data/model-registry/thermal-campaign-retained-20261120-v1.json"
+  ],
+  "numerical_checks": [
+    "data/development/cell-thermal-time-refinement-20261120-r1",
+    "data/development/pf-thermal-time-refinement-20261120-r1",
+    "data/development/coupled-charge-time-refinement-20261120-r1"
+  ],
+  "python_regression": {
+    "tests": 93,
+    "passed": true
+  },
+  "qualification": "New components remain scoped candidates. Source boundary, other-cell transfer and native CUDA promotion are separate gates. Failed fits and final reserves preserved."
+}

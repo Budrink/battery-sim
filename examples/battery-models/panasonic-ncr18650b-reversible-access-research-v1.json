@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "slow_reversible_accessibility",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "parameters": [
+      -9.712999899451676,
+      0.1986422279679387,
+      -6.274149678564792,
+      8.01285758382642,
+      4.605170181840134,
+      -0.31980052840654544
+    ],
+    "optimizer": {
+      "cost": 0.0002789663692967337,
+      "evaluations": 30,
+      "message": "`ftol` termination condition is satisfied."
+    },
+    "selected": true,
+    "coefficients": {
+      "a": 6.049197178799589e-05,
+      "b": 1.219745497001286,
+      "d0": 0.0018843927122357761,
+      "beta": 8.01285758382642,
+      "kappa": 99.99999958520429,
+      "tau_days": 0.7262938976265039
+    }
+  },
+  "state_definition": {
+    "D": "Existing normalized irreversible damage",
+    "X": "Temporarily blocked fraction of surviving stock"
+  },
+  "law": "Ddot=(1-D)*(a/(D+d0)+b*D^2)*dQplus_weighted/dt; Xdot=kappa*D*(dQabs_weighted/dt)*(1-X)-X/tau",
+  "exposure": "Qweighted=sum(dAh/(3.25Ah*1000)*exp(beta*(V-3.7)))",
+  "observation": "C/C0=(1-D)*(1-X)/((1-Dinitial_reference)*(1-Xinitial_reference))",
+  "units": {
+    "time": "day",
+    "weighted_charge": "Ah/(3.25Ah*1000)",
+    "voltage": "V"
+  },
+  "partition": "Destroyed=D; temporarily blocked=(1-D)*X; accessible=(1-D)*(1-X); sum=1",
+  "stock_constraint": "Implied initial total capacity=C0/initial_available_fraction must not exceed nominal3.25Ah (acceptance tolerance1e-6Ah).",
+  "prior_rc_taus_s": [
+    3.0,
+    100.0
+  ],
+  "limits": [
+    "Conditional offline fit on2_117/2_079;2_118/2_081 are previously exposed development checks, not final independent validation.",
+    "Other-cell L2242_081 capacity trajectory fails:32.588pp RMS; recovery0.11955Ah versus0.07693Ah. No universal aging qualification.",
+    "Kappa reaches upper fit bound100; lifetime parameters are not identified robustly from one training recovery interval.",
+    "Measured terminal voltage and positive/absolute charge drive states; no closed lifetime voltage/heat replay.",
+    "C0 fixes one material-capacity scale; maximum nominal total stock3.25Ah. This does not identify microscopic R1 from capacity.",
+    "Inter-test gaps after SetSoC assumed unloaded; temperature/ambient and prior use not fully known. Fresh state assumed at first logged raw test.",
+    "No energy or SOC state is increased by recovery. This is an accessibility observation component, not a qualified thermochemical reaction/heat law.",
+    "Input refinement uncertainty up to0.377275 percentage points; no CUDA qualification or native installation."
+  ],
+  "evidence": {
+    "run": "data/calibration/model-ncr-reversible-rate-20261120-r6",
+    "report_sha256": "17a3eb2367c7d9793ad1e64a138a5feafd3dd29733e706a8b4e1250cf59403c9",
+    "input_manifest_sha256": "a6c5c398737a1eef3130964b42b5f752df216740e8f0f4029a7a210285b91e21",
+    "numerical_report": "data/development/ncr-reversible-quadrature-20261120-r2/report.json",
+    "numerical_sha256": "13fa669f579573775880271160eb5a66feab8c2943e5d7e989cb167a98ea7547",
+    "regression_tests_passed": 13
+  }
+}

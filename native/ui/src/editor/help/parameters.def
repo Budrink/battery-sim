@@ -131,3 +131,5 @@ PARAMETER("time_column", "Experimental time column", "Name of the time column in
 PARAMETER("value_column", "Experimental value column", "Name of the measured quantity column; retain its documented units.")
 PARAMETER("time_offset_s", "Experiment time offset [s]", "Time alignment of the recorded measurement; does not shift the physical solver's reactions.")
 PARAMETER("shell_pressure_average_s", "Shell pressure averaging time [s]", "Exponential time average of pressure used only for shell rupture and mechanical damage. Gas flow and thermodynamics use instantaneous pressure. Default 1 s is a diagnostic response time, not a calibrated material property; 0 restores instantaneous load. The average is checkpointed.")
+
+PARAMETER("charge_degradation_per_nominal_charge", "Charge-induced R1 aging", "Dimensionless hazard epsilon per nominal positive charge throughput. Remaining healthy stock decays as exp(-epsilon Q+/Qnom). Positive current means charging; discharge does not reverse damage. Shares R1 material and energy bookkeeping; adds no heat. Zero disables it; coefficient requires cell-specific calibration.")

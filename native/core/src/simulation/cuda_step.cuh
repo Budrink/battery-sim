@@ -38,7 +38,7 @@ void CudaSolver::Impl::select_solid_step(double time, double cap, double safety,
     if (local_heat_transport) initialize_heat_colors();
     if(shared_short_ids->n)
         shared_short_reserve_kernel<<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-            state_a.p,shared_short_reserve->p,materials.p,horizon,runtime.runaway_power_scale);
+            state_a.p,shared_short_reserve->p,materials.p,horizon,runtime.runaway_power_scale,device_time(time));
     stability_kernel<<<blocks(volumes.n), 128>>>(volumes.n, state_a.p, volumes.p, materials.p, runtime,
                                                  local_heat_transport && independent_heat_clock ? external_cfl.p : cfl.p,
                                                  dt.p, device_time(time), safety, volume_patches->view(), gas_patches.p,
@@ -106,13 +106,13 @@ void CudaSolver::Impl::propose_local_chemistry(double time, const RuntimeParamet
     {
         if(shared_short_ids->n)
             shared_short_kernel<true><<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime.runaway_power_scale);
+                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime.runaway_power_scale,device_time(time),electrical_b.p);
         source_kernel<true><<<work_blocks(conversion_ids->n), work_threads>>>(
             conversion_ids->n, conversion_ids->p, volumes.p, materials.p, state_a.p, local_state.p,
             local_heat.p, source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p, electrical_b.p);
         if(shared_short_ids->n)
             shared_short_kernel<false><<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime.runaway_power_scale);
+                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime.runaway_power_scale,device_time(time),electrical_b.p);
     }
     if (legacy_ids->n)
         source_kernel<false><<<work_blocks(legacy_ids->n), work_threads>>>(

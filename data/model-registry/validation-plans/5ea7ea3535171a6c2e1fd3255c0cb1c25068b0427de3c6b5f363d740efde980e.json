@@ -1,0 +1,64 @@
+{
+  "model_id": "samsung-inr21700-30t",
+  "profile_path": "examples/battery-models/samsung-inr21700-30t-electrical-v2.json",
+  "profile_sha256": "f5b972e890196f96dffc476629f1ce3d13f4f8d1e94b2707909d7f051407da34",
+  "policy_path": "data/model-registry/splits/samsung-30t-mcmaster-v1-v1.json",
+  "policy_sha256": "cc37f48b4ddb1d443188a26e72be52d21f805351e0efa8c474de91da9569ea7c",
+  "source": "data/experiments/samsung-30t-mcmaster-v1",
+  "files": [
+    {
+      "path": "raw/25degC/03-21-19_07.12 740_Mixed7_25degC_IN21700_30T.mat",
+      "role": "final_validation",
+      "sha256": "2d38ecd615eca7aed532275ceca7f3cc26eec80ba6702c6ecf8a5196202e4dc2",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/25degC/03-21-19_09.39 740_Mixed8_25degC_IN21700_30T.mat",
+      "role": "final_validation",
+      "sha256": "a79b4f3e9bf28e2be5170b71de7821b35637325413bfda4300e3020c12d178a0",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/40degC/03-13-19_18.56 722_Mixed7_40degC_IN21700_30T.mat",
+      "role": "final_validation",
+      "sha256": "81ad38f4c4289994be6a063dacae45602cee41c640b81653896c8e5897c48899",
+      "previously_scored": false
+    },
+    {
+      "path": "raw/40degC/03-14-19_02.03 722_Mixed8_40degC_IN21700_30T.mat",
+      "role": "final_validation",
+      "sha256": "0ed60e9f1af8e05479fb1c0fc3207570cb6056986f22d6863668753b67185e5a",
+      "previously_scored": false
+    }
+  ],
+  "readme": "data/experiments/samsung-30t-mcmaster-v1/raw/Readme IN21700-30T.txt",
+  "readme_sha256": "d4408aef467bf27c59b88a9c8ec222f189742fbb2d3a5a13e0bd0df7ef55233a",
+  "output": "data/calibration/model-samsung-warm-validation-20261119-r1",
+  "code": {
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_turnigy_validation.py": "b13c1fc1161f8a4ab3e219c34549dee02874994852dfb349fee3d84064901e89",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/characterization.py": "5ae6ccaba6ecb36e69dfdcb574eff251a045d0b37894ab1b60020a6c1a86ff59",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/polarization.py": "7ad7040c4483465e5a385bbc2568432032c8446dea7916e8b53db44a8944b810",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/sources.py": "56ff19bbc8f4e2db4fa7e66d92d064529bdfb64ae443bb3b3ec6a1498bc0c878",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/turnigy.py": "6adbab69a734f584e7e895ccd354e5c3cc0aba88e5a703b7761a4d695441157e",
+    "/home/konstantin/work/battery-sim/scripts/battery_models/frozen_aging_validation.py": "daa638720a6973535133fe2ef749f968cc2e0c481b28d5670a39569472c6db38"
+  },
+  "scope": "25/40C four whole Mixed7/8 protocols on the same physical source cell; no thermal/aging/native qualification",
+  "initial_condition": "SOC=1 after publisher-declared4.2V/0.01A charge; initialRC=R1*0.01A; no fitted SOC offset or subsequent reset",
+  "charge_cutoff_a": 0.01,
+  "remaining_final_protocols": 56,
+  "current_convention": "Right-held input as selected from fit HPPC counter audit; full history, no sourceAh input toSOC",
+  "acceptance": {
+    "time_rmse_v_max": 0.05,
+    "row_rmse_v_max": 0.075,
+    "max_abs_v_max": 0.25,
+    "soc_min": -0.03,
+    "soc_max": 1.03,
+    "absolute_throughput_ah_min": 3.0,
+    "max_input_gap_s": 20.0,
+    "counter_error_ah_max": 0.03,
+    "rc_residual_j_max": 1e-06
+  },
+  "tolerance_scope": "Predeclared engineering limits, not instrument accuracy",
+  "after_opening": "No refit on these outcomes; subsequent tuning spends independence",
+  "created_at": "2026-11-19T15:47:45.229394+00:00"
+}

@@ -34,9 +34,12 @@ def extract(t, y):
         if not len(ids) or t[-1]<hi:
             peaks.append(None);continue
         i=ids[np.argmax(y[ids])]
-        base=float(np.interp(lo,t,y))
-        a=cross(base+.1*(y[i]-base),lo,t[i])
-        b=cross(base+.9*(y[i]-base),lo,t[i])
+        # Measure the second rise from the plateau, including premature
+        # chemical shoulders before2100; otherwise they disappear from width.
+        rise_start=2000 if lo==2100 else lo
+        base=float(np.interp(rise_start,t,y))
+        a=cross(base+.1*(y[i]-base),rise_start,t[i])
+        b=cross(base+.9*(y[i]-base),rise_start,t[i])
         d10=float(y[i]-np.interp(t[i]+10,t,y)) if t[-1]>=t[i]+10 else None
         d60=float(y[i]-np.interp(t[i]+60,t,y)) if t[-1]>=t[i]+60 else None
         peaks.append(dict(time_s=float(t[i]),temperature_C=float(y[i]),
@@ -44,8 +47,12 @@ def extract(t, y):
                           drop10_K=d10,drop60_K=d60,
                           drop10_fraction=d10/d60 if d10 is not None and d60 is not None and d60>0 else None))
     return dict(peaks=peaks,front400_first_s=cross(400,1700,1900),
-                front400_second_s=cross(400,2100,2220),
-                front250_second_s=cross(250,2100,2220),
+                front400_second_s=cross(400,1900,2220),
+                front250_second_s=cross(250,1900,2220),
+                mean1820_1900_C=mean(1820,1900),
+                first_tail_change_C=mean(1860,1900)-mean(1820,1860) if t[-1]>=1900 else None,
+                mean2180_2220_C=mean(2180,2220),
+                second_tail_change_C=mean(2200,2220)-mean(2180,2200) if t[-1]>=2220 else None,
                 mean1900_2100_C=mean(1900,2100),mean1950_2100_C=mean(1950,2100),
                 plateau_change_C=mean(2050,2100)-mean(1900,1950) if t[-1]>=2100 else None,
                 at1790_C=float(np.interp(1790,t,y)) if t[-1]>=1790 else None)
@@ -67,6 +74,12 @@ for name in sys.argv[1:]:
             if 'batteries' not in r:continue
             r.pop('heat_paths',None);r.pop('gas_path_audit',None);r.pop('valve_pixels',None)
             rows.append(r)
+        # Cache compact diagnostics only when the input stayed stable. A live
+        # writer may append while we read; never attach an old stamp to new rows.
+        if [raw.stat().st_size,raw.stat().st_mtime_ns]==stamp:
+            temporary=cache.with_suffix('.tmp')
+            temporary.write_text(json.dumps(dict(stamp=stamp,rows=rows)))
+            temporary.replace(cache)
     t=np.array([r['time_s'] for r in rows])
     ys=[np.array([r['shells_c'][c+':case:+x'] for r in rows]) for c in ['B10','B17']]
     measured=[extract(t,y) for y in ys]
@@ -75,7 +88,8 @@ for name in sys.argv[1:]:
         checks[key]=dict(value=value,target=target,tolerance=tolerance,
                          passes=value is not None and abs(value-target)<=tolerance)
     vent=next((r for r in rows if r.get('venting',{}).get('B10:case:+z',{}).get('open_area_m2',0)>1e-12),None)
-    bound('first_vent_shell_C',vent['shells_c']['B10:case:+x'] if vent else None,130.,5.)
+    # Report/user interval: 130..150 C, not a fitted target of 130 +/- 5 C.
+    bound('first_vent_shell_C',vent['shells_c']['B10:case:+x'] if vent else None,140.,10.)
     late_error=None
     late_slope=None
     late_grid=np.arange(1700.,1756.)
@@ -95,7 +109,17 @@ for name in sys.argv[1:]:
         # is still not accepted as a good reproduction of the first two events.
         checks[c+'_peak_height_floor']=dict(value=peak['temperature_C'] if peak else None,
             minimum_C=750.,passes=bool(peak and peak['temperature_C']>=750.))
+    # A correct initial drop can be followed by an unphysical-for-this-data
+    # reheating hump (048); the later tail alone does not check that interval.
+    bound('B10_after_first_pulse_C',measured[0]['at1790_C'],ref[0]['at1790_C'],40.)
+    bound('B10_early_tail_change_C',measured[0]['first_tail_change_C'],ref[0]['first_tail_change_C'],15.)
+    bound('B10_early_tail_C',measured[0]['mean1820_1900_C'],ref[0]['mean1820_1900_C'],25.)
     bound('B10_tail_C',measured[0]['mean1950_2100_C'],ref[0]['mean1950_2100_C'],20.)
+    # Fixed physical-time residual temperatures: a taller short peak cannot
+    # compensate for insufficient heat retained after either event.
+    for i,c in enumerate(['B10','B17']):
+        bound(c+'_second_residual_C',measured[i]['mean2180_2220_C'],ref[i]['mean2180_2220_C'],30.)
+        bound(c+'_second_residual_change_C',measured[i]['second_tail_change_C'],ref[i]['second_tail_change_C'],20.)
     secondary=measured[0]['peaks'][1]
     checks['B10_second_response_height_floor']=dict(value=secondary['temperature_C'] if secondary else None,
         minimum_C=750.,passes=bool(secondary and secondary['temperature_C']>=750.))
