@@ -10,8 +10,25 @@ CMakeUserPresets.json
 imgui.ini
 data/experiments/
 
-# Generated simulation payloads stay local; retain scenarios, fitted parameters,
-# summaries and provenance JSON in Git. Existing tracked evidence is unchanged.
+# Run outputs, raw inputs and recordings stay local. Selected reusable
+# parameters belong in examples/ and data/model-registry/; source manifests
+# belong in data/manifests/. Do not force-add trajectories or source snapshots.
+/data/calibration/
+/data/development/*
+/data/recordings/
+/data/visualization/
+/data/diagnostics/
+/data/benchmarks/
+/data/verification/
+/data/maintenance/
+
+# Retain the existing FSRI orchestration scripts at their current paths.
+# Their neighbouring trials, reports, binaries and snapshots remain local.
+!/data/development/fsri30-self-heating-20261117-r1/
+/data/development/fsri30-self-heating-20261117-r1/*
+!/data/development/fsri30-self-heating-20261117-r1/*.py
+
+# Generated payloads and registry locks are never versioned.
 /data/**/*.bin
 /data/**/*.json.gz
 /data/**/*.tar.gz
@@ -27,3 +44,9 @@ data/experiments/
 /data/**/snapshot-*.json
 /data/**/native-probe
 /data/**/reference-probe
+
+# Additional local build/cache directories.
+/cmake-build-*/
+.cache/
+.mypy_cache/
+.ruff_cache/
