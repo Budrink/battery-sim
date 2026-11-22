@@ -1,0 +1,166 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "lg-e66",
+  "revision": "preset-v2",
+  "provenance": {
+    "status": "mixed",
+    "notes": "LG E66 65 Ah EV pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). 25 C 2-RC impedance from Borealis SP3/7JP3NM donor-cell characterization inside a Porsche Taycan module is reduced to an optimal DC-preserving 1-RC law (R_tot = 2.83 mOhm, R0_eff = 0.81 mOhm, R1_eff = 2.02 mOhm, alpha = 0.712402, tau = 73.33 s; 4.79 mV overpotential RMSE and +0.21% Joule error vs full 2-RC) with 6-knot multi-temperature log-response (-20..+40 C), 65 Ah nominal capacity and OCV midpoint. Single-cell physical dimensions, absolute heat capacity (950 J/K), pouch laminate and R1/R2 abuse kinetics are disclosed engineering proxy priors because the source tests the cell inside the vehicle module without cell teardown.",
+    "sources": [
+      "examples/battery-models/lg-e66-electrical-v4.json#sha256=1e9d67dffb289fb15d61010759ed4345bc330cd8cd57e50ff9cc435f43638ae4",
+      "examples/calibration/lg-e66-module-response-candidate-v2.json#sha256=47b93aee3005e7347e3ae4067eb0483f67eef5ef481aebc02df68a6dae6492bc",
+      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+    ]
+  },
+  "geometry": {
+    "kind": "prismatic",
+    "dimensions_m": [
+      0.0145,
+      0.098,
+      0.3
+    ]
+  },
+  "contents": {
+    "material_id": "lg-e66-nmc-pouch",
+    "thermal": {
+      "heat_capacity_j_per_k": 950.0,
+      "conductivity_w_per_m_k": [
+        1.0,
+        25.0,
+        25.0
+      ],
+      "bulk_connectivity": {
+        "kind": "directed_geometry",
+        "background_factor": 0.01,
+        "active_factor": 1.98,
+        "destroyed_background_factor": 1.0,
+        "destroyed_active_factor": 0.0
+      }
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.4942307317073171,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1931999.9999999998,
+      "degradation_rate_per_s": 1e-06,
+      "degradation_reference_k": 400.0,
+      "degradation_activation_j_per_mol": 80000.0,
+      "reaction_rate_per_s": 0.00015594988490846484,
+      "reaction_reference_k": 450.0,
+      "reaction_activation_j_per_mol": 100000.0,
+      "precursor_yield": 0.42,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.5652173913043478,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.05930768780487805,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 859558.5620282816
+    },
+    "electrical": {
+      "resistance_ohm": 0.00283009,
+      "polarization_resistance_fraction": 0.7124022,
+      "polarization_tau_s": 73.3261,
+      "reference_temperature_k": 298.15,
+      "temperature_log_response": [
+        [
+          253.15,
+          1.468208
+        ],
+        [
+          263.15,
+          1.105762
+        ],
+        [
+          273.15,
+          0.538949
+        ],
+        [
+          283.15,
+          0.294573
+        ],
+        [
+          298.15,
+          0.0
+        ],
+        [
+          313.15,
+          -0.132296
+        ]
+      ],
+      "min_resistance_ohm": 0.00015,
+      "max_resistance_ohm": 0.08,
+      "nominal_capacity_coulomb": 234000.0,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "shell": {
+    "material_id": "aluminum-polymer-pouch-prior",
+    "thickness_m": 0.0002,
+    "density_kg_m3": 1800.0,
+    "specific_heat_j_kg_k": 1000.0,
+    "conductivity_w_per_m_k": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "contents_contact_h": 500.0,
+    "seam_contact_h": 200.0,
+    "damage_onset_k": 430.0,
+    "damage_rate_per_s": 0.002,
+    "damage_scale_k": 35.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "pouch-top-seam-proxy",
+        "conductivity_w_per_m_k": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "damage_onset_k": 410.0,
+        "damage_rate_per_s": 0.005,
+        "damage_scale_k": 30.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 220000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true
+        },
+        "area_m2": 0.0014210000000000002
+      }
+    }
+  ]
+}

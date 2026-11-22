@@ -12,6 +12,64 @@ from scripts.battery_models.sources import digest
 
 
 class SourceBoundary(unittest.TestCase):
+    def test_mixed_protocol_requires_explicit_history_mode_and_keeps_chronology(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'cell.h5'
+            labels = [b'L219', b'V211'] + [b'RTP25']*5
+            info = np.array([(k,label,float(k)) for k,label in enumerate(labels)],
+                            dtype=[('idtest','i4'),('expname','S8'),('startdatetime','f8')])
+            with h5py.File(path,'w') as f:
+                f['info'] = info
+                tests = f.create_group('tests')
+                for k in range(len(labels)):
+                    g=tests.create_group(f'test_{k:04}')
+                    for name,value in dict(test_time=[0.,1.],chargecap=[0.,1.],dischargecap=[0.,1.],
+                        current=[0.,0.],voltage=[4.,2.5],temperature=[25.,25.],stepindex=[1.,1.]).items():
+                        g[name]=value
+            repeats=[dict(end_s=1.,capacity_ah=3.,temperature_median_c=25.)]*2
+            with patch('scripts.battery_models.ncr18650b.capacity_repeats',return_value=repeats):
+                with self.assertRaisesRegex(ValueError,'ambiguous source protocol'):
+                    _extract_verified_path(path,'test','fit')
+                case=_extract_verified_path(path,'test','fit',observed_history_only=True)
+                self.assertEqual(case['protocol'],'mixed:L219+V211')
+                self.assertEqual([r['label'] for r in case['tests']], [s.decode() for s in labels])
+                self.assertEqual(case['references'][-1]['positive_nominal_charges'],4/3.25)
+                with h5py.File(path,'a') as f:
+                    updated=f['info'][:];updated['expname'][0]=b'Unknown';f['info'][:]=updated
+                case=_extract_verified_path(path,'test','fit',observed_history_only=True)
+                self.assertFalse(case['condition']['nominal_conditions_qualified'])
+                self.assertIsNone(case['condition']['protocols']['Unknown'])
+                with self.assertRaisesRegex(ValueError,'ambiguous source protocol'):
+                    _extract_verified_path(path,'test','fit')
+                with h5py.File(path,'a') as f:
+                    f['tests/test_0000/test_time'][:]=[10.,0.]
+                with self.assertRaisesRegex(ValueError,'Invalid physical time'):
+                    _extract_verified_path(path,'test','fit',observed_history_only=True)
+
+    def test_unscored_reference_failure_keeps_raw_load_in_history_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'cell.h5'
+            labels=[b'RTP45',b'L03']+[b'RTP25']*5
+            info=np.array([(k,label,float(k)) for k,label in enumerate(labels)],
+                dtype=[('idtest','i4'),('expname','S8'),('startdatetime','f8')])
+            with h5py.File(path,'w') as f:
+                f['info']=info;tests=f.create_group('tests')
+                for k in range(len(labels)):
+                    g=tests.create_group(f'test_{k:04}')
+                    for name,value in dict(test_time=[1.,.997] if k==0 else [0.,1.],
+                        chargecap=[0.,1.],dischargecap=[0.,1.],current=[0.,0.],voltage=[4.,2.5],
+                        temperature=[25.,25.],stepindex=[1.,1.]).items():g[name]=value
+            def repeats(data):
+                if np.any(np.diff(data['test_time'])<0):raise ValueError('backwards clock')
+                return [dict(end_s=1.,capacity_ah=3.,temperature_median_c=25.)]*2
+            with patch('scripts.battery_models.ncr18650b.capacity_repeats',side_effect=repeats):
+                with self.assertRaisesRegex(ValueError,'backwards clock'):
+                    _extract_verified_path(path,'test','fit')
+                case=_extract_verified_path(path,'test','fit',observed_history_only=True)
+                self.assertTrue(case['tests'][0]['unscored_reference_load_retained'])
+                self.assertEqual(case['references'][0]['positive_charge_ah'],3.)
+                self.assertEqual(len(case['references']),5)
+
     def test_unqualified_clock_is_allowed_only_before_initial_capacity(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'cell.h5'

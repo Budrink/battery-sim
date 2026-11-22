@@ -102,5 +102,8 @@ struct ElectricalState {
     // Candidate intervals replace, rather than accumulate on, rejected trials.
     double positive_charge_c = 0., terminal_work_j = 0., voltage_limited_time_s = 0.;
     double step_charge_c = 0., step_i2_a2_s = 0., step_work_j = 0.;
+    // Optional 1-RC polarization state (z = I_R1 = U_1 / R_1) and step energetics.
+    double polarization_current_a = 0., polarization_voltage_v = 0.;
+    double polarization_energy_j = 0., step_polarization_energy_j = 0.;
 };
 } // namespace battery

@@ -42,9 +42,9 @@ struct CudaSolver::Impl {
     Buffer<ElectricalState> electrical_a, electrical_b;
     std::unique_ptr<Buffer<int>> circuit_mask;
     std::unique_ptr<Buffer<CircuitBranch>> circuit_branches;
-    std::unique_ptr<Buffer<double>> circuit_r, circuit_matrix, circuit_rhs, circuit_i, circuit_v;
+    std::unique_ptr<Buffer<double>> circuit_r, circuit_emf, circuit_matrix, circuit_rhs, circuit_i, circuit_v;
     std::unique_ptr<Buffer<CurrentPoint>> circuit_voltage;
-    bool has_compliant_drive = false;
+    bool has_compliant_drive = false, has_rc_drive = false;
     Buffer<int> profile_offsets;
     std::unique_ptr<Buffer<ProfilePoint>> profile_points;
     Buffer<GasState> gas_a, gas_b;
@@ -163,8 +163,10 @@ struct CudaSolver::Impl {
           channel_mass_cap(s.gas_channels.size()), work_threads(tile) {
         if (tile != 64 && tile != 128 && tile != 256)
             throw std::invalid_argument("Unsupported CUDA work tile size");
-        for (const auto& c : s.cells)
+        for (const auto& c : s.cells) {
             has_compliant_drive |= c.electrical.enabled && c.electrical.voltage_limited_current;
+            has_rc_drive |= c.electrical.enabled && has_rc_relaxation(c.electrical);
+        }
         const double floor = s.settings.minimum_dt_s;
         if (!std::isfinite(floor) || floor < 0. ||
             (floor > 0. && (floor < .005 || floor > s.settings.max_dt_s)))
@@ -259,6 +261,7 @@ struct CudaSolver::Impl {
                     mask[b.object] = 1;
             circuit_mask->upload(mask);
             circuit_r = std::make_unique<Buffer<double>>(count);
+            circuit_emf = std::make_unique<Buffer<double>>(count);
             circuit_i = std::make_unique<Buffer<double>>(count);
             circuit_v = std::make_unique<Buffer<double>>(count);
             circuit_matrix = std::make_unique<Buffer<double>>(n * n);
@@ -627,9 +630,10 @@ struct CudaSolver::Impl {
                 circuit_mask ? circuit_mask->p : nullptr);
         if (circuit_branches)
             circuit_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, circuit_branches->p,
-                                     int(circuit_branches->n), circuit_r->p, circuit_matrix->p,
-                                     circuit_rhs->p, circuit_i->p, circuit_v->p, circuit_voltage->p,
-                                     materials.p, electrical_b.p);
+                                     int(circuit_branches->n), circuit_r->p, circuit_emf->p,
+                                     circuit_matrix->p, circuit_rhs->p, circuit_i->p, circuit_v->p,
+                                     circuit_voltage->p, materials.p, electrical_a.p, electrical_b.p,
+                                     horizon);
     }
     void propose_gas_transport(double time);
     void select_gas_step(double time, double safety, const RuntimeParameters&);

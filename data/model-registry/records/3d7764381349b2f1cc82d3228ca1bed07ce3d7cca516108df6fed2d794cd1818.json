@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "kokam-slpb533459h4-protocol-stock-research-v1",
+  "parameters": {
+    "profile": "examples/battery-models/kokam-slpb533459h4-protocol-stock-research-v1.json",
+    "profile_sha256": "389abe17ed1c311fc91c9f660f52ced644c73c00bcfe9a86963e330549ab388d"
+  },
+  "evidence": {
+    "source_run": "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4",
+    "report": "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4/report.json",
+    "report_sha256": "9ef3950907c38d9ec3f3bc6443b8cc778201bf8679bec451424a9744b457cf32",
+    "numerical_checks": {
+      "accepted": true,
+      "path": "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4/numerics.json",
+      "sha256": "5952b7663d59a5a0e07e6b67a2e0ceab37368f5a3a50994efad7b513d5344009"
+    },
+    "independent_validation": {
+      "accepted": false
+    },
+    "assessment": {
+      "development_other_cell": {
+        "cells": 2,
+        "rmse_ah": 0.0182179679330574,
+        "baseline_rmse_ah": 0.018118132629698722,
+        "cells_over_01ah": 0,
+        "max_abs_ah": 0.03593856287144803
+      },
+      "fit": {
+        "cells": 4,
+        "rmse_ah": 0.013043528788016023,
+        "baseline_rmse_ah": 0.012946929662353087,
+        "cells_over_01ah": 0,
+        "max_abs_ah": 0.14498956795864942
+      }
+    },
+    "limits": [
+      "Effective protocol coefficients are not universal material constants",
+      "Initial measured usable capacity does not identify intrinsic electrode capacity",
+      "No new final reserves opened; development checks have been inspected previously"
+    ],
+    "native_installed": false
+  },
+  "compatibility": {
+    "model_id": "kokam-slpb533459h4",
+    "stage": "conditional-capacity-protocol-screen",
+    "algorithm": "thermal-maturation-finite-stock",
+    "native_installed": false
+  },
+  "qualification": "candidate",
+  "producer_core": "fe38f090dda14bad2ec6b9fef4e65d5426fe21becc2bbe528d43ed451e42d273",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

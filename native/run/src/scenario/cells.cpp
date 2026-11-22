@@ -186,6 +186,8 @@ void parse_cells(const json& root, Scenario& scenario, CellIndex& cell_index) {
             p.charge_acceptance_fraction = e.value("charge_acceptance_fraction", 0.);
             p.nominal_capacity_coulomb = e.value("nominal_capacity_coulomb", 0.);
             p.charge_log_slope = e.value("charge_log_slope", 0.);
+            p.polarization_resistance_fraction = e.value("polarization_resistance_fraction", 0.);
+            p.polarization_tau_s = e.value("polarization_tau_s", 0.);
             if (e.contains("charge_state_input") && e.at("charge_state_input") != "stored_precursor")
                 throw std::runtime_error("Electrical charge_state_input must be stored_precursor");
             if (p.charge_log_slope > 0. && !e.contains("charge_state_input"))

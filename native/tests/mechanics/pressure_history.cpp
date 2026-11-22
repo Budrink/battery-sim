@@ -17,7 +17,7 @@ std::string load_history(const std::string& bytes, double pressure) {
     w.vector(r.vector<GasState>());
     w.vector(r.vector<GasChannelState>());
     w.vector(r.vector<ShellDamageState>());
-    w.vector(r.vector<ElectricalState>());
+    w.vector(r.vector<std::array<unsigned char,offsetof(ElectricalState,polarization_current_a)>>());
     w.vector(r.vector<double>());
     w.text(r.text()); w.pod(r.pod<bool>());
     w.pod(r.pod<std::uint64_t>()); w.pod(r.pod<std::uint64_t>());

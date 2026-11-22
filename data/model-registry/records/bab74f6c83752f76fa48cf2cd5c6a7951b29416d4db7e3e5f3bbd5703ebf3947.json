@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "kind": "numerical_method",
+  "scope": "ncr-own-cutoff-chain-v2",
+  "parameters": {
+    "objective": "actual physical voltage cutoff",
+    "coordinate_difference": "central/one-sided second order",
+    "coordinate_step": 1e-05,
+    "cutoff_difference": "positive second order",
+    "cutoff_step": 0.0001,
+    "first_repeats_only": true,
+    "native_installed": false
+  },
+  "evidence": {
+    "full_objective_derivative_check": {
+      "accepted": true,
+      "scope": "Full 31-fit-cell residual, three most sensitive feedback parameters, fixed r19 candidate; no material qualification",
+      "checked_parameters": [
+        1,
+        24,
+        31
+      ],
+      "max_relative_jacobian_error": 0.0008115725047168348,
+      "coordinate_derivative": "second order at relative step1e-5",
+      "cutoff_derivative": "second-order forward at relative step1e-4",
+      "native_installed": false,
+      "report": "data/development/ncr-full-jacobian-20261121-r2/jacobian-report.json",
+      "report_sha256": "dfa3211d95d23a54f3ff98a6fb6f136f1c3d5c30881aa5f3f1f9369e5d538dde"
+    },
+    "isolated_regressions": [
+      "tests/test_bounded_difference.py",
+      "tests/test_cutoff_chain.py"
+    ],
+    "native_cuda_checked": false,
+    "experimental_validation": false
+  },
+  "compatibility": {
+    "solver": "offline-thermal-maturation",
+    "observation": "measured-I-T-three-volume-own-cutoff",
+    "surrogate_objective": false
+  },
+  "qualification": "candidate",
+  "producer_core": {
+    "bounded_difference.py": "015f63f9189204d645bc00c1863bc01d8e3e16384c04e0fbbba9d274fe00adf9",
+    "cutoff_chain.py": "fc6be26f578e2aedae0ac68450ed35cfa6ade72a5ff95a63dcb2d111affca804",
+    "ncr_thermal_fit.py": "90c377d528a40f7d9a541b922e01067bba05a2ecf90975642b3862727249168f",
+    "dynamic_aging_observation.py": "5cba1603b61d94b3598dac3f2106f76e0016e7b64e352c4beb504c0807d644fa"
+  },
+  "transferable_as": "numerical_method",
+  "calibrated": false,
+  "validation_passed": false
+}

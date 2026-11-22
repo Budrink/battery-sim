@@ -216,6 +216,11 @@ if(BUILD_TESTING)
         add_executable(battery_sim_example_imports_test native/tests/visualization/example_imports.cpp)
         target_link_libraries(battery_sim_example_imports_test PRIVATE battery_editor_document)
         add_test(NAME cuda_example_imports COMMAND battery_sim_example_imports_test ${CMAKE_SOURCE_DIR}/examples)
+        add_executable(battery_sim_battery_catalog_test native/tests/visualization/battery_catalog_presets.cpp)
+        target_link_libraries(battery_sim_battery_catalog_test PRIVATE battery_editor_document battery_ui)
+        add_test(NAME cuda_battery_catalog_presets COMMAND battery_sim_battery_catalog_test
+            ${CMAKE_SOURCE_DIR}/examples/contracts/batteries
+            ${CMAKE_SOURCE_DIR}/examples/contracts/laboratory-demo.json)
         add_executable(battery_sim_editor_workflow_test native/tests/visualization/editor_workflow.cpp)
         target_include_directories(battery_sim_editor_workflow_test PRIVATE native/ui/src)
         target_link_libraries(battery_sim_editor_workflow_test PRIVATE battery_ui battery_renderer battery_editor_document imgui_lib glfw OpenGL::GL)

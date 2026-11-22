@@ -1,0 +1,50 @@
+{
+  "format_version": 1,
+  "kind": "numerical_method",
+  "scope": "ncr-offline-joint-calendar-v1",
+  "parameters": {
+    "voltage_step_v": 0.025,
+    "thermal_coordinate_step": 0.001,
+    "duration_rule": "right_endpoint_source_with_exact_bin_splitting",
+    "native_installed": false
+  },
+  "evidence": {
+    "offline_numerical_checks": {
+      "accepted": true,
+      "cells": [
+        "2_018",
+        "2_117",
+        "2_081",
+        "2_033",
+        "2_048",
+        "2_105"
+      ],
+      "max_capacity_grid_error_ah": 0.0010432607542132377,
+      "budget_ah": 0.005,
+      "report": "data/development/ncr-dynamic-aging-numerics-20261120-r4/report.json",
+      "report_sha256": "542952a8695b484716ef5c6223dded2120c1bce9f26ee3d27bce083863f4257b"
+    },
+    "native_cuda_checked": false,
+    "experimental_fit_accepted": false,
+    "interpretation": "Offline numerical evidence only; every new material candidate needs fresh grid replay. Whole-bin calendar moment approximation failed on r14.",
+    "failed_previous_report": "data/development/ncr-dynamic-aging-numerics-20261120-r2/report.json",
+    "seed_profile_sha256": "150a85512a3595803487464058c3b0c0e3eb2573e22ccb25e6ad74e51f98aacb"
+  },
+  "compatibility": {
+    "source": "vvirtual-zenodo7896429",
+    "solver": "offline-thermal-maturation",
+    "forcing": "measured-duration-joint-V-T",
+    "material_coefficients": false,
+    "requires_measured_calendar_quadrature": true
+  },
+  "qualification": "candidate",
+  "producer_core": {
+    "ncr_calendar_quadrature.py": "36c64e6825678e26d91c20e95a53120296cc7587158f69465759912f2b5f0c0f",
+    "ncr_charge_excursions.py": "3b20f857ca014ba8efc8085bb8b70587cb9807731faf48cabe8a7130eff22183",
+    "thermal_maturation.py": "dccf26426a0178c2123cb52f59f32652bfa86fd7cad1d4cd511a499456a5f214",
+    "thermal_maturation_kernel.cpp": "a4faf8f26455b4e169d2dada2256a94f35875a3b4713ae37982346eab460b926"
+  },
+  "transferable_as": "numerical_method",
+  "calibrated": false,
+  "validation_passed": false
+}

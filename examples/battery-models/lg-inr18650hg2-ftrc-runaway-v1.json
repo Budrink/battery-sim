@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "component": "lg-inr18650hg2-ftrc-runaway-v1",
+  "qualification": "candidate",
+  "native_installed": true,
+  "source": {
+    "dataset": "nrel-battery-failure-databank-v2",
+    "file": "data/experiments/nrel-battery-failure-databank-v2/raw/BatteryFailureDatabankV2.xlsx",
+    "sha256": "04bb4d940b0b924533ade98bf9a3873f5e0e87b97bb7d23aa3f61eaa6dfd026b",
+    "publication_doi": "10.1016/j.jpowsour.2024.234106",
+    "fit_runs": [
+      "ESRF18_Oct_Run103",
+      "ESRF18_Oct_Run105",
+      "ESRF18_Oct_Run106"
+    ],
+    "heldout_check_runs": [
+      "ESRF18_Oct_Run104"
+    ]
+  },
+  "cell_characteristics": {
+    "Cell-Description": "LG 18650-HG2",
+    "Cell-Format": 18650.0,
+    "Cell-Capacity-Ah": 3.0,
+    "Cell-Nominal-Voltage-V": 3.6,
+    "Cell-Energy-Wh": 10.8,
+    "Specific-Energy-Wh/kg": 229.7872340425532,
+    "Cathode-Characteristics": "-",
+    "Anode-Characteristics": "-",
+    "Cell-Type": "-",
+    "Cell-Casing-Thickness-\u00b5m": 150.0,
+    "Bottom-Vent-Yes-No": "No",
+    "Surface-Area-Casing-Side-cm2": 37.350300000000004,
+    "Surface-Area-Top-cm2": 2.6288865000000006,
+    "Surface-Area-Bottom-cm2": 2.6288865000000006,
+    "Surface-Area-Total-cm2": 42.608073000000005
+  },
+  "parameters": {
+    "shell_thickness_m": 0.00015,
+    "bottom_vent_designed": false,
+    "pre_test_cell_mass_kg": 0.045481850000000004,
+    "contents_dimensions_m": [
+      0.008849999999999998,
+      0.06470000000000001
+    ],
+    "contents_volume_m3": 1.591991317251789e-05,
+    "mass_kg": 0.024,
+    "volatile_initial_mass_kg": 0.0042,
+    "precursor_yield": 0.9,
+    "net_heat_j_per_kg": 722277.0114987034,
+    "full_charge_energy_j": 40270.394151698914,
+    "gas_chemical_fraction": 0.7906251323014212,
+    "gas_yield": 0.25675154320987664,
+    "bottom_breach_observed_in_2_of_4_runs": true
+  },
+  "scope_and_limits": "Directly calibrates LG INR18650HG2 150 um steel can thickness, absence of engineered bottom vent, 100% SOC total runaway enthalpy (~64.4 kJ fit mean vs 63.3 kJ held-out Run104), in-casing vs vented enthalpy partition (13.6% casing / 86.4% ejecta+gas), and unrecovered gas/vapor mass (~9.75 g vs 10.69 g held-out). Does NOT claim independent HWS-ARC Arrhenius onset calibration because S-FTRC triggers runaway with ~950 W external heaters.",
+  "fit_summary": {
+    "count": 3,
+    "test_ids": [
+      "ESRF18_Oct_Run103",
+      "ESRF18_Oct_Run105",
+      "ESRF18_Oct_Run106"
+    ],
+    "pre_test_mass_g_mean": 45.4584,
+    "corrected_total_energy_kj_mean": 64.444538184901,
+    "corrected_total_energy_kj_min_max": [
+      59.491883491490725,
+      74.17045335409165
+    ],
+    "cell_body_energy_kj_mean": 8.75494332335757,
+    "ejecta_total_energy_kj_mean": 55.68959486154345,
+    "cell_body_energy_fraction_mean": 0.12713814211126456,
+    "ejecta_energy_fraction_mean": 0.8728618578887356,
+    "unrecovered_gas_vapor_mass_g_mean": 9.745833333333335,
+    "unrecovered_gas_vapor_mass_g_min_max": [
+      2.9923000000000073,
+      17.290200000000002
+    ],
+    "total_ejected_mass_g_mean": 34.865066666666664,
+    "event_length_s_mean": 1.7508,
+    "trigger_casing_temp_degc_mean": 287.8821266666667
+  },
+  "heldout_check": {
+    "test_id": "ESRF18_Oct_Run104",
+    "measured_total_energy_kj": 63.34054301235764,
+    "model_total_energy_kj": 64.44453818490102,
+    "total_energy_error_kj": 1.103995172543378,
+    "total_energy_rel_error_pct": 1.7429518599611473,
+    "measured_body_energy_kj": 10.01763475423437,
+    "model_body_energy_kj": 8.75494332335757,
+    "measured_ejecta_energy_kj": 53.32290825812329,
+    "model_ejecta_energy_kj": 55.68959486154345,
+    "measured_unrecovered_gas_g": 10.6922,
+    "model_vented_gas_vapor_g": 9.745833333333335
+  }
+}

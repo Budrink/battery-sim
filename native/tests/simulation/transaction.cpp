@@ -28,7 +28,8 @@ std::vector<double> snapshot(CudaSolver& solver) {
     std::vector<ElectricalState> electrical;solver.download_electrical_states(electrical);
     for(const auto& e:electrical)add({e.time_s,e.resistance_ohm,e.current_a,e.outlet_current_a,e.ohmic_drop_v,e.power_w,
         e.kcl_relative_residual,e.power_relative_residual,double(e.iterations),double(e.error),
-        e.positive_charge_c,e.terminal_work_j,e.voltage_limited_time_s,e.step_charge_c,e.step_i2_a2_s,e.step_work_j});
+        e.positive_charge_c,e.terminal_work_j,e.voltage_limited_time_s,e.step_charge_c,e.step_i2_a2_s,e.step_work_j,
+        e.polarization_current_a,e.polarization_voltage_v,e.polarization_energy_j,e.step_polarization_energy_j});
     links.insert(links.end(),macro_links.begin(),macro_links.end());
     for(const auto& s:links)add({s.l0_m,s.l_m,s.damage,double(s.phase),s.conductance_w_per_k,s.destroyed_fraction});
     for(const auto& s:cells)add({s.temperature_k,s.damage,double(s.mode),s.runaway_started_s,s.released_energy_j,
@@ -207,6 +208,23 @@ int main() {try {
     auto compliant=fixture();compliant.cells[0].electrical.voltage_limited_current=true;
     compliant.cells[0].voltage_profile_v={{{0.,.5}},{{1.,.5}}};
     check_retries(compliant);check_restart(true);
+    {
+        auto rc=fixture();rc.cells[0].electrical.polarization_resistance_fraction=.55;
+        rc.cells[0].electrical.polarization_tau_s=.02;
+        check_retries(rc);
+        Simulation uninterrupted(rc),resumed(rc);
+        for(int i=0;i<15;++i)uninterrupted.step(.002);
+        const auto saved=uninterrupted.save_checkpoint("rc-physics-v1");
+        resumed.restore_checkpoint(saved,"rc-physics-v1");
+        require(saved==resumed.save_checkpoint("rc-physics-v1"),"RC v11 checkpoint roundtrip mismatch");
+        for(int i=0;i<15;++i){uninterrupted.step(.002);resumed.step(.002);}
+        require(uninterrupted.save_checkpoint("rc-physics-v1")==resumed.save_checkpoint("rc-physics-v1"),
+            "Continued RC restart trajectory differs from uninterrupted CUDA run");
+        auto mismatch=rc;mismatch.cells[0].electrical.polarization_tau_s=.05;
+        Simulation wrong_law(mismatch);bool rejected=false;
+        try{wrong_law.restore_checkpoint(saved,"rc-physics-v1");}catch(const std::runtime_error&){rejected=true;}
+        require(rejected,"Checkpoint accepted mismatched RC polarization_tau_s");
+    }
     auto progressive=fixture();progressive.gas_channels.resize(1);
     progressive.gas_channels[0].opening.enabled=true;
     progressive.gas_channels[0].area_m2=0.;

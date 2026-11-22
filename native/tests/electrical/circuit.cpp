@@ -102,7 +102,26 @@ int main() {
             rejected = true;
         }
         require(rejected, "Floating node silently grounded");
-        std::cout << "DC circuit: series/parallel, voltage/current, thermal redistribution, strict heat "
+
+        // 1-RC battery in solved_dc voltage-source circuit: initial current (V-E)/R0 relaxes to (V-E)/(R0+R1)
+        s = fixture();
+        s.settings.duration_s = 4.;
+        s.settings.max_dt_s = .02;
+        s.cells[0].electrical.polarization_resistance_fraction = .5; // R0 = 0.5, R1 = 0.5, R_tot = 1.0
+        s.cells[0].electrical.polarization_tau_s = 1.;
+        s.electrical_circuit = {2,
+                                {{CircuitKind::Battery, 1, 0, 0, 3.},
+                                 {CircuitKind::VoltageSource, 1, 0, -1, 5.}}};
+        Simulation rc_net(s);
+        rc_net.step(.01);
+        const double i_early = rc_net.electrical_states()[0].current_a;
+        rc_net.run_to_end();
+        const double i_late = rc_net.electrical_states()[0].current_a;
+        require(i_early > 3.9 && i_late < 2.05 && i_late > 1.99,
+                "Solved DC network did not relax from (V-E)/R0=4 A toward (V-E)/(R0+R1)=2 A");
+        require(std::abs(rc_net.energy_balance_residual_j()) < 1e-8,
+                "Solved DC RC network violated strict heat balance");
+        std::cout << "DC circuit: series/parallel, voltage/current, 1-RC relaxation, thermal redistribution, strict heat "
                      "balance, restart and rejection passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

@@ -126,8 +126,17 @@ void validate_electrical(const CellConfig& c, bool network_driven) {
             has_current |= point[1] != 0.;
         // A passive resistive heater uses the same conservative I2R
         // source, but cannot own battery charging/polarization chemistry.
-        if (!c.is_battery && (e.charge_acceptance_fraction != 0. || e.charge_log_slope != 0.))
+        if (!c.is_battery && (e.charge_acceptance_fraction != 0. || e.charge_log_slope != 0. ||
+                              e.polarization_resistance_fraction != 0. || e.polarization_tau_s != 0.))
             throw std::runtime_error("Passive resistive heaters cannot store battery charge");
+        if (!std::isfinite(e.polarization_resistance_fraction) || e.polarization_resistance_fraction < 0. ||
+            e.polarization_resistance_fraction >= 1. || !std::isfinite(e.polarization_tau_s) ||
+            e.polarization_tau_s < 0. ||
+            ((e.polarization_resistance_fraction > 0.) != (e.polarization_tau_s > 0.)))
+            throw std::runtime_error(
+                "Electrical RC relaxation requires both polarization_resistance_fraction in (0,1) and polarization_tau_s > 0");
+        if (e.voltage_limited_current && e.polarization_tau_s > 0.)
+            throw std::runtime_error("Voltage-limited setpoint compliance does not support RC polarization");
         for (double x : {e.resistance_ohm, e.reference_temperature_k, e.min_resistance_ohm,
                          e.max_resistance_ohm, e.max_temperature_step_k})
             positive(x, "electrical parameter");

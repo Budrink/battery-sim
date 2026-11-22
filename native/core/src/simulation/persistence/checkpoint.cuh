@@ -3,6 +3,17 @@
 
 using LegacyThermalBytes = std::array<unsigned char, offsetof(ThermalState,internal_short_hazard)>;
 static_assert(sizeof(LegacyThermalBytes)+2*sizeof(double)==sizeof(ThermalState));
+using LegacyElectricalBytes = std::array<unsigned char, offsetof(ElectricalState,polarization_current_a)>;
+static_assert(sizeof(LegacyElectricalBytes)+4*sizeof(double)==sizeof(ElectricalState));
+std::vector<double> rc_electrical_laws(const Scenario& scenario) {
+    std::vector<double> laws;
+    laws.reserve(2*scenario.cells.size());
+    for(const auto& cell:scenario.cells) {
+        laws.push_back(cell.electrical.enabled ? cell.electrical.polarization_resistance_fraction : 0.);
+        laws.push_back(cell.electrical.enabled ? cell.electrical.polarization_tau_s : 0.);
+    }
+    return laws;
+}
 std::vector<std::uint64_t> stochastic_short_laws(const Scenario& scenario) {
     std::vector<std::uint64_t> laws;
     for(const auto& cell:scenario.cells) {
@@ -29,6 +40,9 @@ std::string CudaSolver::save_state() const {
         short_laws.insert(short_laws.end(),{double(c.internal_short_enabled),c.internal_short_onset,
                                           c.internal_short_full,c.internal_short_time_s});
     }
+    const bool rc_mode=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
+        [](const auto& cell){return cell.electrical.enabled && has_rc_relaxation(cell.electrical);});
+    if(rc_mode){w.text("cuda-state-v11");w.vector(rc_electrical_laws(p.scenario));}
     const bool stochastic=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
         [](const auto& cell){return cell.conversion.internal_short_degradation_limited;});
     if(stochastic){w.text("cuda-state-v10");w.vector(stochastic_short_laws(p.scenario));}
@@ -56,7 +70,13 @@ std::string CudaSolver::save_state() const {
         save(*p.shell_damage);
     else
         w.vector(std::vector<ShellDamageState>{});
-    save(p.electrical_a);
+    if(rc_mode) save(p.electrical_a);
+    else {
+        std::vector<ElectricalState> elec;p.electrical_a.download(elec);
+        std::vector<LegacyElectricalBytes> legacy_elec(elec.size());
+        for(std::size_t i=0;i<elec.size();++i)std::memcpy(legacy_elec[i].data(),&elec[i],legacy_elec[i].size());
+        w.vector(legacy_elec); // byte-compatible v2-v10 electrical layout
+    }
     save(p.electrical_potential_a);
     w.text(p.cuda_gas ? p.cuda_gas->save_state() : std::string{});
     w.pod(p.thermal_mc);
@@ -72,6 +92,13 @@ void CudaSolver::restore_state(const std::string& bytes) {
         throw std::runtime_error("CPU transport restart is unsupported");
     checkpoint::Reader r(bytes);
     auto version = r.text();
+    const bool rc_mode=version=="cuda-state-v11";
+    const bool expected_rc=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
+        [](const auto& cell){return cell.electrical.enabled && has_rc_relaxation(cell.electrical);});
+    if(rc_mode!=expected_rc ||
+       (rc_mode && r.vector<double>(2*p.scenario.cells.size())!=rc_electrical_laws(p.scenario)))
+        throw std::runtime_error("Electrical RC checkpoint law differs; start from initial state");
+    if(rc_mode)version=r.text();
     const bool stochastic=version=="cuda-state-v10";
     const bool expected_stochastic=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
         [](const auto& cell){return cell.conversion.internal_short_degradation_limited;});
@@ -137,7 +164,17 @@ void CudaSolver::restore_state(const std::string& bytes) {
     auto gas = r.vector<GasState>(p.gas_a.n);
     auto channels = r.vector<GasChannelState>(p.channel_state.n);
     auto shell = r.vector<ShellDamageState>(p.shell_damage ? p.shell_damage->n : 0);
-    auto electrical = r.vector<ElectricalState>(p.electrical_a.n);
+    std::vector<ElectricalState> electrical(p.electrical_a.n);
+    if(rc_mode) {
+        electrical=r.vector<ElectricalState>(p.electrical_a.n);
+        for(const auto& e:electrical)
+            if(!std::isfinite(e.polarization_current_a) || !std::isfinite(e.polarization_voltage_v) ||
+               !std::isfinite(e.polarization_energy_j) || e.polarization_energy_j<0.)
+                throw std::runtime_error("Invalid electrical RC state in checkpoint");
+    } else {
+        const auto legacy_elec=r.vector<LegacyElectricalBytes>(p.electrical_a.n);
+        for(std::size_t i=0;i<electrical.size();++i)std::memcpy(&electrical[i],legacy_elec[i].data(),legacy_elec[i].size());
+    }
     auto potential = r.vector<double>(p.electrical_potential_a.n);
     const auto transport = r.text();
     const bool mc = heat_history ? r.pod<bool>() : false;

@@ -58,10 +58,7 @@ __global__ void source_kernel(int count, const int* ids, const DeviceVolume* vol
                 m.electrical.voltage_limited_current
                     ? e.step_work_j
                     : electrical_work_integral(m.electrical, m.current, m.voltage, time, *step);
-            const double cell_heat =
-                e.resistance_ohm * (m.electrical.voltage_limited_current
-                                        ? e.step_i2_a2_s
-                                        : squared_current_integral(m.electrical, m.current, time, *step));
+            const double cell_heat = e.resistance_ohm * e.step_i2_a2_s + e.step_polarization_energy_j;
             const double room = (v.capacity_j_per_k / m.capacity) * fmax(0., budget - cell_heat);
             charge_rate = charging_rate_within_budget(m.conversion, charge_rate, s.reactant_kg, *step,
                                                       runtime.runaway_power_scale, room);
@@ -76,10 +73,7 @@ __global__ void source_kernel(int count, const int* ids, const DeviceVolume* vol
         gas[i] = {};
     }
     if (m.electrical.enabled) {
-        const double joule =
-            joule_per_i2[i] * (m.electrical.voltage_limited_current
-                                   ? electrical[v.object].step_i2_a2_s
-                                   : squared_current_integral(m.electrical, m.current, time, *step));
+        const double joule = joule_per_i2[i] * electrical[v.object].step_i2_a2_s;
         s.joule_energy_j += joule;
         q += joule;
     }

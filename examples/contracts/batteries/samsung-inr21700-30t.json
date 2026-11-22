@@ -1,0 +1,199 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "samsung-inr21700-30t",
+  "revision": "preset-v2",
+  "provenance": {
+    "status": "mixed",
+    "notes": "Samsung INR21700-30T 3.0 Ah 21700 cylinder preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). Low internal 1-RC impedance (R0 = 9.23 mOhm, R1 = 7.54 mOhm, R_tot = 16.77 mOhm, alpha = 0.449412, tau = 20.53 s), 6-knot multi-temperature log-response (-10..+40 C), and 21700 contents heat capacity/radial conductivity come from McMaster characterization, cutting 6-case 3D CUDA thermal RMSE from 0.966 K (R0-only) to 0.563 K (US06: 1.97 K -> 0.94 K, UDDS: 0.41 K -> 0.28 K). 2.8C CC fast-charge capacity aging passed independent second-cell validation. 0.2 mm steel shell, R1/R2 runaway kinetics and top vent rupture are volume-scaled proxy priors, not measured 30T abuse calorimetry.",
+    "sources": [
+      "examples/battery-models/samsung-inr21700-30t-electrical-v2.json#sha256=f5b972e890196f96dffc476629f1ce3d13f4f8d1e94b2707909d7f051407da34",
+      "examples/battery-models/samsung-inr21700-30t-chamber-shell-response-v1.json#sha256=d802c3a57982ed3ae59b599518d9c3465ac897940576bc6bef632c12185a67b2",
+      "examples/battery-models/samsung-inr21700-30t-cc-aging-validated-v1.json#sha256=ba06b1102f21e7e2164df451a5988860f795132a07d9f0ebdb38877c254a448d",
+      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.0103,
+      0.06960000000000001
+    ]
+  },
+  "contents": {
+    "material_id": "samsung-inr21700-30t-contents",
+    "thermal": {
+      "heat_capacity_j_per_k": 92.78837159002441,
+      "conductivity_w_per_m_k": [
+        0.6485884949638098,
+        0.6485884949638098,
+        7.783061939565718
+      ],
+      "bulk_connectivity": {
+        "kind": "directed_geometry",
+        "background_factor": 0.01,
+        "active_factor": 1.98,
+        "destroyed_background_factor": 1.0,
+        "destroyed_active_factor": 0.0
+      }
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.026893540221011196,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1931999.9999999998,
+      "degradation_rate_per_s": 1e-06,
+      "degradation_reference_k": 400.0,
+      "degradation_activation_j_per_mol": 80000.0,
+      "reaction_rate_per_s": 0.00015594988490846484,
+      "reaction_reference_k": 450.0,
+      "reaction_activation_j_per_mol": 100000.0,
+      "precursor_yield": 0.42,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.5652173913043478,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.0032272248265213434,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 40078.79479904928
+    },
+    "electrical": {
+      "resistance_ohm": 0.01676817,
+      "polarization_resistance_fraction": 0.4494116,
+      "polarization_tau_s": 20.5263,
+      "reference_temperature_k": 297.2313,
+      "temperature_log_response": [
+        [
+          263.15,
+          1.963776
+        ],
+        [
+          273.15,
+          1.557948
+        ],
+        [
+          283.15,
+          0.160118
+        ],
+        [
+          297.2313,
+          0.0
+        ],
+        [
+          298.15,
+          -0.010446
+        ],
+        [
+          313.15,
+          -0.21767
+        ]
+      ],
+      "min_resistance_ohm": 0.003,
+      "max_resistance_ohm": 0.4,
+      "nominal_capacity_coulomb": 10800.0,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "shell": {
+    "material_id": "steel-can-prior",
+    "thickness_m": 0.0002,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    },
+    "contents_connectivity_per_m2": {
+      "kind": "directed_geometry",
+      "background_conductance_w_per_k": 5.0,
+      "active_conductance_w_per_k": 990.0,
+      "geometry_reference_logit": -1.4008710880338169,
+      "interface_damage_log_response": 4.44539352575724,
+      "damage_onset_k": 423.15,
+      "damage_rate_at_onset_per_s": 1e-07,
+      "damage_temperature_scale_k": 5.0,
+      "endpoint_damage_weight": 0.0,
+      "destruction_damage": 1.0,
+      "destroyed_background_conductance_w_per_k": 950.0,
+      "destroyed_active_conductance_w_per_k": 0.0
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1200000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.0012,
+            "pressure_factor": 0.4
+          }
+        },
+        "area_m2": 0.0003332915646193412
+      }
+    }
+  ]
+}

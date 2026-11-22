@@ -50,15 +50,18 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
     const auto& law = m.electrical;
     const double maximum = maximum_current(law, m.current, time, time + horizon);
     const double current = current_at(law, m.current, time);
+    const bool rc = has_rc_relaxation(law);
+    const double z0 = rc ? committed[object].polarization_current_a : 0.;
     ElectricalState report;
     report.time_s = time;
     report.current_a = current;
+    report.polarization_current_a = z0;
     if (law.voltage_limited_current) {
         report.positive_charge_c = committed[object].positive_charge_c;
         report.terminal_work_j = committed[object].terminal_work_j;
         report.voltage_limited_time_s = committed[object].voltage_limited_time_s;
     }
-    if (maximum == 0. && (!circuit_mask || !circuit_mask[object])) {
+    if (maximum == 0. && z0 == 0. && (!circuit_mask || !circuit_mask[object])) {
         for (int i = begin + tid; i < end; i += 128) {
             potential[i] = committed_potential[i];
             heat_per_i2[i] = 0.;
@@ -181,9 +184,13 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
             law.voltage_limited_current
                 ? compliant_current(law, current, sample_drive(m.voltage, time), report.resistance_ohm)
                 : current;
+        const double alpha = rc ? law.polarization_resistance_fraction : 0.;
+        const double r0 = (1. - alpha) * report.resistance_ohm, r1 = alpha * report.resistance_ohm;
         report.current_a = actual;
-        report.ohmic_drop_v = actual / inlet;
-        report.power_w = actual * actual / inlet;
+        report.polarization_voltage_v = r1 * z0;
+        report.polarization_energy_j = rc ? .5 * law.polarization_tau_s * r1 * z0 * z0 : 0.;
+        report.ohmic_drop_v = actual * r0 + report.polarization_voltage_v;
+        report.power_w = actual * actual * r0 + z0 * z0 * r1;
         report.outlet_current_a = actual * outlet / inlet;
         if (report.kcl_relative_residual > 1e-9 || report.power_relative_residual > 1e-9 ||
             fabs(outlet / inlet - 1.) > 1e-9)
@@ -208,18 +215,41 @@ __global__ void electrical_interval_kernel(int count, const int* objects, const 
         return;
     const int object = objects[i];
     const auto& m = materials[object];
-    if (!m.electrical.voltage_limited_current)
-        return;
     auto& e = candidate[object];
     const auto& old = committed[object];
-    const auto interval =
-        compliant_interval(m.electrical, m.current, m.voltage, e.resistance_ohm, time, *step);
-    e.step_charge_c = interval.charge_c;
-    e.step_i2_a2_s = interval.i2_a2_s;
-    e.step_work_j = interval.work_j;
-    e.positive_charge_c = old.positive_charge_c + interval.charge_c;
-    e.terminal_work_j = old.terminal_work_j + interval.work_j;
-    e.voltage_limited_time_s = old.voltage_limited_time_s + interval.limited_time_s;
+    if (m.electrical.voltage_limited_current) {
+        const auto interval =
+            compliant_interval(m.electrical, m.current, m.voltage, e.resistance_ohm, time, *step);
+        e.step_charge_c = interval.charge_c;
+        e.step_i2_a2_s = interval.i2_a2_s;
+        e.step_work_j = interval.work_j;
+        e.positive_charge_c = old.positive_charge_c + interval.charge_c;
+        e.terminal_work_j = old.terminal_work_j + interval.work_j;
+        e.voltage_limited_time_s = old.voltage_limited_time_s + interval.limited_time_s;
+        e.polarization_current_a = 0.;
+        e.polarization_voltage_v = 0.;
+        e.polarization_energy_j = 0.;
+        e.step_polarization_energy_j = 0.;
+        return;
+    }
+    const double z0 = has_rc_relaxation(m.electrical) ? old.polarization_current_a : 0.;
+    const auto rc = rc_current_interval(m.electrical, m.current, z0, time, *step);
+    e.step_i2_a2_s = rc.effective_i2_a2_s;
+    e.polarization_current_a = rc.z_end_a;
+    if (has_rc_relaxation(m.electrical)) {
+        const double alpha = m.electrical.polarization_resistance_fraction;
+        const double r0 = (1. - alpha) * e.resistance_ohm, r1 = alpha * e.resistance_ohm;
+        const double end_current = current_at(m.electrical, m.current, time + *step);
+        e.polarization_voltage_v = r1 * rc.z_end_a;
+        e.polarization_energy_j = .5 * m.electrical.polarization_tau_s * r1 * rc.z_end_a * rc.z_end_a;
+        e.step_polarization_energy_j = e.resistance_ohm * rc.normalized_delta_energy_a2_s;
+        e.ohmic_drop_v = end_current * r0 + e.polarization_voltage_v;
+        e.power_w = end_current * end_current * r0 + rc.z_end_a * rc.z_end_a * r1;
+    } else {
+        e.polarization_voltage_v = 0.;
+        e.polarization_energy_j = 0.;
+        e.step_polarization_energy_j = 0.;
+    }
 }
 __global__ void electrical_validate_kernel(int count, const int* objects, const ElectricalState* states,
                                            const Material* materials, const double* step, DeviceScalar time_input,
@@ -231,7 +261,8 @@ __global__ void electrical_validate_kernel(int count, const int* objects, const 
     const int object = objects[i];
     const auto& e = states[object];
     const auto& m = materials[object];
-    if (e.error)
+    if (e.error || !isfinite(e.step_i2_a2_s) || e.step_i2_a2_s < 0. || !isfinite(e.polarization_current_a) ||
+        !isfinite(e.step_polarization_energy_j))
         atomicOr(&result->invalid, 128u);
     if (m.electrical.voltage_limited_current &&
         (!isfinite(e.positive_charge_c) || e.positive_charge_c < 0. || !isfinite(e.terminal_work_j) ||
@@ -246,10 +277,8 @@ __global__ void electrical_validate_kernel(int count, const int* objects, const 
         const double budget =
             limited ? work - m.electrical.reversible_voltage_floor_v * e.step_charge_c
                     : electrical_dissipative_budget(m.electrical, m.current, m.voltage, time, *step);
-        const double heat =
-            e.resistance_ohm *
-            (limited ? e.step_i2_a2_s : squared_current_integral(m.electrical, m.current, time, *step));
-        if (heat > budget + 1e-9 + 1e-9 * fabs(work))
+        const double terminal_dissipation = e.resistance_ohm * e.step_i2_a2_s + e.step_polarization_energy_j;
+        if (terminal_dissipation > budget + 1e-9 + 1e-9 * fabs(work))
             atomicOr(&result->invalid, 256u);
     }
 }

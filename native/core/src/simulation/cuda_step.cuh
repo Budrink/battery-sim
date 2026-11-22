@@ -42,7 +42,7 @@ void CudaSolver::Impl::select_solid_step(double time, double cap, double safety,
     stability_kernel<<<blocks(volumes.n), 128>>>(volumes.n, state_a.p, volumes.p, materials.p, runtime,
                                                  local_heat_transport && independent_heat_clock ? external_cfl.p : cfl.p,
                                                  dt.p, device_time(time), safety, volume_patches->view(), gas_patches.p,
-                                                 gas_conductance.p, electrical_power.p, horizon, hard_dt.p,
+                                                 gas_conductance.p, electrical_power.p, electrical_a.p, horizon, hard_dt.p,
                                                  shared_short_reserve->p);
 }
 void CudaSolver::Impl::apply_step_floor(double cap) {
@@ -98,7 +98,12 @@ void CudaSolver::Impl::select_gas_step(double time, double safety, const Runtime
             shell_work_power ? shell_work_power->p : nullptr, false, device_time(time), runtime.max_dt_s);
 }
 void CudaSolver::Impl::propose_local_chemistry(double time, const RuntimeParameters& runtime) {
-    if (has_compliant_drive)
+    if (circuit_branches && has_rc_drive)
+        circuit_step_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, circuit_branches->p,
+                                      int(circuit_branches->n), circuit_r->p, circuit_emf->p,
+                                      circuit_matrix->p, circuit_rhs->p, circuit_i->p, circuit_v->p,
+                                      circuit_voltage->p, materials.p, electrical_a.p, electrical_b.p, dt.p);
+    if (electrical_objects.n)
         electrical_interval_kernel<<<blocks(electrical_objects.n), 128>>>(
             electrical_objects.n, electrical_objects.p, electrical_a.p, electrical_b.p, materials.p, dt.p,
             device_time(time));
@@ -254,10 +259,8 @@ double CudaSolver::Impl::close_and_validate_candidate(double time, const Runtime
                     voltage.push_back({q[0], q[1]});
                 const CurrentView iv{current.data(), static_cast<int>(current.size())},
                     uv{voltage.data(), static_cast<int>(voltage.size())};
-                const double heat = failed[i].resistance_ohm *
-                                    (c.electrical.voltage_limited_current
-                                         ? failed[i].step_i2_a2_s
-                                         : squared_current_integral(c.electrical, iv, time, status.dt));
+                const double heat =
+                    failed[i].resistance_ohm * failed[i].step_i2_a2_s + failed[i].step_polarization_energy_j;
                 const double budget =
                     c.electrical.voltage_limited_current
                         ? failed[i].step_work_j -

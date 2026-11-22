@@ -452,6 +452,134 @@ void voltage_compliance() {
             "Passed charge changed resistance without precursor chemistry");}
     std::cout<<"voltage compliance: analytic branches, actual Q/work, 32 independent batteries pass\n";
 }
-int main(){try{passive_resistive_heater();products_do_not_store_polarization();bounded_temperature_resistance();voltage_compliance();cuda_charged_precursor_releases_after_off();stored_charge_energy_reaction();completed_drive_profiles();analytic_and_mesh();profile_and_resistance();mixed_energy_and_tiles();heat_neutral_charging();kirchhoff_axes_and_paths();finite_product_conductivity();voltage_work_bound();charge_resistance_and_storage_budget();
+void rc_relaxation_and_ledgers() {
+    // 1. Analytical partition invariance, work-heat-storage conservation, and AC/DC asymptotics
+    ElectricalLaw law;
+    law.enabled = true;
+    law.resistance_ohm = .0460467;
+    law.polarization_resistance_fraction = .561602;
+    law.polarization_tau_s = 60.;
+    const double alpha = law.polarization_resistance_fraction, tau = law.polarization_tau_s;
+    const double r0 = (1. - alpha) * law.resistance_ohm, r1 = alpha * law.resistance_ohm;
+    const CurrentPoint ramp[]{{0., -10.}, {3., 15.}, {12., 0.}, {80., 0.}};
+    const CurrentView view{ramp, 4};
+
+    const auto full = rc_current_interval(law, view, 4., 0., 80.);
+    double z = 4., eff = 0., delta_norm = 0.;
+    const double cuts[]{0., 1e-6, .04, .1, 1.7, 3., 7.5, 12., 25., 80.};
+    for (int k = 0; k < 9; ++k) {
+        const auto part = rc_current_interval(law, view, z, cuts[k], cuts[k + 1] - cuts[k]);
+        z = part.z_end_a;
+        eff += part.effective_i2_a2_s;
+        delta_norm += part.normalized_delta_energy_a2_s;
+    }
+    require(std::abs(z - full.z_end_a) < 1e-13 &&
+                std::abs(eff - full.effective_i2_a2_s) < 1e-11 * (1. + full.effective_i2_a2_s) &&
+                std::abs(delta_norm - full.normalized_delta_energy_a2_s) < 1e-12,
+            "RC analytical integral depends on step partition");
+
+    // Exact segment energy identity across 14 decades of h/tau (including Taylor/closed-form crossovers):
+    // R_tot * ((1-alpha)*int I^2 + alpha*int z^2) + dE_C1 == int (I^2*R0 + I*R1*z) dt.
+    for (double x : {1e-8, 1e-4, .04, .06, .09, .11, 1., 20., 1e5}) {
+        const double h = x * tau;
+        ElectricalLaw step_law = law;
+        const CurrentPoint seg[]{{0., 8.}, {h, -3.}};
+        const auto rc = rc_current_interval(step_law, {seg, 2}, 5., 0., h);
+        // Numerical Simpson check on 2000 subintervals for independent verification of int I*z dt when x <= 20
+        if (x <= 20.) {
+            double work_iz = 0., z_cur = 5.;
+            const int n = 2000;
+            const double dh = h / n;
+            for (int j = 0; j < n; ++j) {
+                const double t0 = j * dh, t1 = (j + 1) * dh, tm = .5 * (t0 + t1);
+                const double ia = 8. - 11. * (t0 / h), im = 8. - 11. * (tm / h), ib = 8. - 11. * (t1 / h);
+                double zm = 0., ze = 0., dummy = 0.;
+                rc_linear_segment(z_cur, ia, im, .5 * dh, tau, zm, dummy);
+                rc_linear_segment(z_cur, ia, ib, dh, tau, ze, dummy);
+                work_iz += (dh / 6.) * (ia * z_cur + 4. * im * zm + ib * ze);
+                z_cur = ze;
+            }
+            const double lhs = law.resistance_ohm * rc.effective_i2_a2_s +
+                               law.resistance_ohm * rc.normalized_delta_energy_a2_s;
+            const double rhs = r0 * rc.i2_a2_s + r1 * work_iz;
+            require(std::abs(lhs - rhs) < 1e-10 * (1. + std::abs(rhs)),
+                    "RC segment violates exact Thevenin work-heat-storage identity");
+        }
+    }
+
+    // Zero-mean rapid AC regen cycle (1 s +10 A, 1 s -10 A vs tau = 60 s): heats at ~R0, not R0+R1!
+    std::vector<CurrentPoint> ac;
+    for (int k = 0; k <= 40; ++k)
+        ac.push_back({double(k), (k % 2 == 0) ? 10. : -10.});
+    const auto ac_rc = rc_current_interval(law, {ac.data(), int(ac.size())}, 0., 0., 40.);
+    require(ac_rc.effective_i2_a2_s < .46 * ac_rc.i2_a2_s,
+            "Rapid zero-mean regen cycle heated slow diffusion R1 branch");
+
+    // 2. Real CUDA pulse + rest relaxation + strict terminal voltage budget
+    auto scene = fixture();
+    scene.settings.duration_s = 310.;
+    scene.settings.max_dt_s = 2.;
+    auto& c = scene.cells[0];
+    c.heat_capacity_j_per_k = 100.;
+    c.electrical.current_a = 0.;
+    c.electrical.resistance_ohm = .0460467;
+    c.electrical.polarization_resistance_fraction = alpha;
+    c.electrical.polarization_tau_s = tau;
+    c.electrical.reversible_voltage_floor_v = 3.6;
+    c.current_profile_a = {{{0., 10.}}, {{10., 10.}}, {{10. + 1e-6, 0.}}, {{310., 0.}}};
+    // Supply exact upper-envelope terminal voltage during [0, 10 s] and 3.6 V (zero work) during rest:
+    const double u_end_10s = 3.6 + 10. * r0 + 10. * r1 * (1. - std::exp(-10. / tau)) + 1e-4;
+    c.voltage_profile_v = {{{0., u_end_10s}}, {{10. + 1e-6, u_end_10s}}, {{10. + 2e-6, 3.6}}, {{310., 3.6}}};
+
+    Simulation sim(scene);
+    while (sim.time_s() < 10. - 1e-9)
+        sim.step(std::min(2., 10. - sim.time_s()));
+    const double ex10 = std::exp(-10. / tau);
+    const double z10 = 10. * (1. - ex10);
+    const double z2_10 = 100. * (10. - 2. * tau * (1. - ex10) + .5 * tau * (1. - ex10 * ex10));
+    const double q10_expected = 100. * 10. * r0 + z2_10 * r1;
+    const double ec1_10_expected = .5 * tau * r1 * z10 * z10;
+    const auto e10 = sim.electrical_states()[0];
+    require(std::abs(sim.joule_energy_j() - q10_expected) < 1e-4 &&
+                std::abs(e10.polarization_energy_j - ec1_10_expected) < 1e-4,
+            "CUDA 10 s pulse Joule or stored RC energy differs from analytical solution");
+
+    // Continue through 300 s of zero-current rest: stored polarization energy dissipates into voxels!
+    sim.run_to_end();
+    const double q_end_expected = q10_expected + ec1_10_expected * (1. - std::exp(-600. / tau));
+    require(sim.joule_energy_j() > q10_expected + 1.8 &&
+                std::abs(sim.joule_energy_j() - q_end_expected) < 2e-4,
+            "CUDA post-pulse RC relaxation did not release stored concentration-gradient energy");
+    require(std::abs(sim.energy_balance_residual_j()) < 1e-8,
+            "CUDA RC pulse+rest violated strict thermal energy ledger");
+
+    // 3. Strict UI rejection when terminal voltage is below I*R0 + U1(t), and parameter validation
+    auto underpaid = scene;
+    underpaid.cells[0].voltage_profile_v = {{{0., 3.6 + 10. * r0 * .9}}, {{310., 3.6 + 10. * r0 * .9}}};
+    bool rejected = false;
+    try {
+        Simulation bad(underpaid);
+        bad.step(1.);
+    } catch (const std::runtime_error& err) {
+        rejected = std::string(err.what()).find("flags=256") != std::string::npos;
+    }
+    require(rejected, "RC model waived strict terminal electrical work bound");
+
+    for (std::pair<double, double> bad_rc :
+         std::initializer_list<std::pair<double, double>>{{-.1, 10.}, {1., 10.}, {.5, 0.}, {0., 10.}, {.5, -1.}}) {
+        auto invalid = scene;
+        invalid.cells[0].electrical.polarization_resistance_fraction = bad_rc.first;
+        invalid.cells[0].electrical.polarization_tau_s = bad_rc.second;
+        rejected = false;
+        try {
+            Simulation bad(invalid);
+        } catch (const std::runtime_error&) {
+            rejected = true;
+        }
+        require(rejected, "Invalid RC parameter pair was accepted");
+    }
+    std::cout << "1-RC relaxation: analytical partitions, rapid AC filter, CUDA pulse+rest heat and strict UI pass\n";
+}
+int main(){try{rc_relaxation_and_ledgers();passive_resistive_heater();products_do_not_store_polarization();bounded_temperature_resistance();voltage_compliance();cuda_charged_precursor_releases_after_off();stored_charge_energy_reaction();completed_drive_profiles();analytic_and_mesh();profile_and_resistance();mixed_energy_and_tiles();heat_neutral_charging();kirchhoff_axes_and_paths();finite_product_conductivity();voltage_work_bound();charge_resistance_and_storage_budget();
     std::cout<<"Kirchhoff/Joule: KCL, series/parallel local heat, finite products, exact current profiles, mesh/block invariance and ledgers pass\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

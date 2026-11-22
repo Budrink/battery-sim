@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "samsung-inr21700-30t-protocol-stock-research-v1",
+  "parameters": {
+    "profile": "examples/battery-models/samsung-inr21700-30t-protocol-stock-research-v1.json",
+    "profile_sha256": "b529ba8fa1ee5f77c5722636e505066a6b003ce0ddd6709e172cfbe22a6e56c2"
+  },
+  "evidence": {
+    "source_run": "data/calibration/model-all-stock-20261121-r2/samsung-inr21700-30t",
+    "report": "data/calibration/model-all-stock-20261121-r2/samsung-inr21700-30t/report.json",
+    "report_sha256": "a9e373c3b462ffbb9f80a83ab0b0598601c25128f3d34564651aa1193ed0b4e1",
+    "numerical_checks": {
+      "accepted": true,
+      "path": "data/calibration/model-all-stock-20261121-r2/samsung-inr21700-30t/numerics.json",
+      "sha256": "8a012480e1a58ff9c2fbe24dbdf559da0caa077ec4c91118ce154c6ee1f07a2d"
+    },
+    "independent_validation": {
+      "accepted": false
+    },
+    "assessment": {
+      "development_other_protocol": {
+        "cells": 1,
+        "rmse_ah": 0.09382342394015353,
+        "baseline_rmse_ah": 0.07078156707005025,
+        "cells_over_01ah": 0,
+        "max_abs_ah": 0.31328806458000136
+      },
+      "fit": {
+        "cells": 4,
+        "rmse_ah": 0.016052949441596347,
+        "baseline_rmse_ah": 0.03276863977802392,
+        "cells_over_01ah": 0,
+        "max_abs_ah": 0.07447610594946541
+      }
+    },
+    "limits": [
+      "Effective protocol coefficients are not universal material constants",
+      "Initial measured usable capacity does not identify intrinsic electrode capacity",
+      "No new final reserves opened; development checks have been inspected previously"
+    ],
+    "native_installed": false
+  },
+  "compatibility": {
+    "model_id": "samsung-inr21700-30t",
+    "stage": "conditional-capacity-protocol-screen",
+    "algorithm": "thermal-maturation-finite-stock",
+    "native_installed": false
+  },
+  "qualification": "candidate",
+  "producer_core": "fe38f090dda14bad2ec6b9fef4e65d5426fe21becc2bbe528d43ed451e42d273",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

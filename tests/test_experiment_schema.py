@@ -140,10 +140,17 @@ class ExperimentSchemaTests(unittest.TestCase):
     def test_electrical_model_is_separate_from_drive(self):
         candidate = copy.deepcopy(self.experiment)
         electrical = {"resistance_ohm": .01, "charge_acceptance_fraction": .3,
-                      "nominal_capacity_coulomb": 10000}
+                      "nominal_capacity_coulomb": 10000,
+                      "polarization_resistance_fraction": .55, "polarization_tau_s": 60.0}
         candidate["battery_models"][0]["contents"]["electrical"] = electrical
         candidate["conditions"]["electrical_drives"] = [{"cell_id": "B", "current_a": 2}]
         self.validator.validate(candidate)
+        bad_unpaired = copy.deepcopy(candidate)
+        del bad_unpaired["battery_models"][0]["contents"]["electrical"]["polarization_tau_s"]
+        self.assertFalse(self.validator.is_valid(bad_unpaired))
+        bad_fraction = copy.deepcopy(candidate)
+        bad_fraction["battery_models"][0]["contents"]["electrical"]["polarization_resistance_fraction"] = 1.0
+        self.assertFalse(self.validator.is_valid(bad_fraction))
         electrical["current_a"] = 2
         self.assertFalse(self.validator.is_valid(candidate))
 

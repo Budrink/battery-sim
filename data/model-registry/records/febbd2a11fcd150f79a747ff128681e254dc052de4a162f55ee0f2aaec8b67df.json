@@ -1,0 +1,56 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-capacity-mixture-research-v1",
+  "parameters": {
+    "profile": "examples/battery-models/lg-inr18650hg2-capacity-mixture-research-v1.json",
+    "profile_sha256": "289c546a5953093733931865e68e85e59e6b14e73ce236626025837010b947c1"
+  },
+  "evidence": {
+    "frozen_replay": "data/calibration/model-hg2-mixture-replay-20261121-r2",
+    "report_sha256": "87f3b8d5dbd3a9ba1086a10c0532fc7d8f312cfd02a933b772b254c8e64059f1",
+    "numerical_checks": {
+      "accepted": true,
+      "path": "data/calibration/model-hg2-mixture-replay-20261121-r2/numerics.json",
+      "sha256": "d0257a838711421c6bb1cbf0beefaf2b2d86a7adfd2e09fbe295cfd682d23d08"
+    },
+    "independent_validation": {
+      "accepted": false
+    },
+    "aggregate": {
+      "fit": {
+        "cells": 127,
+        "rmse_ah": 0.08819740572149419,
+        "cells_over_01ah": 38,
+        "max_abs_ah": 0.9208547618867993
+      },
+      "holdout_cell": {
+        "cells": 64,
+        "rmse_ah": 0.10920805108710384,
+        "cells_over_01ah": 28,
+        "max_abs_ah": 0.7843452795813044
+      },
+      "holdout_condition": {
+        "cells": 36,
+        "rmse_ah": 0.22419676596262303,
+        "cells_over_01ah": 28,
+        "max_abs_ah": 1.1687866616794882
+      }
+    },
+    "limitations": [
+      "Previously exposed checks, not independent",
+      "Mixed effective capacity predictions; no microphysical or thermal validation",
+      "New-regime RMS 0.224 Ah; no promotion to native"
+    ]
+  },
+  "compatibility": {
+    "model_id": "lg-inr18650hg2",
+    "stage": "conditional-capacity-mixture",
+    "native_installed": false
+  },
+  "qualification": "candidate",
+  "producer_core": "fe38f090dda14bad2ec6b9fef4e65d5426fe21becc2bbe528d43ed451e42d273",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

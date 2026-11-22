@@ -1,5 +1,3299 @@
 # Журнал модели и расчётов
 
+### 21 ноября — HG2 practical endpoint: whole-cell shrinkage and frozen replay
+
+User requested completion. Existing protocol stock model generalized worse than
+the retained smooth HG2 prior. For each of63 two-cell fit regimes, leave one
+fit physical cell out of the stock refit; select one convex mixture weight per
+calendar/cycling/WLTP family on those fit-cell predictions only. The retained
+prior and initial optimizer seeds had already seen training cells: this CV is a
+development diagnostic, not independent. Whole other cells and regimes never
+enter weight fitting. The known-regime decision uses only the declared input
+configuration; held regimes use the retained prior prediction.
+
+Weights calendar0.8394546465, cycling0.01450162065, WLTP0.4539088607. A fresh
+frozen recomputation on all227 cases reproduces stored scores within3.2e-16Ah,
+all227 stock numerical screens pass. Equal-cell RMS: fit127 0.0881974Ah;
+other64 0.1092081Ah versus prior0.1534556Ah; other-regime36 0.2241968Ah,
+unchanged. 28/64 other cells exceed0.1Ah RMS; maximum point error0.78435Ah.
+Already inspected development checks are not independent validation.
+
+A 12-coefficient smooth stress correction selected by five training-regime
+folds changes other-cell RMS0.109208->0.109049Ah and unseen-regime0.224197->
+0.223535Ah. This tiny improvement does not justify added complexity and is NOT
+retained. Full evidence `model-hg2-regime-correction-20261121-r1/report.json`.
+Previous profile and failure prefixes preserved. The retained mixture is an
+empirical capacity observation, not one microscopic A/L/P law or autonomous
+thermal/voltage model, and is NOT native/CUDA-installed. Research candidate:
+`examples/battery-models/lg-inr18650hg2-capacity-mixture-research-v1.json`,
+record `febbd2a11fcd150f79a747ff128681e254dc052de4a162f55ee0f2aaec8b67df`;
+replay `data/calibration/model-hg2-mixture-replay-20261121-r2/`.
+
+PF, Turnigy and E66 catalog data do not contain suitable lifetime series for
+identifying this degradation law; A123 lifetime exposure remains incomplete.
+No fabricated calibration or universal qualification is asserted. The root
+`СОСТОЯНИЕ-КАЛИБРОВКИ.md` includes model-by-model results and outstanding limits.
+
+### 21 ноября — completed protocol screens and measured-chamber PF replay
+
+HG2 r4 corrected the P032 local minimum and recomputed all227 cases: fit127
+RMS0.064735Ah, other64 0.203110Ah, other-condition36 0.225063Ah. The prior
+scores for those two checks are0.153456/0.224197Ah; new model remains research
+candidate, not promoted over the previous fit. The12 held input regimes are
+seeded from prior model predictions using input histories only, not their
+capacity outcomes. Numerical refinements pass; physical error and strong
+between-cell scatter remain. Candidate and independent record saved under
+`lg-inr18650hg2-protocol-stock-research-v1`. Other3 candidate exports and
+immutable evidence hashes verified; no old validated profiles replaced.
+
+PF source files include `Chamber_Temp_degC`: for 3406_Pause1 it rises1->23C.
+Frozen24-layer replay with that input improves11.1658->0.40675K RMS, max
+0.90572K. Halving input intervals changes shell by at most0.02032K; refined
+RMS0.40180K. No fitted coefficient or imposed cell temperature. Full r1
+exposes a counterexample: cold files report a constant zero chamber while
+initial shell is near -10C; blindly using the field worsens RMS to ~9K.
+R2 screens nonfinite, ambiguous and constant boundary differing >5K from the
+initial shell; these cases remain unqualified, not corrected or hidden.
+15 usable cases: mean case RMS0.58047K (old0.89919K), max case RMS0.82756K;
+39 excluded (31 nonfinite,8 conflicting constant). Max24->48 layers0.00352K,
+energy residual1.56e-9J. The screen does not establish chamber sensor accuracy.
+No final reserves opened. Source/script, per-case failures and complete traces:
+`data/calibration/model-pf-measured-chamber-20261121-r2/`. Previous r1 and
+all raw input retained. Seven focused tests plus existing thermal tests pass
+(14 total); host job4GiB/no swap completed. Compact cross-model report:
+`data/model-registry/reports/all-model-protocol-screen-20261121.json`.
+
+The root overview `СОСТОЯНИЕ-КАЛИБРОВКИ.md` records available work, scope and
+remaining errors; it is a status document, not proof that all public or
+unmeasured models have been calibrated. User module-4x4 remains unchanged.
+
+### 21 ноября — all-model protocol screens: preserved results and correction
+
+`model-all-stock-20261121-r2` completed with guarded memory and all numerical
+checks passing. Samsung: fit4 RMS0.01605Ah, other-protocol1 RMS0.09382Ah
+(prior0.07078Ah). Kokam fit4 0.01304Ah, other2 0.01822Ah (prior0.01812Ah).
+A123 fit2 0.03087Ah (prior0.03028Ah); the third cell remains sealed. These
+are conditional sparse-protocol research candidates, NOT improved universal
+law or native promotion. Retained as `*-protocol-stock-research-v1.json`;
+previous independently validated protocol components remain untouched.
+
+HG2 r2 fit0.17122Ah / other-cell0.25693Ah / other-condition0.97087Ah; worse
+than prior. Numerical checks alone did not qualify the model. Nonlinear
+parameter interpolation across held input regimes was inappropriate: r3
+instead distills retained prior predictions using input only, reducing held
+condition RMS to0.22506Ah versus prior0.22420Ah, but an optimizer local
+minimum persisted at P032. R4 retries poor full-fit minima with a physical
+broad-knee seed, recomputes all227 cases and repeats the numerical screens.
+No held outcome is used in interpolation or parameter selection; previously
+viewed checks are not pristine independent validation. R1 prefix failed from
+JSON numpy-bool serialization; fixed and regression tested, prefix retained.
+
+PF pause and Turnigy 0C mismatches were re-examined in saved downsampled traces:
+`data/development/cold-boundary-snapshot-20261121-r1/report.json`. PF pause
+rises0.97->21.98C at zero sampled current. It requires stored/internal heat or
+external boundary change; the cause is not established by this trace. Turnigy
+HWFET/US06 reach about24–25C, but the chamber temperature and cause are not
+established. Do not fit those mismatches as universal cell coefficients.
+
+### 21 ноября — all-model continuation, finite-stock protocol screens
+
+The user explicitly requires continuing all eight models; NCR stage closure
+is NOT closure of the catalog. New sequential campaign
+`data/calibration/model-all-stock-20261121-r1` covers Samsung30T, Kokam,
+A123 and all227 prepared HG2 cells. Existing NCR research-v2 is retained.
+PF/Turnigy/E66 lack a usable lifetime-aging sequence in the current catalog;
+their electrical/thermal evidence and unresolved failures remain separate.
+
+The same NCR A/L/P integrator is reused, with model-specific coefficients.
+Sparse protocol-count data identify only an irreversible limit, not recovery
+seconds. HG2 screens effective slow recovery under interval-mean exposure.
+This is a conditional protocol response, NOT the full own-cutoff/thermal NRC
+observer, native chemistry or identified microscopic stocks. No coefficients
+are copied from NCR. Prior same-model predictions initialize fit-cell seeds;
+all states and scores are recomputed. Input-regime coefficients are shared
+across physical cells; every-third fit observations select extra complexity.
+Other cells/conditions never fit coefficients. No final reserve is opened.
+Initial measured usable capacity is a boundary, not intrinsic capacity.
+
+Analytical irreversible integral, no-load recovery, time-unit invariance of
+irreversible limit and invalid-input checks pass (4tests). Every frozen case
+will also compare tighter tolerance and split steps, with <=0.001Ah numerical
+screen and exact finite-stock ledger. Native/CUDA defaults unchanged.
+One guarded job,4GiB RAM/no swap, one CPU,2GiB host reserve. Previous profiles,
+raw data and failed runs preserved; module-4x4 untouched.
+
+### 21 ноября — NCR: current-law calibration stage closed, research-v2 retained
+
+The frozen r69 replay exactly reproduces r68 evaluation11 physical parameters
+and objective norm7.795003269. No coefficients were changed during assessment.
+Final capacity RMS:33 training firsts0.121065940Ah (684points); their withheld
+seconds0.122181893Ah (686); other29 seconds0.128031563Ah (622). These checks
+were excluded from fitting but inspected during development, not pristine final
+validation. Original0.1Ah training target is explicitly NOT passed; user accepted
+about0.12Ah as a working endpoint and requested closure of this model stage.
+The nine-step search ended at practical numerical admissibility, not a global
+optimum or a zero projected-gradient claim. Do not restart it from generic seeds.
+
+Ten forcing/ODE checks pass the declared0.1Ah screen. Nine have max discrepancy
+<=0.003588250Ah;130 has0.099981742Ah (RMS0.041789680Ah), so it remains the
+numerically sensitive case. All events agree and finite-stock ledgers close.
+Additional29-cell tighter ODE maximum2.70e-10Ah; charge ledger1.34e-15Ah.
+Isolated thermal26 and exporter3 tests pass; adaptive selector6 passed earlier.
+Export/registry roundtrip reproduces physical coefficients exactly.
+
+Saved `examples/battery-models/panasonic-ncr18650b-thermal-aging-research-v2.json`
+(81948bytes) and activated development scope of that name as CANDIDATE,
+record `a54ccc66109491bbce6e85b5f97a3a83b0231bcf8c038ce29b20a06f1a5c8aca`.
+Keep research-v1 intact. Compact closure/evidence summary:
+`data/model-registry/reports/ncr18650b-aging-stage-20261121.json`.
+Full fixed-parameter assessment/source provenance:
+`data/development/ncr-final-frozen-assessment-20261121-r1/`.
+Future compatible work should carry research-v2 coefficients but always replay
+scores/states; native/CUDA defaults were not changed. Final37 cells stay sealed.
+
+Limits: pooled RMS is not a pointwise0.12Ah bound.130 second RMS0.252316Ah,
+max0.716047Ah; worst other-cell RMS0460.306139Ah,1060.285234Ah,0970.257928Ah.
+The largest withheld error is0.716Ah,95th percentile0.259Ah on fitted-cell
+seconds and0.281Ah on other-cell seconds. Controlled loaded-voltage RMS is
+0.173V/0.166V respectively; rest-voltage RMS0.216V, also retained as a
+limitation. Only conditional measured-load/temperature aging is covered;
+this is not an autonomous lifetime thermal model or identified microscopic
+chemistry. Strong reversible excursions and late-knee mismatch remain research
+questions for independent protocols rather than reasons for endless retuning.
+
+All fitting/assessment jobs finished or were explicitly stopped with prefixes
+retained. GUI remains on completed r69. Protected module-4x4 SHA256 unchanged:
+0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d.
+
+### 21 ноября — NCR: bounded stage closure and frozen best replay
+
+User requested the best practical endpoint of the current calibration, then
+closure before the next experiments. R68 retained evaluation11 after9 accepted
+steps: physical objective norm7.795003269, raw first-repeat RMS about0.121Ah.
+Last accepted objective improvement is0.0041%; the130 forcing discrepancy is
+0.099981742Ah against the explicit0.1Ah screen. Larger proposals repeatedly
+fail that numerical screen. The search was stopped with all best/failed
+prefixes preserved rather than relaxing numerical admissibility or adding new
+constitutive coefficients. This is a practical constrained endpoint, not a
+stationary or globally optimal solution claim.
+
+`ncr-final-frozen-assessment-20261121-r1` copies the exact physical best into
+r69 with zero optimization steps. It recomputes states, own cutoffs, both
+repeats and the final derivative, then performs ten forcing/ODE checks and
+frozen29-other-cell replay. The33 first-repeat split is unchanged; final37
+stay sealed. R68 numerical and input evidence is retained; no cached trajectory
+is reused. The next profile export is conditional on those checks passing.
+Single4GiB/no-swap job, host2GiB reserve. No native/CUDA changes.
+
+### 21 ноября — NCR: raw-load adaptive intervals before forcing aggregation
+
+User requested smaller steps around rapid load changes. The state solver
+already uses adaptive RK4; this change refines the measured input intervals
+BEFORE aggregation. Optional `ncr_thermal_inputs --adaptive-load I V T`
+uses total raw I/V/T variation (including short pulses with equal endpoint
+values), retains all existing selected/reference boundaries, and brackets raw
+test boundaries. It never invents sub-grid chronology or changes charge/time
+integrals. Numerical thresholds are explicit, not material fit coefficients.
+Six isolated selector tests and26 inherited thermal regressions pass.
+
+On130 raw30s input, thresholds0.1A/0.01V/0.25K refine the inherited60s grid
+from387916 to534333 intervals, versus639410 uniform detailed intervals.
+267368 finest intervals still exceed a variation threshold; this resolution
+floor is reported honestly, not called resolved. Frozen r66 evaluation46:
+max capacity discrepancy versus the same detailed30s history falls from
+0.054248792Ah to0.004465662Ah; RMS0.001034489Ah. Cutoff events match,
+stock residual2.22e-16, tighter ODE change0. This is a numerical diagnostic,
+not improved experimental fit or a proof of convergence below30s.
+Artifacts/source: `ncr-adaptive-forcing-20261121-r1`.
+
+R67 was stopped after accepted iteration6/evaluation7 because its60/30s
+numerical guard reached0.099993Ah and subsequent proposals repeatedly failed;
+its best coefficients, rejected directions and GUI prefix are preserved.
+`ncr-adaptive-recalibration-20261121-r1` first checks those exact coefficients
+on adaptive/detailed inputs, and starts r68 only if they pass. Same33 first
+repeats, unchanged physical law/fresh coefficients, explicit per-proposal
+numerical guard, original final37 sealed. Only130 forcing is replaced.
+The retained r67 evaluation7 also passes: adaptive/detailed maximum
+0.006590032Ah versus prior fixed-grid0.099993144Ah, with matching events
+and stock residual2.22e-16. R68 was therefore started from those coefficients.
+R68 completed its first fresh objective evaluation (score8.33793133); GUI
+now follows r68. Actual aggregated charge/voltage moments agree with detailed
+inputs to5.56e-16 absolute in dose units; physical start/end times unchanged.
+No profile exported, native/CUDA untouched. Single continuing job4GiB,
+no swap,2GiB host reserve; auxiliary preparation completed before continuation.
+
+### 21 ноября — NCR: raw60/30s130 check passes; guarded r67 starts
+
+The raw30s base preserves original physical clocks, reference boundaries and
+positive-counter totals. Both60/30s levels use identical joint-bin widths.
+During fine pulse preparation, the mixed-radix key exceeded signed int64:
+639410 time rows times the joint-feature radices can exceed2^63. The failed
+output/source is retained. Pulse keys now use checked uint64 arithmetic and
+reject grids exceeding its capacity instead of wrapping. Three isolated
+packing tests and four pulse tests pass. Regenerated coarse130 arrays are
+bitwise identical for every stored channel; fine exposure ledger closes and
+probe relative L1 is7.59e-8. This is offline input preparation, not native/CUDA
+promotion or a new physical constitutive term.
+
+For the preserved r66 evaluation46 seed, true60/30s maximum capacity change
+is0.054248792Ah (RMS0.012215721Ah), below the declared0.1Ah numerical screen.
+Stock closure2.22e-16, monotone persistent stock, matching cutoff events.
+The old0.12Ah experimental score is not reused:130 on60s has second RMS
+0.448743Ah and must be refit. Source/checks remain under
+`ncr-130-refined-20261121-r4`, including `resume-pulse/packing-regression.json`.
+
+`model-ncr-dynamic-aging-20261121-r67` starts full33 first-only refitting on
+these inputs from the same physical coefficient seed, with an explicit
+per-proposal13060/30s numerical guard.12 bounded steps or raw experimental
+RMS<=0.12Ah, then frozen ten-cell numerical/29-cell development replay.
+Original0.1Ah experimental gate is still reported separately, not relabelled
+as passed. Main service `battery-ncr-guarded-recalibration-20261121-r1` is
+limited4GiB/no swap/one CPU with2GiB host reserve. Final37 remain sealed.
+No parameter export, registry promotion or native changes yet.
+
+
+### 21 ноября — NCR: true raw-grid refinement and per-candidate guard
+
+Nominal75/37.5s preparation still selects existing input edges. Measured
+spacing revealed a60s floor: the75s history contains60/120s intervals, while
+37.5s saturates at60s. The r66 retained seed still changes0.156612Ah between
+those grids and gives130 second-repeat RMS0.432862Ah. The floor cannot be
+called a genuine30s refinement.
+
+`ncr-130-refined-20261121-r4` regenerates the130 raw positive-counter base at
+30s using the existing raw extractor and unchanged reference boundaries.
+It computes actual60/30s forcing histories with identical narrow joint-bin
+widths. Discharge/pulse exposure is independently recomputed from original
+current as before; no chemistry changes. Only130 is replaced; other62-series
+input identities remain inherited. `ncr_thermal_inputs --base-inputs` is an
+explicit optional source path; legacy callers are unchanged.
+
+The existing surrogate numerical checker is extracted to `forcing_guard.py`
+and exposed in the variational fitter via optional `--numerical-guard`.
+Every actual recorded objective proposal must pass model-to-model forcing,
+ODE, finite-stock and cutoff-event checks before becoming best; derivatives
+still differentiate the same physical objective. No experimental capacity
+residual enters this guard, including checks on second-repeat boundaries.
+Four isolated guard tests and26 thermal-state regressions pass. New wiring
+requires the upcoming real130 replay before use/promotion. Prepared r67 uses
+the same seed, a12-step limit and0.12Ah experimental stopping target reflecting
+the user's latest working-accuracy acceptance. It has not started; true60/30s
+initial evidence is required first. No profile exported or registry promoted.
+
+
+### 21 ноября — NCR: r66 rejected for130 numerical-grid failure; refinement resumes
+
+The working0.12Ah aggregate is NOT qualified. Frozen evaluation31 passes9of10
+numerical cells (max0.002155Ah), but130 differs0.690095Ah between150s and75s
+histories. A fresh evaluation42 check confirms0.726507Ah. Both exceed the
+unchanged0.1Ah screen. No export/registry/native promotion occurred. The
+user's positive assessment of0.12Ah does not waive this numerical failure.
+R66 alone was stopped; final available best evaluation46, all sources,
+curves, rejected prefixes and the prior GUI status remain preserved. Current
+GUI marks numerical failure instead of claiming a continuing valid search.
+
+`ncr-130-refined-20261121-r3` rebuilds only130 at37.5s with narrower joint bins,
+uses inherited75s as its coarse history, and leaves all other cell inputs
+unchanged. It first recomputes the retained physical seed at75/37.5s and
+replays130 without fitting. Single main service,4GiB cap/no swap,2GiB host
+reserve; no parallel calibration. A fit cannot compensate for unresolved
+forcing error. The memory-wrapper regression reproduced018's entire scalar
+numerical report exactly; remaining numeric reports were completed at2500MB.
+
+
+### 21 ноября — NCR: frozen working-prefix transfer and bounded-memory check
+
+Frozen r66 evaluation31 replay is complete on62 development cells. Training
+firsts: RMS0.121321Ah (684points); withheld seconds on those33cells:0.122644Ah
+(686). Other29cells: first0.125789Ah, second0.128544Ah (622points). Largest
+second-repeat error0.760256Ah, so aggregate accuracy is not a uniform pointwise
+bound. Full per-cell errors/CSV and summary plot are retained under
+`ncr-working-candidate-check-20261121-r1`. Voltage loaded RMS over62cells is
+about0.168V; charge-ledger maximum1.33e-15Ah. Final37 remain sealed.
+
+The independent numerical replay hit its cgroup soft-memory limit because
+coarse/fine histories of the preceding cell survived until the next pair had
+been loaded. Six completed checks are preserved. The diagnostic alone was
+stopped before further host pressure; main r66 remains active. The refinement
+wrapper now retains only observation-sized coarse results, frees each grid
+before loading the next, and also compares tighter-integration event identity.
+No forcing, coefficient, state solver or physical bounds changed. Four missing
+cells plus one duplicate regression are resumed at2500MB, no swap, host2GiB
+reserve. Original executed wrapper and partial reports remain archived.
+
+
+### 21 ноября — NCR: prospective interaction screen withdrawn
+
+Audit-only review found the extra V/T pulse derivative omitted inherited
+pulse depth/current weighting. Its base trajectory and the main r66
+variational fitter both include those factors and are unaffected. The local
+interaction projection is therefore withdrawn as evidence against that law;
+executed source/report remain preserved with assessment.json, corrected
+check.py is not rerun. No interaction coefficient was ever installed.
+The user-endorsed existing-law candidate now proceeds to frozen development
+assessment; no extra complexity is justified by this incomplete screen.
+
+
+### 21 ноября — NCR: explicit export numerical budget
+
+`ncr_thermal_profile.export` accepts an explicit positive finite forcing-grid
+budget and records that budget plus the observed maximum separately from
+experimental RMS. Legacy default0.005Ah is retained for existing callers;
+current campaigns can explicitly use their declared0.1Ah screen. Export
+still requires matching coefficient hashes, finite numerical evidence,
+stock/event checks and complete frozen reports. It remains candidate-only,
+not native installation or an experimental pass. Per-cell error/bias and
+p95 are included so aggregate metrics do not conceal failing regimes.
+Three regression tests pass: explicit budget does not imply experimental
+acceptance; changed coefficients invalidate checks; nonfinite/ledger/event
+failures cannot be bypassed by a larger grid budget. No candidate exported yet.
+
+A fixed r66 accepted-prefix evaluation31 is now independently replayed on
+33 fitted physical cells (both repeats) and29 other development cells without
+changing coefficients. `ncr-working-candidate-check-20261121-r1` retains the
+exact seed/parameters and source-best hash. This is a frozen development
+assessment, not a pristine final holdout; final37 remain sealed. The main
+bounded search continues separately, under its existing resource guard.
+
+
+### 21 ноября — NCR: working0.12Ah candidate and frozen-check scope
+
+User accepts roughly0.12Ah as a useful working result. R66 continues its
+finite30-step run; no new constitutive coefficients have been added. The
+prospective common V/T/load interaction derivative audit predicts only a
+small local improvement (balanced RMS0.12205->0.12147Ah); it is not selected
+or installed. The transport-stock power audit also gave no useful local
+search direction. These are derivative diagnostics, not fitted experiments.
+Evidence: `ncr-rate-interaction-direction-20261121-r1` and
+`ncr-transport-power-direction-20261121-r1` under data/development.
+
+The subsequent r66 frozen development replay will now run even if the original
+0.1Ah training gate is not met, to assess the useful working candidate. The
+original gate and numerical limit remain unchanged and explicitly reported;
+this does not turn0.12 into a0.1 pass. The previous qualifier is preserved.
+Repeat and other-cell errors, worst-cell errors, grid errors and ledgers must
+be assessed before any export. Final37 remain sealed; native unchanged.
+
+
+### 21 ноября — NCR: r63 complete; r66 starts from freshly screened seed
+
+R63 finished naturally in6718.15s,30 bounded steps. Raw first-repeat RMS
+0.132972210Ah,max0.910314652Ah;487/684 within0.1Ah. Training gate failed,
+so no redundant numerical/other-cell replay or promotion. Prefix and source
+remain intact. R66 freshly compared three seeds under its declared0.24V
+voltage normalization. Natural endpoint score8.41833/RMS0.132810Ah;
+endpoint plus five audited observation coefficients8.01312/0.122881Ah;
+full finite-audit seed8.01539/0.122965Ah. Mixed endpoint is selected for joint
+refitting, not accepted as a calibrated material. Float64 arithmetic accounts
+for the small endpoint-score difference from r63. Provenance and all scores:
+`ncr-variational-recalibration-20261121-r1/seed-selection.json`.
+
+A causal preceding-rest boundary audit on first/middle/last first repeats of
+018 and130 finds capacity shifts<=0.007826Ah, far below their worst errors.
+Slow-node inference is ill-conditioned (up to10563); not installed. Existing
+shared temperature activation was respected during rest. Earlier four-cell
+rest audit is not overwritten. New evidence:
+`ncr-rest-boundary-audit-20261121-r2`. Publisher paper was rechecked for test
+interruptions (doi:10.5281/zenodo.7896429, linked Galijatovic2023 PDF); it does
+not establish current/temperature in each unlogged gap. No invented gap cycling
+or changed thermal boundaries were added. Final37 remain sealed.
+
+### 21 ноября — NCR: finite observation-only capacity screen
+
+At the retained r63 evaluation29-era seed, an eight-step diagnostic optimizes
+only existing shared observation coefficients9/10/11/21/30, holding every
+aging history fixed. It uses actual first-repeat own-cutoff capacities, not
+conditional Q/tau/R targets. Raw RMS0.133203->0.122965Ah. The old joint score
+worsens15.48518->16.31458 (voltage contribution grows13.4115->14.6758), while
+the already declared r66 voltage normalization0.24V gives score8.43584->8.01539.
+The candidate is not a completed fit; most age-resistance excess goes to zero,
+so a joint voltage/capacity refit remains essential. Finite stock histories and
+fresh capacity are unchanged; no per-cell or per-reference coefficient added.
+Evidence: `data/development/ncr-observation-capacity-audit-20261121-r1`.
+
+Before r66 fitting, serial fresh first-only replay compares the natural r63
+endpoint, that endpoint with the five audited slopes, and the full audit seed.
+The original queued seed and each actual score are retained; the declared
+r66 joint objective selects the start. This screening begins only after r63
+naturally completes. All states are recomputed with explicit float64 forcing.
+No final cells, native defaults, user configuration or raw data are changed.
+A separate linear bound diagnostic found no benefit from increasing the
+labile-feedback weight ceiling; its original bound remains unchanged.
+
+### 21 ноября — NCR: full33 variational derivative step audit passed
+
+Four mixed physical/search directions were checked against fresh full33-cell
+own-cutoff and voltage residuals at the frozen r65 center. The center residual
+is identical. Direct finite-difference step1e-6 shows nonlinearity up to4.12%;
+step1e-8 reaches roundoff in one weak direction. Intermediate1e-7 gives
+maximum relative L2 difference0.0036815 for full residual and0.0033631 for
+capacity-only rows. All four directions pass the declared1% diagnostic limit.
+This is search-derivative qualification, NOT experimental fit, forcing-grid
+qualification or native/CUDA promotion. Actual trial acceptance remains full
+physical replay. All three step-audit prefixes are retained under
+`data/development/ncr-full-jacobian-check-20261121-r{1,2,3}`. R66 readiness was
+held false during the audit and enabled only after r3 passed; r63 continues
+untouched. No changes to experimental split or shared physical coefficients.
+
+### 21 ноября — NCR: bounded seed diagnostics and numerical gate separation
+
+R63 continues naturally; r66 is queued without stopping it. Three finite,
+separately memory-limited training-only direction audits did not improve the
+actual33-cell own-cutoff objective: stock rescaling, fixation/recovery
+reparameterization, and projection of common observation slopes from earlier
+conditional electrical estimates. All are rejected as coefficient seeds;
+no candidate/default/GUI substitution. Baseline of the last audit: raw RMS
+0.134151Ah; projected alternatives0.201323Ah or worse. Evidence is retained in
+`ncr-stock-scale-audit-20261121-r1`, `ncr-fixation-coordinate-audit-20261121-r1`,
+and `ncr-conditional-projection-audit-20261121-r1` under data/development.
+
+The older exporter still has an assistant-chosen0.005Ah screen. An initial
+attempt to impose that budget on queued r66 was withdrawn before execution
+after rereading the explicit user tolerance correction and its journal entry:
+no extra refinement for thousandths of an Ah. R66 retains the existing0.1Ah
+screen and reports numerical grid error separately from experimental RMS;
+strict integration, finite-stock and event checks are unchanged. No candidate
+export or native promotion has occurred. This discrepancy must remain explicit
+if/when preparing an export, rather than silently claiming the older gate passed.
+
+### 21 ноября — NCR: variational derivative qualification, no model promotion
+
+R63 remains active. At evaluation12 raw first-repeat RMS is0.136126Ah,
+not the requested0.1Ah. New coefficients are still candidates. Independent
+initial inventory remains fixed; raw capacities and original clocks unchanged.
+
+An isolated forward-sensitivity solver differentiates the existing A/L/P law,
+not an empirical response fitted to capacities. It passed an implicit analytic
+stock solution and independent DOP853 finite differences (max derivative
+absolute difference6.28e-9). Real130: state difference1.30e-10 against the
+existing integrator; all27 sensitivities take1.94s in the isolated test.
+In the implicit mean-capacity search coordinates, six derivative checks agree
+with direct own-cutoff finite differences within0.001106 relative, using an
+absolute norm floor1 for near-zero directions. One-sided probes are used at
+original coefficient bounds. This qualifies neither the experimental fit nor
+the entire33-cell residual chain by itself.
+
+The audit also exposed float32 intermediates in joint covariance products.
+Optional `float64-moments-v1` promotes arithmetic, retaining stored moments.
+On the checked130 seed the forcing change is5.96e-8 relative and maximum
+state change3.79e-4. This is not claimed to explain the full capacity error.
+Old profiles explicitly/default retain legacy arithmetic; selecting the new
+version requires recomputation. No native/CUDA numerical method is promoted.
+
+Evidence: `data/development/ncr-variational-qualification-20261121-r1/isolated/`.
+R64 is a zero-search, no-live qualification of the full residual chain with
+r63's retained coefficients, float64 arithmetic and variational Jacobian.
+It has a separate2.5GiB/no-swap cap; the main calibration keeps running.
+Results pending. New derivative checkpoints and accepted-step/rejection logs
+are run artifacts, not parameters or cached physical trajectories. Three new
+sensitivity tests,26 thermal-law tests and14 optimizer tests pass. The native
+core, user configurations, raw experiments and sealed final cells are untouched.
+
+
+### 21 ноября — NCR: r63 implicit search coordinate, unchanged physical law
+
+R61 improved raw first-repeat RMS0.157418->0.144434Ah but then stagnated;
+best evaluation87 is preserved. R62 continued the unfinished persistent-only
+branch and improved0.216364->0.214053Ah, still worse. Both were stopped with
+prefixes and truthful UI status retained; neither is qualified or promoted.
+
+Actual130 continuity audit around exponent1.625 shows steep but resolved
+physical feedback: changing exponent by1e-4 greatly changes the late stocks.
+An isolated variant explicitly rejecting nonfinite full-step estimates produces
+identical results, so it is NOT installed or claimed to fix this problem.
+Evidence: `data/development/ncr-continuity-audit-20261121-r1/`.
+
+New optional offline search coordinate: replace shared log feedback coefficient1
+by the freely optimized mean predicted first-repeat capacity of training130.
+Invert the actual physical model inside the original coefficient bounds for
+every proposal; all other cells use that same shared coefficient. This adds no
+material parameter, output shift or fixed measured target. Original physical
+loss and inventories are unchanged. Direct finite differences in resolved
+coordinates avoid subtracting million-scale correlated Jacobian columns.
+
+Five analytical/known-solution coordinate tests and13 optimizer tests pass.
+Fresh130 histories: baseline prediction identical; derivative step1e-5 versus
+1e-6 differs by at most1.533e-5 relative for coordinates0/1/31, with column
+norms2.88..7.67 rather than the old huge response. All inverse probes use actual
+own-cutoff predictions and finite-stock checks. Evidence:
+`data/development/ncr-capacity-coordinate-check-20261121-r1/report.json`.
+This qualifies search mechanics, not an experimental fit or native CUDA change.
+
+R63 refits all33 first repeats from retained r61 coefficients, p6 independently
+fixed, ordinary MSE, original thermal/voltage boundaries,27 shared coefficients.
+Step1e-5, refresh2,30-iteration ceiling. Accepted-point raw RMS<=0.1 triggers
+frozen numerical and development checks rather than needless sub-tolerance
+optimization; this target exit is explicitly not a stationarity claim.
+Final37 remain sealed. Campaign `ncr-profiled-recalibration-20261121-r1`.
+Previous services verified inactive; one4GiB/no-swap guarded process, monitor
+follows the new run. No native defaults or user configurations changed.
+
+### 21 ноября — NCR: r60 checked; ordinary-MSE continuation r61
+
+R60 completed in1415.93s,12 bounded-GN iterations/15 scored evaluations.
+Persistent-only feedback reduced raw training RMS0.299697->0.216364Ah but
+remains worse than retained r55/r57(0.157418Ah). Not selected or promoted.
+All26 isolated thermal-maturation tests pass, including the newly checked
+zero-labile-feedback branch against independent Radau integration and stock
+ledgers. Training gate failed; other29/final37 remain unopened in this batch.
+
+R61 now freshly refits the retained r57 parameter seed with ordinary
+`mean-square-v1`, fixed independently measured fresh capacity, original
+own-cutoff/temperature boundaries, and all27 remaining shared coefficients.
+Unlike r60, existing labile-feedback coefficient23 is free again. This is an
+explicit return to the retained better physical seed, not a cached trajectory
+or silent rollback. Unlike rejected r56, systematic whole-cell errors are not
+downweighted by soft-L1. Kinetic difference step1e-8 retains the critical-seed
+derivative resolution audit; bounds search metric, refresh4,20-step budget.
+Source and previous results retained. Campaign:
+`data/development/ncr-mean-recalibration-20261121-r1/`.
+R60 service verified inactive before launching r61 under the same single-job
+4GiB/no-swap limit. No native defaults changed; final validation still sealed.
+
+### 21 ноября — NCR: separate initial offset from lifetime error
+
+Saved actual predictions for the same33 first-repeat cells confirm the user's
+constant-offset observation at the initial references: r3 mean error
+-0.075767727Ah, initial RMS0.076207627Ah. Retained r55 parameters rescored as r57,
+with independently fixed fresh inventory3.308395285Ah, give mean+0.006526650Ah,
+initial RMS0.009882102Ah. This comparison uses raw conditional predictions,
+not the constant25C diagnostic or vertically shifted curves. Evidence:
+`data/development/ncr-robust-trend-20261121-r2/fresh-offset-comparison.json`.
+Lifetime RMS remains0.157417847Ah and is not fixed by correcting initial scale;
+there is no claim that the requested0.1Ah lifetime tolerance has been reached.
+R60 is a separate ongoing constrained-law recalibration, not a replacement
+for the retained better r57 profile.
+
+### 21 ноября — NCR: stable-feedback full recalibration r60
+
+R59 unrefitted p23=0 endpoint has RMS0.299697Ah; it is NOT selected as a better
+fit. It is the seed of a different, explicitly constrained hypothesis requiring
+recalibration. The r59 near-one trial set p23 to exactly1; inherited r55 was only
+near1, so its score17.1636 is not an exact baseline identity. The exact inherited
+reference remains r57/r55 score17.1328. No cached trajectory is reused.
+
+Actual two-cell018/130 derivative audit at the stable endpoint: steps1e-5 and
+1e-6 agree in objective derivatives within0.654% for coefficients0,1,19,31;
+no former sign reversal or million-scale kinetic sensitivity. Report:
+`ncr-stable-derivative-20261121-r1/report.json`. This is derivative resolution,
+not experimental validation. The physical kernel is unchanged.
+
+R60 fits all33 first repeats from the learned stable endpoint, with p23 fixed0,
+capacity scale fixed to the measured fresh reference,26 existing shared free
+coefficients, ordinary MSE, original measured temperature/voltage boundaries.
+Kinetic difference step1e-5 is explicitly requalified here, not reused at the old
+critical seed. Bounds search metric and accepted-loss secants remain optional
+search mechanics only. Twelve-step batch, then raw training gate; numerical10
+and frozen other29 follow only if training RMS<=0.1Ah. Final37 stay sealed,
+no native installation, one guarded4GiB process. Failed prefixes retained.
+
+
+### 21 ноября — NCR: reversible autocatalytic feedback hypothesis
+
+R58 negative-transport-exponent trials worsen raw RMS from0.1574 to0.226..0.388Ah;
+all10 completed before the requested stop reached the service; prefixes preserved.
+No negative exponent is promoted or installed. The ordinary MSE objective and
+fixed measured initial inventory remain selected.
+
+Code audit identifies p23=1: labile stock contributes fully to the autocatalytic
+feedback (P+p23 L)^p31. This can create an unstable rapid L transition and the
+observed extreme kinetic sensitivities. At p23=0, with fixed P and positive rates,
+d(rhs_L)/dL = -(a*stress+calendar)*A/(P+L+d0)^2 - positive_generation_bracket
+- fixation - recovery <0. Thus the existing reversible subsystem is contracting;
+P may still accelerate irreversible aging. No new law coefficient or stock.
+
+R59 evaluates p23=1,.75,.5,.25,0, guiding log(b) by
+p31*log(2/(1+p23)) to preserve the feedback magnitude at L=P (approximately the
+late018 state). This relation proposes coefficients only: every trajectory is
+recomputed from the start on all33 first-repeat histories. The stable endpoint
+is a constitutive hypothesis, not a selected calibration until recalibration and
+frozen checks. Same inventories, forcing, electrical observations and4GiB guard.
+
+
+### 21 ноября — NCR: r57 complete; initial-transport sign screen r58
+
+Fresh MSE comparison of8 compatible historical seeds completed in281s. Best
+remains r55 (score17.132821, raw RMS0.157418Ah,465/684 within0.1Ah). No earlier
+trajectory or score was reused. Initial inventory remains fixed to3.308395Ah.
+
+Candidate r58 screens the sign of existing parameter12 in generation multiplier
+(initial_tau/reference_tau)^p12 and the existing labile transport coefficient10.
+Old search allowed p12>=0 only and repeatedly pinned it at0. A negative exponent
+is a hypothesis of mobility-restricted generation; positive tau keeps the rate
+positive, with unchanged finite-stock transfers. This is not a universal fitted
+law or a numerical tolerance change. Explicit offline screen bound[-1,4].
+Grid: p12=-0.05,-0.15,-0.4; p10=inherited,10,50, plus the unchanged baseline.
+This tests whether lower generation with slower initial transport and the
+already present transient labile obstruction can explain early loss without
+forcing the later sharp collapse. Same33 first-repeat raw-temperature histories,
+ordinary MSE, no adjacent-difference target, no per-cell output correction.
+All ledgers checked per replay; candidates require numerical and frozen checks
+before promotion. Final37 excluded, one guarded4GiB job. Native defaults unchanged.
+
+
+### 21 ноября — NCR: retain whole-cell bias in the objective (r57)
+
+R56 bounds-metric steps exposed a criterion flaw: soft-L1 score improved to
+15.80703 while raw training RMS worsened to0.184914Ah and maximum1.52523Ah.
+A complete bad cell was being treated like an outlier. R56 stopped, prefix
+preserved. The isolated optimizer test remains valid; no claim of successful
+physical calibration follows from it.
+
+Use explicit `mean-square-v1`: ordinary per-cell mean square capacity error,
+normalized by the user's0.1Ah, with neither quartic amplification nor the old
+adjacent-error-difference target. This retains coherent bias and trend error
+without demanding that the physical curve chase every measured spike. Soft-L1
+remains an archived explicit research option, not the selected objective.
+Raw errors and native physics remain unchanged.
+
+Before further local fitting, r57 freshly rescores8 compatible learned profiles
+(r55,36,40,41,43,46,48,49), all with the same fixed independent fresh inventory.
+Strict physical-law/electrical metadata equality is required. All33 first-repeat
+histories are recomputed on the current150s-for130 grid; historical scores are
+not used. Only coefficient seeds transfer, never old trajectories. Numerical
+checks are required before promotion; final37 stay sealed. One4GiB guarded job.
+
+
+### 21 ноября — NCR: search damping can hide shared weak directions
+
+R55 fixes fresh capacity but the27-parameter search changes kinetic rates by
+only tiny increments. Its Jacobian columns span about0.25..1.94e6; a single
+stiff correlated response dominates their norms. Column-normalized damping
+then suppresses directions needed by other cells. This is a search metric,
+not grounds to alter experiment weights or remove130.
+
+Added explicit bounded-GN `--search-metric bounds` option: parameter units are
+the finite predeclared search spans; same raw objective, physical bounds,
+actual-loss acceptance, and finite stock equations. Legacy columns mode remains
+default. Isolated regression with a1e6-sensitive sum and two ordinary independent
+observations has a known solution: bounds metric reaches it within1e-6 in4steps,
+while original column damping stalls. All13 optimizer tests pass. This is only
+an offline optimizer option; no CUDA/numerical-core promotion.
+
+R56 will inherit the frozen r55 profile, fixed independent fresh inventory and
+robust capacity criterion. Training RMS is explicitly gated at0.1Ah before
+additional expensive numerical10/other29 replays. A failed training gate is
+not convergence; reports and failed prefixes remain. Final37 stay sealed.
+
+
+### 21 ноября — NCR: fresh capacity bias isolated, r55
+
+User identified an approximately constant capacity deficit. At the inherited
+seed, all33 first observations are low by mean0.075768Ah, median0.074991Ah,
+range0.059397..0.090130Ah. Global free capacity normalization p6=3.227765Ah
+had drifted below the independent fresh-electrical reference3.308395Ah.
+For018 the actual early/mid conditional bias is -0.180611Ah (days0..300),
+while late bias is +0.098843Ah: a vertical output correction cannot solve both.
+The25C diagnostic curve has an additional explicitly different temperature
+boundary; it must not be mistaken for an actual residual.
+
+R54 stopped after its baseline evaluation, with prefix retained. R55 sets
+`freeze_fresh_capacity_scale`: p6 fixed to independently characterized fresh
+reference capacity; all other inherited states/coefficients and aging boundary
+initialization retained. This is deliberately separate from the older
+`initial_reference_boundary` switch, which also changes initial stock rules.
+27 remaining shared coefficients fit the robust raw-temperature objective.
+No capacity offset, measurement shift, or per-reference correction is introduced.
+
+R55 initial replay confirms fixed fresh scale:33 initial references mean
+error+0.007172Ah, RMS0.010339Ah,maximum0.021785Ah (previous mean-0.075768Ah).
+All684 lifetime points still RMS0.158876Ah;465 within0.1Ah. This fixes the
+initial offset, not lifetime convergence. The final qualification reuses the
+fitter's fresh frozen33-cell/both-repeat report instead of repeating identical
+integration; numerical10 and other29 remain separate frozen replays.
+
+
+### 21 ноября — NCR: robust trend objective after user overfit review
+
+R53 was explicitly stopped before continuing the old objective; service verified
+inactive with no tasks. Its prefix is preserved. The user rejected a jagged
+attempt to fit measurement excursions. Audit of 2_018 shows its reference test
+temperatures range from25.13 to33.49 C; shared-temperature transport explains
+much of the conditional prediction zigzag, while persistent/labile stocks are
+smooth. This does NOT establish that every excursion is measurement noise.
+
+New explicit `soft-l1-v1` capacity objective uses the user's0.1Ah scale and
+bounded influence, removes the adjacent-error-difference target, and cannot be
+combined with legacy quartic tolerance amplification. Legacy mode is retained
+for exact historical replay. Raw capacities, Ah errors and frozen acceptance
+reports are unchanged. New scores cannot be compared with old residual scores.
+No per-reference free coefficients or synthetic smoothed targets are added.
+
+The monitor separates conditional predictions (markers at the original measured
+boundaries, used for raw residuals) from a constant-condition diagnostic curve:
+25 C,3.35A,initial4.2V,own2.5V cutoff. This curve replays the inherited electrical
+model at161 sampled integrated aging states; no interpolation of measured
+capacities, spline fit, or altered aging history. It is explicitly labelled a
+diagnostic, not experimental agreement. Numerical/held-repeat gates remain.
+
+R54 carries the exact ML-r3 coefficients and all33 first-repeat cells forward;
+kinetic derivative1e-8, serial cell-major differentiation, optional secant
+refresh4. Four-step first batch is followed by frozen numerical10 and other29
+checks, not an acceptance declaration. Final37 remain sealed. Single4GiB
+resource-guarded job; no solver/CUDA or default profile change.
+
+
+### 21 ноября — NCR: kinetic derivative failure localized; r53 correction
+
+R52 deliberately interrupted with unchanged best after backtracking repeatedly
+increased actual loss despite a predicted decrease. Prefix/source retained;
+only disposable mapped-input scratch removed after confirmed service exit.
+Independent33-cell direction replay (`ncr-chain-direction-20261121-r1`):
+predicted cost change -0.731502, actual +0.947544. The130 contribution dominates;
+exact-coordinate electrical tangent predicts the same positive change.
+
+Isolated130 kinetic derivative audit (`ncr-kinetic-resolution-20261121-r2`)
+finds finite-difference step1e-5 is too large in this current nonlinear basin:
+directional estimates -0.731705, +1.162421, +0.953631, +0.949903 for relative
+steps1e-5,1e-6,1e-7,1e-8. ODE tolerances1e-8 and1e-10 give identical results.
+This is derivative truncation, not an experimental tolerance or stock error.
+Older numerical checks at other parameter points do not qualify this point.
+
+R53 explicitly uses kinetic_difference_step1e-8, preserving the same physical
+seed, forcing, actual objective and28 coefficients. Optional bounded-GN
+secant updates use accepted real residual differences in normalized parameter
+coordinates, with full Jacobian every4 steps or earlier on poor prediction.
+Approximate stationarity is rechecked using a full Jacobian; final optimality
+also uses a fresh derivative. Original refresh1 behavior remains default.
+12 optimizer tests pass, including nonlinear known solution, exact actual-loss
+descent, active bounds and six orders of sensitivity. No native/CUDA change.
+Numerical10 and frozen experimental checks follow; no acceptance from search
+loss alone. One4GiB process tree and the sealed split remain unchanged.
+
+
+### 21 ноября — NCR: continued full coefficient polish from ML seed
+
+User explicitly requested continuing until the0.1Ah target is met, not stopping
+after an ML pilot. Campaign `ncr-ml-polish-20261121-r1` / fit r52 carries the
+exact numerically checked ML-r3 best seed forward. Same33 training cells,
+150s coarse forcing for130, and held-repeat/other29/final37 separation.
+All28 existing shared coefficients are active, bounded GN actual own-cutoff
+and voltage residual; no new material term or per-cell correction added.
+
+Serial cell-major derivative ordering was checked on actual076/130/048
+replays at the ML seed:138x6 derivative arrays are bitwise equal to original
+ordering. `ncr-block-derivative-check-20261121-r2/report.json` preserves proof.
+This is an offline CPU optimization traversal only, not a CUDA-core promotion.
+20-step first batch followed by numerical10 and frozen development replay;
+iteration budget is not an acceptance criterion. UI follows the best actual
+candidate. One process tree under4GiB, no swap/fork, shared lock and reserve.
+
+
+### 21 ноября — NCR: local ML pilot completed and assessed (r3)
+
+All34 physical evaluations completed serially:18 historical coefficient sets
+rescored on the new grid, then16 sensitivity-scaled GP proposals. Best actual
+joint residual58.25036 ->50.27213; first-repeat RMS0.163739 ->0.156080 Ah.
+405/684 first-repeat points remain within0.1 Ah; maximum0.95631 Ah. The ML
+proposal method is operational but this candidate does NOT meet tolerance.
+No corrected-output curves or surrogate scores substitute for actual physics.
+
+Frozen numerical10 passed: maximum forcing-grid difference0.0066503 Ah;
+strict integration/stock/event checks passed. Withheld second repeats of
+fit33: RMS0.154364 Ah,430/686 within0.1 Ah,maximum0.954199 Ah. Other29
+frozen second repeats: RMS0.134475 Ah,383/622 within0.1 Ah,maximum0.627413 Ah.
+Cell130 remains the largest issue (second-repeat RMS0.543387 Ah). Excluding
+it, the earlier32 second-repeat RMS is0.116456 Ah; this is diagnostic only,
+not permission to remove that experiment or claim broad convergence.
+
+Reports and exact coefficients are preserved in
+`data/development/ncr-surrogate-campaign-20261121-r3/summary.json` and
+`data/calibration/model-ncr-surrogate-aging-20261121-r3/frozen-candidate.json`.
+The final37 remain sealed; native/default profiles unchanged. Service exited0
+in838.65s; memory reserve maintained throughout. GUI status now explicitly
+states completed but tolerance not reached, rather than awaiting checks.
+
+
+### 21 ноября — NCR: tolerance correction and locally scaled ML continuation
+
+User explicitly corrected the working capacity tolerance: 0.1 Ah, not
+0.005 Ah. The latter was an assistant-selected grid screen, not the user's
+experimental requirement. New campaign r3 records 0.1 Ah explicitly; no
+additional refinement for thousandths of an Ah. Integration, finite-stock,
+monotonic-persistent-stock and event-identity checks remain unchanged.
+Existing reports are preserved with their original criteria.
+
+The first surrogate campaign r1 evaluated six inherited seeds and twelve GP
+proposals physically. None improved the saved r51 prefix (residual46.10064).
+The extracted objective matched the original fitter exactly. However, frozen
+numerical checks found cell130 strongly grid-sensitive: 1.49432 Ah on its
+1800s/300s forcing pair. Thus that coarse-grid improvement is not qualified.
+Other nine numerical cases passed their previous checks. No transfer or
+native promotion followed the failed gate.
+
+Cell130 forcing was rebuilt from unchanged raw data: 300s/150s gave0.02747 Ah
+for that prefix; 150s/75s gave0.002091 Ah. The inherited r49 seed gives
+6.63e-7 Ah on the latter pair. Independent refinement and the new in-search
+numerical guard agree exactly; stock and cutoff checks passed. Reports:
+`data/development/ncr-130-refined-20261121-r1/` and `...-r2/`.
+
+`ncr-surrogate-campaign-20261121-r3` restarts from r49 on the refined forcing,
+recomputing every historical parameter set instead of reusing old scores.
+GP proposals now use physical Jacobian sensitivity scales and a local search
+radius; each proposal requires a fresh physical trajectory and a130 numerical
+check. The same33 first-repeat training cells, withheld second repeats,
+other29 development cells and sealed final37 split are retained. Numerical10
+and frozen development checks follow the search. A fit to training data alone
+cannot establish acceptance. Campaign r2 was prepared but never launched.
+
+One sequential calculation, MemoryHigh3GiB/Max4GiB, no swap, shared job lock
+and host-memory reserve remain in force. Native solver, user configurations
+and promoted material defaults are unchanged.
+
+
+### 21 ноября — NCR: user-requested surrogate-guided coefficient search
+
+R51 stopped deliberately after four accepted bounded-GN steps: actual
+33-cell first-repeat residual84.1359036 ->46.1006397 (15 evaluations),
+not converged or experimentally accepted. Saved exact best coefficients,
+status and all evidence. Only disposable `.mapped-inputs-*` duplicates were
+removed after service exit; original inputs and failed prefixes retained.
+
+User requested ML using experiments and model discrepancies. New
+`ncr-surrogate-campaign-20261121-r1` / `model-ncr-surrogate-aging-20261121-r1`
+uses a small Gaussian-process surrogate of log actual joint residual versus
+shared coefficients. Training starts from the saved r51 prefix and compatible
+r41/r43/r46/r48/r49 parameter seeds; ALL scores are recomputed from zero on
+the current refined grid and the same33 first-repeat cells. Old scores are
+not recycled. Model/circuit/forcing-law compatibility is checked explicitly.
+The extracted physical objective must reproduce r51's recorded score within
+1e-9 before fitting the surrogate. GP predictions never replace the physical
+simulation or displayed measured/model curves. Expected improvement and
+uncertainty choose12 bounded proposals; actual solver evaluates every one.
+Domain failures are rejected and recorded, not fabricated training scores.
+
+Second repeats, remaining29 development cells and sealed final37 are absent
+from GP training. A leave-one-parameter-set-out GP diagnostic is NOT battery
+validation. After freezing best actual candidate: numerical10 with unchanged
+gates, other29 replay, and fit33 frozen first/second replay, sequentially.
+One shared4GiB cgroup, no swap/fork, reserve2GiB host memory and job lock apply.
+No native/default promotion is authorized by a low surrogate score.
+
+A separate optional cell-major derivative ordering was prepared for future
+fits; small analytic bound/interior identity test passes. Real replay check
+is prepared but has NOT run; this option is not enabled in the current GP
+search or any native solver. It changes residual-block traversal, not physics.
+
+### 21 ноября — NCR: memory incident; serial, bounded continuation r51
+
+User reported another desktop memory overload while r50 and the recovery
+screen were concurrent. This was orchestration failure: per-job limits did
+not bound their combined memory. All those calculations were stopped; r50
+and spectrum-r2 prefixes retained and marked interrupted, not convergence.
+Host available memory after stopping was 7.6GiB. No parameter promotion.
+
+New offline storage option `--mapped-inputs` preserves every array sample,
+dtype and shape in read-only disk mappings (temporary files on the run
+filesystem). No downsampling, precision change, physics or native-core edit.
+Nested/sparse/idempotence test passes. Real r49 replays of076/130/048 give
+bitwise-identical full states and selected first-repeat cutoff capacities;
+`ncr-memory-qualification-20261121-r1/report.json` records this storage check.
+This is not new experimental validation or a CUDA-method qualification.
+
+`ncr-memory-safe-campaign-20261121-r1` runs r51 serially from exact r49 seed:
+33 first-repeat training cells per explicit coverage-v2 split (130 moved
+from development to fit; remaining29 development, final37 untouched).
+Same refined forcing, own-cutoff overlap voltage objective and kinetic
+parameter block as interrupted r50. One derivative worker; no fork pools.
+Then numerical10 and, only if passed,29-cell frozen transfer, sequentially.
+Cgroup covers the complete process tree: MemoryHigh3GiB/MemoryMax4GiB,
+MemorySwapMax0, CPU100%, TasksMax16, Nice10. A shared job lock disallows
+another guarded calibration. Host MemAvailable logged every5s; below2GiB
+terminates child process group, preserving prefixes. Kernel limit remains
+mandatory protection if allocation is faster than the polling interval.
+
+Other earlier diagnostics: pulse-activation paired8 screen completed;
+control residual15.164687 vs candidate15.148054, held-repeat RMS0.150380
+vs0.149900Ah: too small a gain to select an extra coefficient. Alternate
+capacity basin stopped with very bad prefix; not a universal rejection.
+Recovery-spectrum research prototype has four isolated tests (including
+independent Radau/partition and finite stocks); not installed. Variance-
+coordinate screen interrupted for resources, no acceptance claim. Conditional
+130 first-waveform fit achieves RMS0.036901Ah/max0.098896Ah but fits individual
+observations, NOT a lifetime aging prediction. Observation-rank diagnostic is
+exploratory and does not identify microscopic mechanisms. Previous profiles,
+failed prefixes, raw inputs and protected module-4x4 remain unchanged.
+
+### 21 ноября — NCR: r49 rejected; causal localization and paired pulse activation
+
+R49 completed60 bounded-GN steps/95 actual evaluations; iteration limit,
+not convergence. First659 RMS0.11809968Ah; second661 RMS0.11701557,
+418within0.1. Other30 second647 RMS0.19920940,max1.59052867,383within0.1.
+Numerical10 passes,maxgrid0.002256182Ah. No native/default promotion,
+final37 still sealed. Campaign/transfer ncr-convergence-*20261121-r2.
+The previously displayed running status in this journal is historical.
+
+Exact objective decomposition r48->r49, sum of squared residuals:
+capacity quartic339.259->323.212; shape2.862->2.620; voltage180.656->182.986.
+Thus the objective improved mainly by reducing heavily penalized outliers,
+NOT by improving voltage or ordinary capacity RMS. Do not describe this as
+an improvement in the user's capacity tolerance.
+
+`ncr-loss-localization-20261121-r1` replays inherited r49 on refined forcing.
+Conditional first-repeat waveform fits, not lifetime predictions, at selected
+references separate Q/tau/R attribution. At last130first reference measured
+1.272285Ah, common law error+1.527111Ah; replacing only Q gives+0.420290,
+all3 coordinates+0.000682. For046last, replacing onlytau changes error
++0.568216 to-0.086303Ah. Native laws/data/defaults unchanged. Integrated
+flux estimates are explicitly trapezoid diagnostics (not exact ledgers).
+All state ledgers remain from the actual solver. This does not establish
+unique microscopic chemistry or independently validate conditional targets.
+
+The r49 labile observation coefficients tauL/RL/kappa approach zero; P/tau
+observation degeneracy remains. New paired8first-cell screen compares the
+same inherited law with an independent temperature activation for the pulse
+forcing, delta0 exactly nested. Equal8 bounded-GN steps, same objective and
+seed; final/second/other cells excluded from search. Explicit first-repeat
+control and candidate replay then second-repeat check; no auto promotion.
+Artifacts/source: ncr-pulse-activation-screen-20261121-r1. Monitor follows
+this screen. A separate inherited-law capacity-loss/transport alternative
+seed is prepared in ncr-capacity-basin-screen-20261121-r1, not yet run.
+
+### 21 ноября — NCR: refined seed passed; r49 actually running
+
+Refined inherited r48 seed passes numerical10: max grid0.003168531Ah;
+0810.0000710845Ah,0760.00000973581Ah. The old failed0.005229/0.005141
+checks remain unchanged. Fit identity audit:240unchanged files,16changed
+files belonging only to076/081. All32first states/scores recomputed in r49:
+initial actual residual22.871486 (old-grid r48was22.864323), as expected
+from new forcing. This difference is not labelled physical improvement.
+R49-refined service and electrical monitor confirmed active; current cgroup
+memory6.07GB within7GiB limit. Same inherited parameters,60bounded-GNsteps,
+then its own numerical10/other30; no final access or automatic promotion.
+Overall experimental convergence is still unresolved; no new accepted law.
+
+### 21 ноября — NCR: r48 numerical gate failed; refine076/081 before continuation
+
+R48 gate failed for081 (grid max0.005229413Ah) and076 (0.005141338Ah),
+limit0.005Ah unchanged. Other8 passed, tolerance/finite-stock/event checks
+passed. No other30 transfer performed for this candidate. Initial r49 queue
+correctly refused before creating its fit directory; failure preserved.
+
+`ncr-076-081-refined-20261121-r1` promotes prior fine300s grids to coarse for
+these two cells and prepares150s fine forcing with halved quadrature widths.
+Other inputs inherit explicit symlinks. Both affected cells belong to fit;
+therefore old r48 scores are NOT claimed for this new grid. New full r49
+must recompute state and scores from the inherited physical parameter seed.
+Reference_seconds<=60 retains original source reference edges as before.
+
+Service battery-ncr-calibration-20261121-r49-refined executes sequentially:
+preparation -> frozen r48 numerical10 on new grids -> fresh r49 fit60steps
+-> its numerical10 -> other30 only if successful. Campaign and transfer
+ncr-convergence-{campaign,transfer}-20261121-r2. Failure writes explicit
+campaign status and stops. Same6G/7G memory,Swap0,CPU200%,two derivative
+workers. No final37 access, no automatic native/default promotion. Original
+failed gate, all runs, raw experiments and protected JSON remain intact.
+
+### 21 ноября — NCR: r48 completed; numerical checks active
+
+Bounded-GN15iterations/21actual evaluations: cost261.388633,
+norm22.864323 versus r46norm23.272644. Iteration limit, projected scaled
+gradient0.471594: NOT optimizer convergence. First659 RMS0.11583109Ah,
+max0.60827347,430within0.1; second661 RMS0.11502278,max0.57055438,
+438within0.1. R46 second0.11645539/425within; improvement is modest.
+076 second6 RMS0.20888771,max0.38964208,2within. Neither shapes nor tolerance
+are globally solved. Numerical10 starts on explicit refined013/091 grids,
+then other30 if successful. R49 remains queued pending both full checks.
+Protected native/default profiles remain unchanged. Final37 remain sealed.
+
+### 21 ноября — NCR: pulse-voltage screen не выбран
+
+Equal6step first-only comparison завершён: control residual14.169488,
+separate pulse-beta14.253447 (beta0.517724). First108 RMS0.142133->0.135538Ah, within0.1:65->69, но совокупный
+voltage/capacity критерий ухудшается. В рамках этого короткого подбора
+общего выигрыша нет; это не доказательство невозможности другого минимума.
+Не установлен и не подменяет r48/r49. Все варианты, исходники и failed
+prefixes сохранены. Исследовательские копии не меняли рабочие C++ kernels.
+Protected module-4x4 и saved research-v2 проверены по SHA256, неизменны.
+
+### 21 ноября — NCR: bounded continuation и локальные механизмы
+
+Age-activation screen frozen second131: RMS0.162137->0.161072Ah, within0.1
+72->69. First130 RMS0.161927->0.157640, within67->58. Независимая активация
+снижает совокупный voltage/capacity residual, но не решает допуск по ёмкости;
+не выбрана и не установлена. Numerical boundary/ODE checks сохранены.
+
+Passivation-power screen вводит barrier=d0*(1+(P+L)/d0)^n. При n1
+унаследованное решение побитно идентично; Radau errors<=1.05e-11, exact
+finite-stock source n0 error3.91e-13. Equal6steps six-first screen:
+control14.169488, power14.115193, n0.938362. Малый незавершённый выигрыш;
+не выбран. Никакая численная проверка не названа экспериментальной.
+
+Pulse-voltage screen `ncr-pulse-voltage-screen-20261121-r1` отделяет
+beta_pulse от beta_charge, который у r46 упёрся в ноль. Только первый
+коэффициент pulse quadrature изменяется; источник остаётся fresh-ohmic,
+charge/calendar остаются terminal. Ноль новой разности точно вложен в старый
+закон; все stocks/rates/temperatures/clocks сохранены. Шесть fit first,
+control и nested candidate получают одинаковые6steps от r46. Это гипотеза
+отдельной чувствительности двух процессов, не выбор режима по ID батареи.
+
+R49 поставлен в очередь transient service battery-ncr-calibration-20261121-r49.
+Он ждёт numerical10 и other30 r48, наследует его точные frozen parameters,
+получает60bounded-GNsteps и свои проверки. При провале предыдущей numerical
+gate не стартует; если development RMS уже<=0.1Ah во всех трёх группах,
+пропускает подбор, не объявляя final qualification. No final37 access,
+no automatic promotion. Ограничения6G/7G,Swap0,CPU200%,workers2. Кампания
+ncr-convergence-campaign-20261121-r1, follow-up ncr-convergence-transfer-r1.
+
+### 21 ноября — NCR: возрастной спектр отклонён; независимая активация проверяется
+
+Local spectrum r1: одинаковая добавочная задержка в двух путях даёт норму
+19.85808 против17.12636 у унаследованного закона на семи первых рядах.
+Nested r2 добавляет eta in[0,1] между двумя законами; обе ветви получают ещё
+10 шагов от одного optimized-control seed. Выбран eta=1, нормы17.11689224
+совпадают: полезного выигрыша нет. Закон не выбран и не установлен.
+
+`ncr-age-activation-screen-20261121-r1` проверяет другую явную гипотезу:
+tau(T)=tau_fresh,25*exp(theta_fresh*x)+tau_age,25*exp(theta_age*x).
+Свежая граница, спектр, сопротивление и damage kinetics r46 неизменны.
+Один общий theta_age in[0,100], nested seed равен theta_fresh; те же семь
+fit first, тот же objective, шесть остальных observation parameters.
+Копия circuit только в artifact folder; working/native kernels не меняются.
+Проверки: shared/legacy limits <1e-13, fresh invariant <1e-13; независимый
+Kirchhoff ODE max9.39e-10, charge ledger2.22e-16. Это численная проверка,
+не экспериментальное совпадение. Final37 не открыты; полный replay впереди.
+
+### 21 ноября — NCR: проверка формы возрастного спектра переноса
+
+R48 продолжает bounded-GN без сброса параметров. Отдельный paired screen
+`ncr-local-transport-screen-20261121-r1` держит его предшественника r46 как
+общий frozen kinetic seed и сравнивает наблюдения на семи fit first repeats.
+Унаследованный observer умножает оба времени переноса на общий коэффициент.
+Альтернатива: tau_fast=fresh_tau+age_tau,
+tau_slow=fresh_tau*slow_ratio+age_tau. Поэтому effective slow_ratio стремится
+к1 при большой возрастной добавке, а свежая граница сохраняется точно.
+Это гипотеза локализации добавочного сопротивления, НЕ установленный закон.
+Шесть общих коэффициентов наблюдения, одинаковые10 bounded-GNsteps, original
+clock/cutoff/voltage objective; кинетика и запасы не меняются. No native/CUDA
+installation, no final cells. Итог и независимые проверки ещё требуются.
+
+### 21 ноября — NCR: r47 interrupted; durable r48 continuation
+
+R47 actual residual23.272644->23.239856 in four evaluations. Process later
+ended with exit143 (SIGTERM), no Python traceback; exact cause not established.
+User-session journal had no explanation. Status corrected from stale running
+to interrupted; prefix-candidate/interruption-reason preserve the actual best.
+No rollback, no claim of completed fit or qualification. Old waiting checker
+must refuse this prefix. Source/numerical histories retained.
+
+R48 continues that exact best in transient user service
+battery-ncr-calibration-20261121-r48:15bounded-GNsteps, then numerical10 and
+other30 only if numerical gate passes. MemoryHigh6G,MemoryMax7G,SwapMax0,
+CPUQuota200%,TasksMax32; no build/GPU/native task. Campaign/transfer r3 use
+same refined013/091 inputs and tau sensitivity limit2000. No automatic
+promotion. Monitor follows the newly started run through its regular status.
+
+Saturating labile-transport paired screen completed; both variants keep labile
+coefficient effectively zero and have essentially equal scores. Hypothesis
+not selected or installed; numerical consistency alone does not establish fit.
+
+
+### 21 ноября — NCR: refined r46 checks passed; r47 active
+
+Refined013/091 gate passes all10: maximum coarse/fine0.001920280Ah, event
+identity and finite ledgers preserved. All256training input files verified
+byte-identical. R46 frozen other30 second647 RMS0.19235619Ah,max1.11456216,
+409within0.1 (r43:0.21233598Ah,379within). This is improvement, not completed
+calibration;130 remains the largest failure. Final37 sealed. Summary and
+representative good/bad curves: ncr-bounded-descent-transfer-20261121-r2.
+R47 started from exactly matching initial residual23.27264412, using the
+expanded tau sensitivity bound and no other law/input reset.
+
+Initial-only130 diagnostic ncr-130-initial-identifiability-20261121-r1:
+only two initial RTP25 first repeats, not five-temperature characterization.
+Training-cell initial capacity mean3.298979Ah,std0.024323Ah; frozen130Q3.484223,
+tau101.672s. Fixing Q to population mean and refitting initial tau/R gives
+cost0.021554 versus0.018334 free; tau23.875s. Initial second-repeat capacity
+errors remain roughly0.054/0.104Ah versus0.056/0.107Ah. Rest voltage does
+separate these alternatives; this is NOT proof of equal likelihood or a
+permission to silently replace the initial profile. No later aging targets
+used in this diagnostic; no electrical boundary installed.
+
+Observation-only paired screen ncr-saturating-transport-screen-20261121-r1
+holds r46 damage kinetics fixed on seven first-repeat fit cells. It compares
+linear labile diffusion impairment with L/(d0+L), reusing existing d0 as an
+explicit hypothesis, not a measured trap density. Same six observation
+coefficients and10steps per variant; no new coefficient, no change to Q or
+material inventories. This tests the missing nonlinearity in damage-to-transport
+mapping separately from damage generation. No native/default installation.
+
+
+### 21 ноября — NCR: r46 completed fit; numerical gate refused transfer
+
+R46 bounded-GN25steps,35actual evaluations: cost270.8079821, projected scaled
+gradient0.27345, iteration limit (NOT optimization convergence). First659
+RMS0.11704385Ah,max0.60768151,412within0.1; second661RMS0.11645539,
+max0.56974183,425within. No new law/native profile installed.
+
+Numerical10 failed:013 coarse/fine difference0.00565438Ah >0.005;091
+0.00499916Ah is close to the limit. Other8 are below0.001635Ah; tolerance,
+finite-stock closure and event identity pass. The watcher correctly refused
+other30 transfer. Queued r47 campaignr1 did NOT start; its waiting checker
+was stopped. All failed outputs retained, no threshold widened.
+
+`ncr-013-091-refined-20261121-r1` makes previous fine forcing the new coarse
+for013/091 and prepares finer original-time aggregation/quadratures. All32fit
+inputs remain byte-identical, so r46 fit state/score need no reset. Reference
+intervals retain original fine edges when reference_seconds<=60 (requested
+values are not evidence of newly sampled raw data). Raw stays unchanged.
+R46 recheck: ncr-bounded-descent-transfer-20261121-r2. R47 continuation and
+its own checks now queued as ncr-transport-bound-{campaign,transfer}-20261121-r2,
+using those explicit mixed-grid manifests and waiting for numerical pass.
+No final37 opened; original failed numerical result not overwritten.
+
+
+### 21 ноября — NCR: linear transport search boundary continuation r47
+
+R46 reaches tau-P coefficient400. Direct full32 actual-residual audit
+`ncr-response-bound-audit-20261121-r1` at a frozen r46 prefix:
+basecost272.94376319; tauP+.01 gives272.94347056; -.01 gives272.94403777.
+Labile-feedback+1e-6 instead worsens cost272.94415610, so its bound remains1.
+The tau direction alone slightly worsens capacity RMS while improving the
+joint voltage/capacity criterion; it is NOT evidence of experimental convergence.
+A joint refit is required, not a manual parameter bump.
+
+New explicit `--age-transport-limit` default400, maximum2000, enlarged values
+allowed only for the linear observer. Both nonnegative tau slopes share this
+search bound; stock/heat/charge constraints unchanged. Frozen profile/plan
+record the range. This is a search-domain change, not a native physics edit.
+R47 waits for completed r46 plus its numerical10 pass, then carries that exact
+frozen seed into15 bounded-GN steps on the same32first and same voltage weight.
+Campaign ncr-transport-bound-campaign-20261121-r1; numerical10/other30 follow-up
+ncr-transport-bound-transfer-20261121-r1. No final37 opened or profile promoted.
+
+
+### 21 ноября — NCR: repeated-hit nested result
+
+R2 equal-budget screen completed: residual13.645503 versus control13.634257,
+relative repeated susceptibility1.8854e-05, capacity macroRMS
+0.157012Ah. It does not beat the control and is not selected.
+Zero-strength legacy identity, analytic and Radau evidence remain recorded,
+but they do not establish experimental agreement. No working law changed.
+
+
+### 21 ноября — NCR: nested repeated-hit susceptibility screen
+
+R2 of ncr-repeated-load-fit adds one nonnegative relative susceptibility k:
+extra fixation=k*h*L, where h is the existing generation hazard before A.
+Zero k exactly recovers the baseline (bitwise variable-forcing test passes).
+The k=1 analytic/Radau tests still pass. This is a separate isolated constitutive
+hypothesis, not a native law or reuse of a geometry coefficient. Same optimized
+control seed, nine old kinetic coefficients plus k, equal10steps, six first-only
+fit cells; compare the already computed control-continued. Depleted zero-Q
+trial is explicitly rejected without assigned score; unexpected errors remain
+fatal. Raw data and final cells unchanged. No adoption pending results.
+
+
+### 21 ноября — NCR: sustained paired result, repeated-hit refusal
+
+Sustained6 paired screen completed10+10steps. Continuation control macroRMS
+0.156830Ah,61/108within0.1; sustained0.154030Ah,66/108, maximum0.494057Ah,
+strength5.68142. Total residual13.63426->13.29567, but076/036/048 worsen.
+This is a small local first-only gain, not a qualified common law. No default
+installation or assertion of convergence; final cells untouched.
+
+An isolated no-new-coefficient hypothesis applies the same generation hazard
+h to existing L: A->L=h*A, extra L->P=h*L. Analytical constant-h Poisson
+solution L=h*t*exp(-h*t), P=1-(1+h*t)*exp(-h*t) agrees2.09e-9; variable
+nonlinear rates against Radau2.33e-10; finite-stock closure passes. Nevertheless
+`ncr-repeated-load-fit-20261121-r1` immediately over-ages: residual>1100 versus
+control~14. Before the requested early stop, the solver had already refused
+a zero-capacity proposal (Passive finite charge reservoirs required). Failed prefix,
+source and rejection.json retained. Working law and r46 remain unchanged.
+
+
+### 21 ноября — NCR: paired sustained-load kinetic screen
+
+Previous frozen-amplitude directions cannot decide whether a new load mechanism
+works after compensating common kinetics. A paired first-only screen now tests
+the existing isolated sustained concentration-memory exposure (z squared) from
+`ncr-sustained-polarization-direction-20261121-r2`. Six contrasting fit cells:
+033/036/117/076/048/079. Frozen r43 seed; nine common existing kinetic
+coefficients [0,1,4,5,16,24,29,32,34]; one nonnegative added exposure strength.
+Original control10steps, then control-continued10 versus sustained10 from the
+same optimized control. Actual own-cutoff and overlap-voltage residual at.06V;
+first repeats only. Equal local iteration budget is recorded, not called a
+proof of global optimum. Positive exposure enters the existing finite A->L
+flow; no heat/charge refund, no labels or future measurements in forcing.
+
+Artifact `ncr-sustained-paired-fit-20261121-r1`; existing forcing hashes,
+input identity and exact equality of fresh electrical r36/r43 verified in
+forcing-identity.json. This is an isolated hypothesis; no native/default
+installation and no final-cell access. Full32 r46 continues independently.
+
+
+### 21 ноября — NCR: cold seed direction and protocol repeatability
+
+`ncr-cold-transport-direction-20261121-r1` tests existing cold coefficients
+at several larger amplitudes/activations, with/without existing labile transport.
+All tested frozen directions worsen the seven-cell first-repeat screen:033
+RMS0.211->0.849..1.391Ah,0360.058->1.321..1.481Ah. None installed. These are
+seed directions with other coefficients fixed, not proof that the entire
+cold branch cannot be fitted.
+
+`ncr-repeatability-audit-20261121-r1` descriptively compares already inspected
+fit/other development cells of the same protocol, matching first endpoints
+within2days and2C. Most pair differences are small (117/118 RMS0.005Ah,
+114/1150.003Ah);033/034 RMS0.280Ah,max0.672Ah and105/1060.145Ah are larger.
+Histories/initial states differ: this is NOT a rigorous irreducible noise floor,
+not permission to discard cells, and not a substitute for correcting the law.
+No final cells opened; no parameters trained to this audit.
+
+
+### 21 ноября — NCR: conditional attribution of remaining loss error
+
+`ncr-loss-coordinate-audit-20261121-r1` replays six first-repeat fit cells with
+frozen r43. It replaces one electrical coordinate at a time with its separately
+identified first-repeat value. This is attribution, NOT a lifetime prediction:
+all-coordinate conditional replacement is intentionally fitted to that repeat.
+For033, replacing tau reduces capacity RMS0.2110->0.0807Ah; Q alone0.1848.
+For096, Q replacement0.2007->0.1226Ah; tau alone0.1911. For117 both Q and tau
+contribute (0.1561->0.0739/0.0819Ah). For076 either single replacement worsens
+or barely improves; all three together0.0057Ah. These coupled effects rule out
+claiming a universal scalar correction from one capacity plot. Initial-only
+characterization and the common law remain unchanged. All targets used here
+were previously identified on fit first repeats; final cells remain sealed.
+
+
+### 21 ноября — NCR: bounded actual-loss continuation r46
+
+R45 accepted an actual point (residual24.1781783, first capacity RMS0.120809Ah)
+after rejecting an unresolved thermal integration. SLSQP then proposed a point
+outside its linear physical-parameter constraints. The strict check refused it;
+prefix-candidate.json and interruption-reason.json preserve the admissible best.
+No failed proposal became a physical state or experimental score.
+
+Added an offline bounded Gauss-Newton option: each damped linear least-squares
+step is computed inside the original parameter box, then backtracked against
+the actual full residual. Damping penalizes steps, not data. Integration-limit
+failures reject only that trial; unexpected errors still propagate. There is
+no small-ftol convergence claim. Ten optimizer regressions pass, including
+ill-conditioned coupled coordinates, active bounds, nonlinear descent and
+unresolved-trial backtracking. This is not a native/CUDA numerical promotion.
+
+R46 continues the actual r45 best with the same law, 28 active coefficients,
+32 first-repeat fit cells, own-cutoff/overlap voltage objective and measured
+forcing. Expanded calendar quadrature gate r2 passed (maximum relative L1
+9.061e-5 on raw018/033/079, beta<=30); this is forcing accuracy, not experiment
+agreement. Numerical10 and other30 follow frozen replay; final37 remain sealed.
+Campaign ncr-bounded-descent-campaign-20261121-r1; follow-up
+ncr-bounded-descent-transfer-20261121-r1. Not accepted/default/native-installed.
+
+
+### 21 ноября — NCR: explicit integration refusal, calendar search boundary
+
+R44 завершился отказом на первом SLSQP proposal: thermal integration code3
+(attempt budget), после допустимого initial score24.197427. Prefix/source
+сохранены; watcher отказал в qualification. Никакие tolerance/minimum step
+или допустимые запасы не ослаблены. Введён отдельный IntegrationLimitError
+для code3/4: optimizer может отклонить невычисленное trial и уменьшить шаг.
+Сырые данные/неожиданные ошибки/failed derivative probes продолжают приводить
+к отказу. Каждый actual proposal теперь записывается ДО интегрирования,
+а reject report хранит тип ошибки и отсутствие fitted score. Семь optimizer
+и26thermal regressions проходят, включая настоящий stiff code4 и тест
+backtracking без вычисления производной в неразрешённой точке.
+
+R43 упёрся в search bound beta_calendar=15. Прямой полный32objective audit
+`ncr-calendar-bound-descent-20261121-r1`: шаг0.05 с компенсацией logc-.4delta
+уже ухудшает cost. Малый центральный шаг1e-4 в
+`ncr-calendar-gradient-audit-20261121-r1` даёт derivative -2.0549494,
+против chain -2.0545605. То есть локальный знак подтверждён, большой шаг
+не годится из-за кривизны. Нельзя объявлять крупный proposal улучшением.
+
+Добавлен явный search option `--calendar-voltage-limit` (legacy default15,
+максимум30), сопряжённый нижний предел logcalendar coefficient расширяется
+на0.5*(limit-15). Это поиск коэффициентов существующей формулы, не увеличение
+запаса/потерь/изменение physics step. Новый диапазон требует quadrature gate.
+`ncr-calendar-extended-quadrature-20261121-r1` отказал по отсутствующему
+source dependency после подготовки018npz; prefix сохранён. R2 добавляет
+точную source копию зависимости и проверяет beta до30 на raw018/033/079.
+R45 (`ncr-expanded-calendar-campaign-20261121-r1`) ждёт его явного pass;
+seed — допустимый r44 best, все28coefficients, та же objective/split.
+Не native/default и не завершённая калибровка.
+
+Raw first-repeat cutoff audit32cells:672declared endpoints, диапазон
+2.480643..2.499994V, ни одного вне2.5+/-0.03V. Переключения целевого cutoff
+между режимами не обнаружено;13непринятых reference boundaries от этого
+аудита не возвращаются в fit автоматически. Артефакт
+`ncr-cutoff-boundary-audit-20261121-r1`, raw не изменены.
+
+
+### 21 ноября — NCR: small cold branch reactivation r44
+
+Alternate full r31 basin на текущих inputs оказался плохим immediate seed:
+лучший из4pulse directions (-3 logweight) даёт first32RMSE0.161536Ah,
+maximum1.49696Ah. Не продолжаем дорогой fit из этого большого расхождения.
+
+R44 берёт полный завершённый r43 seed. Только cold logweight27=-9,
+activation28=27.256357 (сохранённое значение r31), оба становятся свободными.
+Это малая cold contribution вместо почти нулевой, чтобы производные этой
+существующей ветви были различимы. Остальные26learned parameters сохранены.
+Те же32first, actual own-cutoff/overlap objective, SVD optimizer30iterations.
+Все состояния/score новые. Campaign `ncr-cold-reactivation-campaign-20261121-r1`;
+последовательные numerical10/other30 — `ncr-cold-reactivation-transfer-20261121-r1`.
+Не новый материал, не изменение границ/инвентаря, не принятый профиль.
+
+
+### 21 ноября — NCR: r43 completed and checked, not accepted
+
+R43 завершил20SLSQP iterations (28actual evaluations), cost292.807969,
+норма24.1995. First659 RMSE0.120754Ah,max0.623842,397в0.1;
+second661 RMSE0.120240Ah,max0.585428,408в0.1. Numerical10 pass:
+maxgrid0.000493089Ah. Other30second647 RMSE0.212336Ah,max1.156607,
+379в0.1 — хуже r40 по переносу. Поэтому профиль не принят и native/default
+не заменены. Full result `ncr-whitened-optimizer-transfer-20261121-r1`.
+
+Cohort paired7screen тоже не подтвердил необходимость нового состояния:
+при20iterations выбран k_m практически0; лучший finite-difference probe
+имеет1e-5/day. Формальная норма15.3866 против control15.5042 не доказывает
+физическую ветвь: search metric различается, optimum rate на нулевой границе.
+Prototype/test/source сохранены, в общий закон не перенесены.
+
+`ncr-inherited-basin-replay-20261121-r1`: весь r16 parameter seed пересчитан
+на текущем causal forcing/shared-temperature observer, без pulse branch.
+Second661 RMSE0.172476Ah,max1.618469,457в0.1. Это отдельный новый replay,
+не архивная траектория и не rollback. Для проверки другого локального
+минимума `ncr-cold-basin-screen-20261121-r1` переносит весь r31 learned seed,
+проверяет только4pulse amplitudes на32first и текущем forcing. Независимая
+recovery activation стартует0, что воспроизводит прежний thermal-independent
+recovery rate. Последующий fit должен разрешить cold coefficients27/28:
+в r36..43 они были явно заморожены после узкого12cell screen. Все физические
+ограничения и final37 сохранены; этот альтернативный старт не принят заранее.
+
+
+### 21 ноября — NCR: potential coupling not selected; recovering cohort prototype
+
+Paired7cell potential screen завершён с дополнительным control continuation
+из ТОГО ЖЕ optimized control seed и теми же20iteration budget. Новая связь
+не показала нужного выигрыша: control-continued72точки в0.1Ah, macroRMSE
+0.17203Ah; potential59точек,0.17385Ah. Норма15.5042 против15.4592 сама по себе
+не оправдывает новую физику. Кандидат не перенесён в общий закон/native.
+`ncr-potential-recovery-profile-20261121-r1/paired-first-summary.json`.
+
+Следующая isolated hypothesis `recovering_cohort.py`/`recovering_cohort_kernel.cpp`:
+все новые дефекты входят в Y; Y->O со скоростью k_m*fixation_T. Старые O
+имеют тот же fixation rate, но recovery clock tau_old=tau_young+1/k_m.
+P'=k_fix*(Y+O), Y'=G-(k_fix+k_recover+k_m*fixation_T)*Y,
+O'=k_m*fixation_T*Y-(k_fix+k_recover*k_m/(1/tau_young+k_m))*O.
+A=1-P-Y-O; никаких возвратов заряда/тепла. Только P обязан быть монотонным.
+Это возрастная память дефектов, не прежний необратимый committed precursor.
+Для observation O использует существующий structural transport coefficient;
+его потеря доступной ёмкости остаётся обратимой, с прежним kappa для Y+O.
+
+k_m=0 точно восстанавливает прежний двухсостояний закон. Три регрессии
+прошли: zero-rate identity, независимый Radau при переменных границах,
+восстановление O при монотонном P и сохранении конечных запасов.
+`ncr-recovering-cohort-direction-20261121-r1` использует snapshot best r43
+и общий frozen direction k_m, first7cells. Пока только prototype/screen;
+в main Simulator, native, GUI default и registry профиль не установлен.
+
+
+### 21 ноября — NCR: potential-recovery hypothesis, separate paired screen
+
+Отдельные `ncr-potential-recovery-direction-20261121-r1/r2` проверили
+возврат L->A с множителем exp(-lambda*beta_calendar*(U-3.7)) на7first-cells.
+При фиксированной кинетике общий результат хуже baseline macro0.170375Ah,
+даже с пересчётом существующих f/tau для сохранения fixation и совпадения
+recovery при общем reference potential3.7/3.85/4.0/4.15V. Пример:033/117
+могут улучшаться, но079 резко меняется. Это не подтверждение закона и не
+исчерпывающий refit: сильная автокаталитическая чувствительность делает
+фиксированные направления недостаточными для окончательного исключения.
+
+`ncr-potential-recovery-profile-20261121-r1` поэтому сравнивает два
+одинаковых7cell first-only подбора: control и nested candidate с одним общим
+неотрицательным коэффициентом потенциала обратной реакции. В обоих свободны
+одинаковые7существующих коэффициентов; candidate начинает с подобранного
+control и нулевой новой связи. Все критерии считаются реальными отсечками.
+Это isolated subclass/скрипт, не изменение общего/native закона.
+Final37 и second repeats не входят в objective. После возможного выигрыша
+нужны полный32fit, численная проверка и перенос; пока ничего не установлено.
+
+
+### 21 ноября — NCR: r42 остановлен, поиск связанных координат r43
+
+R42 перед остановкой сохранил best24.589409 после11 actual proposals
+(начальная норма24.88869), но capacity
+RMSE остался примерно0.1223Ah: менялись преимущественно сопротивления.
+Остановлен SIGINT, best/prefix/source сохранены. Его watcher отказал в
+qualification незавершённого fit; numerical/transfer pass не заявляется.
+
+R43 наследует best целиком. Новая опция `whitened-slsqp` использует SVD
+нормализованного начального Jacobian, ослабляя вырожденные направления
+только в метрике поиска (floor1e-3 от старшего singular value).
+Физические границы становятся точными линейными ограничениями координат.
+Ни критерий, ни законы, ни границы допустимых параметров не изменены.
+Функция и Jacobian вычисляются раздельно: отклонённые line-search шаги
+не требуют дорогой производной. Шесть optimizer regressions проходят,
+включая связанную матрицу, активные границы и нелинейный Rosenbrock.
+Норма градиента SLSQP явно помечена unprojected, не KKT stationarity.
+Campaign `ncr-whitened-optimizer-campaign-20261121-r1`. Пока кандидат.
+
+Проверка rate response: отрицательный current exponent применяется к
+(1+|I|/3.25)/1.5, а не к чистой степени I; сингулярности при I->0 нет.
+Ключ кэша включает все активные кинетические параметры. Эти участки не
+менялись. Улучшение optimizer loss не заменяет проверку capacity/shape.
+
+
+### 21 ноября — NCR: проверка остановки поиска и scalar descent r42
+
+R41 завершился по ftol после 5 вычислений: cost 309.723419,
+optimality 5092.68. Это остановка алгоритма, не сходимость опыта.
+Независимый полный replay32first `ncr-actual-descent-audit-20261121-r1`
+подтверждает тот же baseline cost; изменение только p11 на +1 даёт
+306.447928. Малые шаги согласуются с производной. Кинетические производные
+на 3 контрастных ячейках и 8 осях проверены шагами 1e-4..1e-7:
+`ncr-kinetic-derivative-audit-20261121-r1`. Большая чувствительность079
+сохраняется при уменьшении шага; она не объявляется ошибкой ядра.
+
+Добавлен отдельный optimizer `scaled-lbfgsb`: фиксированные масштабы по
+столбцам начального Jacobian, затем scalar loss descent с оценкой истинных
+траекторий. Ограничения физических параметров сохранены. Два теста с
+известным решением и активными границами проходят. R42 переносит весь
+frozen r41 seed, те же32first и26коэффициентов; меняется только поиск.
+Campaign `ncr-scaled-optimizer-campaign-20261121-r1`. После завершения
+обязательны numerical10 и frozen other30. Final37 остаются закрытыми.
+Native/рабочие профили не заменены.
+R42 snapshot использует gtol1e-5. Последующая версия helper имеет1e-8:
+добавленный coupled analytical test выявил остаточную ошибку2.2e-4
+координаты при старом stopping threshold. Все4optimizer tests проходят
+с новым threshold; текущий r42 не переписывается задним числом.
+
+Sustained screenr2 завершён: common-material polarization без extra
+Arrhenius/V множителя также не улучшает общий frozen6cell результат.
+Лучший macroRMSE0.150036Ah — исходный закон, нулевая добавка.
+Ни эта гипотеза, ни замена initial susceptibility на freshR не внедрены.
+
+
+### 21 ноября — NCR: r40 complete/transfer; версия overlap criterion r41
+
+R40 observation block завершён15nfev поftol, это НЕ experimental pass.
+First659 RMSE0.121932Ah,max0.606929,407в0.1; second661 RMSE0.122184Ah,
+max0.577879,408в0.1. Coupled10numerics maxgrid0.000327526Ah, все gates pass.
+Other30second647: RMSE0.208736Ah,max1.097284,388в0.1. Полный frozen replay:
+`ncr-controlled-voltage-transfer-20261121-r2`. Это developmentcheck,
+не37sealed-final. Рабочий профиль/native не заменены.
+
+R41 сохраняет полный r40 learned seed. Явная версия observer
+`own-cutoff-overlap`: V criterion только на общих CC/rest интервалах исходных
+часов, где запрошен одинаковый режим тока; ошибка события остаётся целиком
+в own-cutoff capacity residual0.1Ah. Траектория/моментотключения/температуры
+не сдвигаются. Полный raw voltage и full-clock bin audit сохраняются рядом
+с overlap metric и долями common CC/rest: несовпавшие интервалы не выдаются
+за совпадение. Это разделение тока как boundary input и времени события,
+не разрешение проигнорировать ошибку ёмкости. На8firstrefs derivative max
+1.0968e-5; grid4x bin max0.000969562V,Q5.8e-6Ah; analytical5tests pass.
+Campaign: `ncr-overlap-voltage-campaign-20261121-r1`, full26common coefficients.
+
+`ncr-initial-resistance-direction-20261121-r1`: заменить initial tau
+susceptibility на independently freshR без refit не даёт общего улучшения;
+особенно чувствителен079. Не внедрено. Sustained screenr2 проверяет отдельную
+гипотезу common-material fresh polarization без дополнительного chemical
+Arrhenius/V множителя; индивидуальные electrical fit τ не объявляются
+измеренной механической восприимчивостью. Пока только isolated screen.
+
+
+### 21 ноября — NCR: отвергнут steady screen; блочный подбор r40
+
+Frozen-kinetics sustained-polarization screen6first-cells не подтвердил общий
+выигрыш. Baseline macroRMSE0.15004Ah; добавкаk=1 уже0.16749Ah, k=3 —0.24165.
+033 отдельно улучшается,036/117/076 ухудшаются; уменьшение старого pulse
+вклада тоже ухудшает общий результат. Новый forcing НЕ подключён кобщему
+закону/профилю/native. Код exact-memory и rejected direction сохранены.
+
+R39 joint fit остановлен после слабого прогресса (норма32.7468->примерно32.70,
+first capacity RMSE остаётся около0.12246Ah). Best/prefix сохранены, watcher
+незавершённогоfit обязан отказать в qualification. В r40 переносится best
+полностью; меняются только6common observation coefficients (6/9/10/11/21/30),
+кинетика фиксируется. Все conditioning histories пересчитываются заново.
+Это блочный шаг оптимизации того же objective и закона, не per-cell fit.
+После него нужен следующий kinetic block и frozen numerical/transfer replay.
+Добавлены локальные нормы/сингулярные числа Jacobian и итоговый optimizer report
+для диагностики плохо различимых коэффициентов. Campaign:
+`ncr-block-calibration-20261121-r1`. Пока не validated/default.
+
+
+### 21 ноября — NCR: дополнительные аудиты границ и устойчивой нагрузки
+
+`ncr-gap-sensitivity-20261121-r1`: frozenr36,6cells, только wholly-gap bins
+длинных пауз (>1h), исходныеT в записях не менялись. Опубликованная LP ambient
+и25C проверены как альтернативные неизвестные границы, не приняты за факт.
+На033/117 эффекты меньше0.01Ah, на048/079 до0.25/0.36Ah при LP ambient.
+Общую ошибку это не объясняет; никакой скрытой подгонки gapT не введено.
+Описание источника подтверждает климатические камеры, но не даёт полноценной
+истории температур вне записей. Boundary uncertainty остаётся отдельно.
+
+`ncr-controlled-all-jacobian-20261121-r1`: все659first на реальных common-law
+координатахr36; большой аномальной нормы электрических производных нет.
+Один test2122/045 имеет локальное расхождение1.8%, остальные ниже1%.
+8case/12case targeted audits сохранены отдельно; этот screen не объявляется
+строгим pass для всех659 и не является экспериментальной проверкой.
+
+Содержательный кандидат: прежний load-memory proxy интегрирует(I-z)^2,
+поэтому постоянный разряд после переходного процесса почти не даёт этой
+составляющей. `sustained_polarization.py` отдельно считает z'=I/Q-z/tau(T)
+и точный интегралz² по held-интервалам, Q/tau/activation из fresh electrical.
+Это dimensionless concentration proxy, НЕ тепло/потеря заряда/измеренный запас.
+3аналитических теста проходят (знаки/масштабы/variabletau/partition/DC).
+Пока не подключён к общей модели. First-only direction screen:
+`ncr-sustained-polarization-direction-20261121-r1`. Native/default неизменны.
+
+
+### 21 ноября — NCR: численная проверка voltage criterion, r39
+
+R38 остановлен после2 actual evaluations, prefix сохранён. Grid replay8refs
+нашёл до12mV изменения в очень узком (<0.1s) observation bin при всего
+6microAh изменения ёмкости. Точное переключение не сглаживалось. Добавлены
+solver knots0.1s в первые30s и +/-30s от cutoff для нелинейнойV интеграции.
+Фиксированные observation bins объединяются до минимум1s: задача старения
+не идентифицирует субсекундный timing контактора. Часы/сырыеV/T/I неизменны.
+Это версия критерия, не физический подгон температуры или запаса.
+
+Grid r1/r2/r3 отказы сохранены. Итоговый
+`ncr-controlled-voltage-grid-20261121-r4`:8refs, исходная/2x/4x сетки,
+max bin delta0.00217417V <0.003V, Qdelta5.7958e-6Ah <0.001Ah;
+charge ledger <=8.9e-16Ah. Derivative r7 maxrelative2.6138e-5 <1e-4.
+Analytical/relevant suite54passed. C++/native/CUDA не изменены; promotion нет.
+
+R39 переносит learned best2 r38 без reset. Для V применяется исходный offline
+scale0.06V (r38 использовал0.03), capacity criterion0.1Ah прежний.20nfev
+первого этапа, затем10numerics+30other. Campaign и scope:
+`ncr-controlled-voltage-campaign-20261121-r2`; follow-up:
+`ncr-controlled-voltage-transfer-20261121-r1`.37final sealed. Коэффициенты
+по номерам ячеек не введены, штатный профиль остаётся прежним.
+
+
+### 21 ноября — NCR: исправление протокола наблюдения, r38
+
+R37 остановлен; best/prefix/source и причина сохранены. Его forced-source
+objective продолжал экспериментальный ток после собственного model cutoff.
+Это искусственно выводило запасы за физическую область и заставляло fit
+компенсировать продолжение протокола. Нельзя считать это реальным напряжением
+или исправлять зажимом запасов. R38 явно возвращается к ПОЛНЫМ learned
+коэффициентам завершённого r36, без изменения химии/initial transport; r37
+feasible reset age-tau/Q/kappa не наследуется. Это отдельная documented ветвь.
+
+`controlled_voltage.py`: requested CC до собственного2.5V cutoff, далее I=0
+с непрерывными зарядом, диффузионными модами и fast polarization. Используется
+существующая h=0 граница тока; C++/CUDA не менялись. До более позднего cutoff
+удерживаются последние измеренные CC I/T; после него T берётся по исходным
+абсолютным часам. Это условный T boundary, НЕ автономная тепловая модель.
+Траектория проверяет все3charge stocks и интегралI относительно own-cutoffQ.
+
+Точечный voltage loss оказался разрывным при пересечении switch и отсчёта.
+R38 использует интегралы разности модельной/измеренной V(t) по фиксированным
+Voronoi-интервалам исходных observation samples. Никакого выравнивания cutoff,
+сдвига часов, сглаживания состояния или масштабированияT. Точечный raw audit
+хранится отдельно. Прежний forced-source diagnostic сохраняет прежнее имя,
+новый — `controlled_voltage`; boundary явно записан вplan/frozen profile.
+
+Derivative qualification r1/r2/r3 сохранены как отказавшие (switch crossing
+и cancellation); исправлена устойчивая интеграция РАЗНОСТИ, уменьшен шаг
+локального voltage Jacobian1e-7. r4 на8realfirstrefs против независимого
+central5e-8: maxrelative3.0023e-5, прежний gate1e-4 пройден. Аналитические
+тесты проверяют own-switch/конечные запасы/заряд/затухание/интеграл скачка.
+Все trial acceptance используют настоящий circuit, tangent только Jacobian.
+
+R38 campaign: `ncr-controlled-voltage-campaign-20261121-r1`.32first, old
+own-cutoff objective + Vscale0.03V; conditional coordinates не дублируются.
+Mixed refined013 inputs и numerical evidence r36 сохранены. Общая сходимость
+пока НЕ заявлена;32second и30other будут оценены после заморозки.37final
+sealed, native/default/user JSON не заменены.
+
+
+### 21 ноября — NCR: r36 завершён; численная коррекция013 и feasible старт r37
+
+R36 max30nfev, optimizer success=false, norm20.5760044. First659 RMSE0.122458Ah,
+max0.604858,406в0.1; second661 RMSE0.122612Ah,max0.574093,407в0.1. Общая
+сходимость НЕ достигнута. Original10cell numerical gate отказал:013 maxgrid
+0.00697523Ah при бюджете0.005. `ncr-shared-transport-qualification-20261121-r1`
+и первая pending direct-voltage campaign честно завершились отказом, transfer
+по этому gate не выполнялся. Ничего не продвинуто в native/default.
+
+`ncr-013-refined-20261121-r1` уточняет только013: coarse300/60s, fine150/30s,
+со сгущением charge/calendar/pulse quadratures. Остальные файлы зафиксированы
+symlink+SHA manifest, raw не менялись. R36 на новой паре013:0.000296696Ah,
+события/балансы совпадают. Остальные9 ранее проходили и не пересчитывались
+ради этой конкретной коррекции.013 не входит в32fit, поэтому их входы byte-identical.
+
+CLI smoke direct-V с r36 выявил source-domain проблему: если продолжать
+экспериментальный ток после собственного более раннего model cutoff,
+нормированные заряды выходят ниже0 на0.074..0.093; старая OCV optimizer
+extension тогда даёт тысячи вольт. Это не свободная физическая траектория и
+не доказательство таких напряжений в батарее. Запрещено принимать её за
+валидную V(t). Solver/границы/OCV не зажимались и не менялись ради objective.
+Вместо этого подготовлен явно задокументированный feasible initial proposal:
+`ncr-direct-voltage-feasible-seed-20261121-r1`. Все32first/659source discharges
+проверены; выбор сохраняет всю r36 chemical kinetics, fresh transport иR,
+но ставит Q0=3.35Ah (существующая граница),kappa=0,age-tau slopes=0. Это
+стартовые общие коэффициенты, они снова свободны при fit, не новый закон
+или accepted calibration. Предыдущие коэффициенты и отвергнутые варианты
+сохранены. Коэффициентов по номерам ячеек нет, состояния не clipped.
+
+`ncr-direct-voltage-campaign-20261121-r2` проверила feasible seed на10coupled
+refinements: maxgrid0.000157700Ah, finite stocks/events pass. R37 запущен
+с прямыми first CC/rest V(t), Vscale0.03V и прежним own-cutoff criterion0.1Ah;
+старые conditional Q/τ/R targets не входят в objective. Новый Jacobian
+qualified на8real first refs: maxrelative1.4765e-5 при forward step1e-5
+и независимой проверке1e-6 (`ncr-direct-voltage-qualification-20261121-r2`).
+Общий voltage audit вынесен в Observation и используется fit/replay.
+Pending10numerical+30other check: `ncr-direct-voltage-transfer-20261121-r2`;
+старый watcher остановлен, чтобы не перепроверять на прежней coarse013.
+GUI следуетr37 после загрузки.37final sealed; native/default не заменены.
+
+### 21 ноября — NCR: прямые кривые напряжения ограничивают подбор потерь
+
+Аудит `ncr-shared-state-audit-20261121-r1` обнаружил компенсацию Q иR:
+например,076 late при условной first-reference идентификации Q2.137Ah/R0.084Ω,
+а common prefix давал Q2.686Ah/R0.144Ω. Условные Q/τ/R не объявляются прямыми
+измерениями, но это требует проверки исходных V(t), а не только ёмкости доcutoff.
+`ncr-shared-emission-seed-20261121-r1` строит диагностический общий6-coordinate
+seed на first conditional coordinates; улучшение его отдельной нормы не считается
+улучшением lifetime fit. Температурные профили старой OCV/RC shell-модели не
+переносились: их параметры несовместимы, место T-датчика в новом источнике
+по-прежнему не подтверждено, наблюдение остаётся условным на measured T(t).
+
+Добавлен `--dynamic-voltage`: прямые first CC/rest residuals V(t) + прежний
+точный собственный cutoff. Старые conditional Q/τ/R targets одновременно
+запрещены, чтобы не дублировать данные. Это усиление наблюдения, не новый
+физический коэффициент. Forced-source voltage diagnostic отделён от физической
+траектории собственного cutoff; нарушение резервуаров входит в residual.
+`ResidualTangent` вычисляет только Jacobian для переменной длины V-блоков;
+каждый trial принимается по настоящему solver, не по tangent approximation.
+Сохранены3charge volumes, исходные I/T/time, все finite stock ограничения.
+
+Новый monitor path показывает best сохранённый набор с отдельным номером
+proposal, чтобы отвергнутый пробный шаг не выглядел текущей лучшей моделью.
+Relevant suite88passed. Независимая polynomial chain-rule проверка и
+measured first-reference derivative replay:
+`ncr-direct-voltage-qualification-20261121-r1`. R36 уже был запущен со старым
+objective и дорабатывает без изменения загруженного кода; новый objective
+будет отдельной серией. Native/default и пользовательские JSON не заменены.
+
+### 21 ноября — NCR: температурная зависимость возрастного переноса
+
+R35 остановлен после20 actual evaluations (norm18.7040533); prefix/source
+сохранены. Низкая чувствительность поздних шагов и систематическая связь
+остатков с T контрольного разряда требуют проверки observation law.
+Qualification watcher отказался оценивать незавершённый fit; успех не заявлен.
+В старом observer T действует только на fresh τ/R, весь age excess постоянен.
+Проверена общая гипотеза shared activation: тот же независимо определённый
+Arrhenius-множитель применяется к полному τ/R. Новых запасов или коэффициентов
+нет; исходные fresh-fit, ток, температуры и часы сохранены. Legacy default
+остаётся fresh-only, переключение явно хранится в electrical profile.
+
+`ncr-age-thermal-direction-20261121-r1` содержит first-repeat направления.
+Нормировка наследуемых excess slopes к33°C сохраняет начальный ориентир при
+смене закона, не изменяет экспериментальную температуру. Она не улучшает все
+серии сама по себе: требуется общий fit. `ncr-cold-branch-direction-20261121-r1`
+показал, что усиление cold branch слабо помогает033, но портит036.
+`ncr-observation-clock-audit-20261121-r1`: start/end discharge age sampling
+даёт малую поправку, не объясняет основные ошибки. Initial-selection audit:
+033/036 используют правильные5freshT;130 имеет только2RTP25, не5температур.
+
+`ncr-dynamic-observation-20261121-r9`: цели пересчитаны для shared activation
+по first repeats;32cells, second666 RMSE0.0204912Ah,max0.1885066,661в0.1Ah,
+3conditional refusals сохранены. Это НЕ lifetime fit/validation: параметры
+каждой первой характеристики здесь независимы. Fit теперь проверяет совпадение
+температурного закона targets, включая producer plans за symlink.
+Аналитические тесты включают полное τ/R при5/25/45°C, сохранение заряда,
+неизменность fresh границы и25°C, отказ неизвестного режима. Relevant suite:
+86passed; первый запуск имел только ошибку PYTHONPATH, исправлен и повторён.
+Кампания общего fit: `ncr-shared-transport-campaign-20261121-r1`, r36.
+37final sealed; native/default и пользовательские JSON не заменены.
+
+### 21 ноября — NCR: r34 завершён, тот же закон расширен до32 ячеек (r35)
+
+R34 first12 macroRMSE0.110573Ah; second235 RMSE0.102376552,
+max0.351049438, 161 в0.1Ah. На076second RMSE0.844903->0.197567Ah,
+на0360.057967->0.045271Ah, на0790.194499->0.110561Ah. При этом081/117 стали
+хуже:0.067116->0.098291 и0.069344->0.103930Ah. Это улучшенный ориентир,
+не полная сходимость. Matched plots/metrics:
+`ncr-independent-recovery-comparison-20261121-r1` (исходные дни, без сдвига).
+
+Префикс eval13 отдельно проверен на20остальных fit-ячейках:
+`ncr-independent-recovery-prefix-20261121-r1`. Несколько режимов остаются
+с RMSE0.18..0.27Ah; общая применимость12-cell screen ещё не доказана.
+Финальный r34 на4coarse/fine: max0.000163353Ah, события совпадают, балансы
+сохранены. Проверка позволяет продолжить подбор, не объявить экспериментальное
+совпадение. Warm-only proxy больше не вычисляет неиспользуемую cold pulse
+quadrature; формула/результат сохраняются, warm analytical test пройден.
+
+R35 перенёс финальные коэффициенты r34 и тот же закон на все32first-repeat
+fit-ячейки. Разрешены общие кинетические и observation координаты; только
+неидентифицируемые в screen практически выключенные cold-current branch27/28
+зафиксированы на их fitted значениях (не удалены). Source/seed/команды:
+`ncr-independent-recovery-campaign-20261121-r2`. Вторые разряды не обучают,
+37final sealed. После полного fit отдельно запланированы10cell numerical
+replay и30other development в `ncr-independent-recovery-qualification-20261121-r1`.
+GUI следуетr35. Ни native, ни пользовательские JSON, ни рабочий профиль не
+заменены; успех по предварительным графикам не объявляется.
+
+### 21 ноября — NCR: r33 остановлен; независимая температура восстановления r34
+
+R33 остановлен после19 actual evaluations, best norm69.9009363; prefix/source
+сохранены. Ошибки first по117/081/079/076 всё ещё примерно0.26/0.34/0.35/0.60Ah.
+Комплементарная фиксация сама по себе не решила общий закон. Watcher корректно
+отказался объявлять qualification незавершённого fit. Данные не удалены.
+
+Аудит температурной структуры выявил ограничение: L->A имел только два
+варианта — нулевую активацию либо ту же активацию, что L->P. Это не позволяет
+проверить преимущественное восстановление в горячем режиме при сохранении
+повреждения при комнатной температуре. Новая optional-ветвь
+`independent_recovery_activation` задаёт собственный общий theta_recovery
+(параметр34), не меняя A/L/P или расход генерации. Предыдущие slots32/33 не
+переопределяются; неиспользуемый33 обязан быть0. Старые clocks сохранены:
+theta_recovery=0 — прежняя температурно-независимая рекомбинация,
+theta_recovery=theta_fix — общий clock. Отдельный duration-weighted интеграл
+считается по прежней measured calendar V/T quadrature. Это гипотеза, не
+доказанная идентификация химического процесса и не принятое материальное свойство.
+
+Расширен ctypes/kernel интерфейс с отдельным recovery multiplier. Проверены
+аналитический отдых с различными скоростями (включая прежний exact-rest shortcut),
+сохранение общего clock, joint forcing/cache, исходная finite-stock ODE.
+25thermal tests passed; начальная четырёхъячеечная численная проверка отдельно
+запущена. Native/CUDA не менялся.
+
+R34 —12fit-cell mechanism screen с warm-only loaded pulse и независимым
+recovery clock, без complement/ohmic forcing/initial reset. Источник коэффициентов
+r16 сохранён, все изменения seed явно записаны в
+`ncr-independent-recovery-campaign-20261121-r1/seed-changes.json`.
+Свободны14общих forcing/kinetic координат; electrical observation, структурный
+feedback и времена удержаны отr16. First repeats обучающие; second и final
+не входят в objective. Это не full32 calibration и не validation.
+
+Отдельный raw audit `ncr-pulse-charge-ledger-20261121-r1`: в первом cycling block
+076 положительный минус отрицательный counter48.433Ah за22.338дня;
+при endpoint-envelope quadrature тока минимум33.074Ah. У079 -0.904Ah/23.953дня.
+Разница требует отдельного объяснения регистрации/внутреннего тока: её НЕЛЬЗЯ
+молча приравнивать к необратимой потере лития или вводить как скрытый шунт.
+Envelope не является строгой границей неизвестного аппаратного waveform между
+отсчётами. Физические forcing/counters этим аудитом не изменены. В описании
+источника циклический профиль заявлен как не меняющий средний SOC:
+https://zenodo.org/records/7896429/files/Galijatovic_2023_Ageing%20Data%20of%20Lithium-ion%20Panasonic%20NCR18650B%20Battery%20Cells.pdf
+
+### 21 ноября — NCR: complementary recombination r33, без новых коэффициентов
+
+Аналитический аудит `ncr-fixation-bound-audit-20261121-r1`:
+для исходного r16 P'<=k_fix(t)*(1-P). Даже если весь оставшийся материал уже L,
+на последнем первом измерении076 P<=0.2324 и Q>=2.3751Ah с учётом прежней kappa.
+Условная электрическая характеристика даёт Q2.0615Ah. Это диагностический
+конфликт с условной оценкой Q, НЕ прямое измерение внутренней ёмкости и не
+доказательство единственной физической причины. При прежней фиксации ослабление
+восстановления оставляло материал в L, но не увеличивало скорость фиксации.
+
+Новая явная optional-ветвь `recombination_complement` заменяет f в фиксации
+на F=f+(1-f)*(1-(1-P)^n).
+Вероятность восстановления остаётся (1-f)*(1-P)^n. Используются прежние f,n,tau,
+никаких новых запасов или свободных коэффициентов. Температурные множители
+сохранены по выбранному профилю; общий clock остаётся отдельной опцией.
+n=0 точно возвращает прежний закон. Independent Radau, finite stocks и
+монотонность P проверены. Аналитический отдых при n=1 дополнительно проверяет
+экспоненциальное исчезновение L и правильное разделение возврата/фиксации.
+
+R33 явно наследует r16 с его linear observation, terminal forcing, полным
+conditioning prefix и прежним thermal-recovery режимом. Меняется только
+complementary branch; все коэффициенты, состояния и scores пересчитываются.
+Данные прежних initial-reference/cold-current/pulse/ohmic веток не смешиваются.
+Seed/command: `ncr-recombination-campaign-20261121-r1`. Full32 first-repeat fit,
+second/other исключены, monitor следуетr33. Автоматическая проверка после fit:
+10cell numerical replay, затем30other development; final37 закрыты.
+Seed4cell refinement max0.000383819Ah, события равны, stock error2.22e-16.
+Предшествующий общий regression suite86passed. Native/CUDA не меняется.
+
+Ohmic direction audit завершился: frozen r16 без переподбора на8fit ячейках
+не улучшает общую ошибку (0760.8472->0.8550,0790.1806->0.7224Ah). Поправка
+остаётся явной исследовательской опцией, в r33 не включена. Старые terminal
+inputs сохранены. Этот тест не доказывает пригодность terminal potential как
+электродного; совместный переподбор corrected-potential пока не выполнен.
+
+### 21 ноября — NCR: r32 проверен и отклонён; аудит напряжения в законе старения
+
+R32 завершил общий32-cell fit и отдельные frozen checks. Численная проверка10
+ячеек прошла (артефакт `ncr-cold-current-qualification-20261121-r1`), но закон
+не сошёлся: прежние31 second655 —96 в0.1Ah, RMSE0.223950236,max0.609278539;
+076second6 —0 в0.1Ah, RMSE0.594378761,max1.256737319; другие30second647 —
+75 в0.1Ah, RMSE0.305242886,max1.288643285. Это хуже широкого r16. Никакого
+продвижения в реестр принятых профилей/native нет; final37 не открыты.
+
+Отдельная threshold-pulse гипотеза подготовлена и проверена без установки:
+точный интеграл max(|I-z|-3.25A,0)^2, независимо измеренный fast clock3s.
+Новый `transient_load.py` проверен независимой квадратурой, разбиением шага,
+нулевым порогом и близостью к порогу. Это конститутивный порог, не допуск
+решателя и не удаление физического тепла/массы. Артефакты
+`ncr-pulse-threshold-20261121-r1/r2`, `ncr-threshold-direction-20261121-r1`.
+Добавка с фиксированными остальными коэффициентами улучшает076, но резко
+ухудшает036/048/012; warm-only версия не решает переносимость. Общий fit этой
+ветки не запускался. 28selected tests passed после добавления threshold/warm.
+
+Аудит `ncr-cold-current-boundary-audit-20261121-r1` не подтвердил существенного
+влияния редких charge-counter приращений на отрицательном I в текущей области
+коэффициентов. Направленный тест прежнего voltage-fixation механизма на12fit
+ячейках (`ncr-fixation-voltage-direction-20261121-r2`) также ухудшил большинство
+режимов. Предшествующийr1 завершился ошибкой локального имени в диагностике,
+сохранён; расчёт физических результатов выполненr2.
+
+Следующая проверка не добавляет коэффициент: закон старения раньше получал
+Vterminal, хотя электрический observer уже содержит известный fresh I*R(T).
+В отдельной optional forcing-ветви используется Vterminal-I*Rfresh(T), одинаково
+для charge/calendar. Это НЕ OCV и не удаление всей поляризации: возрастная и
+динамическая части остаются. Rfresh характеризован только начальным блоком;
+будущие capacity targets не входят. Неизмеренные gaps сохраняют прежнюю явную
+нулевую токовую границу. Исходные terminal inputs/профили остаются доступны;
+новые inputs имеют potential/electrical identity и запрещают смешанный replay.
+Первые8fit-cell направления: `ncr-ohmic-forcing-audit-20261121-r1`; пока не fit
+и не квалифицированный новый закон. Общий helper `electrical_potential.py`
+выделен из pulse adapter с сохранением старого API. Signed-IR roundtrip,
+сохранение dynamic polarization, нулевой ток и отказ mismatched profile/input
+проверены;3tests passed,21thermal tests passed. Независимый aging suite26passed.
+
+### 21 ноября — NCR: отдельная токовая чувствительность холодной ветви, r32
+
+Loaded-pulse r31 завершился: общий fit предпочёл weight4.0600e-6, фактически
+выключив добавку. Previous31 second655513в0.1Ah,RMSE0.110252555,max0.646399534;
+076second6:1в0.1Ah,RMSE0.841976892,max1.551198431. Pulse-only расширение не
+решает L223; не принято. Все62coarse и10fine loaded-inputs сохранены, не удалены.
+
+Новый аудит закона: warm/cold charge branches раньше были вынуждены делить
+один rate exponent p29. Он оказался отрицательным, что одновременно усиливало
+холодную ветвь при малом зарядном токе. Проверяется отдельный общий p33>=0
+для cold branch, прежняя warm rate response сохранена. Никакой идентификатор
+ячейки, будущая ёмкость или протокол в rate не входит. Обе ветви расходуют
+те же конечные A/L/P. Это феноменологический кандидат, не доказанный microscopic
+plating inventory. Физическая мотивация ограничения общего rate response:
+https://www.sciencedirect.com/science/article/pii/S0017931021001277
+(экспериментальная связь low-temperature charge rate/aging; не источник наших
+численных коэффициентов и не доказательство выбранной степенной формулы).
+
+Параметр33 имеет отдельное имя cold_charge_current_power. Слот32 сохраняет
+значение pulse weight и обязан быть ровно0/неактивен при отсутствии pulse;
+архивные pulse-профили не переинтерпретируются. Equal warm/cold exponent точно
+воспроизводит legacy; analytical single-bin test, cache separation и stocks
+проверены. 28selected tests passed, предыдущий общий набор61passed.
+
+R32 явно переносит seed r20 (linear age excess, common thermal recovery),
+сохраняя численные коэффициенты; добавляет reserved32=0,cold33=2 и measured
+initial-reference boundary с фиксированным independently measured Qreference.
+Это новая граница относительно известного начального состояния, не virgin
+formation prediction. R26 с depletion observer и прежним common current,
+r30/r31 без shared thermal recovery остаются отдельными неудачными кандидатами.
+Начальные состояния и scores пересчитаны. Seed4cell coarse/fine: max0.000122502Ah,
+cutoff events одинаковые, stocks residual2.22e-16; artifact
+`ncr-cold-current-numerics-20261121-r1`. Это seed qualification, не результат fit.
+Full32 first-repeat fit r32 запущен, second/other excluded;37final sealed.
+Seed/command: `ncr-cold-current-campaign-20261121-r1`. Native не менялся.
+
+
+### 21 ноября — NCR: контролируемый loaded-pulse screen r31
+
+Frozen r16 direction audit на8fit-ячейках, только first repeats, сохранён в
+`ncr-loaded-direction-20261121-r1`. Увеличение дополнительного воздействия
+улучшает076, но без перенастройки закона портит036/048 и другие режимы.
+Проверен также inherited calendar V/T response вместо cycle response:
+он не даёт чистого улучшения и в модель НЕ добавлен.
+
+R31 — контролируемый32-cell screen: loaded4D pulse forcing, прежние коэффициенты
+r16 и m=2, свободны только0,3,20,29,32. Все остальные transport/recovery/fixation
+коэффициенты фиксированы. Это позволяет проверить перераспределение нагрузки
+до ещё одного полного поиска; first repeats обучающие, second исключены.
+Seed/command: `ncr-loaded-campaign-20261121-r1`. Monitor следуетr31.
+
+
+### 21 ноября — NCR: r30 отклонён по широкому диагностическому префиксу
+
+R30 остановлен после23 actual evaluations (best norm65.3407931), исходники,
+параметры и префикс сохранены. Frozen snapshot из evaluation21 в
+`ncr-pulse-prefix-20261121-r1` дал прежним31 second655 только125 попаданий
+в0.1Ah, RMSE0.210688543,max0.765998906; добавленной076 second6 —0попаданий,
+RMSE0.574428474,max1.194222373. Это хуже прежнего r16 на широкой группе,
+несмотря на уменьшение ошибки076. Не принят и не установлен.
+
+Отдельный frozen ablation `ncr-initial-coupling-audit-20261121-r1` отключил
+только p12 для прежнего r16. RMSE second0130.6732→0.1668,0910.4214→0.1650,
+но0810.0671→0.2356 и0790.1945→0.7140. Начальный transport множитель не является
+устойчиво подтверждённой универсальной susceptibility; простое выключение
+также не решает общий закон. Это диагностика уже просмотренных development
+cells, не независимая validation и не обновление рабочего профиля.
+
+
+
+### 21 ноября — NCR: проверка импульсной ветви под нагрузкой
+
+Во время неизменного r30 подготовлена отдельная гипотеза `pulse_discharge_loaded`.
+В прежней дополнительной transient proxy первый measured cycling block076
+приписывал примерно20% воздействия паузам,048 —49.4%. Это не доказательство
+отсутствия календарного старения, а повод отделить дополнительную нагрузочную
+ветвь от уже существующей calendar/fixation/recovery kinetics. Теперь только
+для этой optional proxy учитывается I<-0.01A; состояние фильтра продолжает
+эволюционировать при зарядке и отдыхе. Повторно используется прежний показатель
+тока p29 и causal depth p20, новых свободных коэффициентов не добавлено.
+Артефакт raw-direction audit: `ncr-loaded-pulse-audit-20261121-r1`.
+
+Четырёхмерная квадратура хранит V/T/depth/current. Отдельный ledger раскладывает
+исходное воздействие на включённое, ненагрузочное, неизвестную depth и
+subnormal-tail. Это бухгалтерия proxy, не потеря физической массы/энергии.
+`ncr-pulse-loaded-20261121-r1` готовится из исходных логов, r30 по-прежнему
+использует прежнюю трёхмерную ветвь. Snapshot исходников захватывается при
+импорте preparer, разные версии не могут дописывать один source folder.
+29selected tests passed (pulse, causal depth, finite inventory, guarded fit).
+Новая ветвь пока не прошла capacity calibration/transfer; native не менялся.
+
+
+
+### 21 ноября — NCR: причинная глубина заряда для transient branch; подготовка r30
+
+R29 завершил6-cell screen; second104, отдельные RMSE0.134..0.209Ah,
+ни одна широкая qualification этим не доказана. R28 stock-screen на всех32
+показал полное исчерпание096/042/123/036; узкая подгонка не переносится.
+Это сохранённый неудачный ориентир, а не новый общий профиль.
+
+Найден пробел новой pulse-гипотезы: charge branch использует charge excursion,
+а pulse branch её игнорировала, переоценивая shallow microcycles. Новый
+`causal_excursion.completed_charge` держит величину уже завершённой зарядки
+через последовательность отрицательных импульсов и нулевых пауз. Следующая
+положительная фаза начинает новый накопитель. На зарядке используется текущий
+midpoint progress; на разрядке только прошлый completed charge. Будущие turning
+points/ярлыки протоколов не участвуют. Ветка использует ПРЕЖНИЙ p20, нового
+коэффициента не добавлено. Нулевой/ещё неизвестный mobilized depth не участвует
+в этой damage proxy; его exposure отдельно учитывается в metadata, исходный
+charge/calendar ledger не удаляется. Это не скрытая потеря заряда или тепла.
+
+Tests: причинность по префиксу, перенос через границы файлов, сохранение через
+разрядные импульсы, сброс на новом заряде; analytical finite-stock branch с
+трёхмерной V/T/log(depth) quadrature. 40selected tests passed. Source snapshots
+для новых `ncr-pulse-depth-20261121-r1/r2/source` сохранены до изменения кода.
+
+Fast-clock diagnostic `ncr-pulse-clock-audit-20261121-r1` сравнил3s и14.036s
+из прежнего circuit; быстрый clock лучше отделяет редкие переключения, но
+НЕ установлен и не подбирался. Пока сохраняется14.036s, отдельно проверяется
+именно восстановленная связь с charge excursion.
+
+Для следующего ОБЩЕГО32-cell fit выбран прежний более широкий r16 parameter
+family (record a5b3e269...,534/655second в0.1Ah; transfer тогда всё ещё failed),
+а не узкий6-cell fit. Это ЯВНОЕ сравнение кандидатов: r30 сохраняет его linear
+age transport, полный measured conditioning prefix и прежний thermal-recovery
+режим; p6 снова разрешён в прежних границах. Исследовательские initial-reference
+reset/depletion/shared-thermal-clock ветви r26..29 остаются в своих архивах;
+никакой рабочий/native профиль не менялся. R30 добавляет m=2,pulse logweight=-3,
+fresh-ohmic pulse potential и causal depth. Старые31коэффициенты перенесены
+без generic reset. Все состояния/own-cutoff scores пересчитываются заново на
+mixed-r7 inputs; файлы seed/command в `ncr-pulse-depth-campaign-20261121-r1`.
+
+
+
+### 21 ноября — NCR: terminal-pulse отклонён; IR-corrected direction screen
+
+R27 закончил за9evaluations: pulse weight7.10e-5, то есть почти выключен.
+На прежних31second65596в0.1Ah,RMSE0.220476217,max0.617823661;
+076second RMSE0.590416466,max1.252438143. Terminal-voltage transient branch
+в этой локальной проверке НЕ дал улучшения; не принят/не установлен.
+
+Отдельно проверяется `fresh-ohmic` potential для pulse branch:
+V_internal_proxy=V_terminal-I_measured*Rfresh(T), знак I положительный при
+зарядке. Rfresh и thermal slope взяты из уже замороженной начальной
+характеризации. Это только снятие series IR, НЕ полная OCV реконструкция,
+не microscopic electrode potential и не подгонка будущих R по ёмкости.
+Обычная charge/calendar ветвь ПОКА сохраняет прежнее measured-terminal
+forcing: эта асимметрия явно ограничивает гипотезу и не должна скрываться
+при выводах. Raw данные и старые pulse folders сохранены.
+
+`ncr-pulse-direction-20261121-r1/r2` — таблицы направлений по нагрузке,
+не capacity fits. R28 стартовал из аналитического beta10,weight100;
+оба generation coefficient a,b перенормированы для70% прежнего081 exposure
+(общий exposure ratio60.1564). Только6fit-ячееек076/081/117/048/012/079,
+не final/development holdout. Best prefix score23.058859, но последующий
+proposal достиг A=0, явно неподдерживаемого depletion-transport предела;
+прогон остановился, лучший допустимый prefix и traceback сохранены.
+
+Добавлен `AdmissibleResidual`: только этот явно типизированный физический
+отказ теперь даёт заведомо плохой trial residual, не меняет состояние, не
+попадает в best/GUI как расчёт и не останавливает trust-region поиск.
+Invalid initial seed, другие numerical errors и invalid derivative probes
+по-прежнему явные ошибки. Тесты подтверждают rejection+сходимость, отсутствие
+маскировки начальных/посторонних ошибок. Это optimization adapter, не physics
+clamp, hidden loss или CUDA promotion.
+
+Frozen r28 best-prefix checks на076/081/117/048:
+max coarse/fine0.002381295Ah (<0.005 budget), ODE tol<4.2e-11Ah,
+cutoff events совпадают, stock residual2.22e-16. Артефакт
+`ncr-pulse-numerics-20261121-r2`. R29 продолжает6-cell direction screen с
+разрешёнными observation/kinetic коэффициентами; затем обязателен весь32fit
+и30other replay, потому что6режимов не квалифицируют общий закон.
+
+
+
+### 21 ноября — NCR: завершённый r26 и направленный тест r27
+
+R26 (32fit, measured initial-reference boundary, depletion observer) завершён:
+на прежних31second655 только97в0.1Ah, RMSE0.220784167Ah,max0.618371103Ah;
+на добавленной076second6 —0в0.1Ah,RMSE0.590274618,max1.252164465Ah.
+Исходный first-repeat objective best71.44423. Это НЕ улучшенный профиль:
+начальная граница стала согласованной с first point, но режимная зависимость
+закона не сошлась. R26 не принят и не установлен; все отчёты/seed сохранены.
+
+R27 проверяет pulse forcing на всех32fit, сначала активны только
+[0,3,12,20,32]: amplitude, voltage, initial transport proxy, charge excursion,
+pulse strength. Остальные коэффициенты заморожены изr26, p32 стартует с-3.
+`ncr-pulse-exposure-audit-20261121-r1/command-r27.json` содержит точный запуск.
+Все32rawforcing подготовлены, max quadrature probe L1 3.30246e-5,
+учтённый поднормальный хвост <=2.94e-279. Два preliminary coarse/fine replay
+на076/081: max0.000209361Ah, cutoff events совпадают, stock residual2.22e-16.
+Это численная проверка seed, НЕ финальная проверка fitted parameters.
+42selected regression tests пройдены. Другие30development только готовятся
+к замороженному replay; не используются в fitting. Final37 остаются закрыты.
+
+
+
+### 21 ноября — NCR: проверка пропущенной нагрузки при импульсном разряде
+
+R26 продолжает 32-cell fit с исправленной начальной границей. Его промежуточный
+score около72: L223 всё ещё недооценён, другие режимы переоцениваются. Само
+исправление initial boundary не является достаточным решением закона.
+
+Read-only audit `ncr-pulse-exposure-audit-20261121-r1` сравнивает первые исходные
+cycling blocks076/081/130. Прокси tau*z_dot=I-z, integral(I-z)^2dt использует
+ОДНУ замороженную fresh tau14.036140366s. Эквивалентная нагрузка на сутки:
+076 около15.4Ah/day,081 около0.54Ah/day,130 около17.4Ah/day. Левая/правая
+интервальная конвенция меняет076 на0.0042%,081 на4.49%; это диагностический
+контраст нагрузки, НЕ подтверждённый механизм разрушения и не fitted age score.
+
+Добавлен отдельный необязательный research-модуль `ncr_pulse_exposure`:
+точный экспоненциальный фильтр на исходном токе, перенос памяти между файлами,
+разбиение на прежние физические edges, узкая joint V/T-квадратура. В имеющихся
+unlogged gaps явно предполагается I=0; initial filter relaxed. Не исправляются
+raw clocks и не читаются final cells. Единственный новый p32=log_weight добавляет
+положительную нагрузку к ТОЙ ЖЕ A->L ветви, без нового вещества, тепла или заряда.
+Температурная и вольтная чувствительность общие с cycling; это гипотеза, не
+подмена закона по метке протокола. Старый профиль требует прежнего поведения;
+новый флаг/число коэффициентов/forcing должны совпадать.
+
+Аналитические проверки step/rest, invariance по дроблению и границе файлов,
+finite-stock branch и отказа при несовпадении режима добавлены. Очень малые
+underflow tails квадрата фильтра (<1e-280 normalized exposure per interval)
+учтены отдельно в metadata; не входят в вычисление моментов из-за underflow
+произведений. Это не тепловой/химический ledger. Ковариации считаются относительно
+центров bins, без вычитания крупных близких чисел. На076/081 max probe L1
+1.4e-5/2.2e-5. Обязательны frozen forcing-grid checks и перенос на другие ячейки
+перед любой оценкой результата. Native/CUDA не менялся; гипотеза не принята.
+
+
+### 21 ноября — NCR: согласование измеренной начальной электрической границы
+
+При добавлении076 выявлена несогласованность: Q/tau/R уже определены по
+начальному блоку пяти температур, но возрастной решатель повторно добавляет
+потери за предшествующие первой опорной характеристике7дней подготовки.
+`ncr-initial-boundary-audit-20261121-r1` (prefix r25): к первой опорной точке
+L=0.060..0.066; лишний вклад в доставленную ёмкость076/081/117 составляет
+-0.188/-0.210/-0.203Ah. Кроме того, p6 свободно менял общий масштаб уже
+определённого начального Q; electrical reference tau/R/temperature фиксировались,
+а capacity scale нет. R25 остановлен (best79.013800), параметры сохранены.
+
+Введён явный `--initial-reference-boundary`: P=L=0 означает ДОПОЛНИТЕЛЬНОЕ
+повреждение относительно измеренного начального состояния в первой опорной
+характеристике. Предшествующая подготовка включена в это состояние, а не
+предсказывается заново. Это условная initial-boundary модель, не доказанная
+модель формирования virgin cell. Исходные времена/измерения не сдвигаются.
+Граница равна существующему first_day edge точно; это проверено во всех63
+coarse и63fine историях. Несовпадение edge явно отказ, без интерполяции.
+Q scale p6 фиксируется равным electrical.reference_capacity_ah, а не подбирается.
+Прежние профили/режимы сохраняют прежнее поведение; новый флаг обязан совпадать
+у профиля и решателя. Не разрешён неявный откат seed с этим флагом.
+
+19thermal regression tests пройдены. При фиксированных унаследованных
+коэффициентах (кроме известной начальной Q-границы) real replay на076/081/033/105
+и independently refined048: max grid0.000143993Ah, stock residual2.22e-16,
+cutoff events совпадают; ODE tolerance difference<2.3e-12Ah.
+Артефакты `ncr-dynamic-aging-numerics-20261121-r10/r11`.
+R26 начинает совместный32-cell fit с этого consistent-seed; все состояния и
+scores считаются заново. Source/targets/fit-extension сохранены, final37 закрыты.
+
+
+### 21 ноября — NCR: явное восстановление отсутствующего training-режима L223
+
+В исходном repository split (это НЕ авторский publisher split, несмотря на
+старое имя поля publisher_role в части отчётов) L223 fit-ячейки078/132
+отказаны из-за неоднозначных перекрывающихся часов. Исходные HDF не исправлялись.
+Повторный просмотр078 подтверждает первый test_time RTP3785 около1.898e6s;
+независимого absolute sample clock в HDF нет. Вычитать offset без новой
+границы измерения не стали. Артефакты прежних отказов сохранены.
+
+Создан отдельный `splits/panasonic-ncr18650b-vvirtual-coverage-20261121-v1.json`:
+добавлена076 (целиком, только first-repeat targets), оставлена130 и ещё29
+usable physical development cells. Все37final неизменны и закрыты; исходный
+split не перезаписан. Это адаптивное расширение после development inspection,
+а не независимая validation. Новый --fit-extension-plan проверяет hash
+исходного split, запрещает final и требует оставшиеся development cells;
+план/профиль сохраняет ссылку и hash. Тесты охраны split пройдены.
+
+Условная characterization076 (`ncr-dynamic-observation-20261121-r7`) тем же
+fresh electrical законом:6second,6в0.1Ah,RMS0.035872025Ah,max0.078444692Ah,
+0refusals. Это подтверждает наблюдение, НЕ закон срока службы. Новые targets
+добавлены через отдельную mixed папку r8, прежние31 сохранены.
+
+R24 stopped/preserved на score16.681814 (11evaluations). R25 пересчитывает
+всё с best-prefix r24 на32fit-ячейках, прежней mixed-r7 численной сетке,
+exact objective и двумя derivative workers. Вторые разряды076, другие30
+ячейки и final37 в objective не входят. Никакой acceptance не объявлено.
+
+
+### 21 ноября — NCR: два процесса для производных без изменения физики
+
+`fork_difference` вычисляет независимые столбцы Якобиана в максимум двух
+fork-процессах, наследуя read-only входы. Их изменяемые caches исчезают с pool;
+objective/best/GUI в workers не пишутся. Требуется OPENBLAS_NUM_THREADS=1,
+большее число процессов явно запрещено. На синтетической функции с границами
+и на полной матрице26коэффициентов реальной refined048 побитовое совпадение
+с serial, maxdiff0. Реальный замер:8.175s serial против3.136s parallel
+(`ncr-fork-derivative-audit-20261121-r1`). Потребление памяти в audit около10GiB
+из15.5GiB, без двух одновременно загруженных полных fit-наборов.
+
+R23 сохранён и остановлен на score17.503540 (из28.925468). Его best parameters
+скопированы в `ncr-feedback-power-campaign-20261121-r1/r23-prefix-seed.json`.
+R24 возобновляет ТУ ЖЕ физику и mixed-r7 входы с двумя derivative workers;
+все траектории/метрики пересчитывает. Prefix не называется квалифицированным
+профилем; оригинальные native/FSRI/user configs не менялись.
+
+
+### 21 ноября — NCR: refined048 прошла, r23 возобновляет совместный подбор
+
+`ncr-dynamic-aging-numerics-20261121-r9`: при тех же коэффициентах r21
+разность048 между300/60s и150/30s стала0.000302618Ah (против0.008108957Ah
+на старой сетке). Запасы, события отсечки и уточнение допуска ODE пройдены.
+R23 начинает полный совместный exact-objective подбор с r21, на mixed-r7
+inputs и charge/calendar-r3. Все scores/states пересчитаны; failed r22
+не используется как улучшенный seed. Никакие best/native профили не заменены.
+
+
+### 21 ноября — NCR: обязательное уточнение сетки перед joint depletion fit
+
+R21 (только четыре transport slopes):655second,468в0.1Ah,RMS0.132946450Ah,
+max0.604540098Ah. Сам по себе observer хуже r20; это seed для совместной
+проверки гипотезы, не выбранный профиль.
+R22 остановлен на первой итерации после численного аудита r21:
+`ncr-dynamic-aging-numerics-20261121-r8` показал048 coarse/fine0.008108957Ah,
+выше .005Ah бюджета. Остальные033/105/091 в допуске. Подгонка на такой сетке
+не продолжалась; prefix и KeyboardInterrupt сохранены, причина в status.
+
+Созданы mixed inputs `ncr-thermal-inputs-20261121-r7`, charge/calendar-r3:
+все исходные режимы прежние, только048 использует уже подготовленный шаг
+300/60s и более узкие joint bins. Происхождение symlink-файлов явно сохранено.
+Для НЕзависимой проверки048 готовится150/30s сетка и ещё вдвое более узкие
+V/depth/current/T bins (inputs-r8,charge/calendar-r4). Это изменение
+численной точности, не параметр калибровки. Перед возобновлением нужна проверка.
+
+
+### 21 ноября — NCR: r20 и гипотеза нелинейного возрастного переноса
+
+Уточнённый Якобиан позволил r20 сдвинуть степень до2.046300,
+но выигрыш мал:655вторых разрядов,463в допуске,RMS0.103959005Ah,
+max0.529291372Ah. Полная общая калибровка не принята.
+
+R21 проверяет другой конкретный пробел: прежний линейный age-excess transport
+не усиливает чувствительность к L при уменьшении остатка A=1-P-L.
+Опциональный `age_transport_law=depletion` использует
+`tau=tau_fresh+tau_scale*(aP+bL)/A`, аналогично R с прежними c,d.
+Новых коэффициентов нет. Q, химические запасы и тепловые границы прежние;
+нет возврата заряда. A<=0 явно отклоняется, не ограничивается epsilon.
+Это эффективная гипотеза связности, НЕ утверждение об измеренной пористости.
+
+R21 сохраняет всю кинетику r20 и меняет только четыре существующих
+коэффициента возрастного переноса9,10,11,21. Первые разряды31fit-ячеек,
+точный objective; все вторые/другие/final по прежним правилам. Аналитическая
+проверка формулы, fresh limit, восстановления без возврата Q и отказа приA=0
+пройдена. До численного replay/переноса и дальнейшего подбора это candidate.
+
+
+### 21 ноября — NCR: уточнённые производные проверены на полном objective
+
+`ncr-full-jacobian-20261121-r2`: для b/calendar-feedback/m относительное
+расхождение столбцов с прямыми разностями при шаге1e-5 равно0.0474%,0.0812%,
+0.0408%; все знаки производной стоимости совпадают. Численная запись
+`ncr-own-cutoff-chain-v2` остаётся offline candidate, не CUDA qualification.
+R20 повторяет короткий трёхпараметрический поиск r19 с тем же seed и точным
+objective, меняя только расчёт производных. Физические коэффициенты не
+сбрасываются, вторые разряды и другие ячейки в objective не входят.
+
+
+### 21 ноября — NCR: r18/r19 завершены, проверка остановки оптимизатора
+
+R18: 655 вторых разрядов, RMS0.104956613Ah, max0.528248269Ah,
+455/655 в0.1Ah. Перенос31ячейки (`ncr-dynamic-transfer-20261121-r5`):
+653точки,407в допуске,RMS0.268427600Ah,max1.518790572Ah. Это НЕ улучшение
+общей пригодности относительно r16: уменьшение максимума куплено ухудшением
+большого числа режимов. Профиль не назначен лучшим.
+Проверка входов10ячеек `ncr-dynamic-aging-numerics-20261121-r7` пройдена:
+max0.002462514Ah, stocks/events согласованы. Это только численная проверка.
+
+R19 пробует только b,calendar_feedback,m на тех же31ячейках. Остановился
+по xtol без изменения seed и без улучшения. Не считаем это доказательством
+непригодности степенной гипотезы: аудит полного objective в
+`ncr-full-jacobian-20261121-r1` обнаружил2.7% расхождения столбца Якобиана
+для b и1.1% для m; знак малой производной стоимости отличается. Изолированная
+прежняя проверка одной направленной производной не гарантировала достаточной
+точности у стационарной точки общего поиска.
+
+Для следующей проверки добавлены центральные разности возрастных координат
+с шагом1e-5 и односторонние разности второго порядка у границ. Электрическая
+касательная тоже второго порядка, только в положительном направлении,
+чтобы не заходить ниже fresh transport. Default legacy finite differences
+сохранены. Производные не используются для принятия кандидата — objective
+по-прежнему точный. Аналитические quadratic и physical-event tests пройдены;
+полный проверочный аудит r2 должен предшествовать новому поиску.
+
+
+### 21 ноября — NCR: точный поиск и проверка формы обратной связи
+
+R18 продолжает точный own-cutoff поиск. Его source/kernel зафиксированы до
+следующего опционального расширения; текущий процесс считает прежнюю степень2.
+Промежуточные ошибки остаются велики: позднее ускорение 033/105 сглажено,
+048 неправильно воспроизводит восстановление. Диагностика запасов сохранена
+в `ncr-law-state-audit-20261121-r1` с отдельным снимком prefix, не best profile.
+Первый диагностический экспорт массивов не удался (JSON ndarray); повтор
+в том же audit с отдельной сборкой завершён, траектория не менялась.
+
+Добавлен опциональный общий показатель m в структурной обратной связи
+`(P+wL)^m`, вместо неидентифицированной фиксированной степени2. Параметр31,
+диапазон поиска1..6; у прежних профилей строго m=2. Физические запасы,
+генерация A->L, фиксация L->P, восстановление L->A прежние. Расширение пока
+не откалибровано и не установлено в native. Независимый Radau для m=3.5
+и побитовое сравнение m=2 с legacy пройдены (18 thermal tests). План:
+сравнить после завершения r18, на тех же training split и exact objective;
+численная/экспериментальная квалификация нового кандидата обязательна.
+
+
+### 20 ноября — NCR: устранение ложного улучшения при поиске отсечки
+
+R17 остановлен: сохранённый промежуточный кандидат на точном replay
+(`ncr-dynamic-aging-prefix-20261120-r6`) даёт 048 максимум1.092 Ah,
+несмотря на снижение приближённого objective. Перецентрировать касательную
+только в начале целого запуска недостаточно. Это не основание принимать или
+отвергать температурную гипотезу по одной неточной оптимизации.
+
+Добавлен `--chain-cutoff`: каждый предложенный кандидат оценивается своей
+физической отсечкой. Для Якобиана отдельно считаются три чувствительности
+отсечки к Q/log(tau)/log(R) в ТЕКУЩЕЙ точке; затем производные по общим
+параметрам получаются через координаты ODE. Локальная касательная нигде не
+используется для принятия шага, записи best или итоговых метрик. Так не нужно
+многократно пересчитывать весь электрический разряд для каждого химического
+параметра. Цепная производная проверена против независимых конечных разностей
+реальной трёхобъёмной схемы с переменной температурой. Только первые разряды
+в objective/Jacobian; вторые считаются после замораживания. GUI теперь рисует
+точный текущий кандидат, а не промежуточные химические координаты.
+
+R18 начинает этот поиск с сохранённого r16, с общим температурным множителем
+восстановления и штрафом ошибок сверх0.1Ah. Все параметры и состояния заново
+пересчитываются. Анализ условного ранга Q/tau/R и выборочные сырые V/I/T
+сохранены в `ncr-dynamic-law-audit-20261120-r1`; это диагностика, не новые
+подстроенные материальные коэффициенты.
+
+### 20 ноября — NCR: r16 сохранён как численно проверенный baseline, не validation
+
+R16 завершён: 655 вторых разрядов, RMS 0.101302 Ah, максимум 0.618896 Ah,
+534 в пределах 0.1 Ah. На других 31 ячейке: RMS 0.255262 Ah, максимум
+1.597522 Ah, 463/653 в допуске. Материальный перенос не принят.
+Расширенная численная проверка 10 ячеек включает проблемные 013/076/130/091:
+максимум coarse/fine 0.000689930 Ah, запасы и отсечки согласованы. Профиль
+`panasonic-ncr18650b-thermal-aging-research-v1.json` сохраняет baseline,
+source/input hashes, плохой перенос и статус candidate. Исходный v2 не заменён.
+
+Следующая гипотеза — общий температурный множитель скорости фиксации и
+обратного восстановления. В прежнем законе температура влияла только на
+фиксацию. Новых коэффициентов нет: используется тот же theta_fix; ветвь
+включается отдельным флагом thermal_recovery и несовместима с пока
+нерасширенным committed-precursor/voltage-fixation вариантом. Независимый
+Radau подтвердил ODE, legacy при множителе1 совпадает. Реальный replay на
+081/033/048: maximum grid error0.000145337 Ah. R17 подбирает эту гипотезу
+с большим штрафом за ошибки сверх0.1 Ah; прежний baseline сохранён.
+
+### 20 ноября — NCR: совместное интегрирование, квалификация шести режимов
+
+`ncr-dynamic-aging-numerics-20261120-r4` проверил 018/117/081/033/048/105
+на прежних коэффициентах r14 с исправленным календарным интегрированием.
+Максимум coarse/fine 0.001043261 Ah (<0.005 Ah), запасы и отсечки согласованы.
+R16 — новый full-history подбор 31 fit-ячейки с measured I/T, совместной
+квадратурой календарного и циклического воздействия. Seed r14 сохранён;
+Q/tau/R свежей ячейки и общий электрический закон не переопределяются.
+Доступны ранее введённый вес L в обратной связи и ограниченная доля
+восстанавливаемой ёмкости. Все состояния и scores считаются заново. В GUI
+во время coordinate-поиска явно показаны точные кривые seed; итоговые кривые
+кандидата появятся только после собственного нелинейного cutoff replay.
+
+### 20 ноября — NCR: joint-calendar прошёл первый реальный grid replay
+
+При НЕИЗМЕННЫХ коэффициентах r14 новая квадратура уменьшила coarse/fine
+разность на 081 с 0.282553 до 0.000422286 Ah, на 048 с 0.129200 до
+0.001043261 Ah. Баланс A+P+L: максимум 2.22e-16, отрицательных запасов нет,
+P монотонна, события отсечки совпадают. Артефакт:
+`ncr-dynamic-aging-numerics-20261120-r3`; отдельный зафиксированный seed
+`ncr-current-grid-audit-20261120-r1/calendar-fixed-seed.json` явно включает
+новую квадратуру, не заменяя исходный r14. Это численное улучшение, НЕ новая
+экспериментальная калибровка. Все scores после смены квадратуры пересчитываются.
+
+### 20 ноября — NCR: существенная ошибка усреднения календарного воздействия
+
+R14 завершён: 655 вторых fit-разрядов, RMS 0.101513 Ah, 536/655 в допуске,
+но НЕ прошёл численную квалификацию. На более подробных входах 081 меняется
+на 0.282553 Ah, 048 на 0.129200 Ah. Ошибка не исправляется допуском ODE.
+R15 остановлен с сохранением best/status: дальнейшая компенсация этой ошибки
+материальными коэффициентами запрещена. Артефакты:
+`ncr-dynamic-aging-numerics-20261120-r2`, `ncr-current-grid-audit-20261120-r1`.
+
+Для 081 при одних коэффициентах интегральное циклическое воздействие:
+coarse 0.996472232, fine 0.996472156; календарное 0.324369845 против
+0.349000513. Основная ошибка — экспонента напряжения, приближённая первыми
+двумя моментами ВСЕГО временного интервала: широкие изменения напряжения
+делают такое приближение недостаточным. Старые fit-метрики остаются историей,
+а не доказательством принятого закона.
+
+Добавлена отдельная `ncr_calendar_quadrature`: исходные положительные
+длительности разбиваются на границах расчётных интервалов; значения напряжения
+и температуры берутся по прежнему right-endpoint правилу. Существующие
+явные условия незаписанных промежутков сохранены. Узкие совместные bins V/T
+ограничивают ошибку экспоненты, сохраняя баланс времени. Генерация и скорость
+фиксации используют это совместное интегрирование. Новых физических
+коэффициентов исправление не вводит. Аналитические тесты смеси напряжений и
+разбиения интервалов пройдены; требуется реальный coarse/fine replay до нового
+подбора. Изменения пока только offline, native/CUDA не затронуты.
+
+### 20 ноября — NCR: r13, точная проверка и перенос
+
+R13 использует закон r12 без новых материальных ветвей, но локальная отсечка
+строится около траектории seed. Подбор завершён, затем выполнен собственный
+нелинейный cutoff. 655 вторых разрядов fit-ячеек: RMS 0.103251 Ah,
+максимум 0.628081 Ah, 534/655 в пределах 0.1 Ah. R6: 0.111732 Ah и 521/655.
+На других 31 физических ячейках (`ncr-dynamic-transfer-20261120-r1`):
+653 точки, 470 в допуске, RMS 0.243178 Ah, максимум 1.544812 Ah.
+Это development-проверка, не окончательная независимая валидация. Плохой
+перенос нельзя прятать за улучшением fit. Особенно большие ошибки в L223,
+где usable publisher-fit отсутствует, и части импульсных/горячих режимов.
+Все 37 final по-прежнему закрыты. R14 проверяет зависимость от измеренного
+тока, r15 дополнительно проверяет блокировку доступной ёмкости через L.
+
+### 20 ноября — NCR: проверка восстанавливаемой доступной ёмкости
+
+Аудит conditional Q/tau/R выявил ограничение старой связи наблюдения:
+Q зависела только от P. В 048 промежуточная характеристика Q возвращается
+после паузы (например 2.488 Ah около дня210, 2.584 Ah около дня231), что
+ветвь L могла объяснять только через перенос. Условная характеристика сама
+по себе не доказывает механизм, но мотивирует контролируемое расширение
+Q_available=Qfresh_scale*(1-P-kappa*L), 0<=kappa<=1. Один общий коэффициент,
+нулевой предел точно сохраняет прежний закон; новых запасов и генерации
+материала нет. Восстанавливается возможность принять заряд при последующей
+зарядке, а не сам хранимый заряд. Offline reference-испытания начинаются
+после полной зарядки; перенос этого расширения в native требует отдельного
+баланса заряда/энергии, сейчас не выполнен и не заявляется.
+
+### 20 ноября — NCR: контроль общего закона и численной отсечки
+
+Dynamic-aging r6 (линейная возрастная добавка переноса) завершён: 31 fit-ячейка,
+655 вторых разрядов, 521 в пределах 0.1 Ah, RMS 0.111732 Ah, максимум
+0.720216 Ah. Это ещё не общий согласованный закон. Age-structured r9 остановлен:
+подтверждённого преимущества над r6 нет. R12 с двумя температурными ветвями
+завершён; крупные отклонения 033/048/096 сохраняются. Его нельзя предпочитать
+только по значению приближённого objective.
+
+В r10 точный подбор обнаружил ошибку поиска отсечки: при измельчении шага
+изменяющаяся температура могла сдвинуть корень за старый правый конец.
+Продолжение CC теперь сохраняется при уточнении. Артефакты воспроизведения:
+`data/development/ncr-cutoff-bracket-audit-20261120-r1/` (024, test902, repeat1).
+После исправления собственная отсечка 3201.6623514 s, 2.979347272725 Ah;
+измельчение исходной сетки меняет результат на 8.03e-8 Ah. Изолированная
+регрессия нагрева и конечных зарядовых объёмов пройдена. Native/CUDA не менялись.
+R11 — точный подбор только наблюдения после исправления — дал компромисс,
+не устранил общую ошибку. Старые scores не выдаются за пересчитанные.
+
+Следующая проверяемая гипотеза — зависимость потерь на единицу заряда от
+измеренного тока: множитель ((1+abs(I)/3.25A)/1.5)^gamma. Он конечен при нуле,
+равен единице при 0.5C; gamma=0 восстанавливает прежний закон. Совместные
+моменты V, глубины зарядки, T и тока сохраняют исходные положительные
+приращения счётчика. Это offline-гипотеза; не установленная химия и не поправки
+по номеру ячейки. Новые входы сохраняются отдельно в ncr-charge-current-r1.
+
+Быстрая линейная аппроксимация отсечки на старых conditional targets имела
+ошибку до 0.152 Ah вдали от центра. Добавлен режим построения около свежего
+состояния начального кандидата (`--cutoff-center-seed`); координатные targets
+по-прежнему только первые разряды. Итог требует собственного нелинейного
+расчёта отсечки. Вторые разряды и другие ячейки не входят в objective; final37
+не открыты. Исходные профили и пользовательский module-4x4.json не изменены.
+
+
+### 20 ноября — NCR: отделение ошибки электрического наблюдения от старения
+
+Продолжение после thermal-aging r20. Новые ветви остаются offline-кандидатами;
+ни native/CUDA, ни сохранённый diffusion-aging-research-v2 не заменены.
+
+Проверки свежего электрического наблюдения: двухобъёмный вариант на 20 вторых
+разрядах RMS 0.072095 Ah, максимум 0.206486 Ah; три зарядовых объёма —
+RMS 0.049209 Ah, максимум 0.119356 Ah. Это условная модель с измеренными
+I(t), T(t), а не автономная тепловая модель. Изменение отношения двух времён
+переноса на каждом первом aged-разряде (dynamic-observation r2) проблему 079
+не устранило: максимум ошибки второго разряда 0.224874 Ah.
+
+Исправлено применение температуры к возрастной добавке. В динамическом
+наблюдении восстановлено совместимое аддитивное разделение:
+tau(T) = tau_fresh,25 exp(theta_tau x) + tau_age;
+R(T) = R_fresh,25 exp(theta_R x) + R_age, x = 298.15/T - 1.
+Все добавки неотрицательны. Только погрешность log/exp до 8 машинных epsilon
+разрешена на границе нулевой добавки; существенная отрицательная запрещена.
+Независимый трёхузловой ODE подтвердил этот перенос; баланс заряда сохранён.
+В r3 максимумы ошибки второго разряда: 081 0.03386 Ah, 079 0.18655 Ah,
+117 0.03353 Ah, 012 0.08071 Ah.
+
+У поздней 079 модель в момент экспериментальной отсечки давала около 2.65 V
+вместо 2.50 V, хотя средняя ошибка CC выглядела умеренно. Отсечка была
+размыта среди точек длинной кривой. В r4 к CC/rest residual добавлен отдельный
+residual измеренного терминального напряжения с весом 2; только первые
+разряды используются для характеристики. Максимумы вторых: 081 0.02425 Ah,
+079 0.06523 Ah, 117 0.02541 Ah, 012 0.10463 Ah. Это изменение критерия
+идентификации, не температурная/ёмкостная подпорка и не новая физическая ветвь.
+
+Расширенная проверка dynamic-observation r5: 31 ячейка, 660 вторых разрядов,
+654 в пределах 0.1 Ah, RMS 0.019436 Ah, максимум 0.186572 Ah. Поздние
+первые разряды характеризуют свои Q/tau/R, поэтому этот результат НЕ является
+предсказанием закона старения. Отказы по границам 012/009/021 явно сохранены.
+У 129 единственный начальный тест упирается в верхнюю границу Q=3.6 Ah;
+её не включаем в новую идентификацию без разрешения начальной неоднозначности.
+Остальные исходные записи и прежние результаты 129 сохранены.
+
+Новая связка dynamic_aging_observation отображает общий P/L в один химический
+запас Q и неотрицательные возрастные tau/R. Начальные параметры ячейки
+определяются только первыми тестами начального RTP-блока. Нормировки общего
+закона закреплены по исходным четырём ячейкам и не меняются при добавлении
+новых начальных характеристик. Вторые разряды и конечные 37 final не обучают
+общий закон. Все 63 подробных входа r6(thermal)/r3(joint) подготовлены.
+
+Префикс dynamic-aging r2 показал ошибку уже первого контрольного цикла:
+слишком большое L и заниженную доступную ёмкость. В r3/r4 исследуется ранее
+фиксированный d0 в начальном замедлении генерации; seed остальных параметров
+унаследован. Быстрый поиск может использовать coarse входы как ориентир,
+но обязан пройти повтор с fine входами и собственными отсечками. Coordinate
+objective — только промежуточный подбор; его Q не рисуется как доступная
+ёмкость. Полная сходимость общего закона пока не достигнута.
+
+Регрессии динамического переноса, его связи со старением и баланса пройдены.
+Незавершённые r1/r2 остановлены с сохранением best и явной причиной в status.
+
+Последующая проверка процедуры выявила несогласованность initial r1/r2:
+добавленным ячейкам назначался вес отсечки 2 уже при свежей пяти-температурной
+характеристике, тогда как исходные четыре были определены без него. Это
+завышало исходный R (например, 018: 0.113 вместо 0.0558 Ohm), маскируя
+возрастную добавку. Dynamic-aging r4 остановлен как confounded, initial r1/r2
+и observation r5 не считаются согласованной общей калибровкой. В initial r3
+все добавленные начальные характеристики используют исходный fresh objective
+с весом отсечки 0; aged objective с весом 2 остаётся отдельным. Общие
+коэффициенты и четыре исходные fresh-характеристики не переопределены.
+Новые aged targets пересчитываются в dynamic-observation r6.
+
+Численная проверка ncr-dynamic-electrical-numerics-20261120-r1: 16 первых/
+последних разрядов четырёх ячеек, половинный шаг исходных I(t), T(t).
+Максимальное изменение собственной отсечки 8.7418e-6 Ah; все события и
+допустимость зарядовых запасов сохранены. Это численная точность наблюдения,
+не точность общего закона старения.
+
+Dynamic-aging r3 завершён (72 итерации оптимизатора), собственные вторые
+отсечки: 081 RMS 0.05722/max 0.10292 Ah, 079 0.06067/0.10581,
+117 0.02833/0.06307, 012 0.06630/0.17256. Уточнение всех четырёх
+входов в dynamic-aging-numerics r1: максимум 0.0006189 Ah, ODE-разница
+менее 7e-13 Ah, баланс до 2.22e-16, события совпали. Это улучшенный
+четырёхъячеечный кандидат, не общий принятый закон.
+
+Проверка большого d0 без переподбора (passivation-basin r1) ухудшила
+результат; гипотеза о простом увеличении начального знаменателя отвергнута.
+Восстановление неравномерного заряда из предыдущего отдыха (rest-boundary
+audit r1) на 16 границах меняет ёмкость не более 0.00490 Ah. Медленный узел
+плохо идентифицируется (condition number до 2306), поэтому эту диагностику
+в основной закон не подключаем. Ни будущая ёмкость, ни следующий CC для
+определения границы не использовались. Неравномерная начальная зарядка
+проверена регрессией сохранения заряда.
+
+Согласованный observation r6 по 31 ячейке: 660 вторых разрядов, 654 в
+0.1 Ah, RMS 0.020270/max 0.189470 Ah. Dynamic-aging r5 использовал
+локальную линеаризацию собственной отсечки для ускорения поиска; независимый
+полный replay префикса всё ещё показал ошибки до 0.70 Ah. Оптимизаторный
+surrogate не выдаётся за точную метрику. Префикс сохранён как контроль.
+
+Следующая проверяемая гипотеза r6: экспоненциальная возрастная добавка tau/R
+имеет слишком большую кривизну при поздней деградации. Вводится явный вариант
+age_transport_law='linear': tau_age=tau_ref*(kP*P+kL*L), аналогично R_age.
+Общие балансы A/L/P и входные истории не меняются. Seed преобразован с
+сохранением отдельного age excess при stock=0.1; преобразование и hash
+записаны в linear-age-transport.json. Старый экспоненциальный вариант
+сохранён. Новая ветвь должна пройти собственные отсечки и численный replay,
+а не только координатный objective. В native/CUDA ничего не установлено.
+
+Отдельная проверка гипотезы зависимости фиксации от V (dynamic-aging r7)
+не дала преимущества над контролем на проверенном префиксе; beta_fix около
+0.4, префикс остановлен и сохранён. Не переносить эту гипотезу как принятую.
+Локальная линеаризация отсечки имеет заметную ошибку вдали от центра:
+на префиксе r6 до 0.152 Ah. Она годится как ориентир поиска, итоговые метрики
+обязательно считаются полным электрическим решателем.
+
+Следующая изолированная гипотеза — возраст повреждения. В прежнем P/L
+конкурирующие реакции памяти о возрасте отдельной порции L не имели.
+Новый optional age_structured_kernel вводит четыре конечных запаса:
+A (доступный), Y (молодой, обратимый), C (созревший/необратимо связанный),
+P (потерянная ёмкость). Потоки A->Y, Y->A, Y->C, C->P положительны.
+Y->C наследует прежнюю фиксацию, C->P имеет один дополнительный срок
+созревания и тот же температурный множитель. Восстановление касается только
+Y; суммарная необратимая часть C+P монотонна. Для транспорта постоянный
+вклад равен C+P, обратимый Y; запас ёмкости уменьшается только с P.
+Это феноменологическая проверка задержки между ростом сопротивления и
+потерей запаса, а не идентифицированная химическая стадия.
+
+Независимый Radau подтверждает новый интегратор; баланс четырёх запасов,
+монотонность C+P и отсутствие возврата C при отдыхе проверены. Префикс r8
+прерван при согласовании наблюдения C; полноценный вариант запущен как r9
+с унаследованными коэффициентами r6 и пересчётом состояний с нуля. Старый
+двухсостоянийный контроль r6 продолжает считаться. Нативное ядро не меняется.
+
+### 20 ноября — NCR: граница3.25Ah и температурная история электрического наблюдения
+
+r19 завершён по31 ячейке. r20 завершён по32 с явно возвращённой legacy079;
+результат второго разряда678точек: RMS.137242Ah, максимум.655449Ah,405в.1Ah.
+Общий закон всё ещё не принят. Подгонять химическую деградацию для компенсации
+электрической ошибки нельзя: проверена следующая граница наблюдения.
+
+В `ncr_initial_characterization.characterize` верхняя граница Q была ровно
+3.25Ah, хотя исходный свежий RTP45 ячейки081 отдаёт3.271731Ah. Добавлен
+необязательный capacity_upper_ah, прежнее значение по умолчанию сохранено.
+Отдельный аудит первых5 температурных тестов081/079/117/012 с границей3.5Ah
+даёт внутренний оптимум: тёплые Q около3.26–3.29Ah, а не упор в новый предел.
+Это условная характеристика при прежнем общем OCV, не доказательство
+истинного химического запаса. Аудит: ncr-fresh-thermal-audit-20261120-r1.
+Исходные индексы тестов сохранены отдельно; raw и старые результаты не меняются.
+
+В исходных CC температура заметно меняется, например у081 RTP05 от6.09 до
+25.83C, а старое наблюдение использовало одно медианное значение. Новый
+изолированный `thermal_charge_diffusion` интегрирует два зарядовых объёма
+с измеренными I(t),T(t). Заряд сохраняется точно; линейный ток интегрируется
+аналитически на каждом температурном интервале. Проверки: предел постоянной
+T совпадает со старым exact driven circuit, переменнаяT — с независимым ODE,
+ошибка уменьшается квадратично при уточнении сетки. Дополнительно исследован
+пассивный граф из3 зарядовых объёмов (две диффузионные моды), без добавления
+энергетического запаса или потерь. Его решение также проверено независимым ODE.
+
+Начальная электрическая серия model-ncr-fresh-thermal-electrical-20261120-r1
+(2 объёма) и r2 (3 объёма) используют первые повторы четырёх уже обучающих
+ячеек, все5 начальных температур. На ячейку один Q и одна пара tau/R при25C,
+общая температурная зависимость. r1 Q≈3.26–3.30Ah, theta_tau24.58,
+theta_R1.96; RMS напряжения по всем CC.0902V, отдыху.1033V, запас не выходит
+за область. r2 снизил общую норму невязки.61349→.51544; slow_ratio164.35,
+доля медленной части внутри bulk.12659, theta_tau26.14,theta_R4.268.
+Это ещё не принятые наблюдения для старения. Замороженные первые/вторые
+повторы проверяются в ncr-fresh-thermal-check-20261120-r1/r2. Новый расчёт
+собственной отсечки продолжает последнюю CC-температуру после остановки
+исходного разряда, а не подставляет охлаждение экспериментального отдыха.
+Контроль при постояннойT совпал с аналитической ёмкостью до1e-6Ah.
+
+Численное уточнение старения r18 обнаружило до.018583Ah разницы между
+1800s/300s(RTP) и300s/60s, поэтому r10-квалификация не переносится на новый
+закон. Готовится полная подробная серия r6(thermal)/r3(joint) для63 ячеек.
+Перед новой проверкой выделен бюджет сжатия входа.005Ah (5% рабочего допуска
+.1Ah), ODE и баланс проверяются отдельно. Старый r18 его не проходит.
+На072 подготовка остановилась из-за3.22908e-5Ah разницы соседних зарядовых
+бинов: перегруппировка арифметики календарного времени меняла принадлежность
+граничного отсчёта. Исправлено: `counter_times` сохраняет точный порядок
+absolute+seconds-origin старой зарядовой гистограммы, календарные интегралы
+по-прежнему используют устойчивое относительное время. Полный заряд не
+менялся; допуск проверки не ослаблен. Подготовка072 после исправления прошла,
+незавершённый префикс отмечен отдельным interrupted-prefix.json.
+
+Ни одна новая ветвь не установлена в native/CUDA, ни один новый профиль не
+продвинут как validated. Полноценная общая калибровка ещё продолжается.
+
+
+### 20 ноября — NCR: раздельная обратная связь хранения/циклов и состав обучения
+
+r15/r16 завершены. Расширены искусственные границы поиска кинетики (a/b/tau),
+сами материальные запасы и ограничения баланса не меняются. r15 позволял
+отдельный вес обратимого L в обратной связи (P+wL)²; найден w≈1, результат
+почти совпадает с контролем r16. Эта гипотеза не дала полезного улучшения.
+На620 вторых разрядах29 fit-ячеек r16 RMS.108311Ah, максимум.519948Ah,
+449точек в.1Ah; r10 RMS.125191Ah, максимум.881367Ah,466точек в допуске.
+Это обмен средней/максимальной ошибкой, не однозначное улучшение каждой точки.
+Замороженные переносы r13/r16 сохранены: они по-прежнему имеют серьёзные
+ошибки на других физических ячейках. Не считать их принятыми.
+
+r17 добавил отдельный множитель k обратной связи календарного старения:
+Gcal=calendar_rate*(1/(D+d0)+k*b/a*(P+wL)²)*A. Равенство k=1 не следовало
+из данных. Обе ветви сохраняют один запас A/L/P; дополнительные потери и
+поправки по ID не добавлены. Предельные случаи и новый поток проверены
+Radau. r17 остановлен с сохранённым best при расширении состава обучения.
+r18 завершён по31 доступной publisher-fit ячейке (добавлены045/048),
+вторые разряды656точек: RMS.1053Ah, максимум.5197Ah,444в.1Ah. Это всё ещё
+кандидат. r19 дополнительно переоценивает два прежних температурных
+коэффициента электрического наблюдения от унаследованного seed.
+
+Важное исправление состава:079 была в обучении принятого ранее v2, что
+подтверждает model-ncr-diffusion-aging-20261120-r12/plan.json (fit117/079/081).
+Её нельзя объявлять новой независимой валидацией. r20 явно возвращает079
+к31 publisher-fit (всего32) через --legacy-fit-plan с SHA исходного плана.
+Publisher split не переписывается. Для новой проверки остаётся31 другая
+локальная ячейка, все37 final закрыты. `ncr_aging_split` запрещает открывать
+final даже при ошибочном наличии её в списке прежнего обучения; регрессия OK.
+Все первые повторы079 повторно характеризованы тем же замороженным common
+circuit; вторые в objective не входят. Начальная характеристика079/081/117/118
+проверена единым методом: прежние tau/R совпадают до округления, это не
+причина расхождения. Во всех новых отчётах необходимо сохранять различие
+publisher_role и фактического участия в текущем обучении.
+
+Уточнение единиц: глубина отдельного зарядного участка нормирована на3.25Ah,
+но вес положительного заряда наследует старую нормировку на3250Ah (тысяча
+номинальных циклов). Численные коэффициенты именно в этой координате;
+исправлена документация, данные и расчётная нормировка не менялись.
+Полные источники нового поиска и hashes компактных входов/targets записаны
+в plan/source. Монитор systemd активен, live/status указывает текущий поиск.
+Общие целевые тесты:27прошли; ещё12 старых электрических тестов прошли после
+задания их PYTHONPATH=scripts; дополнительно проверен запрет утечки final.
+
+
+### 20 ноября — продолжение общего NCR-поиска: численная производная и перенос
+
+r11 остановлен: штраф полного навязанного CC/rest продолжения после собственной
+отсечки модели доминировал над ёмкостью. r12 проверял фиксированное окно10–90%
+CC и свободный показатель восстановления; тоже не принят. Полные диагностические
+ошибки сохранены, экспериментальные точки не обрезаются. r13 использует первые
+ёмкости29 fit-ячеек и условные Q/tau/R с весом0.5; вторые разряды исключены из
+подбора. Потери вне.1Ah получают больший вес. r14 — альтернативный старт того
+же закона с иной температурной долей генерации/закрепления; исходный seed и
+преобразование сохранены в thermal-fixation-guide.json. Это поиск, не принятие.
+
+Найден численный дефект поиска: относительный diff_step=1e-4 на коэффициенте
+около нуля даёт шаг ниже точности интегратора. `bounded_difference` добавляет
+абсолютный масштаб max(1,abs(x)) и выбирает допустимую сторону границы. Это
+не изменение физического шага. Регрессия проверяет известный Якобиан около
+нуля и верхней границы при округлении отклика. Дополнительно независимо
+проверены произвольный показатель восстановления через Radau и сохранение
+полного аудита напряжения при узком окне целевой функции.19 целевых тестов OK.
+
+Замороженный промежуточный r10 оценён на34 других физических ячейках, включая
+32 development-check и2 пока не включённых publisher-fit. На одинаковых676
+вторых разрядах32 development-check RMS уменьшился с.362523Ah старого v2 до
+.237050Ah, в.1Ah попало438 вместо388. Это улучшение, но не успешная общая
+калибровка: максимум1.549664Ah. Данные уже использовались для разработки,
+поэтому это development-check, а не новая слепая валидация.37 final не открыты.
+Отчёт: data/development/ncr-thermal-transfer-20261120-r10.
+
+Сетка r10 проверена на018/117/081/042/129/114:1800s/300s(RTP) против300s/60s,
+совместная квадратура V/температуры/глубины зарядки также уточнена вдвое.
+Максимальное изменение ёмкости.000207757Ah; событие отсечки везде одинаковое,
+A/L/P неотрицательны, P монотонна, баланс до2.23e-16. Ужесточение допуска ODE
+1e-10→2e-11 дало до5.78e-15Ah на этих входах. Отчёт:
+data/development/ncr-thermal-refinement-20261120-r10. Это квалифицирует
+численное сжатие для данного кандидата, а не экспериментальную точность и не
+новое native/CUDA-ядро. Для окончательного кандидата проверка повторяется.
+
+
+### 20 ноября — расширение NCR закона на хранение и температуру, работа продолжается
+
+После отказа общего переноса r12 начат новый offline-кандидат. Исходный
+профиль v2, native/CUDA, FSRI и пользовательский module-4x4 не меняются.
+Добавлены календарная генерация повреждения и температурная чувствительность
+циклической генерации. Все источники по-прежнему переводят доступный запас
+A в L; затем L закрепляется в P либо восстанавливается в A. Убрано деление
+нагрузки на исчезающий запас1-P в новой ветви; старое ядро сохранено.
+Новые коэффициенты общие для физических ячеек, без поправок по ID/протоколу.
+
+`thermal_maturation.py`/`thermal_maturation_kernel.cpp` проверены независимо
+через Radau: календарная/циклическая нагрузка, отдых, неотрицательность,
+монотонность P и баланс A+L+P. Это offline-проверки, не CUDA-квалификация.
+Входы `ncr_thermal_inputs.py` сохраняют исходную положительную зарядовую
+квадратуру. Календарное время учитывается между записями: для хранения
+используется опубликованная температура и последнее измеренное напряжение;
+для прочих промежутков явно предполагаются последние измеренные условия.
+Промежутки и отсутствующие температурные каналы (например SetSoC114 с
+-273.16C) записываются в аудит; исходные файлы не исправляются. Замена
+отсутствующего температурного канала номинальной границей — допущение,
+не измерение. Неизвестная граница вызывает отказ.
+
+Входы r1 отвергнуты из-за потери точности при вычитании больших календарных
+дат. r2 вычисляет квадратуры в относительной координате при сохранении
+исходного абсолютного начала; моменты нормируются по своей длительности.
+r3 дополнительно использует зарядо-взвешенную температуру каждого интервала,
+r4 то же с предварительным укрупнением входа1800s/300s(RTP). Это сжатие
+измеренной нагрузки для поиска, не изменение физического шага native;
+кандидату ещё нужна проверка более подробного входа.
+
+Первый завершённый поиск `model-ncr-thermal-aging-20261120-r3` (7 fit-ячеек,
+только первые разряды) показал ложную идентификацию по одной ёмкости:
+первые разряды приближены, вторые расходятся до.63Ah. Проверка напряжения
+первых разрядов выявила RMS.33–.38V на117/042/018. Такой кандидат не принят.
+Добавлен `ncr_aging_voltage.py`: исходные отсчёты CC и последующего отдыха
+первых разрядов ограничивают баланс Q/диффузии/R. Выражение проверено на
+независимом точном решении двухобъёмной цепи. Выход за область запасов
+расширяется только в целевой функции и штрафуется, не допускается как
+принятый физический результат.
+
+Текущий поиск `model-ncr-thermal-aging-20261120-r4` использует12 publisher-fit
+ячеек и первые разряды (ёмкость + напряжение). Вторые разряды и другие
+физические ячейки остаются проверкой;37 final-ячеек закрыты. Параметры
+наследуются из r12 через сохранённый r3, а не сбрасываются. Подготовка
+широкой серии с новыми входами продолжается. Окончательная квалификация
+и запись лучшего нового профиля ещё не выполнены.
+
+Продолжение этой же работы: первые r4/r5 с прямыми напряжениями остановлены
+на плохом решении; best/source сохранены. В `ncr-thermal-targets-20261120-r1`
+по первым разрядам29 publisher-fit ячеек заново получены условные Q/tau/R
+тем же frozen common circuit. Это промежуточные координаты с неопределённостью,
+не прямые измерения и не параметры старения для отдельных ячеек. Два первых
+разряда012/009 не имеют достаточного отдыха для этой характеристики;
+они записаны отказами, остальные не потеряны. `ncr_diffusion_data.load`
+сохраняет прежний строгий режим; необязательный список boundary_refusals
+позволяет явно учесть такие отказы в новой серии.
+
+r7 (12 ячеек) и r8 (29) завершены без экспериментального принятия. r8
+добавляет температурную зависимость скорости закрепления L->P (p19),
+сохраняя положительные потоки и баланс A/L/P. Большинство мягких режимов
+приблизились, но вторые разряды горячего хранения018/096 имеют RMS.296/.410Ah,
+высокого SOC042 .324Ah и глубоких циклов081 .271Ah. Следовательно, этого
+расширения недостаточно. Тепловая ветвь и новая опция общей обратной связи
+календарной/циклической генерации проверены через независимый Radau.
+Выключенная новая ветвь в полном replay117 точно воспроизводит r7 (0Ah).
+Эквивалентная замена pow(x,2) на x*x ускорила контрольный offline replay018
+с.0334 до.0185s без изменения состояний; native/CUDA не затрагивается.
+
+Выявлено различие глубины циклов при сопоставимой нагрузке:129(L220,20C,
+2.5%) прошла2441 номинальных зарядов за440days с последней ёмкостью2.838Ah;
+081(L224,20C,80%)3044 за524days и1.946Ah. `ncr_charge_excursions.py`
+вычисляет причинный ход зарядного участка по исходным счётчикам и знаку
+тока, переносит его между файлами, сбрасывает при измеренном разряде.
+Будущая длина цикла и ёмкость-цель не используются. Проверяется общий
+степенной множитель(p20), а не поправки по ID/протоколу. Совместная
+квадратура сохраняет корреляции напряжения, температуры и хода заряда;
+charge ledger на29 fit-ячейках ~1e-16Ah, контрольные интегральные L1 ошибки
+экспозиции до.000214. Это численная проверка, не совпадение с опытом.
+
+r9 проверяет эту ветвь вместе с общей обратной связью генерации;
+r10 дополнительно разрешает разную чувствительность эффективного
+сопротивления к P и L(p21). Старое равенство сохраняется по умолчанию.
+Обе ветви — кандидаты; ни новый профиль, ни новое ядро в native не установлены.
+Для них готовятся отдельные физические ячейки и подробные входы300s/60s.
+Из71 ранее рассчитанной истории63 имеют подготовленные новые тепловые входы;
+8 смешанных/неописанных температурных режимов пока отказаны из-за отсутствующего
+канала температуры без однозначной номинальной границы. Эти отказы не
+подменены удачными прогнозами;37 final-ячеек по-прежнему закрыты.
+
+### 20 ноября — проверка переноса замороженной NCR r12 на всю открытую серию
+
+По запросу пользователя проверены все79 локальных незакрытых физических
+историй NCR. Общие коэффициенты старения, OCV и цепи не подбирались.
+Профиль v2 сохранил SHA `4a10e33db12b32686879a39f3120d8a499f614dddd1a4c47d17801493356670a`.
+Начальные tau/R новых ячеек характеризуются только по первому первому
+разряду прежним методом r5; Q этой характеристики не переносится в модель
+старения. Выделенный helper повторяет начальные характеристики четырёх
+старых ячеек до2.22e-16 относительной разницы. Все37 final-ячеек в split
+остаются закрытыми, включая локально доступные файлы final.
+
+Основной запуск: `data/calibration/model-ncr-frozen-transfer-20261120-r1`.
+Объединённый результат и графики:
+`data/development/ncr-frozen-transfer-assessment-20261120-r1`.
+71 история рассчитана,8 остались с отказами. Среди67 новых рассчитанных
+историй вторые разряды дают713/1414 точек в пределах .1Ah, RMS .516748Ah,
+max2.911307Ah. Вместе с четырьмя прежними:794/1504, RMS .501239Ah.
+Поздние первые разряды:736/1425 в допуске, RMS .507554Ah. Отдельно сохранены
+22 отказа отдельных первых и14 вторых разрядов по границам наблюдения;
+они не объявлены успешными предсказаниями.
+
+Полностью доступная серия вторых разрядов укладывается в .1Ah у15 ячеек,
+из них14 новых. Ещё111/127 имеют небольшую ошибку на рассчитанных точках,
+но пропуски вторых разрядов и поэтому не включены в этот счётчик.
+Хорошие переносы найдены в L03,L06,L202,L204,L205,L207 и отдельных ячейках
+L211/V206. Это не подтверждает все режимы: C06 существенно недооценивает
+потерю ёмкости (018:1.202Ah измерено против2.876Ah в конце), L35 тоже
+недооценивает старение, а высокозарядные L221/L220 его резко переоценивают
+(042:2.521Ah измерено против практически нулевого прогноза).
+Параметры остаются рабочей ограниченной аппроксимацией и candidate,
+общий экспериментальный перенос **не принят**.
+
+Ужесточение ODE tolerance пройдено у всех71 рассчитанных историй:
+max8.20835e-10Ah; P монотонен, запасы неотрицательны, сумма P/L/A сохранена.
+Отдельная проверка60/30s выполнена на27 новых историях, включая все16 новых
+ячеек с max ошибки рассчитанных вторых разрядов <=.1Ah. Все27 прошли,
+max3.82328e-5Ah. Папки `ncr-frozen-transfer-refinement-20261120-r1a/b/c`.
+Для прежних четырёх действует ранее сохранённая проверка r12. Это не
+проверка шага на всех71 историях и не квалификация CUDA. Ядро/коэффициенты
+совпадают во всех объединённых попытках; версии адаптеров сохранены отдельно.
+
+Исправлены границы адаптера проверки, без исправления исходных измерений:
+- Численная сетка напряжения явно расширяется для редких отсчётов013/028/088;
+  исходные значения и заряд сохранены, без clipping. Контроль102 при
+  диапазонах1..4.6,0..4.6,-1..4.6,-1..5V отличается максимум1.78e-15Ah.
+  Отрицательный единичный отсчёт028 не объявляется физически достоверным.
+- `observed_history_only` допускает смешанные/неописанные номинальные режимы
+  при расчёте по измеренной нагрузке. V212 остаётся без выдуманных номинальных
+  условий. Обычный адаптер подбора по режимам по-прежнему требует единственного
+  известного протокола. Доступ к final проверяется до чтения исходных данных.
+- У123 декодирование неоцениваемой ёмкости RTP45 нарушалось обратным шагом
+  часов .003565s. Для frozen RTP25 screen этот отказ сохранён отдельно,
+  вся измеренная нагрузка RTP45 оставлена в истории. Прежний предел проверки
+  часов .1s не менялся. RTP25, счётчики и исходное время не ослаблялись.
+
+Восемь оставшихся отказов не замаскированы:039/049/078/132 имеют расхождение
+хронологии нагрузки со счётчиками (с перекрытиями примерно22/24/22/6 дней);
+075 содержит обратный ход часов9.266s;120 недостаточно полных RTP25.
+У057 интегратор достиг100000 попыток на интервале.121 остановлена после
+327.9s без завершения после подготовки входа; её прогноз отсутствует.
+Последние ячейки проверены отдельно с пределом180s на попытку. Это лимит
+вычислительного времени, не изменение физического шага или закона.
+Все исходные отказы, входы и префиксы сохранены. Диапазонные повторы,
+смешанные режимы и поздняя проверка123 объединены с основным результатом
+по совпадающим SHA профиля и вычислительного ядра.
+
+Добавлены модули frozen campaign, initial characterization, assessment,
+refinement и plot. Целевые тесты адаптеров/модели прошли; контроль исходных
+четырёх ячеек и расширения сетки выполнен реальными replay. Рабочий
+module-4x4.json, FSRI и native/CUDA не изменялись. Монитор подключён к
+завершённой сводке, сервис `battery-electrical-monitor-20261120-r1.service`
+active. Реестр обновлён только новыми доказательствами при тех же параметрах:
+`ae8103f9b66f691b3e89a12cf62d4c8c85cf3d4f33d4474606ed61f56407671f`.
+
+Ориентир для следующего подбора: проверять календарную/температурную
+зависимость генерации и её зависимость от напряжения совместно на разных
+режимах. В текущем законе при нулевой нагрузке нет новой генерации, а
+beta13.09 даёт множитель3.70 на дополнительные .1V. Это объясняет, почему
+такую зависимость надо проверить, но не устанавливает единственную причину
+всех ошибок и не заменяет будущую калибровку.
+
+### 20 ноября — рабочее воспроизведение NCR, shared age excess r12
+
+После r10 проверены две отдельные гипотезы от сохранённого совместимого
+seed: r11 подбирает общий показатель D^n (16 параметров), r12 оставляет n=2,
+но отделяет общую возрастную добавку транспорта от начального разброса
+свежих ячеек (15 параметров). Никаких временных поправок, отдельных поздних
+коэффициентов по cell ID или изменения исходных измерений не добавлено.
+Fit117/079/081 first repeats,118 development check; second repeats не входят
+в objective. Final physical cells остаются закрытыми.
+
+Дополнительная r11 остановлена после~1330 вызовов objective: residual~4.773
+против4.726 у завершённой r12, при дополнительном параметре. Это **не**
+сошедшийся результат и не доказательство отсутствия лучшего оптимума.
+Checkpoint, prefix forecast, attempts, лог и early-stop.json сохранены;
+r11 не экспортирована и не использована в рабочем профиле. Критерий выбора
+r12 — завершённый более простой fit и численная проверка, а не замена
+ошибки118 на более красивый общий график.
+
+r12 завершён с optimizer success: full cost11.16573746. RMS вторых разрядов
+117/079/118/081=.019154/.066758/.047221/.076834Ah; max соответственно
+.040816/.168242/.112448/.119081Ah. В допуске .1Ah81/90 точек (r10:79/90).
+Превышения0/2/1/6. У117 все8 значимых изменений >=.03Ah направлены верно;
+у118 по-прежнему одно из7 направлений пропущено. У118 RMS немного хуже r10,
+это не скрыто улучшением других ячеек. Temporal development forecast079/081
+по-прежнему не проходит: first-capacity RMS .17798/.54051Ah. Это рабочая
+условная аппроксимация, а не подтверждённый свободный прогноз старения.
+
+Численная проверка r12: независимые локальные ODE max1.071e-11,
+полный tolerance refinement max1.563e-10,60/30s forcing refinement
+max.000114219Ah; повтор параметров max1.78e-15, балансы P/L/A соблюдены,
+P монотонен. `data/development/ncr-diffusion-aging-qualification-20261120-r12`.
+Reference sampled (362–365 локальных интервалов на ячейку), не полный
+независимый ODE прогон минутной истории. Native/CUDA не менялись.
+
+Выделены `diffusion_aging_observation.py` (единые формулы Q/tau/R) и
+`diffusion_aging_model.py` (замороженные коэффициенты, history/discharge).
+Рефакторинг отдельно повторил r10 до машинной точности. Добавлен
+`ncr_diffusion_replay.py`: самостоятельный запуск без оптимизатора,
+история от исходного первого измерения; из conditional characterization
+использует только начальные tau/R каждой ячейки. Начальные напряжения и
+медианные температуры проверочных разрядов остаются измеренными границами.
+Это не непрерывный lifetime solver и не квалификация его энергетики.
+
+`ncr_diffusion_profile.py` экспортирует только проверенный набор с совпадением
+SHA параметров/входов; существующие профили не перезаписывает. Новый файл:
+`examples/battery-models/panasonic-ncr18650b-diffusion-aging-research-v2.json`.
+Record `acbb819c940a8627a704ce561b00651d00635ccff971a9a7c6ec42fa034d5da8`,
+candidate, отдельная совместимость thermal-shared-age-excess. v1 сохранён.
+Все ограничения, превышения и провал прогноза включены в профиль/реестр.
+
+Самостоятельный полный replay четырёх ячеек/обоих разрядов совпал с
+проверенным r12 до2.194e-13Ah:
+`data/calibration/model-ncr-frozen-replay-20261120-r12`.
+В монитор подключён этот завершённый replay; stage показывает81/90 и max.
+Сравнительный график/проверка:
+`data/development/ncr-working-model-review-20261120-r1/`.
+Сервис `battery-electrical-monitor-20261120-r1.service` active.
+
+В Simulator удаляются записи кэша умерших историй; размеры forcing и времени
+проверяются до вызова native pointer API. Проверены независимый ODE,
+сохранение запасов, температурная нормировка начального транспорта,
+нецелый показатель, отсутствие возврата Q при восстановлении L и отсутствие
+изменений входов.66 целевых тестов прошли, после дополнительной защиты
+размеров прошли18 тестов maturation/frozen model (всего67 различных).
+Пользовательский module-4x4.json не менялся; SHA
+`0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d`.
+
+### 20 ноября — форма NCR, r7–r9 и обнаруженная ошибка усреднения нагрузки
+
+**Итог r10:** подбор завершён с optimizer success, затем заморожен и отдельно
+проверен. RMS вторых разрядов117/079/118/081:
+.018864/.072718/.043963/.082420Ah; max:
+.042922/.187538/.112084/.127265Ah; превышений .1Ah:0/2/1/8.
+У117 все8 изменений >=.03Ah направлены верно; амплитуда восстановления
+около day183–210 всё ещё занижена. У118 пропущено1 из7 направлений,
+особенно проблемна ранняя температурная точка. У079/081 правильное
+направление падения не означает совпадение уровня. Temporal-prefix прогноз
+081 по-прежнему плох (RMS~.806Ah); успешной экстраполяции нет.
+
+Окончательное tau восстановления .028907day=41.626min (промежуточные75min
+не являются итоговыми параметрами). Численная проверка r10 на60/30s
+по обоим разрядам: max .000126221Ah; независимые локальные ODE max
+1.36e-11; полный tolerance refinement max1.97e-10; повтор параметров
+совпал до3.78e-15. Балансы и монотонность P прошли. Отчёт
+`data/development/ncr-diffusion-aging-qualification-20261120-r10/report.json`.
+56 целевых тестов прошли. Native/CUDA не квалифицированы и не изменены.
+
+Сохранён новый отдельный кандидат
+`examples/battery-models/panasonic-ncr18650b-diffusion-aging-research-v1.json`,
+record `93ecd69f4733f211a09d707a947546cbfd23978b3fc3de60c57e9c23ee0bd11c`.
+В нём полные коэффициенты, common электрические параметры, границы
+применимости, source hashes, все превышения и провал прогноза. Индекс
+указывает на него как совместимый development seed, НЕ validated default.
+Старые профили сохранены. Монитор остаётся открыт на завершённом r10;
+сравнение формы: `model-ncr-diffusion-aging-20261120-r10/shape-comparison.png`.
+
+Продолжено после замечания пользователя о падении–восстановлении–падении117.
+r7: температурная поправка в произведении с возрастным множителем;
+RMS вторых разрядов117/079/118/081=.02566/.07019/.02723/.08572Ah.
+r8 добавил разности соседних first-repeat ёмкостей в objective (шкала .03Ah);
+RMS=.02314/.07622/.03849/.08259Ah. Эти разности коррелированы с основными
+остатками и не объявляются независимыми измерениями.
+
+r9 разделил температурный вклад свежего транспорта и положительную
+возрастную добавку: factor=exp(theta*x)+expm1(age_factor), x=298.15/T-1
+относительно общей опорной температуры. Параметров сверх r8 не добавлено.
+Результат вторых разрядов117/079/118/081: RMS=.02110/.07226/.05512/.08766Ah,
+max=.04161/.18635/.11362/.13990Ah. У117 все8 изменений >=.03Ah имеют
+правильное направление; у контрольной118 одно из7 направлений пропущено.
+Улучшение формы117 не компенсирует ухудшение118 и превышения допуска других
+ячеек. Ни один вариант не объявлен валидированным. 081 остаётся fit,
+118 development check, все final cells закрыты.
+
+Проверка замороженного r8 выявила важную численную зависимость: переход
+45→22.5min в истории нагрузки меняет ёмкость079 на .03402Ah (117=.00266,
+118=.00284). В подборе tau обратимого повреждения упёрлось в .02day;
+усреднение нагрузки по45min уже нельзя считать достаточно точным.
+Подбор дополнительных химических параметров приостановлен до проверки
+разрешения входной истории. Начата подготовка разреженных минутных входов
+с исходными временами, точными границами reference и сохранением всех
+зарядовых/вольтажных моментов. Это изменение представления данных,
+не удаление импульсов нагрузки и не новый физический коэффициент.
+
+Независимый DOP853 на081 оборвался из-за 0/0 в собственной норме ошибки
+при остатке L порядка1e-170. В reference введена нормированная координата
+только для практически исчезнувшего ненагруженного L; само L сохраняется,
+уравнения и C++-решатель не изменены. Отдельная проверка1e-160…1e-300
+совпадает с аналитическим пределом постоянного P. Сохранён неудачный
+qualification-r8; новая проверка r9 идёт в отдельную папку.
+56 целевых unit tests прошли; это offline-проверки, не CUDA qualification.
+
+После исправления reference полный r9 coarse replay прошёл на4 ячейках:
+максимальное отличие состояний от независимого ODE1.05e-10. Уточнение
+входов45→22.5min меняет079 на .04153Ah, следующий переход22.5min→60s
+ещё на .03455Ah. Старые45/22.5min inputs имеют одинаковые voltage bins
+.00625V; новые60/30s — .003125V. Поэтому последний переход одновременно
+уточнял квадратуру напряжения, а финальное сравнение60→30s меняет только
+временные интервалы. Финальный max по обоим разрядам117/079/118/081:
+3.86e-6/1.033e-4/4.67e-6/3.31e-5Ah, меньше численного допуска .001Ah.
+Полный replay с вдвое более строгой ODE tolerance: max state1.80e-10;
+362–365 независимых локальных ODE проверок наячейку: max1.07e-11.
+Суммы положительной/абсолютной взвешенной нагрузки117 при beta0/5/15
+между60/30s совпали до2.14e-14. Разреженный формат не теряет нагрузку.
+Отчёты `ncr-diffusion-aging-refinement-20261120-r1/r2`, inputs-r3/r4.
+
+Запущен r10 от замороженного r9 на минутных inputs-r3; физическая семья
+не меняется. Шкала first-capacity residual .05→.03Ah, чтобы косвенные
+Q/tau/R оценки не перевешивали непосредственно измеренную ёмкость.
+Изменения соседних ёмкостей остаются со шкалой .03Ah. 118 не включена
+в objective. Точные endpoint состояния кэшируются только при полностью
+совпадающих параметрах ODE/нагрузки и границах; соседние параметры не
+аппроксимируются. Это ускоряет observation-only разности оптимизатора.
+
+Дополнительно прочитан publisher PDF из Zenodo7896429, MD5 совпадает с
+manifest:9ff2e0a534cd5f9b1b3ca54b1701c4dd. Описана климатическая камера
+с forced-air cooling; T load-profile таблицы обозначает среднюю температуру
+камеры. Место крепления канала `temperature` в этом описании не подтверждено.
+Поэтому выражение «измеренная температура оболочки» в предыдущих записях
+этой серии — рабочая интерпретация, не установленная геометрия датчика.
+У117 first discharge day32 канал растёт25.70→35.14C, у118 на соответствующем
+checkup25.49→26.11C при сходном токе и ёмкости. Само по себе это не доказывает
+неисправность датчика или смену границы: точка118 НЕ удалена и остаётся
+проверкой модели. Температурная ветвь остаётся условной гипотезой наблюдения.
+
+### 20 ноября — продолжение NCR: наблюдаемая ёмкость, форма восстановления и температура
+
+После разрешения продолжить завершены ещё два подбора. В r4 явно включена
+081: в исходном глобальном split она fit, хотя предыдущая локальная серия
+удерживала её как development check. Теперь fit117/079/081, check118,
+все final physical cells по-прежнему закрыты. Никакого объявления081
+независимой проверкой после этого нет. Temporal75/25 — development forecast,
+не pristine validation: унаследованные seeds уже видели поздние fit-точки.
+
+`model-ncr-diffusion-aging-20261120-r4` дал RMS второго разряда
+117=.0311,079=.1051,118=.0290,081=.1018Ah. Следующий r5 добавил в objective
+ёмкость ПЕРВОГО разряда до собственной2.5V отсечки (шкала .05Ah), сохранив
+first-repeat Q/tau/R как дополнительные наблюдения; второй разряд не входит
+в objective. RMS079=.0688,118=.0285,081=.0845Ah, но max079=.1939 и
+max081=.1273Ah: одного среднего допуска недостаточно. Есть несовпадение
+формы, на которое пользователь отдельно указал по117: падение, восстановление,
+затем новое падение вместо гладкой средней линии.
+
+Векторный `charge_diffusion.cutoff_batch` ускоряет только независимые корни
+CC-отсечки. Два бракета сохраняют физическую область U(z), без экстраполяции
+ниже0. На180 сохранённых электрических случаях max отличие от отдельных
+Brent roots2.32e-13Ah, события совпали; измеренное время .0057 против .339s.
+Отчёт `data/development/ncr-batch-cutoff-qualification-20261120-r1`.
+Это локальное ускорение offline-подбора, не ускорение native газовой части.
+
+Для отдельной гипотезы добавлена необязательная степень generation_power
+в b*D^n, с неизменным default2. Компилируемый C++ и независимый DOP853
+проверены для n=1,2.7,7, включая монотонность P и баланс A+L+P.
+16 тестов maturation/charge_diffusion прошли. r6 (seedr4, свободная степень,
+те же три fit-ячейки) остановлен после замечания пользователя о форме;
+prefix, прогноз и текущие кривые сохранены. Его поздний prefix-прогноз081
+не улучшился. Эта гипотеза не принята и не установлена в native.
+
+Аудит показал пропуск в электрическом наблюдении: RTP25 — название протокола,
+а не постоянная измеренная температура оболочки. У117 на first-repeat day57
+28.17C/3.0369Ah, day183 34.42C/3.1128Ah, day210 34.49C/3.1078Ah,
+day228 29.69C/3.0371Ah.118 показывает похожую последовательность.
+Нельзя автоматически назвать весь подъём обратимым повреждением:
+проверяется также температурный вклад в доступную ёмкость до отсечки.
+Сохранён полный аудит всех4 открытых ячеек в
+`data/development/ncr-nonmonotonic-temperature-audit-20261120-r1`.
+
+r7 запущен от законченного r5 с прежним квадратичным feedback. Новые общие
+поправки log(tau)/log(R) пропорциональны 298.15/T-1 с неотрицательными
+коэффициентами. Начальные tau/R разных ячеек нормализуются к общей обратной
+температуре прежде чем влиять на скорость старения. Используется измеренная
+медианная температура каждого разряда; это условное наблюдение, НЕ замкнутый
+тепловой расчёт. Медиана взята на фактическом экспериментальном интервале
+разряда, поэтому её нельзя выдавать за известную заранее температуру
+свободного прогнозного разряда. Сдвиг времени, поправка ёмкости по номеру
+дня или индивидуальные коэффициенты по ID ячейки не вводятся.
+
+### 20 ноября — аналитический потенциал, перенос заряда и проверка допуска 0,1 А·ч
+
+Продолжена калибровка после замечания об электрической отсечке. Добавлена
+offline-модель `charge_diffusion.py`: два обменивающихся объёма заряда,
+монотонный потенциал U(z)=a+b*z+c*ln(z+eps)-d*ln(1-z+eps), eps=1e-6,
+V=U(z_surface)+I*R0+vp_fast. Это эффективная аппроксимация переноса,
+не идентифицированная электродная химия. При отдыхе заряд только
+перераспределяется. Потери включают I²R, пассивную RC-ветвь и положительное
+диффузионное тепло J*(U_surface-U_bulk); энергия химического запаса — интеграл
+U по заряду. Никаких возвратов SOC, энергии или реагентов не добавлено.
+Native/CUDA, FSRI и пользовательский module-4x4 не изменены.
+
+Семейство `model-ncr-charge-diffusion-20261120-r1…r5` сохранено полностью.
+r1/r3/r4 не сошлись в строгом бюджете оптимизатора; r2 с eps=1e-3 имел
+нарушение области допустимых состояний и не принят. r5 использует eps=1e-6,
+допустимые координаты Q/tau и явно записанный ftol=1e-5. Старые результаты
+не переименованы в успешные. Общая OCV получена только по первым свежим
+разрядам117/079 с seed прежнего fresh-electrical-v1; f_surface=.3 фиксировано,
+fast_tau=3s. Q0=3.25Ah находится на верхней границе, коэффициент d — около
+нижней: параметры нельзя считать уникальной оценкой истинного химзапаса.
+
+`ncr_diffusion_data.py` сохраняет исходные токи, времена и напряжения.
+Короткие токовые выбросы081 не удалены: `driven_trajectory` интегрирует
+линейно интерполированный исходный ток. `ncr_diffusion_fit.py` характеризует
+каждый checkup по ПЕРВОМУ разряду (Q/tau/R), затем прогнозирует ВТОРОЙ без
+подбора его ёмкости. Общая OCV фиксирована. Это условная электрическая
+характеризация, а не прогноз старения. Начальный SOC определяется из
+измеренного напряжения после длительного отдыха с допущением равновесия.
+Ёмкость прогнозируется до собственной отсечки2.5V; малые колебания тока
+в этом отдельном CC-прогнозе заменены медианой. Графики напряжения на
+измеренной истории выключения нагрузки не следует путать с этим прогнозом.
+
+RMS ошибки второго разряда r5, А·ч:117=.02201,079=.07873,118=.02231,
+081=.00981. Максимумы соответственно .03712/.18563/.03937/.02936.
+Пользователь принял0.1Ah как рабочий допуск:84/90 точек укладываются,
+6 превышений относятся к079. Нельзя объявлять весь набор прошедшим только
+по RMS. Все90 принятых first-repeat решений находятся в физической области;
+у4 second-repeat принудительных waveform replay (2 у117,2 у118) область
+заканчивается раньше измеренного выключения. Они явно помечены, продолжение
+оптимизационной функции за границей не является физическим прогнозом.
+
+Сохранён candidate `panasonic-ncr18650b-charge-diffusion-research-v1.json`,
+record d40664f8753987c5982efd9e7d6e4319560be6287b31bf34814cde72529e79f7.
+`ncr_diffusion_qualification.py`:8 начальных/поздних случаев, независимый
+ODE против аналитической отсечки, max расхождение2.55e-10s; баланс энергии
+до2.19e-11J, отдых не создаёт заряд. 51 целевой тест прошёл, включая5 новых
+тестов переноса, произвольного тока, монотонного потенциала и баланса.
+Отчёт `data/development/ncr-charge-diffusion-qualification-20261120-r1`.
+Это offline numerical qualification, не native/CUDA или проверка универсальности.
+
+Затем `ncr_diffusion_aging.py` связал прежние maturation n2/load-surviving
+с Q=Q0*(1-P), log(tau)=log(tau0)+kP*P+kL*L,
+log(R0)=log(R00)+kR*(P+L). Подбор только по first-repeat параметрам117/079,
+сначала первые75% истории, затем вся fit-история; исходное состояние от
+первого записанного входа, без обнуления в C0. Second-repeat ёмкости не
+входят в оптимизатор.118/081 — уже открытые development checks; final sealed.
+Новые effective Q/tau/R не создают квалифицированного непрерывного
+энергетического баланса при изменении Q на протяжении жизни.
+
+Три законченные семьи `model-ncr-diffusion-aging-20261120-r1…r3`:
+
+| Семья | RMS117 | RMS079 | RMS118 | RMS081 | training forecast score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| r1, общий закон | .0331 | .1007 | .0322 | 1.0195 | 1.2713 |
+| r2, ограниченная положительная обратная связь | .0525 | .1482 | .0516 | .5756 | 1.4822 |
+| r3, начальный перенос каждой ячейки | .0381 | .0906 | .0545 | .6256 | 1.1699 |
+
+Ошибки ёмкости вAh; forecast score — безразмерная ошибка удержанных
+последних25% first-repeat Q/tau/R ТОЛЬКО fit-ячеек, не ошибка ёмкости081.
+r2 ограничивает b<=1e-5 и заново подбирает остальные коэффициенты. r3
+использует только первый checkup каждой ячейки: множитель нагрузки
+(tau_initial/tau_ref)^alpha и начальные относительные tau/R.
+Исходные tau079≈29.8s,081≈20.0s; R0 обоих≈.049Ω. Это условный прогноз
+после начальной характеризации, не слепой перенос. alpha≈5.999 упирается
+в верхнюю границу6, что требует осторожности, а не объявления нового закона.
+В конце r3 прогноз081=2.894Ah против1.946Ah: перенос НЕ прошёл. r1 даёт
+немедленную позднюю отсечку081 из-за чрезмерного R; формальное событие
+voltage_cutoff не означает успешного соответствия эксперименту.
+
+Временный выбор семьи по training forecast — r3; ни одна не принята как
+закон старения. Параметры, failed prefixes, acceptance.json, comparison.png,
+aging-comparison.png и aging-family-comparison.json сохранены. Монитор
+показывает r3 и явный статус failed transfer. Следующая задача — объяснить
+различный ход Q/переноса у079 и081 без подгонки поздних development исходов;
+хорошая условная электрическая характеристика не решает это сама по себе.
+
+Дополнительная проверка r3 в
+`data/development/ncr-diffusion-aging-qualification-20261120-r1` завершена:
+независимый DOP853 против C++ на всех4 входных историях, max расхождение
+доли состояния1.25e-14. Удвоение разрешения времени/напряжения меняет
+прогноз ёмкости до1.02e-6Ah. Сохранённые параметры наблюдения воспроизведены
+до8.9e-16, P монотонен, запасы неотрицательны, сумма равна1. Значит большой
+разброс081 не объясняется численной погрешностью этого интегратора.
+Энергия lifetime с меняющимся Q и native/CUDA этим не квалифицированы.
+
+### 20 ноября — явная электрическая отсечка вместо отождествления Ah и повреждения
+
+По замечанию пользователя добавлен отдельный offline observation operator
+voltage_cutoff.py, использующий уже принятую пассивную схему Кирхгофа:
+V=U(z)+I*R0(z)+sum(vp), Cj*dvp/dt=I-vp/Rj, dz/dt=I/(3600*Q).
+Знак I положителен при зарядке. Состояния RC на постоянном токе аналитические;
+первое пересечение порога ищется в скобке. Q задаётся вызывающей стороной,
+а не подставляется из измеренной ёмкости оцениваемого разряда. После отдыха
+меняется напряжение RC, но не SOC/заряд. Джоулево тепло, энергия конденсаторов,
+работа источника и клемм учитываются раздельно через прежний polarization.ledger.
+Конец области таблицы OCV — отдельный отказ применимости, НЕ достижение отсечки.
+Это ещё не замена observation в lifetime optimizer: шкала OCV должна сначала
+пройти проверку у отсечки. Native/CUDA/FSRI не менялись.
+
+Сохранены параметры fresh-electrical-v1 (record9f50f3744a5fe58386ca402723c6af3403fcc16c6ab2f960b82a8bb159f18fe2),
+без подбора и изменения chemistry. ncr_cutoff_response.py проверил первые и
+последние вторые RTP25 разряды уже открытых079/081, final sealed. Данные:
+data/development/ncr-voltage-cutoff-20261120-r1/report.json и comparison.png.
+Это условный CC диагностический расчёт с нулевыми RC после длительного
+предшествующего отдыха, не непрерывный lifetime replay. Медианный ток заменяет
+малые колебания; ошибка интеграла против source capacity <=.000156Ah.
+
+Во всех четырёх случаях старый fresh profile упирается в z=0 при2.9147V,
+не достигая экспериментальной отсечки2.5V. Его Q=3.14623Ah ранее был осью
+начальной полезной1C ёмкости, а не измеренным полным запасом. Поэтому эта
+шкала пока непригодна для вывода о количестве оставшегося вещества.
+На поздних079/081 в момент экспериментальной отсечки fresh circuit даёт
+3.6516/3.3109V. Это ожидаемая неудача экстраполяции свежих импедансов,
+а не результат нового подбора старения. Изменять закон повреждения ради
+компенсации этого расхождения не стали.
+
+46 целевых тестов прошли, включая6 новых: аналитическая омическая отсечка при ненулевом запасе,
+релаксация без возврата заряда, независимое ODE Кирхгофа и refinement,
+заряд/мгновенная отсечка, явная граница области и проверка пассивности.
+Реальный CC replay: max energy residual5.3e-12J; шаг поиска1/.5s даёт тот же
+domain endpoint (это не квалификация сложного aged cutoff). Предыдущие
+исследовательские законы и профили сохранены, пользовательскийmodule-4x4
+не изменён. Следующий этап: идентификация электрического отклика по
+разрядам и релаксациям перед новым совместным lifetime fit.
+
+### 20 ноября — частично обратимое повреждение, закрепление и аудит отсечки
+
+Продолжена новая гипотеза пользователя: всё новое повреждение сначала
+поступает в L; затем рекомбинирует либо закрепляется в P. D=P+L, A=1-D.
+Изолированный offline-закон (не native/R1):
+G=(a/(D+d0)+b*D²)*q_positive_weighted*A;
+Pdot=f*L/tau; recovery=(1-f)*(1-P)^n*L/tau;
+Ldot=G-Pdot-recovery. P монотонен, D может убывать. A+L+P=1.
+Для n=0 при снятой нагрузке аналитически L=L0*exp(-t/tau),
+P∞=P0+f*L0: восстановление неполное, новая порция повреждения не делится
+мгновенно. n=1/2 дополнительно ослабляют рекомбинацию по мере накопления P.
+Четвёртая проверенная семья делит q на ПРЕДСКАЗАННОЕ 1-P, проверяя
+относительную нагрузку на сохранившуюся часть. Измеренная ёмкость никогда
+не подставляется в траекторию состояния. Тепло, SOC и израсходованное
+вещество не восстанавливаются; thermal/native/FSRI не менялись.
+
+Код: maturation.py, maturation_kernel.cpp, maturation_fit.py,
+maturation_qualification.py, maturation_cutoff_audit.py. Общий fit получил
+optional parameter_bounds без изменения старых границ по умолчанию.
+Начальные a,b,d0,beta и масштаб времени перенесены из paired-access-r2;
+семантика старого kappa не использована как фиксация. Далее seeds перенесены
+из завершённых fits новой семьи; каждый новый закон пересчитывает состояния
+и оценки. Fit117/079, exposed checks118/081, final sealed. Exact-endpoint
+inputs ncr-repeat-access-inputs-r1/r2 проверены:24 файла совпали с manifests.
+Источник времени, paired RTP25 contrast и input-selected rest objective
+сохранены. Prefix первые75%, прогноз последних25% training references.
+
+Ранний model-ncr-maturation-20261120-r1 остановлен после сохранённого
+prefix решения ради sparse input acceleration. r2 повторяет его с теми же
+физическими числами. Разреженные матрицы меняют только способ вычисления
+той же voltage quadrature: реальные данные117, beta0/6.87/15, maxdiff
+5.56e-17; примерно10x ускорена именно свёртка входа, не вся калибровка.
+На константной семье r2 третий full start исчерпал500 evaluations;
+он отклонён. Два предыдущих converged full starts сохранены и практически
+совпадают; отчёт заново построен из них. r3 также сохранил failed start,
+он не участвовал в выборе. Финальная процедура теперь записывает отказ
+отдельного старта, не выбрасывая успешно завершённые. Новые r4/r5 используют
+два перенесённых старта full fit. Архивные исходники и логи сохранены.
+
+Завершены четыре семьи:
+- r2,n=0: forecast joint11.2096pp; lifetime RMS117/079/118/081
+  1.531/2.997/1.511/29.402pp;081 final.25366Ah.
+- r3,n=1: forecast8.2659pp; RMS1.598/2.301/1.585/32.320pp;
+  081 final.03644Ah.
+- r4,n=2: forecast6.0444pp; RMS1.648/1.841/1.641/32.697pp;
+  081 final.01126Ah.
+- r5,n=2 плюс нагрузка/(1-P): forecast3.7372pp;
+  RMS1.556/1.316/1.554/32.998pp;079 final.83716Ah vs.74252;
+  081 final.005587Ah vs1.945695Ah. Recovery079 .12006Ah vs.12653;
+  recovery081 .12241Ah vs.07693. Все начальные stock<=3.25Ah.
+Выбор r5 — ТОЛЬКО внутри этой семьи по training forecast. Это не успешный
+перенос и не замена старых validated профилей. Full/prefix d0 достигает
+верхней границы. Нельзя объявить идентификацию физических коэффициентов.
+
+36 целевых тестов прошли: аналитическая неполная релаксация, память
+закрепления, начальное поступление в L, пределы f=0/1, независимый ODE,
+зависимость от P и нормировка нагрузки, sparse/dense и прежние27 тестов.
+Полные квалификации r2/r4/r5:
+data/development/ncr-maturation-qualification-20261120-r{2,4,5}.
+Для r5 SciPy DOP853 vs compiled максимум9.97e-13Ah; input refinement
+first endpoint максимум.00007205pp. Балансы в пределах округления,
+P монотонен. Это численная квалификация offline, НЕ совпадение с опытом
+и НЕ CUDA/native квалификация. Все прогоны завершены, GUI показывает r5
+с явной пометкой experimental transfer FAILED.
+
+Дополнительные аудиты:
+- ncr-maturation-load-audit-20261120-r1: к500days weighted-positive dose
+  при beta7 у079=18.76945, у081=23.97816 (+27.75%), хотя измеренная ёмкость
+  около.99813 vs1.99465Ah. У081 больше проходящего заряда, и монотонный
+  источник повреждения превращает это в чрезмерную потерю доступности.
+  Это диагностика входов, не доказанная причинная модель.
+- ncr-maturation-cutoff-audit-20261120-r1: в поздней второй RTP25 разрядке
+  обе ячейки отсекаются около2.5V при3.35A. Через300s отдыха079 достигает
+  3.80297V,081 —3.47309V. В начале истории:3.24646/3.22746V.
+  Onset apparent resistance поздно около.089/.0935ohm, но дискретные
+  интервалы измерений различны; это не точное сравнение чистых R0.
+  Различие восстановления напряжения у отсечки требует проверки
+  capacity observation через явный voltage-cutoff/поляризацию. Оно НЕ
+  доказывает, что вся потеря ёмкости обратима или что OCV сохранилась.
+  Четыре проверки не устранили ошибку переноса простой заменой закона D.
+
+Исследовательский профиль:
+examples/battery-models/panasonic-ncr18650b-maturation-research-v1.json;
+record44fafd618046dca725604e1d6ce7da0b58280859c8063bbd1eed08daa852aec8.
+Candidate, experimental_transfer_accepted=false, native_installed=false.
+Следующий обоснованный этап — согласовать наблюдаемую ёмкость с фактической
+отсечкой напряжения и поляризацией, прежде чем менять химический запас.
+module-4x4 и прежние профили не изменены. Payloads остаются игнорируемыми.
+
+
 ### 20 ноября — удаление результатов прогонов из всей Git-истории
 
 По отдельному запросу пользователя история локального репозитория очищена
@@ -19768,4 +23062,108 @@ R1 оценён сохранением интеграла k/(1+tau*k) вдоль
 ветви в GP не входят. Контроль времени начала, ширины выброса, второго
 события и плеча сохранён; плохой пик нельзя компенсировать хвостом.
 GUI следит за этой серией. Никакой профиль пока не объявлен откалиброванным.
+
+R64 full-chain smoke failed on a missing in-memory shared-calendar metadata
+flag (the actual existing simulator already used that flag). Fixed by carrying
+it into the in-memory frozen law; prefix preserved. R65 repeats the same
+zero-search check successfully:33cells,156355residuals,27 derivative columns,
+all centers agree. Full compute including frozen replay163.3s; not an
+experimental fit. `ncr-variational-qualification-20261121-r2` retains the
+matrix and linear direction audits. Expanding the passivation search ceiling
+has no local benefit and is NOT implemented. A capacity-priority continuation
+uses voltage residual normalization0.06->0.24V (relative capacity weight x4),
+without changing raw voltage or capacity observations. This is an objective
+weight, not a claim of voltage measurement uncertainty. The unchanged-weight
+linear model offers almost no further capacity improvement near this point.
+
+R66 is queued to start ONLY after r63 finishes naturally and only if r63 fails
+the development RMS gates. It reads the then-current best shared parameters;
+no old trajectory is reused. No stop action is performed by the queue. Same
+4GiB/no-swap/host-reserve guard and shared exclusive calibration lock. Final
+cells remain sealed, native defaults untouched. Campaign:
+`data/development/ncr-variational-recalibration-20261121-r1/`.
+
+## 2026-11-21 — Ready-made battery preset catalog (`examples/contracts/batteries/`) and open-dataset roadmap
+
+- **FSRI scope freeze**: Per user instruction, FSRI 30-cell self-heating runaway (`examples/contracts/fsri30-selfheat-selected-059.json`) is treated as sufficient as-is and left untouched; `examples/contracts/module-4x4.json` was also left completely untouched.
+- **Ready-made battery preset catalog (`battery-sim.battery` v1)**:
+  - Added deterministic exporter `scripts/export_battery_presets.py` producing 9 ready-to-use `battery-sim.battery` v1 presets plus `examples/contracts/batteries/catalog.json`:
+    `lg-inr18650hg2`, `panasonic-ncr18650b`, `panasonic-ncr18650pf`, `samsung-inr21700-30t`, `a123-anr26650m1-b`, `kokam-slpb533459h4`, `turnigy-graphene-5000mah-65c`, `lg-e66`, and `fsri30-18650-selfheat059`.
+  - Every preset uses `"provenance": {"status": "mixed"}` with SHA-256 source links and explicit separation of cell-identified parameters (25 °C / 40 °C ohmic resistance, nominal capacity, OCV midpoint, shell/contents thermal response) from disclosed engineering/FSRI proxy priors (unmeasured single-cell R1/R2 abuse kinetics, vent rupture, and single-cell pouch envelopes for Turnigy/E66). Fixture-specific convection coefficients (`fixture_h`, chamber `h`, module cold-plate rates) are excluded from the reusable battery contracts.
+- **Native contract editing & Experiment Editor integration**:
+  - Implemented `battery::apply_battery_model_preset` (`native/run/src/contracts/material_editing.cpp`), supporting both whole model-slot replacement and isolated single-cell assignment, updating equal-volume cylinder thermal approximations, local ports, conforming `local_equilibrium` pore gas volumes/channels, and explicit `vent_connections`, followed by full `scenario_from_json(compile_experiment(...))` validation.
+  - Added cached `BatteryCatalog` (`native/ui/include/battery_ui/battery_catalog.hpp`, zero per-frame disk I/O) and wired the `"Ready-made battery catalog"` selector into `ExperimentEditor` (`native/ui/src/editor/panels/models_panel.cpp`).
+- **Verification**:
+  - `python3 -m unittest tests/test_battery_catalog.py -v` passed (2/2, including determinism and positive inert-capacity / pore-headroom invariants).
+  - CTest: `experiment_contract`, `cuda_experiment_contract`, `cuda_example_imports`, `cuda_battery_catalog_presets` (all 9 presets + mixed HG2/30T 2-cell draft compiled and stepped on CUDA), `cuda_editor_workflow` (including 760×640 narrow-pane layout check), `editor_document`, and `battery_sim_editor_workflow_test examples/contracts/module-4x4.json --profile-idle` (0 idle copies/revisions) all passed.
+- **Open-access calibration dataset roadmap**:
+  - Cataloged priority public datasets closing remaining blind spots (cell-level FTRC/ARC thermal runaway & ejecta split, canister pressure & aged-SOH runaway, 75 Ah 2D pouch thermography, hard-can prismatic & logged-chamber 21700 datasets, 196-cell / 48-cell statistical aging) in `data/model-registry/public-datasets-roadmap-20261121-v1.json`.
+
+## 2026-11-21 — NREL / NASA Battery Failure Databank v2 acquisition and `LG INR18650HG2` S-FTRC runaway calibration (`hg2-nrel-ftrc-20261121-r1`)
+
+- **Raw experimental acquisition & provenance**:
+  - Acquired NREL / NASA Battery Failure Databank v2 (`data/experiments/nrel-battery-failure-databank-v2/raw/BatteryFailureDatabankV2.xlsx`, 693,570 B, SHA-256 `04bb4d940b0b924533ade98bf9a3873f5e0e87b97bb7d23aa3f61eaa6dfd026b`, DOI `10.1016/j.jpowsour.2024.234106`) with immutable manifest `data/experiments/nrel-battery-failure-databank-v2/source-manifest.json` and registered it in `data/model-registry/source-catalog.json`.
+- **Holdout split before fitting**:
+  - Reserved `ESRF18_Oct_Run104` (later test date `43766`) as the held-out check run before computing fit means on the 3 primary 100% SOC `LG 18650-HG2` S-FTRC runs (`ESRF18_Oct_Run103`, `ESRF18_Oct_Run105`, `ESRF18_Oct_Run106`; `OCV = 4.145–4.155 V`, ~911–970 W cartridge heater).
+- **Measured `LG 18650-HG2` S-FTRC observables vs prior FSRI-scaled proxy (`preset-v1`)**:
+  - Steel casing thickness (`Cell-Characteristics`): `150 µm` (`0.00015 m`) with no engineered bottom vent (`Bottom-Vent-Yes-No: No`; 2 of 4 runs experienced unplanned bottom breach under violent internal pressure), replacing the `200 µm` proxy and updating inner contents geometry to `r = 8.85 mm, h = 64.7 mm` (`V_contents = 15.92 cm³`, warm-chamber `C_contents = 63.68 J/K`).
+  - Fit means (`n = 3`): total corrected runaway enthalpy `64.44 kJ` (`59.49–74.17 kJ`), cell-body heat `8.75 kJ` (`13.6%`), vented ejecta/gas heat `55.69 kJ` (`86.4%`), unrecovered vented gas/vapor mass `9.75 g` (`4.20 g` volatile electrolyte + `5.55 g` R2 gas), pre-test mass `45.46 g`. The prior FSRI-scaled proxy (`preset-v1`) produced only `38.26 kJ` total (`12.69 kJ` body + `25.57 kJ` ejecta) and `3.51 g` gas/vapor — underpredicting HG2 runaway energy by ~40% and vented gas mass by ~2.8x.
+- **Held-out check (`ESRF18_Oct_Run104`) & CUDA replay**:
+  - Candidate component `examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json` (`data/calibration/hg2-nrel-ftrc-20261121-r1/report.json`) predicts `64.44 kJ` vs held-out `Run104` `63.34 kJ` (`+1.10 kJ` / `+1.74%`), body heat `8.75 kJ` vs `10.02 kJ`, ejecta heat `55.69 kJ` vs `53.32 kJ`, and gas/vapor mass `9.75 g` vs `10.69 g`.
+  - Updated `examples/contracts/batteries/lg-inr18650hg2.json` to `revision: "preset-v2"` (`qualification: "candidate"`, `provenance.status: "mixed"`). Adiabatic R1/R2 Arrhenius rate slopes remain explicitly disclosed priors because S-FTRC triggers cells rapidly with ~950 W heaters rather than adiabatic HWS-ARC self-heating.
+  - Verified on real CUDA (`cuda_battery_catalog_presets` in `native/tests/visualization/battery_catalog_presets.cpp`): 100% SOC `lg-inr18650hg2` heated by a 940 W wrap heater in an inert nitrogen plenum produces `8.755 kJ` net solid body heat (`10.855 kJ` gross R2 minus `2.100 kJ` latent evaporation), `55.690 kJ` vented gas/vapor chemical fuel (`64.445 kJ` net total), and `9.746 g` vented gas+vapor (`4.200 g` evaporated + `5.546 g` R2 gas) with energy/chemical ledger residuals `< 1e-8 J`.
+
+## 2026-11-21 — Unified multi-timescale `LG INR18650HG2` lifecycle synthesis (`hg2-unified-lifecycle-20261121-r1` -> `preset-v3`)
+
+- **Objective**: Assemble a single continuous `battery-sim.battery` v1 profile (`examples/contracts/batteries/lg-inr18650hg2.json`, `revision: "preset-v3"`) spanning working electro-thermal heating, multi-month cycling/calendar aging, quasi-adiabatic HWS-ARC self-heating & safety venting, and explosive thermal runaway & gas release without switching models across timescales.
+- **Four cell-specific sources synthesized**:
+  1. **Working electro-thermal (`-20 .. +60 °C`)**: Sustained 25 °C DC resistance `46.05 mΩ` (`hg2-kit-cycle-heat-candidate-20261119-r3.json`, agreeing within `0.8%` with McMaster `R0 + R1 = 46.43 mΩ` in `lg-inr18650hg2-25c-charge-validated-v2.json`), 7-knot monotone `temperature_log_response` (`-20 .. +60 °C` from McMaster `electrical-v3` + KIT warm ratio `0.8373`), `nominal_capacity_coulomb = 10800 C` (`3.0 Ah`), `charge_acceptance_fraction = 1.0`, `charge_conversion_per_nominal_charge = 1.0`, `C_contents = 63.68 J/K`, `contents_contact_h = 648.74 W/(m²·K)`.
+  2. **Cycling & calendar degradation**: KIT lifetime (`72–428 d`) `charge_degradation_per_nominal_charge = 8.88e-4` per nominal `3.0 Ah` positive charge throughput, `product_conductivity_ratio = 0.05` (fitted to aged `R0` factor `1.30–2.26` across 9 KIT physical cells), `~0.16%/yr` pure 25 °C thermal R1 storage loss, and temperature-gated `precursor_branch` (`phi(25 °C) = 0.013` -> `>98.5%` thermally inert SEI `S` during normal operation; `phi(T >= 121 °C) = 1.0` during thermal abuse).
+  3. **Quasi-adiabatic HWS-ARC self-heating & venting** (`data/experiments/hg2-ifpen-ineris-arc-2019/`, Nguyen et al., *World Electr. Veh. J.* 2019, 10(4), 79, DOI `10.3390/wevj10040079`, CC-BY 4.0): 100% SOC Stage 3 reversible duration `265.3 min` (measured `~267 min`), `1.50 MPa` gauge safety-vent opening at `165.2 °C` (measured `~165 °C` at `~6 °C/min`), Stage 4 runaway onset `T3` at `193.0 °C` (measured `~190 °C` at `48 °C/min`), Stage 4 burst `25.5 s` (measured `~28.5 s`), and zero-refit 50% SOC shift check (`366.3 min` duration, `T3 = 209.2 °C`).
+  4. **Full runaway calorimetry & casing** (NREL BFD v2): `150 µm` steel can, `28.20 kJ` net in-cell solid R2 heat (giving `623.5 °C` peak on isolated CUDA HWS-ARC vs `~615 °C` measured, accounting for non-ejected finite-volume solid mesh) + `36.24 kJ` vented gas/vapor fuel (`chemical_j_per_kg = 3.5 MJ/kg` preserved for mixed-pack compatibility) = **`64.44 kJ`** exact NREL S-FTRC total (`+1.74%` vs held-out `Run104`) and **`9.98 g`** vented gas+vapor on CUDA (`9.98 g` NREL 4-run mean).
+- **CUDA multi-regime verification (`cuda_battery_catalog_presets`)**:
+  - 2C charging + KIT aging (`180 s` at `25 °C`), autonomous zero-heater HWS-ARC from `160 °C` (`vent_opened = 1`, `T_peak = 623.5 °C`), and 940 W S-FTRC (`64.445 kJ` total, `9.979 g` gas+vapor) all passed on CUDA with energy/chemical residuals `< 1e-8 J`.
+
+## 2026-11-22 — Exact analytical 1-RC Thevenin relaxation in CUDA core and `LG INR18650HG2` `preset-v4` (`hg2-unified-lifecycle-20261122-r2`)
+
+- **Native CUDA 1-RC solver law (`ElectricalLaw` / `joule.hpp` / `CudaSolver`)**:
+  - Added optional paired parameters `polarization_resistance_fraction` ($\alpha = R_1 / (R_0 + R_1) \in [0, 1)$) and `polarization_tau_s` ($\tau_1 = R_1 C_1 > 0$) to `ElectricalLaw`, contracts (`scenario-v0.schema.json`, `battery-v1.schema.json`), `ExperimentEditor`, and live `ViewerWindow` inspector (`RC U1` and `I_R1`).
+  - Added per-cell transactional `polarization_current_a` ($z = I_{R1} = U_1 / R_1$), `polarization_voltage_v`, `polarization_energy_j`, and `step_polarization_energy_j` to `ElectricalState` (`electrical_a` / `electrical_b`), with zero extra per-voxel buffers and zero extra Kirchhoff CG solves.
+  - Implemented cancellation-free analytical integration (`rc_linear_segment`, `rc_current_interval`) of $\tau_1 \dot{z} + z = I(t)$ and $\int z(t)^2\,dt$ across piecewise-linear current profiles for arbitrary $\Delta t / \tau_1 \in (0, \infty)$ (no CFL penalty), exact step-averaged MNA branch coupling ($E_{\text{eff}} = E_{\text{emf}} + \varphi_1(\Delta t/\tau_1) R_1 z_0$, $R_{\text{eff}} = R_0 + (1 - \varphi_1(\Delta t/\tau_1)) R_1$) for `solved_dc` circuits, active rest-phase relaxation in `electrical_kernel` / `stability_kernel` while $z \ne 0$, and strict terminal work accounting ($Q_{\text{step}} + \Delta E_{C1} \le \text{budget}$) in `electrical_validate_kernel` and `source_kernel`.
+  - Preserved byte-for-byte checkpoint compatibility (`LegacyElectricalBytes` for non-RC `cuda-state-v6..v10`, `cuda-state-v11` with RC law check when RC is active) and fixed `rebase.cuh` legacy thermal/electrical struct serialization (`cuda_transaction` `unvented rebase` pass).
+- **`LG INR18650HG2` unified lifecycle `preset-v4` (`examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json`, preserving `v1`)**:
+  - Split `resistance_ohm = 46.05 mΩ` (KIT sustained cycling DC resistance) using McMaster validated `R0(25 °C, 50% SOC) = 20.19 mΩ` and `tau_s = 60.0 s` (`lg-inr18650hg2-25c-charge-validated-v2.json`): `polarization_resistance_fraction = 0.561602` (`R0 = 20.19 mΩ`, `R1 = 25.86 mΩ`, `tau_s = 60.0 s`), reconciling McMaster HPPC instantaneous series resistance with KIT multi-week DC calorimetry simultaneously.
+  - On a `10 A, 10 s` pulse at `25 °C`, CUDA active pulse heat drops from `46.05 J` (pure DC) to **`20.36 J`**, followed by **`+1.82 J`** post-pulse concentration-gradient relaxation during rest (`22.18 J` total, thermal residual `< 1e-8 J`), eliminating the `>2.1x` short-pulse overheat while keeping steady-state cycling, HWS-ARC (`T_peak = 623.5 °C`), and NREL S-FTRC (`64.445 kJ`, `9.979 g`) unchanged.
+- **Verification**:
+  - CTest (`11/11` passed): `cuda_joule` (partition invariance across 14 decades of $\Delta t/\tau$, 2000-substep Simpson check of Thevenin work-heat-storage identity, rapid zero-mean AC regen filter, CUDA 10 A pulse + 300 s rest, strict `flags=256` rejection), `cuda_circuit` (voltage-driven `(V-E)/R0 -> (V-E)/(R0+R1)` relaxation), `cuda_transaction` (`cuda-state-v11` bitwise restart + mismatched `tau` rejection + unvented rebase), `cuda_battery_catalog_presets`, `cuda_editor_workflow` (+ `--profile-idle`), `editor_document`, `experiment_contract`, `cuda_experiment_contract`, `cuda_shell_pressure_history`, `cylinder_joule_geometry`, `cuda_cylinder_joule`.
+  - Python unittest (`tests/test_battery_catalog.py`, `tests/test_hg2_nrel_ftrc.py`, `tests/test_hg2_unified_lifecycle.py`, `tests/test_experiment_schema.py`): all green.
+
+## 2026-11-22 — 3D CUDA 1-RC calibration & dynamic drive-cycle verification across `LG INR18650HG2` and all 7 remaining commercial presets (`hg2-cuda-1rc-20261122-r1`, `catalog-7cells-cuda-1rc-20261122-r1`)
+
+- **Strict split & contract discipline**:
+  - Zero sealed `final_validation` splits opened (`final_validation_opened = false` enforced via `Policy.allow_calibration_read`, `oxford.calibration_cells`, `ncr18650b.Source`, and `a123` `95k` fit).
+  - `examples/contracts/module-4x4.json` and `examples/contracts/fsri30-selfheat-selected-059.json` (`fsri30-18650-selfheat059` `preset-v1`) left completely untouched (`0` diff lines).
+- **1. `LG INR18650HG2` (`preset-v4`, `data/calibration/hg2-cuda-1rc-20261122-r1/report.json`, `scripts/calibrate_hg2_1rc_cuda.py`)**:
+  - Evaluated 4 variants (`dc_only_v3` `46.05 mΩ`, `r0_only` `20.19 mΩ`, `seed_1rc_v4` `[R_tot = 46.05 mΩ, R0 = 20.19 mΩ, R1 = 25.86 mΩ, alpha = 0.561602, tau = 60.0 s]`, and unconstrained `calibrated_1rc` `[R_tot = 48.18 mΩ, alpha = 0.519947, tau = 470.24 s]`) across **28 trajectories** (`4` McMaster warm `fit` HPPC/1C + `2` KIT oil-bath `fit` cycling windows + `20` McMaster `development_check` dynamic drive cycles `UDDS/HWFET/LA92/US06/Mixed1..7` at `25/40 °C` + `2` KIT `development_check` cycling windows) on the 3D finite-volume cylinder + `150 µm` steel shell mesh (`[2, 8, 2]`, 80 volumes) via `build/dev/battery_sim_thermal_replay`.
+  - **Empirical & physical selection**: `seed_1rc_v4` (`R0` from McMaster 10 s HPPC pulses + `R_tot` from symmetric KIT charge/discharge cycling where reversible entropic heat cancels, `tau = 60.0 s`) achieved the best overall 28-case accuracy on **both** 3D CUDA shell temperature and mid-SOC `[0.20, 0.85]` terminal voltage:
+    - All 28 cases mean shell RMSE: **`0.332 K`** (`0.391 K` RMS-of-RMSE) vs `0.516 K` (`dc_only_v3`), `0.343 K` (`r0_only`), and `0.345 K` (`calibrated_1rc`).
+    - 20 McMaster dynamic drive cycles (`development_check`): **`0.312 K`** vs `0.569 K` (`dc_only_v3`, **-45.2% error reduction**; `US06` high-rate: **`0.564 K`** vs `1.398 K` DC-only, **-59.6%**).
+    - 4 KIT oil-bath cycling windows: **`0.505 K`** vs `0.497 K` (`dc_only_v3`, within `8 mK`) and `0.697 K` (`r0_only`, which underheats continuous cycling by >40%).
+    - Mid-SOC terminal voltage RMSE: **`9.90 mV`** on fit (`vs 15.99 mV` DC, `46.05 mV` R0-only), **`15.46 mV`** across 19 dynamic drive cycles (`vs 56.21 mV` DC, `35.93 mV` R0-only), **`22.73 mV`** on `US06` (`vs 86.64 mV` DC), **`14.35 mV`** overall.
+    - Diagnostic note on unconstrained `tau = 470.2 s`: during constant-current `1C` discharge (`Cap_1C_25degC`), real cells exhibit endothermic reversible entropic cooling ($I T \partial U_{\text{oc}}/\partial T$) at high SOC; unconstrained fitting absorbed that reversible cooling by delaying $R_1$ turn-on to `470 s`, which degraded held-out dynamic drive cycles (`0.325 K`, `21.89 mV`) and KIT checks (`0.536 K`). Preserving `seed_1rc_v4` (`tau = 60.0 s`) avoids confounding reversible Peltier heat with diffusive RC relaxation.
+  - **Numerical checks**: 3D mesh doubling `[2, 8, 2]` (80 volumes) $\to$ `[4, 16, 4]` (448 volumes) gave `max_shell_discrepancy_k = 0.43 mK` on `551_US06_25degC` and `0.23 mK` on `551_Cap_1C_25degC`; `max_dt = 0.25 s` refinement gave `15.5 mK` (`US06`) and `2.7 mK` (`Cap_1C`); all CUDA thermal ledger residuals $\le 2.22 \times 10^{-9}\text{ J}$.
+- **2. Promotion & 3D CUDA verification of `1-RC` across the remaining 7 commercial catalog presets (`preset-v1` $\to$ `preset-v2`, `data/calibration/catalog-7cells-cuda-1rc-20261122-r1/report.json`, `scripts/calibrate_catalog_7cells_1rc_cuda.py`)**:
+  - Prior `preset-v1` contracts exported only instantaneous $R_0$, omitting 44%–86% of steady-state polarization resistance $R_1$. All 7 models now export calibrated/reduced `1-RC` parameters (`resistance_ohm` $= R_{\text{tot}}$, `polarization_resistance_fraction` $= \alpha$, `polarization_tau_s` $= \tau_1$) and passed 3D CUDA `battery_sim_thermal_replay` verification (`max_energy_residual_j < 9e-10 J`):
+    1. `panasonic-ncr18650pf` (`preset-v2`): exact `1-RC` (`R_tot = 56.32 mΩ`, `R0 = 31.79 mΩ`, `R1 = 24.53 mΩ`, `alpha = 0.435490`, `tau = 30.0 s`) + 6-knot `-20..+45 °C` table; 5 measured-chamber 25 °C drives (`US06/HWFTa/HWFTb/UDDS/NN`) mean 3D CUDA RMSE improved **`0.966 K` $\to$ `0.687 K`** (`5/5` improved; `US06`: `1.821 K -> 1.199 K`).
+    2. `samsung-inr21700-30t` (`preset-v2`): exact `1-RC` (`R_tot = 16.77 mΩ`, `R0 = 9.23 mΩ`, `R1 = 7.54 mΩ`, `alpha = 0.449412`, `tau = 20.53 s`) + 6-knot `-10..+40 °C` table; 6 McMaster 25/40 °C cases (`Cap_1C/US06/UDDS/HWFET/Mixed1`) mean 3D CUDA RMSE improved **`0.966 K` $\to$ `0.563 K`** (`6/6` improved; `US06`: `1.966 K -> 0.943 K`, `UDDS`: `0.410 K -> 0.284 K`).
+    3. `kokam-slpb533459h4` (`preset-v2`): exact `40 °C` `1-RC` (`R_tot = 48.78 mΩ`, `R0 = 27.05 mΩ`, `R1 = 21.73 mΩ`, `alpha = 0.445472`, `tau = 300.0 s`); 5 Oxford cases (`Cell1/Cell2/Cell6/Cell7/ExampleDC_C1`) mean 3D CUDA pouch RMSE improved **`0.418 K` $\to$ `0.408 K`**.
+    4. `turnigy-graphene-5000mah-65c` (`preset-v2`): exact `1-RC` (`R_tot = 4.288 mΩ`, `R0 = 1.564 mΩ`, `R1 = 2.724 mΩ`, `alpha = 0.635194`, `tau = 4.31 s`, slope `-0.0395/K`); 5 Mendeley 25 °C cases (`Dis_0p5C/Dis_2C/US06/Mixed2/Mixed3`) mean 3D CUDA pouch RMSE improved **`1.062 K` $\to$ `0.722 K`** (`5/5` improved; `Dis_2C`: `2.664 K -> 1.476 K`).
+    5. `panasonic-ncr18650b` (`preset-v2`): DC-preserving `2-RC -> 1-RC` reduction on `2_009` (`R_tot = 87.92 mΩ`, `R0_eff = 46.98 mΩ`, `R1_eff = 40.94 mΩ`, `alpha = 0.465656`, `tau = 77.01 s`; `3.06 mV` overpotential RMSE, `+0.14%` Joule error vs `-45.2%` for `R0-only`); RTP25 3D CUDA RMSE improved `4.701 K -> 3.147 K` (`2_009` fit) and **`4.149 K -> 2.693 K`** (`2_010` check).
+    6. `a123-anr26650m1-b` (`preset-v2`): DC-preserving `2-RC -> 1-RC` reduction on `95k/HPPC` (`R_tot = 42.47 mΩ`, `R0_eff = 5.80 mΩ`, `R1_eff = 36.67 mΩ`, `alpha = 0.863431`, `tau = 70.37 s`; `12.84 mV` overpotential RMSE, `+0.006%` Joule error vs `-47.4%` on HPPC / `-89%` on 1C for `R0-only`); 3D CUDA RMSE improved across all 3 `95k` cases (`Cap_1Ca`: `0.592 -> 0.489 K`, `Cap_1Cb`: `0.564 -> 0.501 K`, `HPPC`: `0.146 -> 0.105 K`).
+    7. `lg-e66` (`preset-v2`): DC-preserving `2-RC -> 1-RC` reduction on `31974_HPPC` (`R_tot = 2.830 mΩ`, `R0_eff = 0.814 mΩ`, `R1_eff = 2.016 mΩ`, `alpha = 0.712402`, `tau = 73.33 s`; `4.79 mV` overpotential RMSE, `+0.21%` Joule error vs `-46.0%` for `R0-only`) + 6-knot `-20..+40 °C` table; 5400 s 3D CUDA pouch HPPC calorimetry verified (`229.6 J` 1-RC vs `225.6 J` isothermal 2-RC reference vs `144.9 J` R0-only).
+- **Regression verification**:
+  - `python3 scripts/export_battery_presets.py`, `tests/test_battery_catalog.py` (deterministic + 1-RC invariants), `tests/test_hg2_unified_lifecycle.py`, `tests/test_hg2_nrel_ftrc.py`, and CTest (`cuda_battery_catalog_presets`, `cuda_editor_workflow` + `--profile-idle`, `experiment_contract`, `cuda_experiment_contract`, `cuda_joule`, `cuda_circuit`, `cuda_transaction`) all passed.
+
+
+
 

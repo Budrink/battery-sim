@@ -380,7 +380,8 @@ void CudaSolver::set_resistive_heater_power(std::size_t object, double power) {
     const auto& e = c.electrical;
     if (c.is_battery || c.conversion.enabled || !e.enabled || e.voltage_limited_current ||
         e.charge_acceptance_fraction != 0. || e.temperature_log_slope_per_k != 0. ||
-        e.temperature_log_response.count || e.charge_log_slope != 0. || e.resistance_ohm <= 0. ||
+        e.temperature_log_response.count || e.charge_log_slope != 0. ||
+        e.polarization_resistance_fraction != 0. || e.polarization_tau_s != 0. || e.resistance_ohm <= 0. ||
         e.min_resistance_ohm != e.resistance_ohm || e.max_resistance_ohm != e.resistance_ohm)
         throw std::invalid_argument("Controlled heater must be a fixed-R passive resistor");
     const double current = std::sqrt(power / e.resistance_ohm);

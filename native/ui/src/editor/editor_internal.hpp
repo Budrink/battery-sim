@@ -4,6 +4,7 @@
 #include "battery_ui/preview_updates.hpp"
 #include "battery_ui/opening_selection.hpp"
 #include "battery_ui/experiment_files.hpp"
+#include "battery_ui/battery_catalog.hpp"
 #include "editor/forms/heater_controller_panel.hpp"
 #include "editor/state/model_edits.hpp"
 #include "editor/help/editor_sections.hpp"
@@ -31,6 +32,9 @@ struct ExperimentEditor::Impl {
     bool browser = false, import_requested = false;
     std::string import_error;
     ExperimentFiles files;
+    BatteryCatalog battery_catalog;
+    std::size_t catalog_preset_index = 0;
+    std::string catalog_apply_error;
     // Panel drafts: editing a field must not change the compiled scenario yet.
     bool parallel = true, voltage_source = true;
     float source_value = 4.2f, emf = 3.65f;

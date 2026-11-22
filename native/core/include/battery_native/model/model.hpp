@@ -146,6 +146,10 @@ struct ElectricalLaw {
     // accepted precursor stock. R2 consumption removes this contribution.
     // Not total SOC, a throughput clock, a second mixture penalty, or U/I.
     double charge_log_slope = 0.;
+    // Optional 1-RC Thevenin relaxation: total steady-state resistance_ohm splits
+    // into instantaneous series R0 = (1 - alpha) * R and relaxing R1 = alpha * R
+    // with time constant polarization_tau_s = R1 * C1. Zero disables RC relaxation.
+    double polarization_resistance_fraction = 0., polarization_tau_s = 0.;
 };
 struct GasModel {
     static constexpr int maximum_pressure_iterations = 8192;

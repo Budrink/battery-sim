@@ -1,0 +1,175 @@
+{
+  "contents": {
+    "conversion": {
+      "activated_cp": 1000,
+      "chemistry": "r1-r2-r3",
+      "degradation_activation_j_per_mol": 80000,
+      "degradation_rate_per_s": 0.00011783188834291677,
+      "degradation_reference_k": 353.15,
+      "gas_chemical_fraction": 0.3,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "mass_kg": 0.02,
+      "net_heat_j_per_kg": 2300000,
+      "precursor_yield": 0.9,
+      "reactant_cp": 1000,
+      "reaction_activation_j_per_mol": 45000.0,
+      "reaction_rate_per_s": 5.604706511245948e-05,
+      "reaction_reference_k": 343.15,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1
+      ],
+      "residue_cp": 800,
+      "volatile_phase": {
+        "initial_mass_kg": 0.005,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "degradation_access_time_s": 240.0,
+      "internal_short": {
+        "enabled": true,
+        "onset_degradation": 0.45,
+        "full_degradation": 0.4505,
+        "discharge_time_s": 0.05,
+        "shared_cell_reservoir": true,
+        "degradation_limited": true,
+        "seed": 20261116
+      },
+      "full_charge_energy_j": 41472.0
+    },
+    "material_id": "unidentified-18650",
+    "thermal": {
+      "bulk_connectivity": {
+        "active_factor": 1.98,
+        "background_factor": 0.01,
+        "destroyed_active_factor": 0,
+        "destroyed_background_factor": 1,
+        "kind": "directed_geometry"
+      },
+      "conductivity_w_per_m_k": [
+        8.0,
+        8.0,
+        80.0
+      ],
+      "heat_capacity_j_per_k": 35.6
+    },
+    "electrical": {
+      "resistance_ohm": 0.035,
+      "reference_temperature_k": 298.15,
+      "min_resistance_ohm": 0.005,
+      "max_resistance_ohm": 0.5,
+      "nominal_capacity_coulomb": 11520.0,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "format": "battery-sim.battery",
+  "geometry": {
+    "dimensions_m": [
+      0.008796891749922806,
+      0.06464
+    ],
+    "kind": "cylinder"
+  },
+  "id": "fsri30-18650-selfheat059",
+  "provenance": {
+    "status": "mixed",
+    "notes": "User-selected FSRI 30-cell 18650 self-heating thermal-runaway constitutive profile (059) packaged as a reusable single-cell preset with a top vent and common gas-network volatile constants (liquid_cp=1800, vapor Qchem=3.5 MJ/kg) for multi-model editor compatibility. Byte-exact 30-cell fixture remains in examples/contracts/fsri30-selfheat-selected-059.json.",
+    "sources": [
+      "data/model-registry/records/86a5740ed243f02e84f00d3890330239cabb26c673d28b4a36950faa62675638.json#sha256=032fbdc68e5f0766c88f4806d656966d4d339250a4f63d12e7f101252629e69e",
+      "examples/contracts/fsri30-selfheat-selected-059.json",
+      "https://doi.org/10.5281/zenodo.7244850"
+    ]
+  },
+  "revision": "preset-v1",
+  "shell": {
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_connectivity_per_m2": {
+      "active_conductance_w_per_k": 6237.0,
+      "background_conductance_w_per_k": 1.5,
+      "damage_onset_k": 423.15,
+      "damage_rate_at_onset_per_s": 0.00010090290607050965,
+      "damage_temperature_scale_k": 100.0,
+      "destroyed_active_conductance_w_per_k": 0,
+      "destroyed_background_conductance_w_per_k": 45.4,
+      "destruction_damage": 1,
+      "endpoint_damage_weight": 0,
+      "geometry_reference_logit": -5.609052105851911,
+      "interface_damage_log_response": 21.16448001028808,
+      "kind": "directed_geometry"
+    },
+    "contents_contact_h": 499.99999999999983,
+    "damage_onset_k": 423.15,
+    "damage_rate_per_s": 0.01,
+    "damage_scale_k": 40,
+    "density_kg_m3": 7800,
+    "destroyed_conductance_factor": 1.0,
+    "face_materials": {
+      "+z": {
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "material_id": "steel-can-PROXY",
+        "damage_rate_per_s": 0.0,
+        "destroyed_conductance_factor": 1.0
+      },
+      "-z": {
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "material_id": "steel-can-PROXY",
+        "destroyed_conductance_factor": 1.0
+      }
+    },
+    "material_id": "steel-can-PROXY",
+    "seam_contact_h": 1000000.0,
+    "specific_heat_j_kg_k": 500,
+    "thickness_m": 0.0002
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 600000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.001,
+            "pressure_factor": 0.4
+          }
+        },
+        "area_m2": 0.00024311310398690536
+      }
+    }
+  ],
+  "version": 1
+}

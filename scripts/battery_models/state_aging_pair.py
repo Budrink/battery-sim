@@ -12,6 +12,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 from scipy.optimize import least_squares
+from scipy.sparse import coo_matrix, csr_matrix
 
 from .ncr18650b import counter_throughput
 from .ncr_two_rate_campaign import predict as old_predict
@@ -22,9 +23,36 @@ CELLS = [('L217', '2_117', 'fit'), ('L224', '2_079', 'fit'),
          ('L217', '2_118', 'development_check'), ('L224', '2_081', 'development_check')]
 
 
+class SparseHistogram:
+    """Accumulate each source test sparsely; memory follows observations."""
+    def __init__(self, shape):
+        self.shape=shape
+        self.parts=[]
+
+    def add(self, rows, columns, values):
+        part=coo_matrix((values,(rows,columns)),shape=self.shape).tocsr()
+        part.eliminate_zeros()
+        self.parts.append(part.tocoo())
+
+    def finish(self):
+        if not self.parts:return csr_matrix(self.shape)
+        parts=self.parts
+        result=coo_matrix((np.concatenate([p.data for p in parts]),
+                           (np.concatenate([p.row for p in parts]),
+                            np.concatenate([p.col for p in parts]))),shape=self.shape).tocsr()
+        self.parts=[]
+        return result
+
+
+def add_histogram(target, rows, columns, values):
+    if isinstance(target,SparseHistogram):target.add(rows,columns,values)
+    else:np.add.at(target,(rows,columns),values)
+
+
 def extract(protocol, cell, role, output, bin_days=.5, voltage_bin=.025,
-            include_prefix=False, include_discharge=False,voltage_moments=False,extra_days=()):
-    source = BASE / protocol / 'sources' / (cell + '.json')
+            include_prefix=False, include_discharge=False,voltage_moments=False,extra_days=(),sparse=False,
+            source_path=None,voltage_lower_v=None,voltage_upper_v=4.6):
+    source = Path(source_path) if source_path else BASE / protocol / 'sources' / (cell + '.json')
     data = json.loads(source.read_text())
     # Check published split BEFORE opening raw observations; never open finals.
     policy = json.loads(Path('data/model-registry/splits/panasonic-ncr18650b-vvirtual-v1-v1.json').read_text())
@@ -48,10 +76,15 @@ def extract(protocol, cell, role, output, bin_days=.5, voltage_bin=.025,
     edges = np.unique(np.r_[np.arange(history_start-start, end-start, bin_days), days,extra])
     # Absolute-load histories also contain brief discharge sag below2V.
     # Keep these increments instead of clipping voltage or deleting samples.
-    v_edges = np.arange(1. if include_discharge else 2., 4.60001, voltage_bin)
-    dose = np.zeros((len(edges)-1, len(v_edges)-1))
-    absolute_dose=np.zeros_like(dose)
-    moments={name:np.zeros_like(dose) for name in ('positive_m1','positive_m2','absolute_m1','absolute_m2')} if voltage_moments else {}
+    lower=(1. if include_discharge else 2.) if voltage_lower_v is None else float(voltage_lower_v)
+    upper=float(voltage_upper_v)
+    if not math.isfinite(lower) or not math.isfinite(upper) or lower>=upper:
+        raise ValueError('Invalid histogram voltage bounds')
+    v_edges = np.arange(lower, upper+.00001, voltage_bin)
+    shape=(len(edges)-1,len(v_edges)-1)
+    allocate=lambda:SparseHistogram(shape) if sparse else np.zeros(shape)
+    dose=allocate();absolute_dose=allocate()
+    moments={name:allocate() for name in ('positive_m1','positive_m2','absolute_m1','absolute_m2')} if voltage_moments else {}
     audits = []
     with h5py.File(raw, 'r') as f:
         for row in sorted(f['info'][:], key=lambda r: (float(r['startdatetime']), int(r['idtest']))):
@@ -76,10 +109,10 @@ def extract(protocol, cell, role, output, bin_days=.5, voltage_bin=.025,
             # retained capacity adapter; no interpolation of capacity targets.
             bi = np.searchsorted(edges, absolute[active]-start, side='left')-1
             vi = np.searchsorted(v_edges, v[active], side='right')-1
-            np.add.at(dose, (bi, vi), dq[active]/3.25/1000.)
+            add_histogram(dose,bi,vi,dq[active]/3.25/1000.)
             if voltage_moments:
                 dv=v[active]-(v_edges[vi]+v_edges[vi+1])/2
-                for order in (1,2):np.add.at(moments[f'positive_m{order}'],(bi,vi),dq[active]/3250*dv**order)
+                for order in (1,2):add_histogram(moments[f'positive_m{order}'],bi,vi,dq[active]/3250*dv**order)
             if include_discharge:
                 qnegative,_,_=counter_throughput(g['dischargecap'][:])
                 total=dq+np.diff(qnegative,prepend=0.)
@@ -88,37 +121,51 @@ def extract(protocol, cell, role, output, bin_days=.5, voltage_bin=.025,
                     raise ValueError('Invalid voltage for absolute-charge exposure')
                 ti=np.searchsorted(edges,absolute[selected]-start,side='left')-1
                 vv=np.searchsorted(v_edges,v[selected],side='right')-1
-                np.add.at(absolute_dose,(ti,vv),total[selected]/3.25/1000.)
+                add_histogram(absolute_dose,ti,vv,total[selected]/3.25/1000.)
                 if voltage_moments:
                     dv=v[selected]-(v_edges[vv]+v_edges[vv+1])/2
-                    for order in (1,2):np.add.at(moments[f'absolute_m{order}'],(ti,vv),total[selected]/3250*dv**order)
+                    for order in (1,2):add_histogram(moments[f'absolute_m{order}'],ti,vv,total[selected]/3250*dv**order)
             if active.any():
                 audits.append(dict(test=ident, label=row['expname'].decode(),
                     charge_ah=float(dq[active].sum()),
                     voltage_charge_mean_v=float(np.average(v[active], weights=dq[active])),
                     shell_charge_mean_c=float(np.average(temp[active], weights=dq[active]))))
+    if sparse:
+        dose=dose.finish();absolute_dose=absolute_dose.finish()
+        moments={k:v.finish() for k,v in moments.items()}
     positions = np.searchsorted(edges, days)
-    reconstructed = np.r_[0., np.cumsum(dose.sum(axis=1))][positions]*1000
+    reconstructed = np.r_[0., np.cumsum(np.asarray(dose.sum(axis=1)).ravel())][positions]*1000
     reconstructed-=reconstructed[0]
     retained = np.array([r['positive_nominal_charges'] for r in refs])
     discrepancy = float(np.max(np.abs(reconstructed-retained)))
     if discrepancy > .001:
         raise ValueError(f'Exposure disagrees with retained source: {cell} {discrepancy}')
-    old = json.loads((BASE/protocol/'frozen-candidate.json').read_text())
     y = np.array([r['capacity_ah'] for r in refs])
-    baseline = old_predict(old['parameters'], retained/1000, old['family'])*y[0]
-    np.savez_compressed(output/(cell+'-input.npz'), edges=edges, dose=dose,
-                        absolute_dose=absolute_dose,
+    retained_path = BASE/protocol/'frozen-candidate.json' if source_path is None else None
+    if retained_path:
+        old=json.loads(retained_path.read_text())
+        baseline=old_predict(old['parameters'],retained/1000,old['family'])*y[0]
+    histograms=dict(dose=dose,absolute_dose=absolute_dose,**moments)
+    payload={}
+    for key,value in histograms.items():
+        if sparse:
+            payload.update({key+'_'+field:getattr(value,field) for field in ('data','indices','indptr')})
+            payload[key+'_shape']=np.array(value.shape)
+        else:payload[key]=value
+    if retained_path:payload['baseline']=baseline
+    np.savez_compressed(output/(cell+'-input.npz'), edges=edges,
                         voltage=(v_edges[:-1]+v_edges[1:])/2,
-                        positions=positions, days=days, capacity=y, baseline=baseline,**moments)
+                        positions=positions, days=days, capacity=y,**payload)
     meta = dict(id=cell, protocol=protocol, split=role, original_role=data['split'],
                 raw=str(raw), raw_sha256=data['source_sha256'], derived=str(source),
-                derived_sha256=digest(source), retained_profile=str(BASE/protocol/'frozen-candidate.json'),
-                retained_profile_sha256=digest(BASE/protocol/'frozen-candidate.json'),
+                derived_sha256=digest(source), retained_profile=str(retained_path) if retained_path else None,
+                retained_profile_sha256=digest(retained_path) if retained_path else None,
                 condition=data['condition'], counter_max_error_nominal_charges=discrepancy,
                 bin_days=bin_days, voltage_bin_v=voltage_bin, tests=audits,
+                histogram_voltage_bounds_v=[float(v_edges[0]),float(v_edges[-1])],
                 history_prefix_included=include_prefix,absolute_charge_included=include_discharge,
                 voltage_moments=voltage_moments,
+                sparse_matrix_keys=list(histograms) if sparse else [],
                 extra_input_boundaries=len(extra),
                 initial_state_assumption='Fresh at first logged test; initial prior usage unknown' if include_prefix else 'Relative damage zero at first reference',
                 overlap_audit=[r for r in data['tests'] if r.get('overlap_previous_s', 0)>0])
@@ -130,6 +177,9 @@ def load_case(output, cell):
     meta = json.loads((output/(cell+'-input.json')).read_text())
     with np.load(output/(cell+'-input.npz')) as arrays:
         meta.update({k: arrays[k] for k in arrays.files})
+    for key in meta.get('sparse_matrix_keys',[]):
+        meta[key]=csr_matrix((meta.pop(key+'_data'),meta.pop(key+'_indices'),meta.pop(key+'_indptr')),
+                             shape=tuple(meta.pop(key+'_shape')))
     return meta
 
 

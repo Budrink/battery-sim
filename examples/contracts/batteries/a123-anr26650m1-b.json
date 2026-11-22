@@ -1,0 +1,174 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "a123-anr26650m1-b",
+  "revision": "preset-v2",
+  "provenance": {
+    "status": "mixed",
+    "notes": "A123 ANR26650M1-B 2.5 Ah LFP 26650 cylinder preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). 25 C 2-RC impedance from Borealis 23MFNE characterization is reduced to an optimal DC-preserving 1-RC law (R_tot = 42.47 mOhm, R0_eff = 5.80 mOhm, R1_eff = 36.67 mOhm, alpha = 0.863431, tau = 70.37 s; +0.006% Joule heat discrepancy vs full 2-RC, recovering the 86% diffusive LFP polarization heat missed by R0-only and improving 3D CUDA shell RMSE across HPPC/Cap_1Ca/Cap_1Cb to 0.105-0.501 K); WLTP aging retained separately. High-temperature R1/R2 parameters use a disclosed conservative lower-specific-heat LFP proxy prior, not a measured ANR26650M1-B ARC/FTRC test.",
+    "sources": [
+      "examples/battery-models/a123-anr26650m1-b-electrical-v1.json#sha256=147858e7170d3bf8c7f12dbd9f63dbe062c912cbde7259b991b5aa751cd6c91c",
+      "examples/battery-models/a123-anr26650m1-b-shell-response-v1.json#sha256=50262dbba796cd2598d49afef6dcacd26a725584d47a639ed55e6980a14983b8",
+      "examples/battery-models/a123-anr26650m1-b-aging-v3.json#sha256=5234567c785d0c7d7cb164245553c9cf42bb423e1e53d757da5c2c8dcf3d7b06",
+      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.01275,
+      0.0645
+    ]
+  },
+  "contents": {
+    "material_id": "a123-anr26650m1-b-lfp",
+    "thermal": {
+      "heat_capacity_j_per_k": 120.72589488950628,
+      "conductivity_w_per_m_k": [
+        2.1098336134475266,
+        2.1098336134475266,
+        16.878668907580213
+      ],
+      "bulk_connectivity": {
+        "kind": "directed_geometry",
+        "background_factor": 0.01,
+        "active_factor": 1.98,
+        "destroyed_background_factor": 1.0,
+        "destroyed_active_factor": 0.0
+      }
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.03818953504905961,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1062600.0,
+      "degradation_rate_per_s": 1e-06,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 80000.0,
+      "reaction_rate_per_s": 0.00015594988490846484,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 100000.0,
+      "precursor_yield": 0.42,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.5652173913043478,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.004582744205887153,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 29708.537866431336
+    },
+    "electrical": {
+      "resistance_ohm": 0.04247062,
+      "polarization_resistance_fraction": 0.8634314,
+      "polarization_tau_s": 70.3739,
+      "reference_temperature_k": 298.15,
+      "temperature_log_slope_per_k": -0.018,
+      "min_resistance_ohm": 0.002,
+      "max_resistance_ohm": 0.3,
+      "nominal_capacity_coulomb": 9000.0,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "shell": {
+    "material_id": "steel-can-prior",
+    "thickness_m": 0.00025,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    },
+    "contents_connectivity_per_m2": {
+      "kind": "directed_geometry",
+      "background_conductance_w_per_k": 5.0,
+      "active_conductance_w_per_k": 990.0,
+      "geometry_reference_logit": -1.4008710880338169,
+      "interface_damage_log_response": 4.44539352575724,
+      "damage_onset_k": 423.15,
+      "damage_rate_at_onset_per_s": 1e-07,
+      "damage_temperature_scale_k": 5.0,
+      "endpoint_damage_weight": 0.0,
+      "destruction_damage": 1.0,
+      "destroyed_background_conductance_w_per_k": 950.0,
+      "destroyed_active_conductance_w_per_k": 0.0
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1500000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.0015,
+            "pressure_factor": 0.4
+          }
+        },
+        "area_m2": 0.0005107051557491906
+      }
+    }
+  ]
+}

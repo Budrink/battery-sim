@@ -1,0 +1,1520 @@
+{
+  "parameters": [
+    0.3132506563558631,
+    7.287916896142033,
+    -1.6731300028122238,
+    0.025961605617805625,
+    -5.961547799691356,
+    0.0535819831076317,
+    3.3083952846039058,
+    2.6416354581297012,
+    -2.8583987819509007,
+    1381.8132970984375,
+    33.54213283387443,
+    11.485801978908336,
+    3.7739153779444116e-11,
+    26.141323511620634,
+    4.268336788027415,
+    -12.033906294553635,
+    13.526723413762824,
+    51.27696906759301,
+    47.59190536279758,
+    26.99557813414708,
+    0.8579420890915262,
+    0.0008810957767794672,
+    1.9395242427678775e-07,
+    0.9999999992337273,
+    0.7540829391722199,
+    0.0,
+    3.4011973816621555,
+    -0.7119290097506569,
+    0.001785323489503752,
+    -1.3840143872729627,
+    0.00017197439959581908,
+    1.735000474235184,
+    0.3796739405368693,
+    0.0,
+    57.783715230659915
+  ],
+  "common": {
+    "ocv_parameters": [
+      3.578617235283574,
+      0.6092611217730141,
+      0.10843068757601713,
+      0.0010022152436632203
+    ],
+    "capacity_ah": 3.2499999953953957,
+    "surface_fraction": 0.3,
+    "tau_s": 24.45885103658525,
+    "r0_ohm": 0.04964277823614623,
+    "fast_r_ohm": 0.05900522321939037,
+    "fast_tau_s": 3.0,
+    "fit": {
+      "parameters": [
+        3.578617235283574,
+        0.6092611217730141,
+        0.10843068757601713,
+        0.0010022152436632203,
+        3.2499999953953957,
+        3.1969921559989767,
+        -3.0029023525215686,
+        -2.830129309852681
+      ],
+      "cost": 0.007690060441125068,
+      "success": true,
+      "nfev": 24
+    },
+    "eps": 1e-06
+  },
+  "tau_reference_s": 26.355370829121483,
+  "r_reference_ohm": 0.048712404417856126,
+  "thermal_reference_coordinate": -0.032054088544749504,
+  "initial_transport": true,
+  "thermal_transport": true,
+  "thermal_additive": true,
+  "generation_power": 2.0,
+  "shared_damage_transport": true,
+  "shared_calendar_feedback": true,
+  "forcing_arithmetic": "float64-moments-v1",
+  "freeze_fresh_capacity_scale": true,
+  "capacity_loss": "mean-square-v1",
+  "optimizer": "bounded-gn",
+  "calendar_voltage_limit": 30.0,
+  "age_transport_limit": 2000.0,
+  "dynamic_voltage": true,
+  "dynamic_voltage_boundary": "own-cutoff-overlap",
+  "independent_recovery_activation": true,
+  "recombination_complement": false,
+  "warm_pulse": true,
+  "separate_cold_current": false,
+  "pulse_exposure": true,
+  "calendar_quadrature": true,
+  "thermal_recovery": true,
+  "initial_reference_boundary": false,
+  "forcing_potential": "terminal",
+  "dynamic_electrical": {
+    "common": {
+      "ocv_parameters": [
+        3.578617235283574,
+        0.6092611217730141,
+        0.10843068757601713,
+        0.0010022152436632203
+      ],
+      "capacity_ah": 3.2499999953953957,
+      "surface_fraction": 0.3,
+      "tau_s": 24.45885103658525,
+      "r0_ohm": 0.04964277823614623,
+      "fast_r_ohm": 0.05900522321939037,
+      "fast_tau_s": 3.0,
+      "fit": {
+        "parameters": [
+          3.578617235283574,
+          0.6092611217730141,
+          0.10843068757601713,
+          0.0010022152436632203,
+          3.2499999953953957,
+          3.1969921559989767,
+          -3.0029023525215686,
+          -2.830129309852681
+        ],
+        "cost": 0.007690060441125068,
+        "success": true,
+        "nfev": 24
+      },
+      "eps": 1e-06
+    },
+    "theta_tau": 26.141323511620634,
+    "theta_r": 4.268336788027415,
+    "slow_ratio": 164.35227908344376,
+    "deep_fraction": 0.1265928434335969,
+    "cells": {
+      "2_081": {
+        "capacity_ah": 3.307232270843295,
+        "tau_25_s": 12.279544433308532,
+        "r_25_ohm": 0.05862261835244716
+      },
+      "2_079": {
+        "capacity_ah": 3.3125845088630026,
+        "tau_25_s": 18.803651655679268,
+        "r_25_ohm": 0.06002474207889792
+      },
+      "2_117": {
+        "capacity_ah": 3.3095582983645166,
+        "tau_25_s": 12.652510144392814,
+        "r_25_ohm": 0.05590041989813533
+      },
+      "2_012": {
+        "capacity_ah": 3.2868549007418464,
+        "tau_25_s": 15.419770588484845,
+        "r_25_ohm": 0.056098448633392785
+      },
+      "2_009": {
+        "capacity_ah": 3.276086515617756,
+        "tau_25_s": 10.520656658606645,
+        "r_25_ohm": 0.059909442731476345
+      },
+      "2_010": {
+        "capacity_ah": 3.298347266993142,
+        "tau_25_s": 16.973487524345668,
+        "r_25_ohm": 0.056496779668041196
+      },
+      "2_013": {
+        "capacity_ah": 3.3212380958853087,
+        "tau_25_s": 19.774141214834632,
+        "r_25_ohm": 0.05714384436125889
+      },
+      "2_015": {
+        "capacity_ah": 3.307780582066744,
+        "tau_25_s": 12.689677408195438,
+        "r_25_ohm": 0.054805966995460635
+      },
+      "2_016": {
+        "capacity_ah": 3.273641665967274,
+        "tau_25_s": 8.63586972059255,
+        "r_25_ohm": 0.055484054266701076
+      },
+      "2_018": {
+        "capacity_ah": 3.321539255541712,
+        "tau_25_s": 18.905404791889218,
+        "r_25_ohm": 0.055842630433371294
+      },
+      "2_019": {
+        "capacity_ah": 3.305495996232358,
+        "tau_25_s": 17.884289371821232,
+        "r_25_ohm": 0.05763034312220863
+      },
+      "2_021": {
+        "capacity_ah": 3.2958764580999285,
+        "tau_25_s": 26.513373346157888,
+        "r_25_ohm": 0.05968166018651106
+      },
+      "2_022": {
+        "capacity_ah": 3.299513219872059,
+        "tau_25_s": 22.41596663009073,
+        "r_25_ohm": 0.06117936756320771
+      },
+      "2_024": {
+        "capacity_ah": 3.3120625211732366,
+        "tau_25_s": 16.863153935958376,
+        "r_25_ohm": 0.06468019636755203
+      },
+      "2_025": {
+        "capacity_ah": 3.2890251686312184,
+        "tau_25_s": 22.71459854699858,
+        "r_25_ohm": 0.0641341911069792
+      },
+      "2_027": {
+        "capacity_ah": 3.302316931337577,
+        "tau_25_s": 21.766102054608893,
+        "r_25_ohm": 0.06230084552057328
+      },
+      "2_028": {
+        "capacity_ah": 3.3129148183166466,
+        "tau_25_s": 14.412895242521197,
+        "r_25_ohm": 0.06450571215249212
+      },
+      "2_030": {
+        "capacity_ah": 3.2870225544624785,
+        "tau_25_s": 12.775725576611155,
+        "r_25_ohm": 0.06300412202500222
+      },
+      "2_031": {
+        "capacity_ah": 3.2962518754328802,
+        "tau_25_s": 20.747082762233163,
+        "r_25_ohm": 0.06278149617588201
+      },
+      "2_033": {
+        "capacity_ah": 3.2879819197708167,
+        "tau_25_s": 17.372081959344523,
+        "r_25_ohm": 0.06336836230339234
+      },
+      "2_034": {
+        "capacity_ah": 3.297791379835269,
+        "tau_25_s": 17.02030422220334,
+        "r_25_ohm": 0.062162400091842505
+      },
+      "2_036": {
+        "capacity_ah": 3.403700573110433,
+        "tau_25_s": 50.860051144930836,
+        "r_25_ohm": 0.052285633570157794
+      },
+      "2_037": {
+        "capacity_ah": 3.3971510001956147,
+        "tau_25_s": 59.581816781811185,
+        "r_25_ohm": 0.05365248802455236
+      },
+      "2_042": {
+        "capacity_ah": 3.301756276362528,
+        "tau_25_s": 15.265674009827567,
+        "r_25_ohm": 0.05626347413791145
+      },
+      "2_043": {
+        "capacity_ah": 3.286900250741216,
+        "tau_25_s": 12.553099538209652,
+        "r_25_ohm": 0.05629854416379729
+      },
+      "2_045": {
+        "capacity_ah": 3.290731765915865,
+        "tau_25_s": 11.59768096430435,
+        "r_25_ohm": 0.05796120380017239
+      },
+      "2_046": {
+        "capacity_ah": 3.288651587284946,
+        "tau_25_s": 9.420610332287147,
+        "r_25_ohm": 0.058980377038328244
+      },
+      "2_048": {
+        "capacity_ah": 3.3116839534685454,
+        "tau_25_s": 14.648510396371158,
+        "r_25_ohm": 0.057124320133100835
+      },
+      "2_054": {
+        "capacity_ah": 3.2849564227187096,
+        "tau_25_s": 9.839333565232687,
+        "r_25_ohm": 0.05770953783979722
+      },
+      "2_058": {
+        "capacity_ah": 3.3119669461337677,
+        "tau_25_s": 14.77142493208528,
+        "r_25_ohm": 0.05976430758707189
+      },
+      "2_060": {
+        "capacity_ah": 3.2842796972978894,
+        "tau_25_s": 6.8237411568801045,
+        "r_25_ohm": 0.0603170986631561
+      },
+      "2_061": {
+        "capacity_ah": 3.268758438646749,
+        "tau_25_s": 13.584835925226267,
+        "r_25_ohm": 0.0578650173732201
+      },
+      "2_063": {
+        "capacity_ah": 3.2838675877046217,
+        "tau_25_s": 8.985429185962856,
+        "r_25_ohm": 0.05727658265820439
+      },
+      "2_070": {
+        "capacity_ah": 3.2911129667583054,
+        "tau_25_s": 9.931782909778335,
+        "r_25_ohm": 0.05647505012984873
+      },
+      "2_072": {
+        "capacity_ah": 3.307090367536507,
+        "tau_25_s": 13.05555916967059,
+        "r_25_ohm": 0.05444609908213768
+      },
+      "2_073": {
+        "capacity_ah": 3.2989496122804267,
+        "tau_25_s": 15.305264463331405,
+        "r_25_ohm": 0.05647230128810968
+      },
+      "2_076": {
+        "capacity_ah": 3.3004455276823013,
+        "tau_25_s": 17.957988918031738,
+        "r_25_ohm": 0.058847778125135856
+      },
+      "2_082": {
+        "capacity_ah": 3.2842946589309663,
+        "tau_25_s": 10.334068495734579,
+        "r_25_ohm": 0.056558887553111885
+      },
+      "2_084": {
+        "capacity_ah": 3.298863948167351,
+        "tau_25_s": 12.619431132917057,
+        "r_25_ohm": 0.0582253931917196
+      },
+      "2_085": {
+        "capacity_ah": 3.2922115793633946,
+        "tau_25_s": 11.719518212624667,
+        "r_25_ohm": 0.05788188965533799
+      },
+      "2_087": {
+        "capacity_ah": 3.2919503848879756,
+        "tau_25_s": 19.890776812082198,
+        "r_25_ohm": 0.05679335038725123
+      },
+      "2_091": {
+        "capacity_ah": 3.3160143610566983,
+        "tau_25_s": 19.597176268945685,
+        "r_25_ohm": 0.055852131698891964
+      },
+      "2_093": {
+        "capacity_ah": 3.2964453862417393,
+        "tau_25_s": 15.225621804304389,
+        "r_25_ohm": 0.057183032494051905
+      },
+      "2_094": {
+        "capacity_ah": 3.304988852135853,
+        "tau_25_s": 15.36813693350677,
+        "r_25_ohm": 0.05834080244542189
+      },
+      "2_096": {
+        "capacity_ah": 3.2701364809902502,
+        "tau_25_s": 10.821635887567288,
+        "r_25_ohm": 0.05634914223932077
+      },
+      "2_097": {
+        "capacity_ah": 3.2888359773969555,
+        "tau_25_s": 6.870213546616129,
+        "r_25_ohm": 0.05677371085982299
+      },
+      "2_099": {
+        "capacity_ah": 3.267621928997042,
+        "tau_25_s": 9.232693545305112,
+        "r_25_ohm": 0.05932834505355518
+      },
+      "2_100": {
+        "capacity_ah": 3.29886428808349,
+        "tau_25_s": 16.354506387620823,
+        "r_25_ohm": 0.05676353828897391
+      },
+      "2_102": {
+        "capacity_ah": 3.2777317013880998,
+        "tau_25_s": 8.628291887783279,
+        "r_25_ohm": 0.05825139131760259
+      },
+      "2_103": {
+        "capacity_ah": 3.2952496385753043,
+        "tau_25_s": 12.32528213429713,
+        "r_25_ohm": 0.0584605104795497
+      },
+      "2_105": {
+        "capacity_ah": 3.262523256991574,
+        "tau_25_s": 10.445882768607905,
+        "r_25_ohm": 0.059136524919047015
+      },
+      "2_106": {
+        "capacity_ah": 3.285157496167431,
+        "tau_25_s": 14.636001284517365,
+        "r_25_ohm": 0.058739155663451406
+      },
+      "2_108": {
+        "capacity_ah": 3.3157044498319443,
+        "tau_25_s": 15.220250421222216,
+        "r_25_ohm": 0.05781251085353761
+      },
+      "2_109": {
+        "capacity_ah": 3.3056453079315236,
+        "tau_25_s": 15.186887436960186,
+        "r_25_ohm": 0.05838739940807285
+      },
+      "2_111": {
+        "capacity_ah": 3.288964631888584,
+        "tau_25_s": 12.763880008085486,
+        "r_25_ohm": 0.056139364252566507
+      },
+      "2_112": {
+        "capacity_ah": 3.288665126574887,
+        "tau_25_s": 6.4640049938096364,
+        "r_25_ohm": 0.05473926108372517
+      },
+      "2_114": {
+        "capacity_ah": 3.307224370532506,
+        "tau_25_s": 14.250688990846678,
+        "r_25_ohm": 0.05454151236909753
+      },
+      "2_115": {
+        "capacity_ah": 3.279321292162003,
+        "tau_25_s": 12.07015938104757,
+        "r_25_ohm": 0.0555038391515453
+      },
+      "2_118": {
+        "capacity_ah": 3.3223282765464806,
+        "tau_25_s": 19.63558723807881,
+        "r_25_ohm": 0.05559758744798951
+      },
+      "2_123": {
+        "capacity_ah": 3.314745699512633,
+        "tau_25_s": 17.58984722926263,
+        "r_25_ohm": 0.057498876740209356
+      },
+      "2_127": {
+        "capacity_ah": 3.2966416415037387,
+        "tau_25_s": 14.7976400609738,
+        "r_25_ohm": 0.054939090940280905
+      },
+      "2_129": {
+        "capacity_ah": 3.599999952375216,
+        "tau_25_s": 103.88086498290129,
+        "r_25_ohm": 0.05072737042567163
+      },
+      "2_130": {
+        "capacity_ah": 3.4842225923882664,
+        "tau_25_s": 101.67166002171557,
+        "r_25_ohm": 0.05091681819657059
+      }
+    },
+    "parameters": [
+      3.307232270843295,
+      2.5079348237660612,
+      -2.836634678159088,
+      3.3125845088630026,
+      2.9340510879785553,
+      -2.8129984337787137,
+      3.3095582983645166,
+      2.5378556258756078,
+      -2.8841833872547458,
+      3.2868549007418464,
+      2.735650490494346,
+      -2.8806471204295656,
+      26.141323511620634,
+      4.268336788027415,
+      5.102012167269593,
+      0.1265928434335969
+    ],
+    "success": true,
+    "nfev": 40,
+    "message": "`ftol` termination condition is satisfied.",
+    "scope": "Fresh thermal electrical candidate; not an aging-law update",
+    "additive_age_transport": false,
+    "reference_tau_25_s": 14.03614036643883,
+    "reference_r_25_ohm": 0.057360533492919974,
+    "reference_capacity_ah": 3.3083952846039058,
+    "age_temperature_law": "shared"
+  },
+  "age_transport_law": "linear",
+  "age_structured": false,
+  "dual_cycle_temperature": true,
+  "current_dependent": true,
+  "labile_capacity": true,
+  "pulse_potential": "fresh-ohmic",
+  "pulse_charge_depth": true,
+  "pulse_discharge_loaded": true,
+  "pulse_clock": "reference-transport",
+  "pulse_threshold_a": 0.0,
+  "fit_cells": [
+    "2_018",
+    "2_114",
+    "2_096",
+    "2_093",
+    "2_117",
+    "2_081",
+    "2_042",
+    "2_012",
+    "2_015",
+    "2_009",
+    "2_102",
+    "2_063",
+    "2_123",
+    "2_072",
+    "2_021",
+    "2_024",
+    "2_027",
+    "2_030",
+    "2_033",
+    "2_036",
+    "2_060",
+    "2_084",
+    "2_087",
+    "2_099",
+    "2_105",
+    "2_108",
+    "2_111",
+    "2_054",
+    "2_045",
+    "2_048",
+    "2_079",
+    "2_076",
+    "2_130"
+  ],
+  "success": false,
+  "cost": 30.38103798159601,
+  "message": "Iteration limit reached",
+  "nfev": 1,
+  "component": "thermal_calendar_maturation",
+  "structural_feedback_exponent": 1.735000474235184,
+  "calendar_feedback_multiplier": 2.125661268558315,
+  "labile_feedback": 0.9999999992337273,
+  "recovery_power": 1.9395242427678775e-07,
+  "labile_resistance_coefficient": 0.0008810957767794672,
+  "charge_excursion": true,
+  "thermal_fixation": true,
+  "native_installed": false,
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "qualification": "candidate",
+  "parameter_order": [
+    "log_a",
+    "log_b",
+    "log_d0",
+    "cycle_voltage_beta",
+    "logit_fixation_fraction",
+    "log_relaxation_days",
+    "Q0_Ah",
+    "log_tau0_s",
+    "log_R00_ohm",
+    "transport_persistent",
+    "transport_labile",
+    "resistance_persistent",
+    "initial_transport_exposure_power",
+    "transport_thermal_coordinate",
+    "resistance_thermal_coordinate",
+    "log_calendar_coefficient_per_day",
+    "calendar_voltage_beta",
+    "calendar_thermal_coordinate",
+    "cycle_thermal_coordinate",
+    "fixation_thermal_coordinate",
+    "charge_excursion_power",
+    "resistance_labile",
+    "recovery_power",
+    "labile_feedback_weight",
+    "log_calendar_feedback_multiplier",
+    "fixation_voltage_beta",
+    "log_committed_conversion_days",
+    "log_cold_cycle_weight",
+    "cold_cycle_thermal_coordinate",
+    "charge_current_power",
+    "labile_capacity_fraction",
+    "structural_feedback_power",
+    "log_pulse_exposure_weight",
+    "reserved_inactive_cold_current_slot",
+    "recovery_thermal_coordinate"
+  ],
+  "law": {
+    "stocks": "A=1-P-L; all generation A->L; fixation L->P; recovery L->A",
+    "generation": "[(a/(P+L+d0)+b*(P+wL)^m)*charge_rate + calendar_rate*(1/(P+L+d0)+k*b/a*(P+wL)^m)]*A",
+    "fixation": "f/relaxation_days * exp(theta_fix*(1-298.15/T)+beta_fix*(V-4.0)) * L",
+    "recovery": "(1-f)/relaxation_days * (1-P)^n * L",
+    "exposure": "Measured voltage/temperature and causal positive charge since last discharge; excursion normalized by3.25Ah; rate exposure by3250Ah",
+    "observation": "Measured-I/T passive three-volume charge circuit; own voltage cutoff; available capacity after preceding full charge",
+    "calendar_forcing": "Measured right-endpoint duration in narrow joint V/T bins; explicit inherited gap boundaries; own duration ledger",
+    "recovery_temperature": "Independent exp(theta_recovery*(1-298.15/T)) clock for L->A; same finite stocks, one common activation coordinate, no cell/protocol coefficients",
+    "forcing_potential": "terminal",
+    "feedback_exponent": "Shared fitted m>=1; m=2 reproduces the inherited quadratic law",
+    "age_transport": "linear nonnegative age excess; fresh and age excess both receive the independently characterized Arrhenius activation",
+    "cycle_temperature": "[exp(theta_warm*x)+w_cold*exp(-theta_cold*x)]/(1+w_cold), x=1-298.15/T; both weighted charge routes share finite stocks",
+    "cycle_current": "((1+abs(I_measured)/3.25 A)/1.5)^gamma; measured positive-counter weighting; finite at zero current",
+    "capacity": "Q=Q0*(Qfresh/Qreference)*(1-P-kappa*L), 0<=kappa<=1; reversible blocking changes available capacity after recharging, not stored charge",
+    "pulse_clock": "reference-transport",
+    "pulse_threshold_a": 0.0,
+    "pulse_thermal_response": "warm branch only",
+    "pulse_loading": "Additional pulse generation only at measured I<-0.01A; existing current exponent reused; filter relaxes across zero-current gaps without extra pulse generation; ordinary charge/calendar branches remain active.",
+    "pulse_charge_depth": "Reuse charge_excursion_power on causal past charge /3.25Ah; hold the completed charge through a discharge-pulse train; no future cycle size or new coefficient; zero unsupported/unmobilized depth explicitly excluded in forcing ledger",
+    "pulse_potential": "fresh-ohmic; fresh-ohmic removes only independently characterized series IR, not full electrode polarization",
+    "load_transient_exposure": "tau*z_dot=I-z, integral (I-z)^2 dt/(3600*3.25*3250); fixed fresh reference tau; one common positive weight added to charge exposure, same finite A->L stock"
+  },
+  "metrics": {
+    "withheld_second_repeats": {
+      "cells": 33,
+      "points": 686,
+      "per_cell": [
+        {
+          "cell": "2_018",
+          "points": 21,
+          "rmse_ah": 0.21453244790727857,
+          "bias_ah": -0.0018476830383646998,
+          "max_abs_ah": 0.44621361264020276
+        },
+        {
+          "cell": "2_114",
+          "points": 23,
+          "rmse_ah": 0.0928134259239081,
+          "bias_ah": -0.0509929962303775,
+          "max_abs_ah": 0.22798185527246329
+        },
+        {
+          "cell": "2_096",
+          "points": 15,
+          "rmse_ah": 0.2047449209798123,
+          "bias_ah": 0.07196402514351184,
+          "max_abs_ah": 0.5537993329128676
+        },
+        {
+          "cell": "2_093",
+          "points": 21,
+          "rmse_ah": 0.0203750424437817,
+          "bias_ah": 0.010792891093945973,
+          "max_abs_ah": 0.041203173712197394
+        },
+        {
+          "cell": "2_117",
+          "points": 23,
+          "rmse_ah": 0.09273545691643587,
+          "bias_ah": -0.08468464779838732,
+          "max_abs_ah": 0.1822277997637376
+        },
+        {
+          "cell": "2_081",
+          "points": 22,
+          "rmse_ah": 0.09700379674024438,
+          "bias_ah": 0.011163303465439246,
+          "max_abs_ah": 0.28819306991461735
+        },
+        {
+          "cell": "2_042",
+          "points": 21,
+          "rmse_ah": 0.15157605348576278,
+          "bias_ah": -0.1118333092724733,
+          "max_abs_ah": 0.4051904759378462
+        },
+        {
+          "cell": "2_012",
+          "points": 17,
+          "rmse_ah": 0.09088175361574323,
+          "bias_ah": -0.06517578822537008,
+          "max_abs_ah": 0.17670879879514412
+        },
+        {
+          "cell": "2_015",
+          "points": 21,
+          "rmse_ah": 0.08581884722515058,
+          "bias_ah": -0.06842785164239576,
+          "max_abs_ah": 0.17010603628440935
+        },
+        {
+          "cell": "2_009",
+          "points": 21,
+          "rmse_ah": 0.028565986626463737,
+          "bias_ah": -0.021869060705607388,
+          "max_abs_ah": 0.04786462160759131
+        },
+        {
+          "cell": "2_102",
+          "points": 21,
+          "rmse_ah": 0.18296001600087367,
+          "bias_ah": 0.14104950855739343,
+          "max_abs_ah": 0.34966323373646846
+        },
+        {
+          "cell": "2_063",
+          "points": 21,
+          "rmse_ah": 0.0640466269578701,
+          "bias_ah": 0.05924803544544247,
+          "max_abs_ah": 0.08874873249029536
+        },
+        {
+          "cell": "2_123",
+          "points": 22,
+          "rmse_ah": 0.11922718795788363,
+          "bias_ah": 0.10775888436577409,
+          "max_abs_ah": 0.18396595513968084
+        },
+        {
+          "cell": "2_072",
+          "points": 22,
+          "rmse_ah": 0.10868881552503475,
+          "bias_ah": 0.09104851428604967,
+          "max_abs_ah": 0.15446613950203192
+        },
+        {
+          "cell": "2_021",
+          "points": 22,
+          "rmse_ah": 0.0731216152862517,
+          "bias_ah": -0.06700325122071461,
+          "max_abs_ah": 0.13625776016127977
+        },
+        {
+          "cell": "2_024",
+          "points": 22,
+          "rmse_ah": 0.054438570507914286,
+          "bias_ah": -0.050878121856056696,
+          "max_abs_ah": 0.09207816774116617
+        },
+        {
+          "cell": "2_027",
+          "points": 22,
+          "rmse_ah": 0.016099787118004222,
+          "bias_ah": -0.004348527204259459,
+          "max_abs_ah": 0.052912287370277866
+        },
+        {
+          "cell": "2_030",
+          "points": 22,
+          "rmse_ah": 0.12313666467434153,
+          "bias_ah": 0.09300356023436994,
+          "max_abs_ah": 0.20422588449489032
+        },
+        {
+          "cell": "2_033",
+          "points": 22,
+          "rmse_ah": 0.20846478827969364,
+          "bias_ah": 0.09531597997968871,
+          "max_abs_ah": 0.5970184174851094
+        },
+        {
+          "cell": "2_036",
+          "points": 22,
+          "rmse_ah": 0.048602156791336414,
+          "bias_ah": -0.0111065972608773,
+          "max_abs_ah": 0.14764307222593764
+        },
+        {
+          "cell": "2_060",
+          "points": 22,
+          "rmse_ah": 0.03428755740621328,
+          "bias_ah": 0.026167383691169957,
+          "max_abs_ah": 0.05870670208371909
+        },
+        {
+          "cell": "2_084",
+          "points": 22,
+          "rmse_ah": 0.09087284401941131,
+          "bias_ah": -0.08292278523072615,
+          "max_abs_ah": 0.1765152629128517
+        },
+        {
+          "cell": "2_087",
+          "points": 22,
+          "rmse_ah": 0.011883171911741762,
+          "bias_ah": -0.0006131008922883773,
+          "max_abs_ah": 0.0447929983695281
+        },
+        {
+          "cell": "2_099",
+          "points": 20,
+          "rmse_ah": 0.10692478731825321,
+          "bias_ah": 0.08648587444371877,
+          "max_abs_ah": 0.1829889275319263
+        },
+        {
+          "cell": "2_105",
+          "points": 21,
+          "rmse_ah": 0.14606694033619416,
+          "bias_ah": -0.03388920208098249,
+          "max_abs_ah": 0.28767903459050714
+        },
+        {
+          "cell": "2_108",
+          "points": 23,
+          "rmse_ah": 0.05959203183023318,
+          "bias_ah": -0.056490845735113766,
+          "max_abs_ah": 0.11236908788183442
+        },
+        {
+          "cell": "2_111",
+          "points": 22,
+          "rmse_ah": 0.06909581089013048,
+          "bias_ah": -0.06156278183488366,
+          "max_abs_ah": 0.12284028658451085
+        },
+        {
+          "cell": "2_054",
+          "points": 22,
+          "rmse_ah": 0.15615191023795616,
+          "bias_ah": 0.1250459159598953,
+          "max_abs_ah": 0.300607159713953
+        },
+        {
+          "cell": "2_045",
+          "points": 22,
+          "rmse_ah": 0.13425447342659122,
+          "bias_ah": 0.06931708584633685,
+          "max_abs_ah": 0.2614565142104577
+        },
+        {
+          "cell": "2_048",
+          "points": 14,
+          "rmse_ah": 0.11479517020456878,
+          "bias_ah": 0.028638586264092374,
+          "max_abs_ah": 0.23117647299498256
+        },
+        {
+          "cell": "2_079",
+          "points": 22,
+          "rmse_ah": 0.13108086588683063,
+          "bias_ah": -0.04011657047237079,
+          "max_abs_ah": 0.2573088308766196
+        },
+        {
+          "cell": "2_076",
+          "points": 6,
+          "rmse_ah": 0.17618561107521885,
+          "bias_ah": -0.018922308598486093,
+          "max_abs_ah": 0.2946094332216276
+        },
+        {
+          "cell": "2_130",
+          "points": 25,
+          "rmse_ah": 0.2523158537861987,
+          "bias_ah": 0.07642414222916415,
+          "max_abs_ah": 0.7160468575500114
+        }
+      ],
+      "rmse_ah": 0.12218189312687655,
+      "bias_ah": 0.00805091782769998,
+      "p95_absolute_ah": 0.2594030981585601,
+      "max_abs_ah": 0.7160468575500114,
+      "within_0_1ah": 478
+    },
+    "other_physical_cells": {
+      "cells": 29,
+      "points": 622,
+      "per_cell": [
+        {
+          "cell": "2_019",
+          "points": 21,
+          "rmse_ah": 0.1965230532530297,
+          "bias_ah": 0.015518484715708688,
+          "max_abs_ah": 0.46099260496192485
+        },
+        {
+          "cell": "2_115",
+          "points": 23,
+          "rmse_ah": 0.06402878643779594,
+          "bias_ah": -0.03473961927539073,
+          "max_abs_ah": 0.16187622743716146
+        },
+        {
+          "cell": "2_097",
+          "points": 15,
+          "rmse_ah": 0.25792831618900697,
+          "bias_ah": 0.11842505225046314,
+          "max_abs_ah": 0.6674977949371796
+        },
+        {
+          "cell": "2_094",
+          "points": 21,
+          "rmse_ah": 0.02656944327824024,
+          "bias_ah": 0.017606002045402008,
+          "max_abs_ah": 0.05053351754943414
+        },
+        {
+          "cell": "2_118",
+          "points": 23,
+          "rmse_ah": 0.10854780494064126,
+          "bias_ah": -0.1005771180040351,
+          "max_abs_ah": 0.19940745004003624
+        },
+        {
+          "cell": "2_013",
+          "points": 20,
+          "rmse_ah": 0.09756918019854899,
+          "bias_ah": -0.0010899314825239426,
+          "max_abs_ah": 0.19925195229478554
+        },
+        {
+          "cell": "2_016",
+          "points": 21,
+          "rmse_ah": 0.11284121179990517,
+          "bias_ah": -0.10520410422157471,
+          "max_abs_ah": 0.19286648366801273
+        },
+        {
+          "cell": "2_010",
+          "points": 20,
+          "rmse_ah": 0.05236929598136042,
+          "bias_ah": -0.049813230087001045,
+          "max_abs_ah": 0.06914021646778279
+        },
+        {
+          "cell": "2_103",
+          "points": 22,
+          "rmse_ah": 0.17897279989480522,
+          "bias_ah": 0.1460477846562431,
+          "max_abs_ah": 0.3398017610049857
+        },
+        {
+          "cell": "2_061",
+          "points": 21,
+          "rmse_ah": 0.06268495539511643,
+          "bias_ah": 0.05820865785396389,
+          "max_abs_ah": 0.07657315175186818
+        },
+        {
+          "cell": "2_073",
+          "points": 22,
+          "rmse_ah": 0.1236199586628972,
+          "bias_ah": 0.11665481027998256,
+          "max_abs_ah": 0.1746730840147417
+        },
+        {
+          "cell": "2_022",
+          "points": 21,
+          "rmse_ah": 0.033197723749616076,
+          "bias_ah": -0.029782102885262,
+          "max_abs_ah": 0.04934319275496879
+        },
+        {
+          "cell": "2_025",
+          "points": 21,
+          "rmse_ah": 0.05472103756731161,
+          "bias_ah": -0.04687084515718969,
+          "max_abs_ah": 0.10024939546669653
+        },
+        {
+          "cell": "2_028",
+          "points": 22,
+          "rmse_ah": 0.05401374104402958,
+          "bias_ah": 0.04093459689543056,
+          "max_abs_ah": 0.10101715558266022
+        },
+        {
+          "cell": "2_031",
+          "points": 22,
+          "rmse_ah": 0.09141080369498562,
+          "bias_ah": 0.07787868922334118,
+          "max_abs_ah": 0.16224420092828762
+        },
+        {
+          "cell": "2_034",
+          "points": 22,
+          "rmse_ah": 0.05235565934053428,
+          "bias_ah": -0.045953439812047296,
+          "max_abs_ah": 0.10422790493449119
+        },
+        {
+          "cell": "2_037",
+          "points": 22,
+          "rmse_ah": 0.10907504041645094,
+          "bias_ah": 0.08591523329912176,
+          "max_abs_ah": 0.2358866055529969
+        },
+        {
+          "cell": "2_058",
+          "points": 22,
+          "rmse_ah": 0.05266152584043181,
+          "bias_ah": 0.03104583861614244,
+          "max_abs_ah": 0.1905366199456191
+        },
+        {
+          "cell": "2_082",
+          "points": 22,
+          "rmse_ah": 0.09880534468564539,
+          "bias_ah": -0.09331448831586005,
+          "max_abs_ah": 0.1745351458905171
+        },
+        {
+          "cell": "2_085",
+          "points": 22,
+          "rmse_ah": 0.017858924498045287,
+          "bias_ah": 0.009452428601902834,
+          "max_abs_ah": 0.0518689096862901
+        },
+        {
+          "cell": "2_100",
+          "points": 22,
+          "rmse_ah": 0.09574245417064527,
+          "bias_ah": 0.07613548295252834,
+          "max_abs_ah": 0.17105413081266674
+        },
+        {
+          "cell": "2_106",
+          "points": 22,
+          "rmse_ah": 0.28523385449671496,
+          "bias_ah": 0.17570335638867707,
+          "max_abs_ah": 0.5843164017474898
+        },
+        {
+          "cell": "2_109",
+          "points": 23,
+          "rmse_ah": 0.07841788160510463,
+          "bias_ah": -0.0747132664854749,
+          "max_abs_ah": 0.1420120546085415
+        },
+        {
+          "cell": "2_112",
+          "points": 23,
+          "rmse_ah": 0.08962914939684344,
+          "bias_ah": -0.08145903697317136,
+          "max_abs_ah": 0.15934222677074272
+        },
+        {
+          "cell": "2_043",
+          "points": 21,
+          "rmse_ah": 0.0561661166661739,
+          "bias_ah": 0.03268879907469422,
+          "max_abs_ah": 0.15968362787023116
+        },
+        {
+          "cell": "2_046",
+          "points": 22,
+          "rmse_ah": 0.30613948862975654,
+          "bias_ah": 0.27693433547121876,
+          "max_abs_ah": 0.496693434973976
+        },
+        {
+          "cell": "2_070",
+          "points": 22,
+          "rmse_ah": 0.12314493217302214,
+          "bias_ah": 0.10626930894421481,
+          "max_abs_ah": 0.1795878214323725
+        },
+        {
+          "cell": "2_091",
+          "points": 22,
+          "rmse_ah": 0.14444271486297466,
+          "bias_ah": 0.08900207940022786,
+          "max_abs_ah": 0.3035722968774266
+        },
+        {
+          "cell": "2_127",
+          "points": 20,
+          "rmse_ah": 0.09832853339175332,
+          "bias_ah": -0.08907939740979413,
+          "max_abs_ah": 0.16986330502908942
+        }
+      ],
+      "rmse_ah": 0.1280315626642816,
+      "bias_ah": 0.02427246262437335,
+      "p95_absolute_ah": 0.28133061123877456,
+      "max_abs_ah": 0.6674977949371796,
+      "within_0_1ah": 427
+    }
+  },
+  "limits": [
+    "Conditional measured load/temperature and initial rest voltage; not an autonomous lifetime heat model.",
+    "Initial transport characterized per physical cell; no claim of uniquely identified microscopic stocks.",
+    "Second repeats and other physical cells excluded from coefficient fitting, but inspected during development.",
+    "Final physical cells remain sealed. Numerical qualification is not experimental validation.",
+    "Full forced-current continuation after the predicted cutoff is a distinct boundary; voltage audit may fail.",
+    "No native/CUDA, continuous lifetime energy-ledger or thermal-runaway qualification.",
+    "Load-transient damage is a research hypothesis; gaps assume zero current, not a measured microscopic strain or heat source."
+  ],
+  "evidence": {
+    "run": "data/calibration/model-ncr-dynamic-aging-20261121-r69",
+    "numerical": "/home/konstantin/work/battery-sim/data/development/ncr-final-frozen-assessment-20261121-r1/numerics",
+    "transfer": "/home/konstantin/work/battery-sim/data/development/ncr-final-frozen-assessment-20261121-r1/transfer",
+    "exporter_sha256": "55ca2f07b13e9cbe2c394ea5d3346d90371546a050a9f1fc3e578009a2feed6b",
+    "frozen_sha256": "1d09edd8391b731cb53cdb3be7d68b8aa88fd52d44ab286bccc22d04577f2f98",
+    "fit_report_sha256": "6cbdfd8f98a8490a73654832f544d8c18641525a7d4a45bb9da70fec65bb662c",
+    "numerical_report_sha256": "4b97192a5bdd68944f6474470a4f3bec51dceca7a46dbd7a25fc746b3562b53f",
+    "transfer_report_sha256": "2538e9c3d8a43bd0770744e078a54fb8d46c0472b794406dcfd43f9e0e9871ea",
+    "source_sha256": {
+      "admissible_fit.py": "7d872478ff3ac823ada2bebe072cce6937cf1872d324db114238060fb52c72f5",
+      "age_structured_kernel.inc": "d6ec4ba6480556284bac764ff0e6fd7e2645de4a23adaae8890ac670e623a49f",
+      "block_difference.py": "7bb42399fe28cd830f922b4e47f917b8b41f42dd6f5470fb6bce5c39f7d8c236",
+      "bounded_difference.py": "1a859f8a620133404a8e2bc354b294993620756794e4ecb2e2f88483a2386b0d",
+      "capacity_fit_loss.py": "35174ad17ff3a7f063c535328a955c9fc9e24dfc03deab0d29882f2bcdbd9542",
+      "causal_excursion.py": "2878422c79b903c6bc25b4ab17d3fe1c68999c5204c2a5623f5311f9ba60bda8",
+      "charge_diffusion.py": "46aa25c474e6ff96b649364bcc84a9a2c2437b0c6e528f10c5bef96c49fd53a6",
+      "controlled_voltage.py": "0cbd8afcbfb55009a909fa6beea15e4709804733676cdfd7a737ab54bd11756b",
+      "cutoff_chain.py": "fc6be26f578e2aedae0ac68450ed35cfa6ade72a5ff95a63dcb2d111affca804",
+      "diffusion_aging_observation.py": "9b113bf27be8899e432d3f942aa25adaa3e97b12696208078d7639e639f6f0dd",
+      "dynamic_aging_observation.py": "f0203bd80e982df5f5cdc11aeb3a4ed52215b9ee70b4b142d0c76186d5220ae8",
+      "dynamic_charge_observation.py": "1cd3c0e33a64d43f9f063094b288c3f20b75059c682dd2b65797be90e01037ae",
+      "electrical_potential.py": "e0e030f7c55966e2234ea0b5b68eb0e60c306dede91973961824aa6eaaf676e2",
+      "forcing_guard.py": "2f6995fc5db51cf5c1ed76017e6c815fcc50b0df1829fbc3cebf83ec940be2b2",
+      "fork_difference.py": "099753b925bc21df923e595bb0aa20d73196c40c7a8df1a6b0f5a566c9d93d02",
+      "implicit_coordinate.py": "20b11c1370b17025735653c08c158e764882caec9265b8c8a4bc790fb225cc1a",
+      "joint_exposure_derivative.py": "d3c749ff68acbe06d73bce3d7769a68b64645aa4f70f95137db1e83714dea6b5",
+      "mapped_inputs.py": "c1542030155595b2731498d01f339decc00f3bf5a0701c4ae120006d7f15d3d7",
+      "mixed_radix.py": "db230c0068a21b26ab3f0eafbc73cf0864f8188adba430459bc85e765fbf3891",
+      "ncr_aging_split.py": "6ce1615d2711da6d4efa08fc2ba7ecfee206cb6e0f27fc2c5901f37989ee0625",
+      "ncr_aging_voltage.py": "be614eb21a412ad0109f815c3a36d911ee2cad4d39c23cb4a8af1f3a23bf832d",
+      "ncr_calendar_quadrature.py": "bf3d4434c4a55cb9cf3475a4c2775caf7d6ac6cea8ec195b270074c8d7947f24",
+      "ncr_charge_excursions.py": "0b6e013089428bb873fa97b08fda7bbc6a5c505c04dcb34ec602e0aa54c9964d",
+      "ncr_diffusion_data.py": "238c7321733d9f686a93dc6c5a803bb6fa86ec6522c691b2f022a733941731b0",
+      "ncr_diffusion_fit.py": "8a59f6f7f438d788c398b8275033135bf6018bb7442d4e6933672125ae8c9ebb",
+      "ncr_pulse_exposure.py": "534f62935c24bd1db245bbb2507f6d1a13c6f2d7955d58ff1476f2514038543e",
+      "ncr_thermal_fit.py": "753e2305bf748fc5b30678a17ed65ea4dd62b89c3d06fb17a3daddff6e363e64",
+      "ncr_thermal_inputs.py": "0bc39106e9ea6393dfd3c92f3946721d92e6a5581e4b9b7fabcce952247c6565",
+      "residual_chain.py": "51c65a69fce660fde7de8b976b172e9d4cee6917796d606bbddbce348a56f64c",
+      "scaled_optimizer.py": "c675a1ba4546680c8b7274e0500f8ac3bfc3c4dd6abb93cedf5da918fca2865b",
+      "standard_capacity_trend.py": "5e84f8e25830512505a470d85a3d500468c936a74949975508d4378b404d154a",
+      "thermal_charge_diffusion.cpp": "ff3d1817055b3784989bd02e5b9d49496d33d10a152da06ebec231fd7e1ac081",
+      "thermal_charge_diffusion.py": "dfb75f29baf9000fc232e8be942037956e20d9faf15f3d3edfa7b6aa5ddeb7be",
+      "thermal_maturation.py": "191f9802e4c63fe0d0882268d5dcc8bb2384e0dedb98a43a0f1ced888f5d91c8",
+      "thermal_maturation_kernel.cpp": "fe38f090dda14bad2ec6b9fef4e65d5426fe21becc2bbe528d43ed451e42d273",
+      "thermal_maturation_sensitivity.py": "dee21e6b8d8056c4997afe80391f31c8c52e3649dcd23f2512b5a8a97b2c9be7",
+      "thermal_sensitivity_kernel.cpp": "5f6acdd2d37f6e822bbd463728c1b15838bc0f11a2e853b25e54eb05fc67eb7f",
+      "transient_load.py": "aa7340a0432a144bbb6980561f8a681e99f9bf5d75da1fc1595c9ad129b33b5b"
+    },
+    "fit_cells": [
+      "2_018",
+      "2_114",
+      "2_096",
+      "2_093",
+      "2_117",
+      "2_081",
+      "2_042",
+      "2_012",
+      "2_015",
+      "2_009",
+      "2_102",
+      "2_063",
+      "2_123",
+      "2_072",
+      "2_021",
+      "2_024",
+      "2_027",
+      "2_030",
+      "2_033",
+      "2_036",
+      "2_060",
+      "2_084",
+      "2_087",
+      "2_099",
+      "2_105",
+      "2_108",
+      "2_111",
+      "2_054",
+      "2_045",
+      "2_048",
+      "2_079",
+      "2_076",
+      "2_130"
+    ],
+    "check_cells": [
+      "2_019",
+      "2_115",
+      "2_097",
+      "2_094",
+      "2_118",
+      "2_013",
+      "2_016",
+      "2_010",
+      "2_103",
+      "2_061",
+      "2_073",
+      "2_022",
+      "2_025",
+      "2_028",
+      "2_031",
+      "2_034",
+      "2_037",
+      "2_058",
+      "2_082",
+      "2_085",
+      "2_100",
+      "2_106",
+      "2_109",
+      "2_112",
+      "2_043",
+      "2_046",
+      "2_070",
+      "2_091",
+      "2_127"
+    ],
+    "input_identity": {
+      "2_018": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_018.json": "f734b44719109d571a3816fa12e01c44a73acd3410d5068ff04e24f01adf7e05",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_018.npz": "5703c805cac6d2ed545650ad003427ebfd85a442192e6c2582343e681f32b75e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_018.json": "730e4b186ac873f8a4273bef66c3386f25de4ff2f071e4dd182fc0da218fa43c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_018.npz": "7f8392dd55885145e958567e42f0662595a1912e1ecf3164fed374aea08affa1",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_018.json": "894adb85501f680f4a64adfb544138382f5ee5652873fb3649fac91f716e49ce",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_018.npz": "b31b38d819336b691ffbe7898f3a952864c9b746bbb5258408cbdb824691174e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_018.json": "467ce0709d49a14640e0efaa916fc019af859d25763310de9cf233346ee40391",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_018.npz": "d735eaaadc7708e3db54dcc04d5370f2c00fee8981ad57de1ba74f5e2d3cee89"
+      },
+      "2_114": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_114.json": "accb55a0d99fc9798eb5a925ea7e1863f797c144e2a4895285a53c7a8fbbc168",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_114.npz": "c5c0a8355d76a9f6106c4e1ee8fb6eab13aa5cde77bf19f52b3b828735ac25e2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_114.json": "8fa8d4b0e19bf9e04dc159369ffe1e460d786da1c381010ecf9cfd06572ca859",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_114.npz": "8a28d311d9bad0c08a0755af51992ac76face32d40874ba6ff1c43a70f51269b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_114.json": "cb46240c282a3af36d3bc082b9eaa108c41a58aa113c6d6da48f08c2a2e174a7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_114.npz": "019752a560499cf48fece5c300f43a9c5dbc93cefa6b8d1e0f0138eb8ec4827a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_114.json": "4f2d546fc30d32cb434b881eb712fcb97583d1e0e73848a308a4e1e4afed2101",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_114.npz": "0bbdad5b5a169aa9b5fe1544babecee050e9ce8a9a92e65133cce8b7119203a7"
+      },
+      "2_096": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_096.json": "90f8d16f58896da18bdf87b691daf25594bfb8a988c1230e37de24276c578438",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_096.npz": "427cd68cce914b2aefd1e109c70c43cf6cd237e07e6632a7768624eb4f5be168",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_096.json": "2d746a445cb4588b47935b284e3fb88520e23b81e00be3f1ca6feee4743f2105",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_096.npz": "f02a67822ba65607e8b3fed905782d47117089d0a8112f11260eb6b0bf5a7040",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_096.json": "9c9b4177cefa8e89c88d3be0e8567448acaa6f6e023d3bb5df52151a1fd16c7b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_096.npz": "3e5c87908cdb86e1df8f37459e6a734a1d9967763ce7f17db471599fc0750231",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_096.json": "4c0875a6c9775b4d55dc833b1ca7dd536b7f4800f9a0eef3f69d46e4ac965e21",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_096.npz": "8634342777892d272d24fdf1e614c1c97cfefb910dc7bd01f04fff9138d108e9"
+      },
+      "2_093": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_093.json": "902e454a917c4cf52ade00c1676e926efe06d4572eff9063aab8d7e0811fab17",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_093.npz": "bc82974b58814fc1b2934b94906b505df34da4cca7d68efbbc80d58264ea4547",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_093.json": "3d238d6ab54d2ec5c6c0b298d592e77b0e390d7fa2cacaa52a7778a25ae1fd82",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_093.npz": "5ee3b30c36a307efd5d0be46b8d4880f0545bdc7579b86a207b629e2eec57f01",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_093.json": "b9213ff02fcb6a00b6f03733013d9cfd855a6b7a4e31b3313510af22448256cc",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_093.npz": "7cb998e591be0575c03515a91ba7635bcf843f0256d4d200ace28ce5109b7720",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_093.json": "62293e1abab301ec4d9bc156728274a22cc57ff0f78c95061b66b81cd3e540dc",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_093.npz": "8ee680d22cac800490fb0f62c8968e7976d4aea4e5bcd8c12f2433ca5a19fc78"
+      },
+      "2_117": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_117.json": "ac1ff0655c17de892cfa95675bb8d74f83d7eeed410fd6ef2b11659734e1e7ea",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_117.npz": "d09165c240e060fb6788594402a9343652f3593ad33c52c77507a555caf51c5a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_117.json": "e547f41e2dda5c14c63fe2b1787889f250490437dad52e32ed883ad9e9da1dc8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_117.npz": "982c6ec0a8d9a6b0dad1ddff836d62c6dff7046112cdf3ac72413ebcc86e97ce",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_117.json": "893a60945b436158c46f90c424509ce85e64d50800dc4070f54407aac3f5c7c1",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_117.npz": "93bbe4ba36bfa2c8313ac78285e244fadb3f41a54855be5a6e1d567ac064623a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_117.json": "9644486d4815afe76be480c99a15d5fe50746b1269129f5a96f4f601adcea131",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_117.npz": "f408e5574fdf683a55e3874a9b8d2720ce16d333a7679692dda085309adbc8e2"
+      },
+      "2_081": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_081.json": "768dc7a0c166602b7cbeff2e9c6c4274db33c4405d9c771227885efdd69cc8ff",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_081.npz": "b5e7e0021a2e51072d4a7b319eb9a5586b7aac29ef957eb7abdaf49ae05c0cbd",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_081.json": "4b48d3d0bc8c47ac2459f57727f859fdf898396a97ffae1262958e196d80db1c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_081.npz": "2c52021f9d9c0a31a8ff7f8dd361becb9cdbbb1c0cf5c7607e52284ac4cc6f32",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_081.json": "539beb1b1bca936b257e7690f6a78e47bce5f92b9cd26154cc87a0d66248c97d",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_081.npz": "d2f976a3655850ec4d04d19e284c9266c1376c6f9f50a5a1c8be53f2d8049799",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_081.json": "050ea1afa6e36cda660739f0d9462dc64cb1bc82a9692cbc568e4c0fc664f32a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_081.npz": "4688a1bb3187465b5b32e2cff493afdb204c15e123b31738a6eb563a7cb9c695"
+      },
+      "2_042": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_042.json": "9784abeaa22477ebfdbbfa6f3663896698eb05ebde2d108837fc85e48d275711",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_042.npz": "91407d3c878c3b877a294537e5d8e94cdf76d6cc4500a4a155d5819fb401f3ad",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_042.json": "8776779f431770bf64868de3ba7b4d9556bf5dc76b14581cdc523dfb74f36ba2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_042.npz": "0836600fa0ac94fa362764d9e0112e5eb408840b6a0bcc87344b5589597e38c2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_042.json": "ebc326c6e10dc0e93779e7486ebeeb88692c70fcf957d714f06abc88900d6113",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_042.npz": "e81cfa7c242531a7d24eb189f38a640fc18c5960a8fade8afaaf5c6f0324c32a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_042.json": "137b9ec9712d6978d0804d4b79da8293327286907845aa9597a6806642a1aa13",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_042.npz": "94fe76f1f29150861513a8c5c10f2850baec56f2ea109b103a7f2243e9590bd5"
+      },
+      "2_012": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_012.json": "ed6f84eed11d5bba45dc08af9f36b911674668083a60bfeb9b2ee2f7354c850a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_012.npz": "bea1fa83186c514db4c612ce59d5234231ca2a8da6bb7d27e5c6252f68538b23",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_012.json": "1ec499b9966740fa0f4b5f788f9aeef860c939339064335411edde828d3cecd7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_012.npz": "528b3fe77438e356c912035b5b2e29558c57e14437df86d6f7cbc91332c1fe2b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_012.json": "f635aa27027f67d125101db6aed3001d7e71f0d94e553d6cec547bf0929a670a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_012.npz": "ed3eaeb9ba1150ab57220270c062be2c92ccdde0f288ebc9b4d61946d3bf6faa",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_012.json": "8261562d7357bc76314abfdc6651f91f974be3f0cf634b9a1285edb411d381a0",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_012.npz": "f7b577c9d9107df0dd4480e9e24e729d766e7a93a30fbb66b3b47ac4b8ecb0a2"
+      },
+      "2_015": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_015.json": "892151ae8e3a7d35f2561ae65d25d48fe7696a4cad7d516c762a44af95af60d1",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_015.npz": "8da8eceaefd97e5a8597eb8ca4df878f8a94eb1bceb4017c75c871f907712574",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_015.json": "2cd4036699776cfac01c5e71a05fce9f8d6d81b1a2ab45f6b44620583c198b1c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_015.npz": "db502e07aec990d4997778bab166ae5f795e012ff57e9afbb1aa859b2ea255ce",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_015.json": "92040ce4c94c0c501174b862bfaaca5bfe394ec6815f3bba0c436ee598f5f208",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_015.npz": "855fc8f4c6c2d536d22cbb0309450eaab05e7062b06c0ce34d35ba0e6568cb5e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_015.json": "604478065f327d5203dbdfece0e53a654425706c26dbbc851b139d13ba612bd5",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_015.npz": "1981fb1019a21dd06e35f40884a18483f9d5a703c3cab8fd7a2219c17b9c1445"
+      },
+      "2_009": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_009.json": "6c0cad7d0f59edc95288d55138ece7aaf0ef1de05e1c76c39f05cc05543cac77",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_009.npz": "1582a3338901019de7ae4b59c66676363fbe3021f15b6f1ec3c3526eee0d45dc",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_009.json": "c80143dc13db1efacfbaa3cbcf8d04f3363b3a81d681587b1de39641ad4d7205",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_009.npz": "47e5c5eda4185be241b8dcc8d080b8407ee1f7faa916a2d6c4fb48e89d04b59a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_009.json": "1eaa13d0b057cd61f7b061ddd4880ae74e91ada53902c3c6cf87471cb214e0e4",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_009.npz": "619474d6989ab4ded98b9bb5204700b572612b6b6699640b50ad357b5031b2f2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_009.json": "ff4979e6c367e3ef37e0fa8d0c991003594d0efa4f4cbb835a33db3498307661",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_009.npz": "6fc4a48192cd009391a6cddfa0f190a66a9a6905e9a0a4798df4a72da43a00d9"
+      },
+      "2_102": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_102.json": "ac8b97ed55cb61ef2e8d708b815387f1ccdbf8febfae9d065c6cb37ca8149618",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_102.npz": "81855a68586d25f5501719f6c1b7c779921c3c87b9d0aeb8fa9e5af095e75f3b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_102.json": "143623b4eddaa38130bd9e7fc7bccf19e938cf0df678ae9bb557d13897c8a62e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_102.npz": "cc063a4d95280ec3aaf300eebe6f60e706d0afab1f4cf23f13a3fe84329f0cf9",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_102.json": "a222322f9f1ba2e6b55dcbef9c2f985da7f10a721551ac17b21a8fd5c2807b7e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_102.npz": "4a0ca8b7252f620661e37f2b720ed7be16d45951cf9f261a3dc457fb6f0f5d39",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_102.json": "d7bc9ae07a91619d91bf838b2081f3c7b18be5ca451ab242b17e9ace5401880e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_102.npz": "0a9eabdf5ffa8cd393875e942a8d76cf8461920a4dbff3a4e41c3ef25b6ef384"
+      },
+      "2_063": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_063.json": "a4d44a1a086bbfa82eb2975b9fa1453a05541a1203feaac453bba298162355a4",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_063.npz": "f4599fce90374b36542e13b58590a71bb14fdc7368bec01ffe40ccc7e014eed7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_063.json": "fd6091d02a24fb82e18119a37670aa5b0363c6352b9c308a2e65922616b53b1c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_063.npz": "8db3fc52d6e91fb1b13e0448cfe8ccad18ad8edfd3076bd21c30b972b76f037a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_063.json": "903566ce850f7f5ba1f6fe73e52f75bccf6b9f480b045638a8db2def043181bb",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_063.npz": "7a021bd7bb132be16f023db5f11f2b3c223fff4aa86e885a6f126c0dc682ae99",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_063.json": "c576d8d37af8ead6ddb77bab6433da1aa3b36429380c15c2bb8ae84924fcf399",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_063.npz": "a4681a56f98b1745e131e3af7e31f0943cf88417f4f2af665ce1453f4aa6b735"
+      },
+      "2_123": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_123.json": "6f73e9f0c54e039bf7632c6060ca563eab7c868d834c4d3d2325badf793c28b8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_123.npz": "2e246047fac3dd9481d89afe712a611967aebd77e9b67cbf0a3834c5da48eb54",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_123.json": "5336ac8a0489b6fc6cbd70cf4a497986bc41103ccc47d42eae43abc97922dde0",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_123.npz": "6ba8a281428f7cd36b51036812b7b9a9b8c070a631bf4524c91868689b060660",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_123.json": "9a94f9c1038a07fe45298da5a45aad4ed647278adaa62ce8c985eb3162562d9f",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_123.npz": "702ef60709da118105bf7ef82af26772cb0ef8e8f346dc6a00826f1dc10955b7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_123.json": "9e339cf4643dc7a16d06f3969b03dc69c0c3abd2534552cdbda3d5732cec9329",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_123.npz": "56019218ed5eb364bbb40bb816b05ea944fd05e44eeb2a29caf76ee0e38e00e4"
+      },
+      "2_072": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_072.json": "2ec860dec0bf9f23a49ea79f66f923deef7ba0a3383c2195df77f63c3e2bb908",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_072.npz": "784ec351a53b4b65e4cf8975333b8730394ae32f7c0187f3a8cc429414786452",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_072.json": "2602281b32a078017308fa6d87d36151a970d73f0ede0782cadffbe20c2f8e2e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_072.npz": "bc8dfc92f0825408df4b77aa952c242828bc906a516711962dc2952a5d6f6c6c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_072.json": "b0e85c22800a2045392b7c5ad4716e853921eeb857af89aa67a5c05759d5c78b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_072.npz": "395280632392741ccf7cf2008dc88de937ac569fcee10ad0b7f595940ade229c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_072.json": "34aed69ad310b11c56894aced66f38c59c26822c34d66da4e07f1387c0e8807c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_072.npz": "803e1a34fc1c81c73523c7802724695ef7c61fa3739f051fd915467a7c4db5c8"
+      },
+      "2_021": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_021.json": "73e18aabdc9c1809c16a2b77da70d6d402c6a78cc0949ba617e2403d83acfbf5",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_021.npz": "0b9d831afa172c652270d6a2bc028758d488dad6996da7332d30faeb23b8a932",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_021.json": "563f9e66a5d65a57c70698e43651e837efdcdadb226bb17e84107b259adab4da",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_021.npz": "f45c18520a9d434093c875cb5f8e0c0a575e1b305419c6e2c6ede53b14b683b7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_021.json": "b57c560b12748ae0db8897f67a61444ba181acdb41e3af58db662d847eace733",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_021.npz": "f5a13d4ce543e3685bc096bf5cea329a73e7b7e0c83585a5521e52c21f782491",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_021.json": "2707af689301d3914f244ad1341d69568c665397fccd04592f56d9ba44775b30",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_021.npz": "7cba80836871796419835ac7b787bb97477040eca1d1be8be1c3227d2e113a5e"
+      },
+      "2_024": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_024.json": "70ae6d687174c0b16670ba4e531641201e1310c2c92100053b43644e92220160",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_024.npz": "f890684c4e86129fa3a903eec86f8661b34db26449de76eb9a072bb3de791259",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_024.json": "9bd87578d99c6632f4d53bbd90c5a59b4d6d9680f4be81284055317a1493988a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_024.npz": "64ebb8b70fc0f68de5d213209b26d30c4982468637d305ab7d3acc303c6eba90",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_024.json": "c0f96fdf421fbdba256c2710ac5bbe38cb191c547aa0846527e5cde5875b2b83",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_024.npz": "80f0a0748eeea013e61e9952e3809e66e68eab301d04b3ec3b31f4c6d8c59ac9",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_024.json": "df05cdff4202cedf80248e517d8f0d4133b8ed165cf9b658880c90b5980549c7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_024.npz": "1bc305c81d2eb16aea2f89f2a1716ac7c0c0a609851734f1bd94a3606f18a5dd"
+      },
+      "2_027": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_027.json": "539a6a7677c4950608a89bf5af59da27bc74a8b8f559a7371797ec5d91ecf2cc",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_027.npz": "23607cc3bcbe989cfd92604f689a0a46a6342d58cf5ac907880aba9295680b7a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_027.json": "b9782c0f6ea6b3a2e122820e797932026a71c584f419841f80387a0534ac4bff",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_027.npz": "d6cc7720b6e97b242b41ebc7c6b5a0351cace4fa03eacd66606a86483bb11909",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_027.json": "50f0ff584d4284fac901a4bdcc361304bea6870e3bb9c29bb9e332fb54d365f6",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_027.npz": "95fbd591c74d9587a668af27b13a01c8dcbc7a64395398a8763aaaf3ed8a8e40",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_027.json": "748effeb9e8388fe68fca1a2039b4f7ec68da0c9a142a1ef348991c37836f82e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_027.npz": "a0f8dcb6b24ee35266007a5ec73c718244438c1c182dc1487a795bad9161367e"
+      },
+      "2_030": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_030.json": "12ae00bbdfdf47bf0949ce585db40036aae84d6abf971c4c63eca8494f5f7136",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_030.npz": "df53000cb590e390fcf93ce650ff926e95b525107b76a886dfa705e40c24f443",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_030.json": "ff6e51d08ee1496a367b1e67d1c3b18f86073280680512fc8f9ae80f50a3023c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_030.npz": "d7c62cd845ca0104c7132c509e2dfe813d009f64a3af7470718e92894d4e06fc",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_030.json": "24ad80a76f608e474a5196b01687f590465aada978b2ad9cbe45b0d82b09f633",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_030.npz": "bf4f85660c8b3d2f254840e8b0398dcac99c5f1fb388e8b140ccd2c76710f56c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_030.json": "c3de6fb3f3e1e7e2f0f75e0aa5baa4ba7885c696578127e8d8d12bf564db4060",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_030.npz": "21173876606405b3e8455bf750f0ec3ed46a10251655d90a5c54b7b03cd99955"
+      },
+      "2_033": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_033.json": "2ba45835f7473fd17358a2545eec6b0c4396d1cbe2cdda9b511ed95072f1cdf1",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_033.npz": "adcf2e18ad732f7437b99a253625db5d92bd549673e2f104409d69f184306f77",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_033.json": "5602c498126e608e1aba6a7fae5887c4c2529ca0c2a2ca32537ae5d615f52a17",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_033.npz": "aae315ae8cd43a7828973ba3858b5d97bb034d70eefee7c7ffd498a9047b315f",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_033.json": "ba912010fc4a3ed34d4466e981f957d8df9891e62c84ca4a1bd8153179889839",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_033.npz": "04cba02c767c809ff78c4b6bb2f108fccf35677095af74f84518fc46f6df0dc9",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_033.json": "865d816bb0d0335d1e5c9002e039860671b21e9c6db1f0e9ec043d4f8db9b88c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_033.npz": "189fac2e1a9e7cbb94be80c2ae4ceda1e492a5012d136f79c0eb0fc8fd9e518d"
+      },
+      "2_036": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_036.json": "60ca9fe17bfbd4763cffb0e4003a10bf653b35f7b4af8e974bdb9cc8c3dc87a2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_036.npz": "d1bcdfc9fb4a8bdef6532fcb993248a9d15541d2aec34ced6ada8465074fd4b0",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_036.json": "844b2a4bb367655aee968ab9bd6c2817258d17ca0889099a661f0feec17281b5",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_036.npz": "5f7c43a11e3339d2b0b8e2dc85750a45704d99c1c7314b16b278620c2b130e3b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_036.json": "42f0c11f0c2b351979ae05e354c1609fbee66baa2bfea2937890aeaf89497a16",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_036.npz": "afefb771cafe0218c7fd4dfa737c11cdaf146d0fc0d1f40ccb9541ef3019e57c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_036.json": "51c3396e51f97edc8597baeb4d880a7d34e4d704710ab44d926b1dba5af04f06",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_036.npz": "79fe724c8e8781ef8ee317f9d8fd781a357bd4af67e931008ee095d6927ff9b6"
+      },
+      "2_060": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_060.json": "1f6bc194a3dd9b907920453c3592abc99597a0b2c93cf8d1601b08ccc5fb5047",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_060.npz": "1aaa7209a013d6b286efcbdd5f828052eaae44dea2ca4767b642d497f174f991",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_060.json": "db66a9aee5be981903df70276ac4038178c12ae3c5ff28d07c28001599bfffac",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_060.npz": "f6a982872ab3c1aba12c8d39c4ade8aac5bbca438c2ca77f59ba2b6e8341fc6e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_060.json": "69dfac953b8af59632fadd8ee957161ddf87cb1907146b370a5893c12efd0a29",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_060.npz": "bd18cf4d7aad18259df151acbb3c3e168ab0adc4d06a412a598f10770f3d046c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_060.json": "a1635582e2ca60ce60cd809326d130e631dcd81b7b2531a019e7f431d5d53b50",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_060.npz": "52edd029ce51f21debbd39314a6a9ab357f01a2f51b4969283916d6cd2de517a"
+      },
+      "2_084": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_084.json": "d8631f5b1c0798b21fd24d35fb6fb5120cd9f05bea182eccc7970213a8762c78",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_084.npz": "8cf44238184268d3b1215ad15c7eeeb5b36cd74fe56f64b870c6f7e4c78bbc5b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_084.json": "6ef11841613bc8bcb1936fe192d065142b7ed38e6d1a06e002a6fcc57dc3e472",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_084.npz": "5713365a17fa221864383e2b66239fa5cef325405f3e1f7c2ae2ef5b2cb82937",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_084.json": "25bed92381a3100ea2bd8f68a2633defc70a6d9b78c36b1e728c26a4f3808c58",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_084.npz": "b5f7b28662e527ddcf0a65a4a6d61902dcf28c5ab38cbec675d996a3bf2e5844",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_084.json": "6c068953486d7c85926b2aa8b72ea251e5697d225e78a1abfed3da718c589697",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_084.npz": "8257c599d8ad92a42b829b771b87f29e5ea65bb4c4b776fca30b98796b09472a"
+      },
+      "2_087": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_087.json": "a69c252f51140ad99aecb4dbbff948f29181eb41554b976245960a6bfc5e9a0f",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_087.npz": "caf55768c0233fad438b8571c0507e250ed7f0aa4494d0254547f3da7e214639",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_087.json": "0fdd38b37b2ab574244f8e0d3c62638fdb0ca7eed29cffa59f09024d97e426b3",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_087.npz": "e41e824d118f2794a7538029908871bca273b5d23e88df20d4b5e7d495635266",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_087.json": "26392eccb159e57680b73e6932f3fc0ecb34017c9b5315a7c0b504f1f18d9eee",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_087.npz": "25de7ed3fd7badd79c7b2a06ef58970f6607e662019fb999e442e30eabb148a6",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_087.json": "7df2a5cad6a9c203acedc074b6c3a5dfdad2c8acb5fd4c3bde4ea22bc08f3bae",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_087.npz": "dc828e912a28f082c5b4a96f33f3e516ac63146539006dbbe02f50e2abe48057"
+      },
+      "2_099": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_099.json": "e0ea5012f4b4b10bd937f277aa5fa6c269806d9b1eb8c77fde7d6b631cef8761",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_099.npz": "59afd351bdaabdb43a3fdd65a883092ecef425a4b3fde05dd135277b9a3780e8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_099.json": "38c43bf8670536eb8e1763fe17d92db30adc73514779c94f8169314476292644",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_099.npz": "09e3877a84a977b746852d8c35a1ca7cf7d8ce8fe7df876c38ffadcf167d9776",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_099.json": "51558ddc8bb22048b0affd2e7246be6d989eb507a02ad587d56a57b4bea47c48",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_099.npz": "3340a6cb79aba3e339282f4cbf14a39b6dc297508e5452a4fa843ce671056624",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_099.json": "a8612090e8b6d0cb8b268427b0b2c8905ce8cbf6fa96db0b92bef502f0eded87",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_099.npz": "47f9d6900e3ac4e91dfcc5fd3b73e102afdd941fdefcce63511c90961ba98911"
+      },
+      "2_105": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_105.json": "360b0f167ffcdfb3e9952dfc6f31752aebe7e6d9b662d7724fe6214656be7318",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_105.npz": "876483ffd349243aab11171786945b03897772ff63a07e276b0cd04190c159e9",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_105.json": "daca7db839521f0e6df53b87a303f32b830def80b72b338779748cbcf4fc6ca3",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_105.npz": "68c59c2dbbc85ce8193c97ee1f1dadba520473545297fdf1a2191ef240f9e49c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_105.json": "5232c9d2d9a6a4509a1d8054c450ec2009fedc4fcc05358a2e51871fda8fcba7",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_105.npz": "847a528a8a60d004e46f77ab6159517d0ed8d4b616f8e1c9b08d604dcf598768",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_105.json": "b3ca0d64a621953e0897061d326c492fc6e0b8f2d326a560e753f37858eb4d04",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_105.npz": "9516f890a8233c3681eaef2aca610344e436de9ff82a63af40d0a0ee2027d6f0"
+      },
+      "2_108": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_108.json": "556ef0bd1c1b592c42d25519f8d1a94cf5b2e4ad8087b0c09aaed09e213a78ce",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_108.npz": "d91200b0b7aab014f3fa4b3cc061e24165b7690b842b6f3cafb7d41bef6fca02",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_108.json": "7fa122898885a95fef459bb86fc110efadf1ac6d76286a7fb3108a196be43ee8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_108.npz": "54e75b8ae977b08b2ced29e12dd429f93d73e24d79143d2f071c083820bbc735",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_108.json": "b17b478af24520a087efad8825d43f8b9265ab874b23afed80f919d6d298c628",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_108.npz": "ade5c47eae88c1fb38e744ffc304a468505b2d4f3767629fbebbb6c4df000b3e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_108.json": "37b480fc2a43ba6092a732d82e28bd2ffcc1d59dd0bb7513ac2389bcd6044f1c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_108.npz": "eb507e506c3b79aef90ed9013bd9a9a51c75b8f023b341a72e2a3d289eb61eda"
+      },
+      "2_111": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_111.json": "0b52251496ad6494b16e4d5c320690be37a2a2c826d4d4397066d77e7fe843e6",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_111.npz": "97d521d2690af3ba2177864525792b9824c991a129f53ab26ea19d0b934acbc4",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_111.json": "1370d20806b15d5557d0ae0272bb751b424147212ffb6f03699249b77421b78e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_111.npz": "100ee41cad402421423e33b1faa1ea4ae49be9b6df09bddbfb03f48a86b986fe",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_111.json": "2ba52c30ce0b684849e3397fd60baa8e28404eb32d45392cd8183122e496f81f",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_111.npz": "39015c36714d03b5b51b471ea2327ec0cafa33ed9d81f537805e2b9871dbed2a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_111.json": "88ed620550ccdd778cc234eac5c25da2eb2c3f65a38a77d4236c49627f695545",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_111.npz": "53b8d856473068881b0e8b2813d9a76464e0af373c271b4ac6fc17324cacc901"
+      },
+      "2_054": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_054.json": "7be942c510f93ae6e7e6e0bced61c86347b21a5e970a71c9187e8d778fed84b0",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_054.npz": "b40a54888bf69e2065d9d2ced1122635cb43a73cef081b168da82d77115d5431",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_054.json": "7222cf1f6d1c613e8eaec1002ad8081db2105ae4147a18c10418bce2c56bdd42",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_054.npz": "4af035042540ba9d831514eeae60e4024dc4b33d659adecb51dc45d18f209e2d",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_054.json": "1bd1bc78cda36483ab8a7686e664d61d66d195798c1f4c16d4cd16b0369f2ecf",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_054.npz": "f38541e4aa3674cdf688076c4874b0fae6349daf92ed9931479d863d0d1c318c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_054.json": "70528bad635b22a24f9fe3356fee9a21303a1af1c4c22e58932fafc3336046e8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_054.npz": "45bbb5474368a538907021e29ac6b2acefd7cc4d283b166e37879ba58d09835b"
+      },
+      "2_045": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_045.json": "d4d022d546344b05b9dfcd0cf24580f97d74606cc4eedfa87052794e23b91758",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_045.npz": "60cab4b0a8fca56456f423b8235528cad22f95dbef16fd63d6b11ca7a776e62f",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_045.json": "6fd0a7a04f167f19492e8affc702e96a42807b4f49309d65185902b28de8a244",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_045.npz": "dc807c2f7593c29109784ea1e84d880a48ba86a48a2c9d8795a2fb322c9c96a1",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_045.json": "a52a9e26530faece614aaae4fd6e0fa49775889bf27c266f89ee72014715c6a6",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_045.npz": "d1f451416f7f9f7f9437b5d04ec7debfebba06397acfa0a7797d214c11b08341",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_045.json": "a0bc97ab1792c61a9d27b6d1af27079d8f1a7a1f364ee1afeab465cebbddeae4",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_045.npz": "adebdbb9d8c7d3784304e532bf186923f913f2ace62ca583f8327cde1a98d7dc"
+      },
+      "2_048": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_048.json": "d94da5d710f6ca34778cd9ad732a17787fb9253544b1da4905705ad46c72ed5c",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_048.npz": "6272a654c214453f232e4624de706b17db554ad5c19de927ca89dd07b8ee5ea0",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_048.json": "eef60acce6b82f17ec1d081609a54b385f1394df21c5a8c847b1ba71545d0649",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_048.npz": "e5f6102c7d00957cf9d107e911d01a394cba26b3c744b6f5f9abc87dcf263439",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_048.json": "27b21fc22062cc559a8626393cd46d18eeca5e46200797bf66db300d3923926e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_048.npz": "bdd188db2390c3753e28b0005ee2474ecd2af0f8a3f94f802f4619ebd1817ce3",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_048.json": "65acfac2ba358f62f5988b12b6efee423678d169098579477f4d566f9ecda651",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_048.npz": "eb6871e49ad12814ef42429c2a9e3569a68dec6a2ecd9d24f1fa51f54bde455e"
+      },
+      "2_079": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_079.json": "5cd8d6208304e174a0335b21baa2c41dd9d1e9d1c64a01d71a197ff245645c59",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_079.npz": "52a41a0949ca407835ffd51ccc29307b6b9d1529fc554312c6fff000f8835db2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_079.json": "aae3bb7024c982453b5af716e4932cf70b20adb8b36bb0f9ab121addeef09563",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_079.npz": "64d6ebbac00e6878d250292eff3c339dd762eb9028fd191f8b1f01229cc26880",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_079.json": "2ada910f0c25dae2fad876aabb8819ea36197063398c3cf8e32e9b94e1dae2b2",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_079.npz": "eea94a8779dcfed9cab3a944d165c90e0a6592008ecfed33caad0bdf3583418f",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_079.json": "73359ed50e3c6bfb33d58b333ff726785f9775918fcde137f8ebbe58224c5c1e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_079.npz": "7910e98738b81dc9f8652bc4138180d117052d441da12d3cd09704735e001d86"
+      },
+      "2_076": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_076.json": "9f84a7917c00c906a59d181cac7312f0989aa5fb999e69381c0d068a64cf6d5e",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_076.npz": "c64c1ff424df2af74b975d475df649f840dfa556805884e56e2a40c62481f66a",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_076.json": "247f92eacd227a4484a88562af4116b3d91badc92f00ffb6145f5d21c8572a12",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_076.npz": "c0d6600225da5b59e57ee9f99897b6b28db27b3921d73908e9f4c7589c5b273b",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_076.json": "88c99c19d51db204238b844b5b7e18b6082d7d707ca8627a4a496ebe7541fbe6",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_076.npz": "0038c70cfeab2795bf3bfb53c0e50f3328720402385a2708c6e5b1dd66fe86ac",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_076.json": "0316c904ba64b2ac711f97f95cd8ff1b74022407a7398777d78892e683d0ba56",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_076.npz": "65ad238db3102f04ea539d86505453926c7706321122b9e8b659d17f11e8291e"
+      },
+      "2_130": {
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_130.json": "97eeb72cc01fdb9fd62468eb960d421e25b2320f8314e4dcc5c49f48a582a3f8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-inputs/2_130.npz": "880e45a7d5b08d35d4097d3f3e1b8d2d8e296ab2cee99700e89e1dca9e1a21cb",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_130.json": "d208d01221f9fbbba7a92eafe36dc9d2e62ea80f55ca81204db55a270cdde954",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-excursions/2_130.npz": "eec26dbf8feff0935cfc9eaf7c2568cf9df367241a852995d284c36931d60ecb",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_130.json": "f350b981e8b457cc723d980d8d819b7d01914f52a19e4887693da83e3bb0f184",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-calendar/2_130.npz": "109d253b629540bad649918dc7b47b86ee66c154ba80bbf511ab130bb0773566",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_130.json": "310a29e987f52bdb279e2c42ac230c5c3d539ae5a912ae5321118d3b45a76bd8",
+        "data/development/ncr-adaptive-recalibration-20261121-r1/coarse-pulse/2_130.npz": "b3bcc13903b175ebe5659084f7e8f549ac35882645ca52fc4354e9d5875682d5"
+      }
+    },
+    "legacy_fit_plan": "data/calibration/model-ncr-diffusion-aging-20261120-r12/plan.json",
+    "legacy_fit_sha256": "cbcf10be1cfb8a1c6252730b29f0b334e3b7cb1088d1c9182455ddf7e16c271d",
+    "fit_extension_plan": "data/model-registry/splits/panasonic-ncr18650b-vvirtual-coverage-20261121-v2.json",
+    "fit_extension_sha256": "09c4ee54f4b6cda0edc4e78c53dda7fd0269918aded764fb5534fa342e9fbd94",
+    "final_opened": false,
+    "offline_numerical_checks_passed": true,
+    "forcing_error_budget_ah": 0.1,
+    "maximum_forcing_grid_error_ah": 0.09998174179340769,
+    "experimental_transfer_accepted": false
+  }
+}

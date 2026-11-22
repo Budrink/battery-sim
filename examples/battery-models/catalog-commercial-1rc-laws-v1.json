@@ -1,0 +1,246 @@
+{
+  "format_version": 1,
+  "component": "commercial_catalog_1rc_electrical_laws",
+  "qualification": "candidate",
+  "provenance_reports": [
+    "data/model-registry/reports/hg2-cuda-1rc-20261122.json",
+    "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json"
+  ],
+  "models": {
+    "lg-inr18650hg2": {
+      "electrical": {
+        "resistance_ohm": 0.04604670999406393,
+        "polarization_resistance_fraction": 0.5616015957962357,
+        "polarization_tau_s": 60.0,
+        "reference_temperature_k": 298.15,
+        "temperature_log_response": [
+          [
+            253.15,
+            1.8125930794449572
+          ],
+          [
+            263.15,
+            1.1642325818483117
+          ],
+          [
+            273.15,
+            0.7038960005422037
+          ],
+          [
+            283.15,
+            0.40070490868755676
+          ],
+          [
+            298.15,
+            0.0
+          ],
+          [
+            313.15,
+            -0.17754826864210876
+          ],
+          [
+            333.15,
+            -0.41427929349825376
+          ]
+        ],
+        "product_conductivity_ratio": 0.05,
+        "min_resistance_ohm": 0.005,
+        "max_resistance_ohm": 1.0,
+        "nominal_capacity_coulomb": 10800.0,
+        "charge_acceptance_fraction": 1.0
+      },
+      "source_component": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json"
+    },
+    "panasonic-ncr18650pf": {
+      "electrical": {
+        "resistance_ohm": 0.05631751,
+        "polarization_resistance_fraction": 0.4354903,
+        "polarization_tau_s": 30.0,
+        "reference_temperature_k": 298.15,
+        "temperature_log_response": [
+          [
+            253.15,
+            1.282344
+          ],
+          [
+            263.15,
+            0.70384
+          ],
+          [
+            273.15,
+            0.298187
+          ],
+          [
+            283.15,
+            0.298187
+          ],
+          [
+            298.15,
+            0.0
+          ],
+          [
+            318.15,
+            -0.44
+          ]
+        ],
+        "min_resistance_ohm": 0.008,
+        "max_resistance_ohm": 0.8
+      }
+    },
+    "samsung-inr21700-30t": {
+      "electrical": {
+        "resistance_ohm": 0.01676817,
+        "polarization_resistance_fraction": 0.4494116,
+        "polarization_tau_s": 20.5263,
+        "reference_temperature_k": 297.2313,
+        "temperature_log_response": [
+          [
+            263.15,
+            1.963776
+          ],
+          [
+            273.15,
+            1.557948
+          ],
+          [
+            283.15,
+            0.160118
+          ],
+          [
+            297.2313,
+            0.0
+          ],
+          [
+            298.15,
+            -0.010446
+          ],
+          [
+            313.15,
+            -0.21767
+          ]
+        ],
+        "min_resistance_ohm": 0.003,
+        "max_resistance_ohm": 0.4
+      }
+    },
+    "kokam-slpb533459h4": {
+      "electrical": {
+        "resistance_ohm": 0.04877613,
+        "polarization_resistance_fraction": 0.4454723,
+        "polarization_tau_s": 300.0,
+        "reference_temperature_k": 313.15,
+        "temperature_log_slope_per_k": -0.02,
+        "min_resistance_ohm": 0.008,
+        "max_resistance_ohm": 0.5
+      }
+    },
+    "turnigy-graphene-5000mah-65c": {
+      "electrical": {
+        "resistance_ohm": 0.00428804,
+        "polarization_resistance_fraction": 0.6351935,
+        "polarization_tau_s": 4.3108,
+        "reference_temperature_k": 298.15,
+        "temperature_log_slope_per_k": -0.039467,
+        "min_resistance_ohm": 0.0005,
+        "max_resistance_ohm": 0.1
+      }
+    },
+    "panasonic-ncr18650b": {
+      "electrical": {
+        "resistance_ohm": 0.08792413,
+        "polarization_resistance_fraction": 0.4656557,
+        "polarization_tau_s": 77.0141,
+        "reference_temperature_k": 298.15,
+        "temperature_log_slope_per_k": -0.025,
+        "min_resistance_ohm": 0.01,
+        "max_resistance_ohm": 0.8
+      },
+      "reduction_2rc_to_1rc": {
+        "r_tot_ohm": 0.08792412516523179,
+        "r0_eff_ohm": 0.046981752208692516,
+        "r1_eff_ohm": 0.040942372956539276,
+        "polarization_resistance_fraction": 0.46565573304935526,
+        "polarization_tau_s": 77.01413063211592,
+        "overpotential_rmse_vs_2rc_mv": 3.0635953328798604,
+        "joule_2rc_j": 11921.464170574192,
+        "joule_1rc_j": 11937.80553012844,
+        "joule_r0_only_j": 6537.14358326265,
+        "joule_1rc_rel_error_pct": 0.13707510520883298,
+        "joule_r0_only_rel_error_pct": -45.16492697769194
+      }
+    },
+    "a123-anr26650m1-b": {
+      "electrical": {
+        "resistance_ohm": 0.04247062,
+        "polarization_resistance_fraction": 0.8634314,
+        "polarization_tau_s": 70.3739,
+        "reference_temperature_k": 298.15,
+        "temperature_log_slope_per_k": -0.018,
+        "min_resistance_ohm": 0.002,
+        "max_resistance_ohm": 0.3
+      },
+      "reduction_2rc_to_1rc": {
+        "r_tot_ohm": 0.0424706242114652,
+        "r0_eff_ohm": 0.005800155369970446,
+        "r1_eff_ohm": 0.036670468841494754,
+        "polarization_resistance_fraction": 0.8634313604365471,
+        "polarization_tau_s": 70.37394395844025,
+        "overpotential_rmse_vs_2rc_mv": 12.835242730241939,
+        "joule_2rc_j": 2116.1320747489426,
+        "joule_1rc_j": 2116.2647388786727,
+        "joule_r0_only_j": 1112.8471612133326,
+        "joule_1rc_rel_error_pct": 0.006269180043774591,
+        "joule_r0_only_rel_error_pct": -47.41126158936178
+      }
+    },
+    "lg-e66": {
+      "electrical": {
+        "resistance_ohm": 0.00283009,
+        "polarization_resistance_fraction": 0.7124022,
+        "polarization_tau_s": 73.3261,
+        "reference_temperature_k": 298.15,
+        "temperature_log_response": [
+          [
+            253.15,
+            1.468208
+          ],
+          [
+            263.15,
+            1.105762
+          ],
+          [
+            273.15,
+            0.538949
+          ],
+          [
+            283.15,
+            0.294573
+          ],
+          [
+            298.15,
+            0.0
+          ],
+          [
+            313.15,
+            -0.132296
+          ]
+        ],
+        "min_resistance_ohm": 0.00015,
+        "max_resistance_ohm": 0.08
+      },
+      "reduction_2rc_to_1rc": {
+        "r_tot_ohm": 0.0028300885017471526,
+        "r0_eff_ohm": 0.0008139272502053498,
+        "r1_eff_ohm": 0.002016161251541803,
+        "polarization_resistance_fraction": 0.7124021917678997,
+        "polarization_tau_s": 73.326098058831,
+        "overpotential_rmse_vs_2rc_mv": 4.785634438903725,
+        "joule_2rc_j": 22690.844694085325,
+        "joule_1rc_j": 22739.56661755499,
+        "joule_r0_only_j": 12253.74496857573,
+        "joule_1rc_rel_error_pct": 0.21472062466834504,
+        "joule_r0_only_rel_error_pct": -45.99696426563691
+      }
+    }
+  }
+}

@@ -1,0 +1,1130 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-diffusion-aging-research-v1",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "panasonic-ncr18650b",
+    "component": "maturation_with_conditional_diffusion_cutoff",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": [
+      -2.4556149445435524,
+      1.6934377836145365,
+      -9.21017469747337,
+      13.611163580681184,
+      -6.877522328215017,
+      -3.5436720075372348,
+      3.231983379530665,
+      3.671841431125734,
+      -3.042575131386989,
+      5.091521446645794,
+      0.0002743848161904108,
+      3.4163645748536604,
+      1.0106490827021384,
+      24.433276609013863,
+      6.115901441529668
+    ],
+    "parameter_order": [
+      "log_a",
+      "log_b",
+      "log_d0",
+      "voltage_beta",
+      "logit_fixation_fraction",
+      "log_tau_days",
+      "Q0_Ah",
+      "log_tau0_s",
+      "log_R00_ohm",
+      "kP",
+      "kL",
+      "kR",
+      "initial_transport_alpha",
+      "theta_tau",
+      "theta_R"
+    ],
+    "coefficients": {
+      "a": 0.08581041056918623,
+      "b": 5.438143768504776,
+      "d0": 0.0001000165688227591,
+      "beta": 13.611163580681184,
+      "fixed_fraction": 0.0010296333695279571,
+      "tau_days": 0.02890698528989191,
+      "recovery_rate_per_day": 34.558095789386535,
+      "fixation_rate_per_day": 0.03561884296139299
+    },
+    "electrical_common": {
+      "ocv_parameters": [
+        3.578617235283574,
+        0.6092611217730141,
+        0.10843068757601713,
+        0.0010022152436632203
+      ],
+      "capacity_ah": 3.2499999953953957,
+      "surface_fraction": 0.3,
+      "tau_s": 24.45885103658525,
+      "r0_ohm": 0.04964277823614623,
+      "fast_r_ohm": 0.05900522321939037,
+      "fast_tau_s": 3.0,
+      "fit": {
+        "parameters": [
+          3.578617235283574,
+          0.6092611217730141,
+          0.10843068757601713,
+          0.0010022152436632203,
+          3.2499999953953957,
+          3.1969921559989767,
+          -3.0029023525215686,
+          -2.830129309852681
+        ],
+        "cost": 0.007690060441125068,
+        "success": true,
+        "nfev": 24
+      },
+      "eps": 1e-06
+    },
+    "reference": {
+      "tau_s": 26.355370829121483,
+      "r_ohm": 0.048712404417856126,
+      "inverse_temperature_coordinate": -0.032054088544749504
+    },
+    "law": "D=P+L; G=(a/(D+d0)+b*D^2)*weighted_positive_rate*(1-D)/(1-P); Pdot=f*L/tau; Ldot=G-[f+(1-f)*(1-P)^2]*L/tau",
+    "observation": "Q=Q0*(1-P); tau and R have fresh Arrhenius response plus nonnegative age excess; exact formulas archived in run/ncr_diffusion_aging.py. Capacity from physical CC voltage cutoff, not Q directly.",
+    "thermal_additive": true,
+    "initial_transport": true,
+    "generation_power": 2.0,
+    "boundaries": "Initial rest voltage and median measured temperature channel per discharge; initial tau/R characterize each cell. Sensor location unconfirmed. Not a free lifetime voltage/thermal prediction.",
+    "scope": "Fit117/079/081 first repeats; second repeats excluded from objective;118 development check. Final physical cells sealed.",
+    "selection": "Shape-aware development seed after forcing refinement, not universal validated aging law.",
+    "metrics": [
+      {
+        "cell": "2_117",
+        "role": "fit_cell_withheld_repeat",
+        "capacity_rmse_ah": 0.018864463111590297,
+        "capacity_rmse_pp": 0.5942471361874506,
+        "capacity_max_abs_ah": 0.042922298336196985,
+        "capacity_over_tolerance_count": 0,
+        "final_predicted_ah": 2.936325252182529,
+        "final_measured_ah": 2.9417827129364014,
+        "all_voltage_cutoffs": true,
+        "parameters": [
+          [
+            3.218710471725937,
+            3.637005667546798,
+            -3.0126888312018085
+          ],
+          [
+            3.201360196473691,
+            3.693631451788992,
+            -2.9869708245442794
+          ],
+          [
+            3.1943559155763346,
+            4.035175026400766,
+            -2.8964831524323644
+          ],
+          [
+            3.1878135430942733,
+            3.9644574994235375,
+            -2.9098366031137917
+          ],
+          [
+            3.1817298396609996,
+            3.973764576889176,
+            -2.9032872546132107
+          ],
+          [
+            3.175841678199543,
+            4.068960543927191,
+            -2.875479481516052
+          ],
+          [
+            3.170179858919775,
+            3.85325604800831,
+            -2.925769034955681
+          ],
+          [
+            3.164718010461483,
+            3.7012383059345235,
+            -2.961025992726859
+          ],
+          [
+            3.159373264383906,
+            3.7757744681533825,
+            -2.938390956080858
+          ],
+          [
+            3.1544813425496536,
+            3.9948065018003036,
+            -2.879096008389672
+          ],
+          [
+            3.145121369361549,
+            3.81948049991556,
+            -2.917558174886069
+          ],
+          [
+            3.140159539032629,
+            4.125518269416545,
+            -2.8368032517579707
+          ],
+          [
+            3.13530885716087,
+            4.110967142504862,
+            -2.837078603825804
+          ],
+          [
+            3.1305091167369694,
+            4.139971649124836,
+            -2.826536808796864
+          ],
+          [
+            3.1255757178323402,
+            4.194327279326374,
+            -2.809537067469163
+          ],
+          [
+            3.1208137385587786,
+            4.193204521392411,
+            -2.806514615970621
+          ],
+          [
+            3.116211993487224,
+            4.202167615238343,
+            -2.801103742532415
+          ],
+          [
+            3.1117079332366187,
+            4.279179890046208,
+            -2.7788966211181236
+          ],
+          [
+            3.107332012295238,
+            4.209291542670253,
+            -2.7931319605494087
+          ],
+          [
+            3.102839592061229,
+            4.226894904550502,
+            -2.785677933332269
+          ],
+          [
+            3.0997897941264787,
+            4.2729382360908605,
+            -2.772379977217227
+          ],
+          [
+            3.096875671661272,
+            4.021484098740634,
+            -2.8330925954494606
+          ],
+          [
+            3.0874950112098354,
+            4.190199388018803,
+            -2.7839569046773063
+          ]
+        ],
+        "events": [
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3365.2159002483527,
+            "capacity_ah": 3.1315924721716155
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3341.3841153834846,
+            "capacity_ah": 3.109415161623509
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3294.8009925292827,
+            "capacity_ah": 3.066065979525059
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3297.0095592867265,
+            "capacity_ah": 3.0681212209232083
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3289.0857990507207,
+            "capacity_ah": 3.060915061381427
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3270.110776996315,
+            "capacity_ah": 3.0432563761585794
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3290.7530668160452,
+            "capacity_ah": 3.062634261600917
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3300.555035898328,
+            "capacity_ah": 3.071924621770042
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3287.3262767741685,
+            "capacity_ah": 3.0596122226653537
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3256.8371007001783,
+            "capacity_ah": 3.0309035224548326
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3267.4044584490325,
+            "capacity_ah": 3.0409042057463456
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3223.5301745963648,
+            "capacity_ah": 2.9997429965307827
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3220.3511711689807,
+            "capacity_ah": 2.9967846891005023
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3211.3915701915366,
+            "capacity_ah": 2.988120198294711
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3197.663465569012,
+            "capacity_ah": 2.97534653746567
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3192.6942388036946,
+            "capacity_ah": 2.970722795220975
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3186.2378284937968,
+            "capacity_ah": 2.9647152655772655
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3168.6510946774083,
+            "capacity_ah": 2.9483512459956707
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3175.4286240784227,
+            "capacity_ah": 2.954657568988385
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3167.1827606019356,
+            "capacity_ah": 2.9473073898054403
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3154.794735636102,
+            "capacity_ah": 2.9362611802027803
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3190.359986396133,
+            "capacity_ah": 2.969362815624966
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3155.0359930141,
+            "capacity_ah": 2.936325252182529
+          }
+        ],
+        "capacity_difference_rmse_ah": 0.018710284562362612,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 8,
+        "missed_change_directions": 0
+      },
+      {
+        "cell": "2_079",
+        "role": "fit_cell_withheld_repeat",
+        "capacity_rmse_ah": 0.07271823437900471,
+        "capacity_rmse_pp": 2.302464480828109,
+        "capacity_max_abs_ah": 0.18753835738545266,
+        "capacity_over_tolerance_count": 2,
+        "final_predicted_ah": 0.9300613719308933,
+        "final_measured_ah": 0.7425230145454407,
+        "all_voltage_cutoffs": true,
+        "parameters": [
+          [
+            3.215977425335239,
+            3.8864244567638546,
+            -2.99370800450227
+          ],
+          [
+            3.1053904367048344,
+            4.325580531019279,
+            -2.8052475618931183
+          ],
+          [
+            3.0343885853200847,
+            4.399754885558653,
+            -2.737715609117308
+          ],
+          [
+            2.9656556030761525,
+            4.486792362142667,
+            -2.6674792360663626
+          ],
+          [
+            2.905194672826039,
+            4.558871038146437,
+            -2.6062677274969595
+          ],
+          [
+            2.8444189698890083,
+            4.6390322131306165,
+            -2.5419288266034017
+          ],
+          [
+            2.7786284939419903,
+            4.698122880682773,
+            -2.479043210278139
+          ],
+          [
+            2.7306255467217206,
+            4.801534105114133,
+            -2.415016854756008
+          ],
+          [
+            2.6620553667874303,
+            4.8732122273527,
+            -2.343653751727216
+          ],
+          [
+            2.616576702306564,
+            4.942308803634404,
+            -2.2880262495598442
+          ],
+          [
+            2.6124744287140205,
+            4.9401854801365985,
+            -2.287615378406782
+          ],
+          [
+            2.5332891426574,
+            5.024876198189096,
+            -2.218182014693256
+          ],
+          [
+            2.4509518286342993,
+            5.159708503496956,
+            -2.11321735004655
+          ],
+          [
+            2.3715102868708016,
+            5.259928556996577,
+            -2.016097977065928
+          ],
+          [
+            2.2886957945199,
+            5.403550453624456,
+            -1.8935793069330646
+          ],
+          [
+            2.190662181128275,
+            5.557734766972162,
+            -1.7449877741521147
+          ],
+          [
+            2.13631736288235,
+            5.6576536389673056,
+            -1.6528637288452959
+          ],
+          [
+            2.1098339591698045,
+            5.695319558458179,
+            -1.611974211249849
+          ],
+          [
+            2.0882244817220976,
+            5.735798542296268,
+            -1.5763108461964412
+          ],
+          [
+            2.0706042390652706,
+            5.761123425663577,
+            -1.548540472772558
+          ],
+          [
+            2.0539375889415328,
+            5.7817955048609635,
+            -1.5281526790222009
+          ],
+          [
+            2.0091296821869498,
+            5.861944326192788,
+            -1.4661289659730954
+          ]
+        ],
+        "events": [
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3337.169568804937,
+            "capacity_ah": 3.1052640121162582
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3152.921621047379,
+            "capacity_ah": 2.933658355887395
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3060.6250132866303,
+            "capacity_ah": 2.8479370054142263
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2962.5403521848443,
+            "capacity_ah": 2.756668413279405
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2875.643678744738,
+            "capacity_ah": 2.6758103366241
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2779.4778033902053,
+            "capacity_ah": 2.586327190570174
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2681.8161292959635,
+            "capacity_ah": 2.4955894836308383
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2587.202535399814,
+            "capacity_ah": 2.4075459047454606
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2469.224081058617,
+            "capacity_ah": 2.297886341826088
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2375.1818877091364,
+            "capacity_ah": 2.2101264817582464
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2375.702197969146,
+            "capacity_ah": 2.2107322559234905
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2310.812005901468,
+            "capacity_ah": 2.1502297718906958
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2157.3582478861968,
+            "capacity_ah": 2.0074397750193467
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2014.1623400712563,
+            "capacity_ah": 1.8741947929912717
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1830.8664051570406,
+            "capacity_ah": 1.7029802999199213
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1586.467795957145,
+            "capacity_ah": 1.4762214660045874
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1418.7567717461222,
+            "capacity_ah": 1.3196565439488694
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1336.2717659490022,
+            "capacity_ah": 1.2429331197188929
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1260.9781169395014,
+            "capacity_ah": 1.1728341814437717
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1203.0443077727714,
+            "capacity_ah": 1.1191963709255655
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1154.5635646359667,
+            "capacity_ah": 1.074330990093687
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 999.519685095473,
+            "capacity_ah": 0.9300613719308933
+          }
+        ],
+        "capacity_difference_rmse_ah": 0.060033063378494615,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 20,
+        "missed_change_directions": 0
+      },
+      {
+        "cell": "2_118",
+        "role": "development_cell",
+        "capacity_rmse_ah": 0.043963283406758584,
+        "capacity_rmse_pp": 1.3825170001455365,
+        "capacity_max_abs_ah": 0.11208412017957148,
+        "capacity_over_tolerance_count": 1,
+        "final_predicted_ah": 2.9003882609161704,
+        "final_measured_ah": 2.937575340270996,
+        "all_voltage_cutoffs": true,
+        "parameters": [
+          [
+            3.2176746669052725,
+            3.5766929859379095,
+            -3.043039451145321
+          ],
+          [
+            3.1986630215247485,
+            4.351775251101523,
+            -2.8366332318731877
+          ],
+          [
+            3.191056880130588,
+            4.103057042190026,
+            -2.893104314515643
+          ],
+          [
+            3.183934979755312,
+            4.125230400036788,
+            -2.882874976621896
+          ],
+          [
+            3.1772730600012906,
+            4.1360698144427515,
+            -2.875453405314401
+          ],
+          [
+            3.170847137054074,
+            4.226013884689649,
+            -2.8485660441168617
+          ],
+          [
+            3.164679106759625,
+            4.021182794069958,
+            -2.89582436321468
+          ],
+          [
+            3.1587326683072354,
+            3.86077420791276,
+            -2.9329613476934946
+          ],
+          [
+            3.152913819762853,
+            3.94159237532975,
+            -2.9083747186796782
+          ],
+          [
+            3.1475854662991924,
+            4.161587837511665,
+            -2.848391066858081
+          ],
+          [
+            3.137388301919854,
+            3.99088928431158,
+            -2.8851950490631855
+          ],
+          [
+            3.1319631291066368,
+            4.29319428761873,
+            -2.8049621060355543
+          ],
+          [
+            3.126654402390862,
+            4.28931452328259,
+            -2.802245989681934
+          ],
+          [
+            3.121384240197409,
+            4.319345658647817,
+            -2.791136484354409
+          ],
+          [
+            3.1159544708872713,
+            4.35020976203917,
+            -2.779610109134345
+          ],
+          [
+            3.1107101359855625,
+            4.355798063450362,
+            -2.7745913673214933
+          ],
+          [
+            3.1056466784100625,
+            4.359049124067676,
+            -2.7702584956400496
+          ],
+          [
+            3.10068294252568,
+            4.42936713747539,
+            -2.749370358402217
+          ],
+          [
+            3.0958655914877946,
+            4.382980859175971,
+            -2.7574942610624262
+          ],
+          [
+            3.0909070621941868,
+            4.398261021231992,
+            -2.7502625614016334
+          ],
+          [
+            3.087570009871237,
+            4.405206205648186,
+            -2.7464774098155473
+          ],
+          [
+            3.084376663215305,
+            4.188521031640175,
+            -2.798432190610846
+          ],
+          [
+            3.0740957401168925,
+            4.333229987013418,
+            -2.754532432177722
+          ]
+        ],
+        "events": [
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3369.570202248707,
+            "capacity_ah": 3.13559025805701
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3249.786698797689,
+            "capacity_ah": 3.024124414061151
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3281.9431745148663,
+            "capacity_ah": 3.0542109887166884
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3270.8553798792223,
+            "capacity_ah": 3.0440552516614576
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3261.697373438975,
+            "capacity_ah": 3.0358562791553707
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3240.568493340117,
+            "capacity_ah": 3.0163513310599335
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3263.6806580064576,
+            "capacity_ah": 3.038188782849837
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3276.3722039441877,
+            "capacity_ah": 3.050491888118702
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3260.8066917507667,
+            "capacity_ah": 3.0358373146431994
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3225.719483749674,
+            "capacity_ah": 3.002369511433305
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3238.1554709986776,
+            "capacity_ah": 3.014427163692357
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3187.9065336986996,
+            "capacity_ah": 2.966699497368215
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3182.6621996528847,
+            "capacity_ah": 2.9619773600248602
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3172.8730251117095,
+            "capacity_ah": 2.9519209537918862
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3161.4518402782905,
+            "capacity_ah": 2.941216600264817
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3154.659760125199,
+            "capacity_ah": 2.9349760215096525
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3148.34696338348,
+            "capacity_ah": 2.929259214476727
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3129.6890439046197,
+            "capacity_ah": 2.911744212401841
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3133.207907604689,
+            "capacity_ah": 2.9151736581024563
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3123.870566408691,
+            "capacity_ah": 2.9072623209461987
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3117.0971345491876,
+            "capacity_ah": 2.9017329026993215
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3152.2208975719127,
+            "capacity_ah": 2.9345864924715146
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3115.9854357800355,
+            "capacity_ah": 2.9003882609161704
+          }
+        ],
+        "capacity_difference_rmse_ah": 0.03388362595955609,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 7,
+        "missed_change_directions": 1
+      },
+      {
+        "cell": "2_081",
+        "role": "fit_cell_withheld_repeat",
+        "capacity_rmse_ah": 0.0824198676673917,
+        "capacity_rmse_pp": 2.5893599842823916,
+        "capacity_max_abs_ah": 0.1272649613554271,
+        "capacity_over_tolerance_count": 8,
+        "final_predicted_ah": 1.826445579134824,
+        "final_measured_ah": 1.9456948041915894,
+        "all_voltage_cutoffs": true,
+        "parameters": [
+          [
+            3.2193252227691724,
+            3.4901157505982745,
+            -2.9954119528453274
+          ],
+          [
+            3.1374142808648857,
+            3.7992396430721818,
+            -2.8606647110800005
+          ],
+          [
+            3.083696883511364,
+            3.8810434501861106,
+            -2.803286839124767
+          ],
+          [
+            3.032200415218151,
+            3.930107862257588,
+            -2.7552179738709035
+          ],
+          [
+            2.9882306556808786,
+            3.993966824087435,
+            -2.7082609636106687
+          ],
+          [
+            2.945471001298223,
+            4.025793553746613,
+            -2.6705549127014923
+          ],
+          [
+            2.9006951956549547,
+            4.065133656342484,
+            -2.629486940922884
+          ],
+          [
+            2.8681091300658315,
+            4.092231946799386,
+            -2.5996965307858235
+          ],
+          [
+            2.8242825928842845,
+            4.15159744650077,
+            -2.5532935729953055
+          ],
+          [
+            2.7964832075051396,
+            4.193298186089077,
+            -2.5227170230146
+          ],
+          [
+            2.794083783142173,
+            4.170103260200866,
+            -2.5283925672152145
+          ],
+          [
+            2.7497431363608387,
+            4.20924230332823,
+            -2.4949142551379753
+          ],
+          [
+            2.7046163790194,
+            4.287354520313109,
+            -2.442539469436875
+          ],
+          [
+            2.661799563777687,
+            4.350431973819319,
+            -2.395912979163468
+          ],
+          [
+            2.619537501508281,
+            4.415024453639034,
+            -2.3488281022435253
+          ],
+          [
+            2.5658381887734114,
+            4.4954588132756195,
+            -2.288521161105834
+          ],
+          [
+            2.5133791459324053,
+            4.557199100773047,
+            -2.2351888134792883
+          ],
+          [
+            2.462403781528416,
+            4.639443009822655,
+            -2.1745935127691336
+          ],
+          [
+            2.4100456659354235,
+            4.709971942891444,
+            -2.1158849695109767
+          ],
+          [
+            2.3583149431113757,
+            4.7857178522327,
+            -2.054647034773574
+          ],
+          [
+            2.2874079223620623,
+            4.8954674786925025,
+            -1.9653967035087325
+          ],
+          [
+            2.266998474881505,
+            4.948151096959288,
+            -1.928686609147591
+          ]
+        ],
+        "events": [
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3378.1610456868434,
+            "capacity_ah": 3.143459050287019
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3260.7761122320903,
+            "capacity_ah": 3.0339136442439973
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3192.4968208305945,
+            "capacity_ah": 2.9705393141246192
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3126.7041234875887,
+            "capacity_ah": 2.9091694661825263
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3062.7789504968773,
+            "capacity_ah": 2.8499885235668185
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 3002.8659420260155,
+            "capacity_ah": 2.7945287976500306
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2938.7302518865126,
+            "capacity_ah": 2.7349852705682958
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2885.0955841231935,
+            "capacity_ah": 2.685348684479651
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2808.2923361742814,
+            "capacity_ah": 2.613862837709671
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2758.6421936409492,
+            "capacity_ah": 2.567115603114479
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2759.144868059269,
+            "capacity_ah": 2.5676175486163175
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2754.9481561358907,
+            "capacity_ah": 2.563712153395612
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2684.9138811523235,
+            "capacity_ah": 2.4977590886289867
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2622.1778068332633,
+            "capacity_ah": 2.439523218542446
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2559.4538544478614,
+            "capacity_ah": 2.3807965695441147
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2474.6639861926915,
+            "capacity_ah": 2.3019252794354075
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2401.0221219788214,
+            "capacity_ah": 2.2334238304288037
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2320.3722948783034,
+            "capacity_ah": 2.1584035946228095
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2238.9882883969435,
+            "capacity_ah": 2.0827004272811283
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2154.4594528233206,
+            "capacity_ah": 2.004176251176111
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 2029.5963580803357,
+            "capacity_ah": 1.8887109864877512
+          },
+          {
+            "event": "voltage_cutoff",
+            "seconds": 1962.6863623732138,
+            "capacity_ah": 1.826445579134824
+          }
+        ],
+        "capacity_difference_rmse_ah": 0.050318524907307524,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 20,
+        "missed_change_directions": 0
+      }
+    ],
+    "limits": [
+      "All eight >=0.03Ah capacity changes on117 withheld repeats have correct direction; amplitudes still imperfect.",
+      "Pointwise0.1Ah tolerance fails:079 two points (max0.18754Ah),118 one (0.11208Ah),081 eight (0.12726Ah).",
+      "Temporal prefix forecast still fails, especially081. Full-curve fitting is not validated extrapolation.",
+      "d0 remains near lower bound and initial Q/transport are conditional estimates; microscopic identification not established.",
+      "No continuous lifetime charge/energy ledger qualification and no native/CUDA installation. No recovered charge or chemical stock refund."
+    ],
+    "evidence": {
+      "run": "data/calibration/model-ncr-diffusion-aging-20261120-r10",
+      "frozen_sha256": "75499222a8f0d834abcf77310cd977ec3ba07832458a673c22758ac65f3a27a6",
+      "report_sha256": "a3e84d4fc987a50bb4937b4c557ed348ef693e2b6aa182339bdd6b9cf6024549",
+      "input_source": "data/development/ncr-repeat-access-inputs-20261120-r3",
+      "input_manifest_sha256": "dc9b6b80628f139e900f4bd7839258af840377e1af7e1b1d2de920ca238fd5b9",
+      "numerical_report": "data/development/ncr-diffusion-aging-qualification-20261120-r10/report.json",
+      "numerical_report_sha256": "7c0e01ac90dc74ed420a6242bcb7d180f1be40af83c66922e7b1ae31a772027e",
+      "offline_numerical_checks_passed": true,
+      "numerical_reference_mode": "sampled local ODE plus full tolerance replay; prior r9 full coarse ODE comparison retained",
+      "numerical_max_capacity_refinement_ah": 0.00012622095412950785,
+      "native_cuda_checked": false,
+      "experimental_transfer_accepted": false,
+      "final_validation_opened": false,
+      "targeted_tests_passed": 56
+    }
+  },
+  "evidence": {
+    "profile": "examples/battery-models/panasonic-ncr18650b-diffusion-aging-research-v1.json",
+    "profile_sha256": "278fff7780d0d89115f92678cfca9ce046d62fad22a2eb6ede73fae76305a194",
+    "numerical_checks": {
+      "accepted": true,
+      "scope": "offline only; no native promotion",
+      "report": "data/development/ncr-diffusion-aging-qualification-20261120-r10/report.json"
+    },
+    "independent_validation": {
+      "accepted": false
+    },
+    "final_cells_opened": false
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "source": "vvirtual-zenodo7896429",
+    "law": "maturation-n2-surviving-load",
+    "observation": "conditional-two-charge-volume-cutoff-thermal-additive",
+    "initial_cell_characterization_required": true
+  },
+  "qualification": "candidate",
+  "producer_core": {
+    "ncr_diffusion_aging.py": "4054895b7707445cec9fca9333fe665fd13e7f50200255dbbf80d1ac0b401b92",
+    "maturation.py": "855a36be86c0a56f1c0137ae20451f3fcfbcc64b394b2c7093bec9f7bc849a0d",
+    "maturation_kernel.cpp": "056bfbb4f1865b142bad46ec5c556dc9d1f138a69dee597715dff163ae3c01c4",
+    "charge_diffusion.py": "46aa25c474e6ff96b649364bcc84a9a2c2437b0c6e528f10c5bef96c49fd53a6"
+  },
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

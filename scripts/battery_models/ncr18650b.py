@@ -141,12 +141,13 @@ def counter_throughput(counter):
     return np.cumsum(increments), int(resets.sum()), float(-dq[(dq<0)&~resets].sum())
 
 
-def extract(source, cell, *, initial_reference_boundary=False):
+def extract(source, cell, *, initial_reference_boundary=False, observed_history_only=False):
     path = source.checked(cell)
-    return _extract_verified_path(path, cell, source.rows[cell]['role'],initial_reference_boundary=initial_reference_boundary)
+    return _extract_verified_path(path, cell, source.rows[cell]['role'],
+        initial_reference_boundary=initial_reference_boundary, observed_history_only=observed_history_only)
 
 
-def _extract_verified_path(path, cell, role, *, initial_reference_boundary=False):
+def _extract_verified_path(path, cell, role, *, initial_reference_boundary=False, observed_history_only=False):
     """Decoder for checked sources; final access requires a frozen plan receipt.
 
     Calibration must use extract(Source, cell), whose gate runs before opening.
@@ -157,8 +158,17 @@ def _extract_verified_path(path, cell, role, *, initial_reference_boundary=False
     with h5py.File(path,'r') as f:
         info = sorted(f['info'][:],key=lambda r:(float(r['startdatetime']),int(r['idtest'])))
         protocols = sorted({r['expname'].decode() for r in info if not r['expname'].startswith(b'RTP') and r['expname']!=b'SetSoC'})
-        if len(protocols)!=1 or protocols[0] not in CONDITIONS:
+        if (not protocols or (not observed_history_only
+                and (len(protocols)!=1 or any(p not in CONDITIONS for p in protocols)))):
             raise ValueError('Unmapped/ambiguous source protocol: '+str(protocols))
+        protocol = protocols[0] if len(protocols)==1 else 'mixed:'+'+'.join(protocols)
+        # Frozen replay consumes measured charge/voltage/time, not nominal
+        # protocol settings. Preserve unknown labels explicitly; do not infer
+        # chamber conditions or permit these records in nominal-condition fits.
+        condition = CONDITIONS[protocols[0]] if len(protocols)==1 and protocol in CONDITIONS else dict(
+            kind='observed_history_only', protocols={p:CONDITIONS.get(p) for p in protocols},
+            nominal_conditions_qualified=all(p in CONDITIONS for p in protocols),
+            scope='Original chronological load history only; no single nominal condition or per-protocol fit')
         previous_end = None
         for row in info:
             ident = int(row['idtest']); label=row['expname'].decode()
@@ -191,7 +201,18 @@ def _extract_verified_path(path, cell, role, *, initial_reference_boundary=False
             previous_end=summary['end_day']
             if label.startswith('RTP'):
                 data={k:g[k][:] for k in ('test_time','current','voltage','dischargecap','temperature','stepindex')}
-                repeats=capacity_repeats(data)
+                try:
+                    repeats=capacity_repeats(data)
+                except ValueError as error:
+                    if not observed_history_only or label=='RTP25':
+                        raise
+                    # The frozen capacity target is RTP25 only. A failure to
+                    # decode another temperature's capacity must not erase its
+                    # measured load or block an otherwise qualified history.
+                    # The source-clock/load checks above still apply unchanged.
+                    repeats=[]
+                    summary['excluded_capacity_reason']=str(error)
+                    summary['unscored_reference_load_retained']=True
                 summary['capacity_repeats']=repeats
                 if label=='RTP25' and len(repeats)==2:
                     selected=repeats[1]
@@ -211,7 +232,7 @@ def _extract_verified_path(path, cell, role, *, initial_reference_boundary=False
     for r in references:
         r.update(days=r['absolute_day']-t0,positive_nominal_charges=(r['positive_charge_ah']-q0)/3.25)
     return dict(id=cell,split=role,model_id=MODEL,source=str(path),source_sha256=digest(path),
-        protocol=protocols[0],condition=CONDITIONS[protocols[0]],references=references,tests=summaries,
+        protocol=protocol,condition=condition,references=references,tests=summaries,
         unqualified_pre_reference_tests=unqualified_prefix,
         source_time='Original serial days plus test_time/86400; initial reference defines elapsed age only',
         measurement='Second complete ~1C discharge to 2.5 V in each RTP25; all repeats retained',

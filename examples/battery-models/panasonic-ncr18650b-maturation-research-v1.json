@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "partially_reversible_damage_with_maturation",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": [
+    -3.621256424336635,
+    -0.49061768565231506,
+    -1.609437912434119,
+    7.248736597973729,
+    -1.6116908698651344,
+    2.5334285519740476
+  ],
+  "coefficients": {
+    "a": 0.026749047216836814,
+    "b": 0.6122481004958185,
+    "d0": 0.1999999999999963,
+    "beta": 7.248736597973729,
+    "fixed_fraction": 0.16635399085970776,
+    "tau_days": 12.596620352345113,
+    "recovery_rate_per_day": 0.06618013291041928,
+    "fixation_rate_per_day": 0.013206239944251208
+  },
+  "recovery_power": 2.0,
+  "load_per_surviving": true,
+  "law": "D=P+L; A=1-D; G=(a/(D+d0)+b*D^2)*positive_rate*A/(1-P); Pdot=f*L/tau; recovery=(1-f)*(1-P)^n*L/tau; Ldot=G-f*L/tau-recovery",
+  "states": {
+    "P": "Persistent inaccessible fraction; monotone",
+    "L": "Labile inaccessible fraction; new generation enters only L",
+    "D": "P+L; may decrease on recovery",
+    "A": "1-P-L"
+  },
+  "coefficient_semantics": "f is fixation/(fixation+recovery) at P=0; for n>0 recovery declines with P, so f is not the final persistent fraction of every pulse.",
+  "observation": "C/C0=A(endpoint)/A(first reference). Conditional capacity proxy; not closed voltage-cutoff or microscopic chemistry.",
+  "scope": "Previously exposed research/development cells; final cells sealed.",
+  "units": {
+    "time": "day",
+    "charge": "Ah/(3.25*1000)",
+    "voltage": "V"
+  },
+  "selection": "Lowest joint temporal forecast among this maturation family; NOT selected over every previous aging law and NOT transferred successfully.",
+  "limits": [
+    "Cell081 transfer fails: about0.00559Ah final predicted vs1.94569Ah measured. No universal calibration.",
+    "Capacity accessible-stock endpoint proxy does not model discharge voltage cutoff or evolving polarization.",
+    "Full d0 and prefix d0 reach upper0.2 bound; no robust physical identification claim.",
+    "No native chemistry, SOC, energy or FSRI parameters changed. Recovery cannot recreate spent reactants.",
+    "117/079 fit and118/081 exposed development; final cells remain sealed."
+  ],
+  "evidence": {
+    "run": "data/calibration/model-ncr-maturation-20261120-r5",
+    "report_sha256": "768121b9aa68e298081dc6e9d67fc65d0d5f09913bccaaea9137673cc9473db8",
+    "input_manifest_sha256": "e0222ff7497feaa39b93e0d408afd96f6463f8214872197966d714d3aea0efa4",
+    "qualification_report": "data/development/ncr-maturation-qualification-20261120-r5/report.json",
+    "qualification_sha256": "ece018304897999374efc428f3549d0ade391079ea4170929e4a7dd0ea2d255a",
+    "offline_numerical_checks_passed": true,
+    "final_validation_opened": false,
+    "experimental_transfer_accepted": false,
+    "cuda_checked": false,
+    "targeted_tests_passed": 36,
+    "cutoff_audit": "data/development/ncr-maturation-cutoff-audit-20261120-r1/report.json",
+    "cutoff_audit_sha256": "a431eb5c93ec618707b071f588c8bc552ae41547ca64941b90eafc0470e4dd81"
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "kokam-slpb533459h4",
+  "revision": "preset-v2",
+  "provenance": {
+    "status": "mixed",
+    "notes": "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation; represented as rectangular pouch prism 5.15 x 33.3 x 58.8 mm contents inside 0.1 mm laminate casing per manufacturer 5.35 x 33.5 x 59 mm datasheet). 40 C 1-RC impedance (R0 = 27.05 mOhm, R1 = 21.73 mOhm, R_tot = 48.78 mOhm, alpha = 0.445472, tau = 300.0 s), OCV and volumetric heat capacity come from Oxford Battery Degradation Dataset 1 (verified on 3D CUDA across Cell1/Cell2/Cell6/Cell7/ExampleDC_C1 with 0.408 K mean RMSE); Artemis protocol capacity aging passed independent validation. Laminate shell rupture and R1/R2 thermal-runaway kinetics are disclosed proxy priors.",
+    "sources": [
+      "examples/battery-models/kokam-slpb533459h4-electrical-v1.json#sha256=87fab0a3c27d8c7848c414f4a2c983afe71cf8f39b879ad9a3e98fd979998453",
+      "examples/battery-models/kokam-slpb533459h4-shell-response-v1.json#sha256=695ab228d6d5f790e71ff7fee17ea89d51b74f93b6e0bcf481cb8c44adfe2c25",
+      "examples/battery-models/kokam-slpb533459h4-aging-validated-v1.json#sha256=5fcd9ad752a2b1b15cbf41603868bb0415f4ab3d324d39236c9c528e0874e4d7",
+      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+    ]
+  },
+  "geometry": {
+    "kind": "prismatic",
+    "dimensions_m": [
+      0.00515,
+      0.0333,
+      0.0588
+    ]
+  },
+  "contents": {
+    "material_id": "kokam-slpb533459h4-pouch",
+    "thermal": {
+      "heat_capacity_j_per_k": 38.709105866289086,
+      "conductivity_w_per_m_k": [
+        0.25,
+        15.0,
+        15.0
+      ],
+      "bulk_connectivity": {
+        "kind": "directed_geometry",
+        "background_factor": 0.01,
+        "active_factor": 1.98,
+        "destroyed_background_factor": 1.0,
+        "destroyed_active_factor": 0.0
+      }
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.011690772321951221,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1931999.9999999998,
+      "degradation_rate_per_s": 1e-06,
+      "degradation_reference_k": 400.0,
+      "degradation_activation_j_per_mol": 80000.0,
+      "reaction_rate_per_s": 0.00015594988490846484,
+      "reaction_reference_k": 450.0,
+      "reaction_activation_j_per_mol": 100000.0,
+      "precursor_yield": 0.42,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.5652173913043478,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.0014028926786341465,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 10077.762938483591
+    },
+    "electrical": {
+      "resistance_ohm": 0.04877613,
+      "polarization_resistance_fraction": 0.4454723,
+      "polarization_tau_s": 300.0,
+      "reference_temperature_k": 313.15,
+      "temperature_log_slope_per_k": -0.02,
+      "min_resistance_ohm": 0.008,
+      "max_resistance_ohm": 0.5,
+      "nominal_capacity_coulomb": 2664.0,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "shell": {
+    "material_id": "aluminum-polymer-pouch-prior",
+    "thickness_m": 0.0001,
+    "density_kg_m3": 1800.0,
+    "specific_heat_j_kg_k": 1000.0,
+    "conductivity_w_per_m_k": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "contents_contact_h": 400.0,
+    "seam_contact_h": 200.0,
+    "damage_onset_k": 430.0,
+    "damage_rate_per_s": 0.002,
+    "damage_scale_k": 35.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "pouch-top-seam-proxy",
+        "conductivity_w_per_m_k": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "damage_onset_k": 410.0,
+        "damage_rate_per_s": 0.005,
+        "damage_scale_k": 30.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 250000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true
+        },
+        "area_m2": 0.00017149500000000002
+      }
+    }
+  ]
+}

@@ -192,8 +192,8 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
                                  const Material* materials, RuntimeParameters runtime, const double* cfl,
                                  double* dt, DeviceScalar time_input, double safety, DeviceRows patch_rows,
                                  const GasThermalPatch* patches, const double* conductance,
-                                 const double* joule_per_i2, double horizon, double* hard_dt,
-                                 const double* shared_short_reserve) {
+                                 const double* joule_per_i2, const ElectricalState* electrical,
+                                 double horizon, double* hard_dt, const double* shared_short_reserve) {
     const double time = time_input;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     double limit = *cfl, hard = *cfl;
@@ -203,7 +203,11 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
         double joule_power = 0.;
         if (m.electrical.enabled) {
             const double current = maximum_current(m.electrical, m.current, time, time + horizon);
-            joule_power = current * current * joule_per_i2[i];
+            const double alpha =
+                has_rc_relaxation(m.electrical) ? m.electrical.polarization_resistance_fraction : 0.;
+            const double z_bound = fmax(current, fabs(electrical[volume[i].object].polarization_current_a));
+            const double eff_i2 = (1. - alpha) * current * current + alpha * z_bound * z_bound;
+            joule_power = eff_i2 * joule_per_i2[i];
             const double capacity =
                 m.conversion.enabled ? conversion_min_capacity(m.conversion, volume[i].capacity_j_per_k,
                                                                volume[i].capacity_j_per_k / m.capacity)

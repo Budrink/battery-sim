@@ -3,10 +3,20 @@ import unittest
 import numpy as np
 from scipy.optimize import brentq
 
-from scripts.battery_models.state_aging_pair import trajectory
+from scripts.battery_models.state_aging_pair import trajectory,SparseHistogram,add_histogram
 
 
 class StateAgingPair(unittest.TestCase):
+    def test_sparse_histogram_preserves_duplicate_signed_moments(self):
+        rng=np.random.default_rng(11)
+        sparse=SparseHistogram((100,20));dense=np.zeros((100,20))
+        for _ in range(4):
+            rows=rng.integers(0,100,1000);cols=rng.integers(0,20,1000)
+            values=rng.normal(size=1000)
+            add_histogram(sparse,rows,cols,values)
+            add_histogram(dense,rows,cols,values)
+        np.testing.assert_allclose(sparse.finish().toarray(),dense,atol=2e-15,rtol=1e-14)
+
     @staticmethod
     def case(dose):
         dose=np.asarray(dose,dtype=float)

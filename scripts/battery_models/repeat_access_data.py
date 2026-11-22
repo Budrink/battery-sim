@@ -62,7 +62,7 @@ def contrast_residual(case,result,stop,weight=1.):
     return math.sqrt(weight/stop)*contrast_errors(case,result)[:stop]
 
 
-def prepare(output,bin_days=.03125,voltage_bin=.00625,pair_step_s=300.):
+def prepare(output,bin_days=.03125,voltage_bin=.00625,pair_step_s=300.,sparse=False):
     output.mkdir(parents=True,exist_ok=False)
     manifest=[]
     for protocol,cell,role in CELLS:
@@ -73,7 +73,7 @@ def prepare(output,bin_days=.03125,voltage_bin=.00625,pair_step_s=300.):
             extra.extend([row[k] for k in ('first_start_day','first_day','second_start_day','second_day')])
             extra.extend(np.arange(row['first_start_day'],row['second_day'],pair_step_s/86400))
         case=extract(protocol,cell,role,output,bin_days=bin_days,voltage_bin=voltage_bin,
-            include_prefix=True,include_discharge=True,voltage_moments=True,extra_days=np.unique(extra))
+            include_prefix=True,include_discharge=True,voltage_moments=True,extra_days=np.unique(extra),sparse=sparse)
         save(output/(cell+'-repeats.json'),dict(source=str(path),source_sha256=digest(path),pairs=rows,
             measurement='First and second complete RTP25 ~1C discharge to2.5V; original source times',
             pair_grid_max_s=pair_step_s,observation_limit='Endpoint accessible-stock proxy, not closed electrical discharge simulation'))
@@ -82,6 +82,7 @@ def prepare(output,bin_days=.03125,voltage_bin=.00625,pair_step_s=300.):
         print(cell,'pairs',len(rows),'bins',len(case['edges'])-1,flush=True)
         del case
     save(output/'manifest.json',dict(cases=manifest,bin_days=bin_days,voltage_bin_v=voltage_bin,pair_step_s=pair_step_s,
+        sparse=sparse,source_sha256=digest(Path(__file__)),extractor_sha256=digest(Path(__file__).with_name('state_aging_pair.py')),
         fit=['2_117','2_079'],development=['2_118','2_081'],final_opened=False))
 
 
@@ -91,4 +92,5 @@ if __name__=='__main__':
     parser.add_argument('--bin-days',type=float,default=.03125)
     parser.add_argument('--voltage-bin',type=float,default=.00625)
     parser.add_argument('--pair-step-s',type=float,default=300.)
-    args=parser.parse_args();prepare(args.output,args.bin_days,args.voltage_bin,args.pair_step_s)
+    parser.add_argument('--sparse',action='store_true')
+    args=parser.parse_args();prepare(args.output,args.bin_days,args.voltage_bin,args.pair_step_s,args.sparse)

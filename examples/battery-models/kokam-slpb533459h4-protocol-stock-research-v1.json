@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "model_id": "kokam-slpb533459h4",
+  "qualification": "candidate",
+  "native_installed": false,
+  "equation": "A=1-P-L; G=(a/(P+L+d0)+b*(P+L)^power)*dose_rate*A; Pdot=f*L/tau; Ldot=G-(f+(1-f)*(1-P)^2)*L/tau",
+  "capacity_observation": "Q/Qinitial=A; no recovered charge or heat; own-voltage cutoff not identified here",
+  "parameter_layout": [
+    "log(a/d0)",
+    "log(b)",
+    "log(d0)",
+    "power",
+    "optional logit(f)",
+    "optional log(tau_days)"
+  ],
+  "regime_coefficients": {
+    "Artemis40C": {
+      "parameters": [
+        -2.7725766541687458,
+        -13.999999999999995,
+        -1.7642731780017968,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.001258816082944045
+    }
+  },
+  "scope": "Actual protocol cycle count, not full equivalent cycles or positive-charge throughput; common coefficients for all cells; irreversible limit only",
+  "numerical_checks_passed": true,
+  "recovery_identifiability": "Conditional slow effective recovery only; no within-cycle transient identification",
+  "input_regimes": {
+    "Artemis40C": {
+      "features": [],
+      "family": "cycle",
+      "dose_unit": "1000 published Artemis repetitions"
+    }
+  },
+  "source_evidence": {
+    "data/calibration/model-aging-kokam-20261119-r1/status.json": "c680d7ec52c26435f87459c08a378f70c0d193769f5cfd4ac506370c9fbd4f82",
+    "data/calibration/model-aging-kokam-20261119-r1/frozen-candidate.json": "914d28c00fd2714825ff49164bf8e2b99eabfad280bf6bb84e215c6201b17531"
+  },
+  "report": "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4/report.json",
+  "previous_components_preserved": true,
+  "limitations": [
+    "Effective protocol coefficients are not universal material constants",
+    "Initial measured usable capacity does not identify intrinsic electrode capacity",
+    "No new final reserves opened; development checks have been inspected previously"
+  ],
+  "source_run": "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4",
+  "source_hashes": {
+    "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4/plan.json": "0067dac4be0d489526afffaaf2ffd675d8375e91529575cba932b1ff94d59de2",
+    "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4/report.json": "9ef3950907c38d9ec3f3bc6443b8cc778201bf8679bec451424a9744b457cf32",
+    "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4/numerics.json": "5952b7663d59a5a0e07e6b67a2e0ceab37368f5a3a50994efad7b513d5344009"
+  },
+  "assessment": {
+    "development_other_cell": {
+      "cells": 2,
+      "rmse_ah": 0.0182179679330574,
+      "baseline_rmse_ah": 0.018118132629698722,
+      "cells_over_01ah": 0,
+      "max_abs_ah": 0.03593856287144803
+    },
+    "fit": {
+      "cells": 4,
+      "rmse_ah": 0.013043528788016023,
+      "baseline_rmse_ah": 0.012946929662353087,
+      "cells_over_01ah": 0,
+      "max_abs_ah": 0.14498956795864942
+    }
+  },
+  "promotion": "Research candidate only; not a validated material law or installed default"
+}

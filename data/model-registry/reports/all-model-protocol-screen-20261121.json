@@ -1,0 +1,135 @@
+{
+  "date": "2026-11-21",
+  "scope": "Conditional protocol aging screens and PF measured-chamber frozen replays; no universal or native promotion",
+  "aging_models": [
+    {
+      "model_id": "samsung-inr21700-30t",
+      "output": "data/calibration/model-all-stock-20261121-r2/samsung-inr21700-30t",
+      "aggregate": {
+        "development_other_protocol": {
+          "cells": 1,
+          "rmse_ah": 0.09382342394015353,
+          "baseline_rmse_ah": 0.07078156707005025,
+          "cells_over_01ah": 0,
+          "max_abs_ah": 0.31328806458000136
+        },
+        "fit": {
+          "cells": 4,
+          "rmse_ah": 0.016052949441596347,
+          "baseline_rmse_ah": 0.03276863977802392,
+          "cells_over_01ah": 0,
+          "max_abs_ah": 0.07447610594946541
+        }
+      },
+      "numerical_checks_passed": true
+    },
+    {
+      "model_id": "kokam-slpb533459h4",
+      "output": "data/calibration/model-all-stock-20261121-r2/kokam-slpb533459h4",
+      "aggregate": {
+        "development_other_cell": {
+          "cells": 2,
+          "rmse_ah": 0.0182179679330574,
+          "baseline_rmse_ah": 0.018118132629698722,
+          "cells_over_01ah": 0,
+          "max_abs_ah": 0.03593856287144803
+        },
+        "fit": {
+          "cells": 4,
+          "rmse_ah": 0.013043528788016023,
+          "baseline_rmse_ah": 0.012946929662353087,
+          "cells_over_01ah": 0,
+          "max_abs_ah": 0.14498956795864942
+        }
+      },
+      "numerical_checks_passed": true
+    },
+    {
+      "model_id": "a123-anr26650m1-b",
+      "output": "data/calibration/model-all-stock-20261121-r2/a123-anr26650m1-b",
+      "aggregate": {
+        "fit": {
+          "cells": 2,
+          "rmse_ah": 0.030873246554033566,
+          "baseline_rmse_ah": 0.0302829453895544,
+          "cells_over_01ah": 0,
+          "max_abs_ah": 0.09733755761954754
+        }
+      },
+      "numerical_checks_passed": true
+    },
+    {
+      "model_id": "lg-inr18650hg2",
+      "output": "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2",
+      "aggregate": {
+        "fit": {
+          "cells": 127,
+          "rmse_ah": 0.06473471257752426,
+          "baseline_rmse_ah": 0.10737510199610864,
+          "cells_over_01ah": 14,
+          "max_abs_ah": 0.8925961408039811
+        },
+        "holdout_cell": {
+          "cells": 64,
+          "rmse_ah": 0.20311032194245923,
+          "baseline_rmse_ah": 0.1534556074984491,
+          "cells_over_01ah": 27,
+          "max_abs_ah": 1.9915184380330835
+        },
+        "holdout_condition": {
+          "cells": 36,
+          "rmse_ah": 0.2250629345005331,
+          "baseline_rmse_ah": 0.22419676596262303,
+          "cells_over_01ah": 28,
+          "max_abs_ah": 1.171103298531419
+        }
+      },
+      "numerical_checks_passed": true
+    }
+  ],
+  "pf_measured_chamber": {
+    "run": "data/calibration/model-pf-measured-chamber-20261121-r2",
+    "cases": 15,
+    "unqualified": 39,
+    "mean_case_rmse_k": 0.5804693498576953,
+    "original_mean_case_rmse_k": 0.8991936216554893,
+    "max_radial_doubling_k": 0.003517974733426854,
+    "max_energy_residual_j": 1.5532179986621486e-09,
+    "one_pause_step_refinement_k": 0.020312033973596044,
+    "no_refit": true
+  },
+  "limitations": [
+    "HG2 other-cell RMS exceeds 0.1Ah and exceeds prior",
+    "Other cells and regimes were inspected previously, not pristine validation",
+    "Sparse protocol summaries do not identify physical recovery time",
+    "PF chamber selection screen does not establish sensor accuracy",
+    "PF/Turnigy/E66 no usable aging lifetime in catalog",
+    "No defaults overwritten or native/CUDA qualification implied"
+  ],
+  "hg2_working_research": {
+    "profile": "examples/battery-models/lg-inr18650hg2-capacity-mixture-research-v1.json",
+    "replay": "data/calibration/model-hg2-mixture-replay-20261121-r2/report.json",
+    "aggregate": {
+      "fit": {
+        "cells": 127,
+        "rmse_ah": 0.08819740572149419,
+        "cells_over_01ah": 38,
+        "max_abs_ah": 0.9208547618867993
+      },
+      "holdout_cell": {
+        "cells": 64,
+        "rmse_ah": 0.10920805108710384,
+        "cells_over_01ah": 28,
+        "max_abs_ah": 0.7843452795813044
+      },
+      "holdout_condition": {
+        "cells": 36,
+        "rmse_ah": 0.22419676596262303,
+        "cells_over_01ah": 28,
+        "max_abs_ah": 1.1687866616794882
+      }
+    },
+    "qualification": "candidate, not native or independent validation",
+    "rejected_correction": "data/calibration/model-hg2-regime-correction-20261121-r1/report.json"
+  }
+}

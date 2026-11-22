@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "model_id": "a123-anr26650m1-b",
+  "qualification": "candidate",
+  "native_installed": false,
+  "equation": "A=1-P-L; G=(a/(P+L+d0)+b*(P+L)^power)*dose_rate*A; Pdot=f*L/tau; Ldot=G-(f+(1-f)*(1-P)^2)*L/tau",
+  "capacity_observation": "Q/Qinitial=A; no recovered charge or heat; own-voltage cutoff not identified here",
+  "parameter_layout": [
+    "log(a/d0)",
+    "log(b)",
+    "log(d0)",
+    "power",
+    "optional logit(f)",
+    "optional log(tau_days)"
+  ],
+  "regime_coefficients": {
+    "Irms=10.36A": {
+      "parameters": [
+        -3.672746032327924,
+        -0.9811562898117976,
+        0.9999994362517329,
+        1.5815622347565597
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 9,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0003134399711402509
+    },
+    "Irms=6.19A": {
+      "parameters": [
+        -4.198265796756986,
+        -0.46774227479113123,
+        0.9999999016717699,
+        2.183363001223896
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 6,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 5.190625197744176e-06
+    }
+  },
+  "scope": "Two nominal WLTP schedules; full current history has gaps and ambiguous counters. Separate input-regime coefficients cannot establish current scaling or recovery. 206k cell stays sealed; only irreversible limit identified.",
+  "numerical_checks_passed": true,
+  "recovery_identifiability": "Conditional slow effective recovery only; no within-cycle transient identification",
+  "input_regimes": {
+    "Irms=10.36A": {
+      "features": [
+        10.36
+      ],
+      "family": "cycle",
+      "dose_unit": "1000 nominal positive Ah, NOT measured full lifetime throughput"
+    },
+    "Irms=6.19A": {
+      "features": [
+        6.19
+      ],
+      "family": "cycle",
+      "dose_unit": "1000 nominal positive Ah, NOT measured full lifetime throughput"
+    }
+  },
+  "source_evidence": {
+    "examples/battery-models/a123-anr26650m1-b-aging-v3.json": "5234567c785d0c7d7cb164245553c9cf42bb423e1e53d757da5c2c8dcf3d7b06",
+    "data/calibration/model-a123-aging-source-20261119-r3/observations.json": "5c2ab7a6c589b5851fab3d41e23cf3de3f60844fbe807cd65ad9bb5f16932eff",
+    "data/model-registry/a123-anr26650m1b-identity-v2.json": "8aa0f1b5b81814dfd2df7ef91ab2ed0ae31db97a47a929f712ba33dcd371f12c"
+  },
+  "report": "data/calibration/model-all-stock-20261121-r2/a123-anr26650m1-b/report.json",
+  "previous_components_preserved": true,
+  "limitations": [
+    "Effective protocol coefficients are not universal material constants",
+    "Initial measured usable capacity does not identify intrinsic electrode capacity",
+    "No new final reserves opened; development checks have been inspected previously"
+  ],
+  "source_run": "data/calibration/model-all-stock-20261121-r2/a123-anr26650m1-b",
+  "source_hashes": {
+    "data/calibration/model-all-stock-20261121-r2/a123-anr26650m1-b/plan.json": "165d31633a988a5a78063df588264f3c313caf15a235859834ea5fad398d33a8",
+    "data/calibration/model-all-stock-20261121-r2/a123-anr26650m1-b/report.json": "8df77d2a6b8f577ad8efa5feaea3e6bf3fd3f98ed75f83288bc939bbd16a2377",
+    "data/calibration/model-all-stock-20261121-r2/a123-anr26650m1-b/numerics.json": "e84d2ab26f9d815502c18c13487c57f55f02ac52de481320e6e01ae5f17f127e"
+  },
+  "assessment": {
+    "fit": {
+      "cells": 2,
+      "rmse_ah": 0.030873246554033566,
+      "baseline_rmse_ah": 0.0302829453895544,
+      "cells_over_01ah": 0,
+      "max_abs_ah": 0.09733755761954754
+    }
+  },
+  "promotion": "Research candidate only; not a validated material law or installed default"
+}

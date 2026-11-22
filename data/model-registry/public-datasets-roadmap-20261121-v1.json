@@ -1,0 +1,232 @@
+{
+  "format": "battery-sim.public-dataset-roadmap",
+  "version": 1,
+  "generated_utc": "2026-11-21",
+  "purpose": "Open-access experimental datasets identified to close the current calibration blind spots across cell abuse calorimetry, true ambient-logged electro-thermal dynamics, statistical cell-to-cell aging, and large-format pouch/prismatic cells.",
+  "unused_local_reserves": [
+    {
+      "id": "ncr18650b-vvirtual-remaining-21-protocols",
+      "source_id": "vvirtual-ncr18650b-aging-v1",
+      "location": "data/model-registry/ncr-remaining-acquisition-20261120-v1.json",
+      "closes_gap": "21 additional dynamic/calendar aging protocols for Panasonic NCR18650B already inventoried in source catalog (only RTP25 + L03/L214/L217 used so far)."
+    },
+    {
+      "id": "a123-anr26650m1b-continuous-cycling-logs",
+      "source_id": "borealis-anr26650m1b-aging-v1",
+      "location": "data/experiments/a123-anr26650m1b-aging-v1/raw",
+      "closes_gap": "Continuous time-series cycling current/voltage/shell-temperature blocks and OCV & R / 1C Discharge tabs beyond the 211 characterization snapshots."
+    },
+    {
+      "id": "samsung-30t-fast-charge-continuous-logs",
+      "source_id": "samsung-30t-aging-v2",
+      "location": "data/experiments/samsung-30t-aging-v2/raw",
+      "closes_gap": "Continuous 2.8C / multi-step fast-charge voltage and surface-temperature logs alongside periodic RPTs."
+    }
+  ],
+  "external_open_datasets": [
+    {
+      "id": "nrel-nasa-battery-failure-databank-v2",
+      "priority": 1,
+      "category": "thermal_runaway_calorimetry_and_vent_split",
+      "title": "NREL / NASA Battery Failure Databank (BFD v2, Fractional Thermal Runaway Calorimetry)",
+      "citation": "Finegan et al., Journal of Power Sources 597 (2024) 234106",
+      "url": "https://www.nrel.gov/transportation/battery-failure",
+      "code_and_data_mirror": "https://github.com/NatLabRockies/battery-heat-output",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "LG INR18650HG2 (direct match to catalog!)",
+        "LG 18650-MJ1",
+        "LG INR21700-M50",
+        "Samsung 18650-30Q",
+        "Sony/Murata VTC6",
+        "Molicel P28A",
+        "Sanyo 18650-A (22 cell types, 364+ FTRC tests)"
+      ],
+      "observables": [
+        "Total runaway heat release [kJ]",
+        "Fractional heat split: cell body vs positive ejecta vs negative ejecta",
+        "Pre/post-test mass & vented mass fraction",
+        "Trigger comparisons: heater, internal short-circuiting wax device, nail penetration",
+        "High-speed synchrotron X-ray imaging links"
+      ],
+      "simulator_parameters_unlocked": [
+        "contents.conversion.net_heat_j_per_kg",
+        "contents.conversion.gas_yield",
+        "contents.conversion.gas_chemical_fraction",
+        "shell bottom/top rupture symmetry (e.g. HG2 150 um can without bottom vent)"
+      ]
+    },
+    {
+      "id": "kit-21700-multichemistry-arc-zenodo-7707929",
+      "priority": 1,
+      "category": "arc_self_heating_kinetics_by_chemistry_and_soc",
+      "title": "Thermal and mechanical safety assessment of type 21700 lithium-ion batteries with NMC, NCA and LFP cathodes",
+      "citation": "Ohneseit et al., Zenodo (2023)",
+      "doi": "10.5281/zenodo.7707929",
+      "url": "https://zenodo.org/records/7707929",
+      "license": "CC-BY-4.0",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "Commercial 21700 NMC",
+        "Commercial 21700 LFP",
+        "Commercial 21700 NCA-HEI, NCA-HEII, NCA-HP (0% to 100% SOC)"
+      ],
+      "observables": [
+        "Raw Heat-Wait-Search ARC temperature T(t) and self-heating rate dT/dt",
+        "Exothermic onset temperature vs SOC",
+        "Thermal runaway trigger temperature vs cathode chemistry"
+      ],
+      "simulator_parameters_unlocked": [
+        "contents.conversion.degradation_reference_k & degradation_activation_j_per_mol (R1)",
+        "contents.conversion.reaction_reference_k & reaction_activation_j_per_mol (R2)",
+        "SOC-dependent charged_fraction scaling across NMC, NCA, and LFP"
+      ]
+    },
+    {
+      "id": "osf-c2hnq-aged-21700-pouch-canister-tr-2026",
+      "priority": 1,
+      "category": "aging_coupled_thermal_runaway_canister_pressure_and_module_propagation",
+      "title": "Thermal Runaway Dataset of Fresh and Aged Lithium-Ion Batteries Across Cell Formats and Module Level",
+      "citation": "Kwak et al., Scientific Data (2026)",
+      "doi": "10.17605/OSF.IO/C2HNQ",
+      "url": "https://osf.io/c2hnq/",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "Commercial NMC 21700 at 100% SOH and 86% SOH",
+        "Commercial NMC pouch cells at 100% SOH and 86% SOH",
+        "4-cell NMC pouch modules (fresh & aged)"
+      ],
+      "observables": [
+        "Synchronized 10 Hz cell temperature + sealed 2.829 L canister gas pressure up to 3 MPa",
+        "Pouch swelling/expansion force [kN] + multi-point thermocouple propagation under UL9540A 5.5 C/min heater ramp"
+      ],
+      "simulator_parameters_unlocked": [
+        "Coupling between aging_fraction (SOH) and R1/R2 onset + vent timing",
+        "vents.channel.opening_pressure_pa and gas_yield in a closed volume",
+        "Pouch cell-to-cell module propagation validation"
+      ]
+    },
+    {
+      "id": "ul-fsri-effluent-deflagration-zenodo-13333118",
+      "priority": 2,
+      "category": "gas_combustion_r3_chemistry",
+      "title": "Partial-Volume Deflagration of Synthesized Battery Effluent Gas Mixtures (NCA vs LFP)",
+      "citation": "UL Research Institutes / FSRI, Zenodo (2024)",
+      "doi": "10.5281/zenodo.13333118",
+      "url": "https://zenodo.org/records/13333118",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "Synthesized NCA and LFP vent gas mixtures (CO/CO2/H2/CH4)"
+      ],
+      "observables": [
+        "19 deflagration tests with pressure rise, flame speed and stoichiometry for NCA vs LFP off-gas"
+      ],
+      "simulator_parameters_unlocked": [
+        "gas_network.combustion reaction rate, activation energy and fuel heat split between NCA and LFP"
+      ]
+    },
+    {
+      "id": "magdeburg-75ah-pouch-2d-thermography-zenodo-17938718",
+      "priority": 1,
+      "category": "large_pouch_spatial_electro_thermal_field",
+      "title": "Full-Field 2D Surface Temperature Dataset of an Enclosed 75 Ah NMC Pouch Cell under 1C/2C/3C Cycling",
+      "citation": "Otto-von-Guericke University Magdeburg, Zenodo (Dec 2025)",
+      "doi": "10.5281/zenodo.17938718",
+      "url": "https://zenodo.org/records/17938718",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "75 Ah automotive NMC pouch cell under known mechanical preload and thermal insulation"
+      ],
+      "observables": [
+        "HDF5 [Ny, Nx, Nt] full-field 2D surface temperature maps, terminal voltage, current and boundary conditions at 1C/2C/3C"
+      ],
+      "simulator_parameters_unlocked": [
+        "In-plane vs through-plane conductivity anisotropy and tab/body heat distribution for large EV pouches (directly resolves the LG E66 spatial thermal identifiability gap)"
+      ]
+    },
+    {
+      "id": "borealis-mcmaster-sblimotive-prismatic-and-tesla-21700",
+      "priority": 2,
+      "category": "hard_case_prismatic_and_ev_21700_multitemp",
+      "title": "McMaster / Borealis Multi-Temperature Characterization: SB LiMotive 5.2 Ah Prismatic & Tesla Model 3 21700",
+      "citation": "Kollmeyer et al., Borealis Data Repository",
+      "doi": "10.5683/SP3/LFPKAS; 10.5683/SP3/ZVTR4B",
+      "url": "https://doi.org/10.5683/SP3/LFPKAS",
+      "license": "CC-BY-SA-4.0 / CC-BY-4.0",
+      "access": "direct_open_download_via_existing_borealis_adapter",
+      "cells_covered": [
+        "SB LiMotive 5.2 Ah hard-case prismatic PHEV cell (with PDF datasheet)",
+        "Tesla Model 3 4.9 Ah 21700 NCA cell (v3)"
+      ],
+      "observables": [
+        "6 chamber temperatures (-20 C to +40 C), HPPC, C/20 OCV, CC discharges and EV drive cycles"
+      ],
+      "simulator_parameters_unlocked": [
+        "First true hard-can prismatic cell geometry + electrical/thermal characterization in the catalog; high-energy EV 21700 counterpart to high-power 30T"
+      ]
+    },
+    {
+      "id": "wmg-imperial-lg-m50-21700-logged-ambient-and-aging",
+      "priority": 2,
+      "category": "logged_chamber_electro_thermal_and_base_cooled_aging",
+      "title": "LG INR21700-M50 / M50T Electro-Thermal Validation (Logged Chamber T) & Base-Cooled Cycle Aging",
+      "citation": "WMG Warwick (Zenodo 4032561) & Kirkaldy et al., Imperial College London, J. Power Sources (2024) (Zenodo 10637534)",
+      "doi": "10.5281/zenodo.4032561; 10.5281/zenodo.10637534",
+      "url": "https://zenodo.org/records/10637534",
+      "license": "CC-BY-4.0",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "LG Chem INR21700-M50 / M50T (5.0 Ah NMC811 / SiOx-graphite)"
+      ],
+      "observables": [
+        "Simultaneously logged Temperature Cell [degC] and Temperature Chamber [degC] (Zenodo 4032561)",
+        "Base-cooled thermal boundary aging at 10/25/40 C across 4 SOC windows with periodic pOCV, GITT and EIS (Zenodo 10637534)"
+      ],
+      "simulator_parameters_unlocked": [
+        "Clean convective/conductive boundary h separation without unlogged chamber drift; links directly to LG M50 FTRC calorimetry in NREL BFD v2"
+      ]
+    },
+    {
+      "id": "tum-196cell-vtc5a-and-rwth-48cell-ur18650e-aging",
+      "priority": 2,
+      "category": "statistical_aging_and_checkup_coupling",
+      "title": "TUM 196-Cell Sony US18650VTC5A Aging (mediaTUM 1713382) & RWTH 48-Cell Sanyo UR18650E Identical-Profile Aging",
+      "citation": "Wildfeuer et al., J. Power Sources (2023) doi:10.14459/2023mp1713382; Dechent et al., RWTH-2021-04545",
+      "doi": "10.14459/2023mp1713382; 10.18154/RWTH-2021-04545",
+      "url": "https://mediatum.ub.tum.de/1713382",
+      "access": "direct_open_download_rsync_https",
+      "cells_covered": [
+        "196x Sony/Murata US18650VTC5A (2.5 Ah NCA / Si-C)",
+        "48x Sanyo/Panasonic UR18650E (2.05 Ah NMC/C)"
+      ],
+      "observables": [
+        "Explicit separation of checkup-induced degradation from calendar/cyclic/random dynamic aging (TUM)",
+        "48-cell statistical spread under identical aging protocol with continuous I(t), V(t), T(t) CSVs (RWTH)"
+      ],
+      "simulator_parameters_unlocked": [
+        "Resolves checkup-coupling bias noted in KIT HG2 and VVirtual NCR18650B; calibrates cell-to-cell parameter dispersion"
+      ]
+    },
+    {
+      "id": "large-pouch-22ah-zenodo-14914172-and-228ah-lfp-mendeley-dhr726bk6z",
+      "priority": 3,
+      "category": "large_format_pouch_and_prismatic_lfp_aging",
+      "title": "22 Ah LCO Pouch Cycling to 70% SOH with Logged Ambient & 228 Ah Prismatic LFP Coupled T-SOC Calendar Aging + Swelling",
+      "citation": "Zenodo 14914172 (2025); Mendeley Data dhr726bk6z/1 (2026)",
+      "doi": "10.5281/zenodo.14914172; 10.17632/dhr726bk6z.1",
+      "url": "https://zenodo.org/records/14914172",
+      "access": "direct_open_download",
+      "cells_covered": [
+        "22 Ah pouch cells (1125 cycles to 70% SOH with periodic HPPC + logged T_batt and T_amb)",
+        "228 Ah prismatic LFP storage cells (25/45/60 C x 30-100% SOC with 30s HPPC, OCV, EIS, swelling)"
+      ],
+      "observables": [
+        "Long-term pouch resistance growth + capacity fade with logged ambient temperature",
+        " Utility-scale prismatic LFP calendar degradation + thickness swelling"
+      ],
+      "simulator_parameters_unlocked": [
+        "Closes the zero-aging-data gap on multi-Ah pouch cells and utility-scale prismatic LFP"
+      ]
+    }
+  ]
+}

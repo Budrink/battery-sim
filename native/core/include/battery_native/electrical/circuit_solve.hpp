@@ -25,7 +25,7 @@ CIRCUIT_HD inline int circuit_unknowns(int nodes, const CircuitBranch* b, int co
 }
 CIRCUIT_HD inline bool solve_circuit(int nodes, const CircuitBranch* branches, int count,
                                      const double* resistance, double* matrix, double* rhs, double* currents,
-                                     double* voltages) {
+                                     double* voltages, const double* emf_offset = nullptr) {
     const int n = circuit_unknowns(nodes, branches, count);
     if (n < 1 || n > 128)
         return false;
@@ -39,16 +39,17 @@ CIRCUIT_HD inline bool solve_circuit(int nodes, const CircuitBranch* branches, i
         const int a = b.from - 1, z = b.to - 1;
         if (b.kind == CircuitKind::Battery) {
             const double r = resistance[k];
-            if (!(r > 0) || !circuit_finite(r))
+            const double emf = b.value + (emf_offset ? emf_offset[k] : 0.);
+            if (!(r > 0) || !circuit_finite(r) || !circuit_finite(emf))
                 return false;
             const double g = 1 / r;
             if (a >= 0) {
                 matrix[a * n + a] += g;
-                rhs[a] += g * b.value;
+                rhs[a] += g * emf;
             }
             if (z >= 0) {
                 matrix[z * n + z] += g;
-                rhs[z] -= g * b.value;
+                rhs[z] -= g * emf;
             }
             if (a >= 0 && z >= 0) {
                 matrix[a * n + z] -= g;
@@ -102,8 +103,9 @@ CIRCUIT_HD inline bool solve_circuit(int nodes, const CircuitBranch* branches, i
     double power = 0, scale = 0;
     for (int k = 0; k < count; ++k) {
         const auto& b = branches[k];
+        const double emf = b.value + (emf_offset ? emf_offset[k] : 0.);
         voltages[k] = (b.from ? rhs[b.from - 1] : 0) - (b.to ? rhs[b.to - 1] : 0);
-        currents[k] = b.kind == CircuitKind::Battery         ? (voltages[k] - b.value) / resistance[k]
+        currents[k] = b.kind == CircuitKind::Battery         ? (voltages[k] - emf) / resistance[k]
                       : b.kind == CircuitKind::CurrentSource ? b.value
                                                              : rhs[source++];
         if (!circuit_finite(currents[k]) || !circuit_finite(voltages[k]))

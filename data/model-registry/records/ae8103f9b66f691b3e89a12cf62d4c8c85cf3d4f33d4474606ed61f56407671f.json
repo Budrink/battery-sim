@@ -1,0 +1,386 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "panasonic-ncr18650b-diffusion-aging-research-v2",
+  "parameters": {
+    "format_version": 1,
+    "model_id": "panasonic-ncr18650b",
+    "component": "maturation_with_conditional_diffusion_cutoff",
+    "qualification": "candidate",
+    "native_installed": false,
+    "parameters": [
+      -2.6810010536396187,
+      1.6073619465762505,
+      -9.21033914609207,
+      13.090008310792033,
+      -6.529813621027576,
+      -3.6112889123632566,
+      3.2380156735880137,
+      3.595329255711697,
+      -3.0194485106134366,
+      5.652313644222143,
+      0.0011321993078652968,
+      3.495598850419435,
+      1.1004803389161288,
+      26.969647037181034,
+      4.105125524268052
+    ],
+    "parameter_order": [
+      "log_a",
+      "log_b",
+      "log_d0",
+      "voltage_beta",
+      "logit_fixation_fraction",
+      "log_tau_days",
+      "Q0_Ah",
+      "log_tau0_s",
+      "log_R00_ohm",
+      "kP",
+      "kL",
+      "kR",
+      "initial_transport_alpha",
+      "theta_tau",
+      "theta_R"
+    ],
+    "coefficients": {
+      "a": 0.06849455310166355,
+      "b": 4.989630937344681,
+      "d0": 0.00010000012258848647,
+      "beta": 13.090008310792033,
+      "fixed_fraction": 0.0014571514144254233,
+      "tau_days": 0.027017001867374425,
+      "recovery_rate_per_day": 36.959794927926815,
+      "fixation_rate_per_day": 0.05393460834694137
+    },
+    "electrical_common": {
+      "ocv_parameters": [
+        3.578617235283574,
+        0.6092611217730141,
+        0.10843068757601713,
+        0.0010022152436632203
+      ],
+      "capacity_ah": 3.2499999953953957,
+      "surface_fraction": 0.3,
+      "tau_s": 24.45885103658525,
+      "r0_ohm": 0.04964277823614623,
+      "fast_r_ohm": 0.05900522321939037,
+      "fast_tau_s": 3.0,
+      "fit": {
+        "parameters": [
+          3.578617235283574,
+          0.6092611217730141,
+          0.10843068757601713,
+          0.0010022152436632203,
+          3.2499999953953957,
+          3.1969921559989767,
+          -3.0029023525215686,
+          -2.830129309852681
+        ],
+        "cost": 0.007690060441125068,
+        "success": true,
+        "nfev": 24
+      },
+      "eps": 1e-06
+    },
+    "reference": {
+      "tau_s": 26.355370829121483,
+      "r_ohm": 0.048712404417856126,
+      "inverse_temperature_coordinate": -0.032054088544749504
+    },
+    "law": "D=P+L; G=(a/(D+d0)+b*D^n)*weighted_positive_rate*(1-D)/(1-P); Pdot=f*L/tau; Ldot=G-[f+(1-f)*(1-P)^2]*L/tau",
+    "observation": "Q=Q0*(1-P); additive thermal/damage transport in diffusion_aging_observation.py; physical CC voltage cutoff. No recovery of charge or irreversible stock.",
+    "initial_transport": true,
+    "thermal_transport": true,
+    "thermal_additive": true,
+    "shared_damage_transport": true,
+    "generation_power": 2.0,
+    "boundaries": "Measured initial rest voltage and median temperature per discharge; initial tau/R characterize each cell. Temperature sensor location unconfirmed.",
+    "scope": "Fit117/079/081 first repeats; second repeats excluded from objective; 118 development check; final physical cells sealed.",
+    "selection": "Development candidate; numerical qualification is not experimental validation.",
+    "metrics": [
+      {
+        "cell": "2_117",
+        "role": "fit_cell_withheld_repeat",
+        "capacity_rmse_ah": 0.01915352386252138,
+        "capacity_rmse_pp": 0.6033528034099359,
+        "capacity_max_abs_ah": 0.040815634859544314,
+        "capacity_over_tolerance_count": 0,
+        "final_predicted_ah": 2.9328634971598873,
+        "final_measured_ah": 2.9417827129364014,
+        "all_voltage_cutoffs": true,
+        "capacity_difference_rmse_ah": 0.01794178525080824,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 8,
+        "missed_change_directions": 0
+      },
+      {
+        "cell": "2_079",
+        "role": "fit_cell_withheld_repeat",
+        "capacity_rmse_ah": 0.06675770523850581,
+        "capacity_rmse_pp": 2.113737310124113,
+        "capacity_max_abs_ah": 0.16824171813433753,
+        "capacity_over_tolerance_count": 2,
+        "final_predicted_ah": 0.9107647326797782,
+        "final_measured_ah": 0.7425230145454407,
+        "all_voltage_cutoffs": true,
+        "capacity_difference_rmse_ah": 0.05887544527067901,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 20,
+        "missed_change_directions": 0
+      },
+      {
+        "cell": "2_118",
+        "role": "development_cell",
+        "capacity_rmse_ah": 0.04722105175411597,
+        "capacity_rmse_pp": 1.4849643101220524,
+        "capacity_max_abs_ah": 0.11244822995639314,
+        "capacity_over_tolerance_count": 1,
+        "final_predicted_ah": 2.89332736420698,
+        "final_measured_ah": 2.937575340270996,
+        "all_voltage_cutoffs": true,
+        "capacity_difference_rmse_ah": 0.03492855781197647,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 7,
+        "missed_change_directions": 1
+      },
+      {
+        "cell": "2_081",
+        "role": "fit_cell_withheld_repeat",
+        "capacity_rmse_ah": 0.07683383541642011,
+        "capacity_rmse_pp": 2.413865303316053,
+        "capacity_max_abs_ah": 0.11908064249965467,
+        "capacity_over_tolerance_count": 6,
+        "final_predicted_ah": 1.8291694850641134,
+        "final_measured_ah": 1.9456948041915894,
+        "all_voltage_cutoffs": true,
+        "capacity_difference_rmse_ah": 0.04836960004780446,
+        "shape_change_threshold_ah": 0.03,
+        "significant_changes": 20,
+        "missed_change_directions": 0
+      }
+    ],
+    "forecast": {
+      "cases": [
+        {
+          "cell": "2_117",
+          "Q_rmse_ah": 0.007790435707192968,
+          "log_tau_rmse": 0.34414243838347913,
+          "log_R_rmse": 0.060441936431384395,
+          "scaled_rms": 0.6863753378008782,
+          "first_capacity_rmse_ah": 0.03846793975338784,
+          "first_capacity_max_abs_ah": 0.06013541386238552
+        },
+        {
+          "cell": "2_079",
+          "Q_rmse_ah": 0.3467155846989395,
+          "log_tau_rmse": 0.34256057682332675,
+          "log_R_rmse": 0.07752054707118852,
+          "scaled_rms": 2.1193764352793196,
+          "first_capacity_rmse_ah": 0.17798407618528442,
+          "first_capacity_max_abs_ah": 0.33501061940844723
+        },
+        {
+          "cell": "2_081",
+          "Q_rmse_ah": 0.14538774169132704,
+          "log_tau_rmse": 0.7017228625898931,
+          "log_R_rmse": 0.15793070456718694,
+          "scaled_rms": 1.6541452716665515,
+          "first_capacity_rmse_ah": 0.5405078072595981,
+          "first_capacity_max_abs_ah": 0.838205375404927
+        }
+      ],
+      "score": 1.6019846189997533
+    },
+    "limits": [
+      "Conditional measured temperature and initial rest voltage; no free thermal/lifetime prediction.",
+      "Initial tau/R characterized per cell. No blind transfer or unique microscopic identification.",
+      "No continuous lifetime charge/energy ledger qualification or native/CUDA installation.",
+      "Final physical cells remain sealed. Second repeats have been inspected during development.",
+      "2_079: 2 second-repeat points exceed 0.1 Ah; maximum 0.168242 Ah.",
+      "2_118: 1 second-repeat points exceed 0.1 Ah; maximum 0.112448 Ah.",
+      "2_081: 6 second-repeat points exceed 0.1 Ah; maximum 0.119081 Ah.",
+      "Temporal development forecast fails 0.1 Ah; full-curve fit is not validated extrapolation."
+    ],
+    "evidence": {
+      "run": "data/calibration/model-ncr-diffusion-aging-20261120-r12",
+      "frozen_sha256": "3a87b0c7a2a8e9f9dd42bd350aeedfacd5e244175166bd39b4c537928eaac7a7",
+      "report_sha256": "368d06cef4395f0b78c8d830273c43189361de585017901bb6a2ff2a597aed4d",
+      "input_source": "data/development/ncr-repeat-access-inputs-20261120-r3",
+      "input_manifest_sha256": "dc9b6b80628f139e900f4bd7839258af840377e1af7e1b1d2de920ca238fd5b9",
+      "numerical_report": "data/development/ncr-diffusion-aging-qualification-20261120-r12/report.json",
+      "numerical_report_sha256": "217717187c6df5835c0a9a5819f8f31f128f82775ccbe6b360d8e4ab0650582d",
+      "offline_numerical_checks_passed": true,
+      "numerical_reference_mode": "sampled",
+      "numerical_max_capacity_refinement_ah": 0.00011421870557470903,
+      "source_sha256": {
+        "diffusion_aging_model.py": "2730e8b3869993ffc05a923ca75937d72b1bf81ad3c110a5d225d02108dd1eee",
+        "diffusion_aging_observation.py": "a96444ab5adba51ec75886b96457811fe2048d9e5ee764d8f14c0e5d9047a396",
+        "maturation.py": "0913a2408305d3f6e35689de08d57879f476e98536d52525352d4138191c1a49",
+        "maturation_kernel.cpp": "056bfbb4f1865b142bad46ec5c556dc9d1f138a69dee597715dff163ae3c01c4",
+        "charge_diffusion.py": "46aa25c474e6ff96b649364bcc84a9a2c2437b0c6e528f10c5bef96c49fd53a6"
+      },
+      "native_cuda_checked": false,
+      "experimental_transfer_accepted": false,
+      "final_validation_opened": false
+    }
+  },
+  "evidence": {
+    "profile": "examples/battery-models/panasonic-ncr18650b-diffusion-aging-research-v2.json",
+    "profile_sha256": "4a10e33db12b32686879a39f3120d8a499f614dddd1a4c47d17801493356670a",
+    "numerical_checks": {
+      "accepted": true,
+      "scope": "offline only; no CUDA promotion",
+      "report": "data/development/ncr-diffusion-aging-qualification-20261120-r12/report.json",
+      "report_sha256": "217717187c6df5835c0a9a5819f8f31f128f82775ccbe6b360d8e4ab0650582d"
+    },
+    "independent_validation": {
+      "accepted": false,
+      "reason": "Frozen conditional transfer to remaining NCR histories fails the 0.1Ah tolerance; original temporal forecast also failed; final physical cells remain sealed"
+    },
+    "standalone_replay": {
+      "path": "data/calibration/model-ncr-frozen-replay-20261120-r12",
+      "report_sha256": "ea432baca85871f293ada9c6bae565be8234ac87a52c1ba0d7028e6aa8844310",
+      "max_difference_ah": 2.1938006966593093e-13
+    },
+    "final_cells_opened": false,
+    "frozen_transfer_screen": {
+      "path": "data/development/ncr-frozen-transfer-assessment-20261120-r1",
+      "summary_sha256": "e3d49a5e9302e7fb46cb56b17517254b40fde15a48605043933ba126343ceffa",
+      "report_sha256": "9118f9be6a4a932537b5898a93db2322d186a1da26b727a60ae23f6dcffb407b",
+      "qualification_sha256": "42102194107dcac44d7c0f702bf0f916b7929933a5c207f7f2619e59140f235d",
+      "profile_sha256": "4a10e33db12b32686879a39f3120d8a499f614dddd1a4c47d17801493356670a",
+      "requested_cells": 79,
+      "evaluated_cells": 71,
+      "new_evaluated_cells": 67,
+      "second_new": {
+        "points": 1414,
+        "rmse_ah": 0.5167477380248879,
+        "max_abs_ah": 2.9113073348999023,
+        "within_tolerance": 713,
+        "non_voltage_events": 0
+      },
+      "unresolved": {
+        "2_039": {
+          "run": "data/calibration/model-ncr-frozen-transfer-20261120-r1",
+          "outcome": "refused",
+          "reason": "Exposure disagrees with retained source: 2_039 18.906673576355047"
+        },
+        "2_049": {
+          "run": "data/calibration/model-ncr-frozen-transfer-20261120-r1",
+          "outcome": "refused",
+          "reason": "Exposure disagrees with retained source: 2_049 72.7188107577166"
+        },
+        "2_057": {
+          "run": "data/development/ncr-frozen-transfer-retry-20261120-r1b",
+          "outcome": "refused",
+          "reason": "Maturation integration failed: 3"
+        },
+        "2_075": {
+          "run": "data/calibration/model-ncr-frozen-transfer-20261120-r1",
+          "outcome": "refused",
+          "reason": "Invalid physical time"
+        },
+        "2_078": {
+          "run": "data/calibration/model-ncr-frozen-transfer-20261120-r1",
+          "outcome": "refused",
+          "reason": "Exposure disagrees with retained source: 2_078 63.429893003795996"
+        },
+        "2_120": {
+          "run": "data/calibration/model-ncr-frozen-transfer-20261120-r1",
+          "outcome": "refused",
+          "reason": "Insufficient complete RTP25 references"
+        },
+        "2_121": {
+          "run": "data/calibration/model-ncr-frozen-transfer-20261120-r1",
+          "outcome": "refused",
+          "reason": "Frozen solver did not finish within 327.9s after input stage started; manually stopped at computational budget; no completed prediction"
+        },
+        "2_132": {
+          "run": "data/development/ncr-frozen-transfer-tail-20261120-r1/2_132",
+          "outcome": "refused",
+          "reason": "Exposure disagrees with retained source: 2_132 13.7843982806462"
+        }
+      },
+      "observation_refusals": {
+        "1": 22,
+        "2": 14
+      },
+      "new_complete_second_series_within_0_1_ah": 14,
+      "common_coefficients_changed": false,
+      "initial_characterization_only": true,
+      "final_cells_opened": false,
+      "accepted": false,
+      "numerical_checks": {
+        "evaluated_cells": 71,
+        "solver_tolerance_all_passed": true,
+        "solver_tolerance_max_ah": 8.208348445393199e-10,
+        "forcing_refined_cells": 27,
+        "forcing_all_passed": true,
+        "forcing_max_difference_ah": 3.823278403025654e-05,
+        "forcing_evidence": [
+          {
+            "path": "data/development/ncr-frozen-transfer-refinement-20261120-r1a",
+            "report_sha256": "4cfc322d82003f71f37a3e78efcfe80eb7b91f2d38377a0726bcc3a2ae003d3a"
+          },
+          {
+            "path": "data/development/ncr-frozen-transfer-refinement-20261120-r1b",
+            "report_sha256": "c66b3af6fbe2ca5789a000c79bd2bcdc9ff0aa432c07cb1d425110827f548d92"
+          },
+          {
+            "path": "data/development/ncr-frozen-transfer-refinement-20261120-r1c",
+            "report_sha256": "8f81c4331f4712290f84bcb3d29e061c2c493bfeec4c8a6f0132b2631e2baff6"
+          }
+        ],
+        "new_small_error_cells_all_refined": true,
+        "new_small_error_cells": [
+          "2_009",
+          "2_010",
+          "2_034",
+          "2_061",
+          "2_063",
+          "2_084",
+          "2_085",
+          "2_087",
+          "2_093",
+          "2_094",
+          "2_108",
+          "2_109",
+          "2_111",
+          "2_114",
+          "2_115",
+          "2_127"
+        ],
+        "unresolved_cells": [
+          "2_039",
+          "2_049",
+          "2_057",
+          "2_075",
+          "2_078",
+          "2_120",
+          "2_121",
+          "2_132"
+        ],
+        "native_cuda_checked": false,
+        "scope": "Numerical evidence only for completed conditional transfer calculations; no qualification of refused histories"
+      }
+    }
+  },
+  "compatibility": {
+    "model_id": "panasonic-ncr18650b",
+    "source": "vvirtual-zenodo7896429",
+    "law": "maturation-n2-surviving-load",
+    "observation": "conditional-two-charge-volume-cutoff-thermal-shared-age-excess",
+    "initial_cell_characterization_required": true
+  },
+  "qualification": "candidate",
+  "producer_core": {
+    "diffusion_aging_model.py": "2730e8b3869993ffc05a923ca75937d72b1bf81ad3c110a5d225d02108dd1eee",
+    "diffusion_aging_observation.py": "a96444ab5adba51ec75886b96457811fe2048d9e5ee764d8f14c0e5d9047a396",
+    "maturation.py": "0913a2408305d3f6e35689de08d57879f476e98536d52525352d4138191c1a49",
+    "maturation_kernel.cpp": "056bfbb4f1865b142bad46ec5c556dc9d1f138a69dee597715dff163ae3c01c4",
+    "charge_diffusion.py": "46aa25c474e6ff96b649364bcc84a9a2c2437b0c6e528f10c5bef96c49fd53a6"
+  },
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

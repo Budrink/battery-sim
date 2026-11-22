@@ -1,0 +1,141 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "turnigy-graphene-5000mah-65c",
+  "revision": "preset-v2",
+  "provenance": {
+    "status": "mixed",
+    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). 25/40 C ultra-low 1-RC impedance (R0 = 1.56 mOhm, R1 = 2.72 mOhm, R_tot = 4.29 mOhm, alpha = 0.635194, tau = 4.31 s, temperature log-slope -0.0395/K) passed whole-drive electrical validation (5.7-7.7 mV RMSE) and cut 5-case 3D CUDA thermal RMSE from 1.062 K (R0-only) to 0.722 K; total contents heat capacity (105.4 J/K) comes from the warm slab shell fit. Because Mendeley 4fx8cjprxm.1 does not measure single-cell dimensions (published specs are 3S packs), the 9 x 44 x 135 mm pouch prism, laminate casing and R1/R2 abuse kinetics are disclosed engineering proxies.",
+    "sources": [
+      "examples/battery-models/turnigy-graphene-5000mah-65c-warm-electrical-validated-v1.json#sha256=95338f09724b2c177edf6b24baee38b51c64fad33355c799fbaf5a83a19bf585",
+      "examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json#sha256=6eebd3ed04785c53da9bc54d77670b2076e0566396ebaab840e9c0dcf72e258b",
+      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+    ]
+  },
+  "geometry": {
+    "kind": "prismatic",
+    "dimensions_m": [
+      0.009,
+      0.044,
+      0.135
+    ]
+  },
+  "contents": {
+    "material_id": "turnigy-graphene-5ah-pouch",
+    "thermal": {
+      "heat_capacity_j_per_k": 105.40083306496938,
+      "conductivity_w_per_m_k": [
+        0.8,
+        20.0,
+        20.0
+      ],
+      "bulk_connectivity": {
+        "kind": "directed_geometry",
+        "background_factor": 0.01,
+        "active_factor": 1.98,
+        "destroyed_background_factor": 1.0,
+        "destroyed_active_factor": 0.0
+      }
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.061978829268292665,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1931999.9999999998,
+      "degradation_rate_per_s": 1e-06,
+      "degradation_reference_k": 400.0,
+      "degradation_activation_j_per_mol": 80000.0,
+      "reaction_rate_per_s": 0.00015594988490846484,
+      "reaction_reference_k": 450.0,
+      "reaction_activation_j_per_mol": 100000.0,
+      "precursor_yield": 0.42,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.5652173913043478,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.00743745951219512,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 68844.22665188216
+    },
+    "electrical": {
+      "resistance_ohm": 0.00428804,
+      "polarization_resistance_fraction": 0.6351935,
+      "polarization_tau_s": 4.3108,
+      "reference_temperature_k": 298.15,
+      "temperature_log_slope_per_k": -0.039467,
+      "min_resistance_ohm": 0.0005,
+      "max_resistance_ohm": 0.1,
+      "nominal_capacity_coulomb": 18000.0,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "shell": {
+    "material_id": "aluminum-polymer-pouch-prior",
+    "thickness_m": 0.00015,
+    "density_kg_m3": 1800.0,
+    "specific_heat_j_kg_k": 1000.0,
+    "conductivity_w_per_m_k": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "contents_contact_h": 450.0,
+    "seam_contact_h": 200.0,
+    "damage_onset_k": 430.0,
+    "damage_rate_per_s": 0.002,
+    "damage_scale_k": 35.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "pouch-top-seam-proxy",
+        "conductivity_w_per_m_k": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "damage_onset_k": 410.0,
+        "damage_rate_per_s": 0.005,
+        "damage_scale_k": 30.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 250000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true
+        },
+        "area_m2": 0.0003959999999999999
+      }
+    }
+  ]
+}

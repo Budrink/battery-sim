@@ -1,5 +1,6 @@
 #include "viewer/viewer_window.hpp"
 #include "viewer/widgets.hpp"
+#include "battery_native/electrical/joule.hpp"
 #include <algorithm>
 #include <cmath>
 namespace battery::ui {
@@ -165,6 +166,8 @@ void ViewerWindow::draw_inspector() {
         const auto states = session.electrical_states();
         const auto& e = states.at(selected);
         ImGui::Text("I %.4g A  |  R %.4g ohm", e.current_a, e.resistance_ohm);
+        if (battery::has_rc_relaxation(scenario.cells[selected].electrical))
+            ImGui::Text("RC U1 %.4g V  |  I_R1 %.4g A", e.polarization_voltage_v, e.polarization_current_a);
         ImGui::Text("Joule %.4g W", e.power_w);
         ImGui::TextDisabled("%s", scenario.electrical_circuit.branches.empty() ? "Prescribed drive"
                                                                                : "Solved DC network");

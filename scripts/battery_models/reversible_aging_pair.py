@@ -75,7 +75,7 @@ def recovery_intervals(case):
     return np.flatnonzero((dt>7.)&(np.diff(q)/dt<.5))
 
 
-def fit(train,seed,reversible,prefix,progress=None,simulator=simulate,kappa_upper=100.,max_nfev=220,extra_residual=None):
+def fit(train,seed,reversible,prefix,progress=None,simulator=simulate,kappa_upper=100.,max_nfev=220,extra_residual=None,parameter_bounds=None):
     calls=0
     def residual(p):
         nonlocal calls
@@ -105,6 +105,8 @@ def fit(train,seed,reversible,prefix,progress=None,simulator=simulate,kappa_uppe
         # Separates days-scale recovery from the existing 3/100-second RCs.
         lower.extend([math.log(1e-6),math.log(.5)])
         upper.extend([math.log(kappa_upper),math.log(100.)])
+    if parameter_bounds is not None:
+        lower,upper=parameter_bounds
     seed=np.clip(seed,np.asarray(lower)+1e-8,np.asarray(upper)-1e-8)
     result=least_squares(residual,seed,bounds=(lower,upper),max_nfev=max_nfev,ftol=2e-7,xtol=2e-7,gtol=2e-7)
     if not result.success:raise ValueError('Fit did not converge: '+result.message)

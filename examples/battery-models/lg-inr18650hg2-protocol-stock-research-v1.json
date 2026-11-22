@@ -1,0 +1,1856 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "qualification": "candidate",
+  "native_installed": false,
+  "equation": "A=1-P-L; G=(a/(P+L+d0)+b*(P+L)^power)*dose_rate*A; Pdot=f*L/tau; Ldot=G-(f+(1-f)*(1-P)^2)*L/tau",
+  "capacity_observation": "Q/Qinitial=A; no recovered charge or heat; own-voltage cutoff not identified here",
+  "parameter_layout": [
+    "log(a/d0)",
+    "log(b)",
+    "log(d0)",
+    "power",
+    "optional logit(f)",
+    "optional log(tau_days)"
+  ],
+  "regime_coefficients": {
+    "1:0,0.25": {
+      "parameters": [
+        -3.5068552036200193,
+        -13.885248199027838,
+        -3.4740448976932505,
+        5.999872077279849
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.433319064427414e-06
+    },
+    "1:0,1.25": {
+      "parameters": [
+        -3.0031318102826967,
+        -13.999999999563569,
+        -3.9691405773344934,
+        5.995322328912874
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 3,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.3831601686256987e-05
+    },
+    "1:0,2.25": {
+      "parameters": [
+        -1.9679352777078092,
+        -13.999999999999998,
+        -4.746763754143621,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 4.1013711001966285e-06
+    },
+    "1:0,2.5": {
+      "parameters": [
+        -2.15633870198646,
+        -13.999999999999998,
+        -4.56345773333045,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 5.408094596684887e-06
+    },
+    "1:0.666666667,0.25": {
+      "parameters": [
+        -3.5514206802891564,
+        -13.999999999999972,
+        -3.365427152765146,
+        5.999992856540617
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.203307859595407e-06
+    },
+    "1:0.666666667,1.25": {
+      "parameters": [
+        -2.73367583214422,
+        -13.999999999999996,
+        -4.209452394274983,
+        5.999999999999773
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.9039813655512871e-06
+    },
+    "1:0.666666667,2.25": {
+      "parameters": [
+        -2.0584247781387885,
+        -13.999999999999998,
+        -4.656091292895664,
+        5.999999999994321
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 3.009726843756229e-06
+    },
+    "1:0.666666667,2.5": {
+      "parameters": [
+        -2.155416818040715,
+        -13.999999999999998,
+        -4.4666806493426146,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 5.744027110646015e-06
+    },
+    "1:1.66666667,0.25": {
+      "parameters": [
+        -3.2213582017906357,
+        -13.999999999999998,
+        -3.836772137696114,
+        5.99999999986479
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.0886679570220065e-06
+    },
+    "1:1.66666667,1.25": {
+      "parameters": [
+        -2.385424678055798,
+        -13.999999999999998,
+        -4.604181042868671,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.188339415576579e-06
+    },
+    "1:1.66666667,2.25": {
+      "parameters": [
+        -1.7206239686608753,
+        -13.999999999999998,
+        -4.895352207276683,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.5668615726349447e-05
+    },
+    "1:1.66666667,2.5": {
+      "parameters": [
+        -2.407244646400953,
+        7.999999944825386,
+        -4.014626877231578,
+        5.656430855626318
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 3,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 3.592031184157436e-05
+    },
+    "1:2.66666667,0.25": {
+      "parameters": [
+        -3.139975442954426,
+        -13.999999999550843,
+        -3.375386720091167,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.6204888865098705e-06
+    },
+    "1:2.66666667,1.25": {
+      "parameters": [
+        -2.0760373131139342,
+        -13.999999995663941,
+        -4.088644190299237,
+        5.999999999703902
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 3,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 7.074308562676427e-06
+    },
+    "1:2.66666667,2.25": {
+      "parameters": [
+        -0.6434849281036528,
+        1.9523687410067554,
+        -5.533898438179437,
+        2.6403500808413813
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 7,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.00010557682701211288
+    },
+    "1:2.66666667,2.5": {
+      "parameters": [
+        -2.596690343165567,
+        1.1456742328422886,
+        -1.56633064813307,
+        1.0565415860902687,
+        -3.176044052694838,
+        3.3610254693830495
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 36,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 7.607128415646386e-06
+    },
+    "2:0,0,0,3.33778371,38.8888889": {
+      "parameters": [
+        -1.7775270487012084e-18,
+        6.909920645425716,
+        -0.995531472583428,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 17,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0026878796378312737
+    },
+    "2:0,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -7.047211384635485e-10,
+        2.892862581762402,
+        0.9999782754176952,
+        1.0000000019321378
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 9,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0021113581813257567
+    },
+    "2:0,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -3.802997702665962e-12,
+        3.93640008343029,
+        0.9999997725249629,
+        1.000000000001916
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 9,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.001113045518524639
+    },
+    "2:0,0,0,4.33778371,38.8888889": {
+      "parameters": [
+        -1.4424526023354978e-09,
+        5.784903079454859,
+        -2.428488077822802,
+        4.269178037906283,
+        -0.8614472772348821,
+        4.7532642716014015
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 93,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.00014369025527532985
+    },
+    "2:0,0,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -7.874799858815434e-05,
+        5.571473139514105,
+        -2.8698801378108882,
+        3.8245381389252864
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 14,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.0007320230789210724
+    },
+    "2:0,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -8.762736761535912e-09,
+        2.7231342750519048,
+        0.9999999692083598,
+        1.0000004343210032,
+        3.999991107394983,
+        6.214608053461631
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 18,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0017828160853538217
+    },
+    "2:0,0,0,4.33778371,37.8888889": {
+      "parameters": [
+        -3.61348448151225e-05,
+        3.0633493056474297,
+        -4.001345871292864,
+        2.993211695399552
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0009846479930149653
+    },
+    "2:0,0,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -1.6654864246913352e-06,
+        7.999999979751032,
+        -3.6991884039384053,
+        5.464053828263233
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 9,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 5.658242832709714e-05
+    },
+    "2:0,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -2.594543300678283e-11,
+        3.30219670089804,
+        -4.121881413068245,
+        1.6989862016506427
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 15,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.0002511844639522934
+    },
+    "2:0,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -3.544693598253515e-10,
+        1.9540401426860576,
+        0.9999999999991777,
+        1.0000000000779448
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0010181782789398836
+    },
+    "2:0.666666667,0,0,3.33778371,38.8888889": {
+      "parameters": [
+        -6.030625416857074e-09,
+        6.2178135926977705,
+        -2.0891355484298657,
+        5.999999999167524
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 10,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0032875472243027934
+    },
+    "2:0.666666667,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -3.671654229835995e-12,
+        1.8424210134650019,
+        0.9999670441611056,
+        1.000000023613636
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 34,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.00219358055616294
+    },
+    "2:0.666666667,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -3.336914576271582e-14,
+        3.5537500089967176,
+        0.9999997701425567,
+        1.0000000000711684
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 23,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0018839806112142443
+    },
+    "2:0.666666667,0,0,4.33778371,38.8888889": {
+      "parameters": [
+        -0.19085383625295865,
+        4.016767859656432,
+        -1.3274331845629868,
+        2.926089132787584,
+        -3.9999996539711886,
+        4.438867002881716
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 26,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.0002711849107976528
+    },
+    "2:0.666666667,0,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -2.0916914973480977e-17,
+        6.553223283471604,
+        -3.1289181359248013,
+        5.999999999999686
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 10,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.00018452200170694433
+    },
+    "2:0.666666667,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -4.494671338508921e-10,
+        4.243076925665818,
+        -2.80885171621909,
+        3.0043665639394814
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 17,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0004343325695404581
+    },
+    "2:0.666666667,0,0,4.33778371,37.8888889": {
+      "parameters": [
+        -0.050613758742614055,
+        -13.999999999999998,
+        -2.6585855940547214,
+        5.999999999999999,
+        -0.2303732147703663,
+        2.4190713987651042
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 7,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.3256222476086946e-05
+    },
+    "2:0.666666667,0,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -0.29095793559346844,
+        3.178540325161802,
+        -3.5988238885080377,
+        3.432328100360132
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 11,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0018586393143957608
+    },
+    "2:0.666666667,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -3.2249221949129402e-06,
+        2.6294473860821803,
+        -4.515875556946845,
+        1.8745226104808217
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 23,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0006976230410247453
+    },
+    "2:0.666666667,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -0.9004792931983013,
+        1.1572997906613696,
+        0.9999542291476908,
+        1.0000000178466466
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 9,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.004123689926399551
+    },
+    "2:1.66666667,0,0,3.33778371,38.8888889": {
+      "parameters": [
+        -4.949629030098342e-15,
+        5.07512705696087,
+        -2.4744457089261025,
+        5.999999999986008
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 7,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0011080357254783233
+    },
+    "2:1.66666667,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -4.319201034668359e-10,
+        6.450648907294355,
+        -0.9896009541702757,
+        5.999969417121423
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 7,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0016016821704491226
+    },
+    "2:1.66666667,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -4.305972084926346e-12,
+        1.6546425232139694,
+        0.9999997670039438,
+        1.0000000000291163
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 27,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.0017585172367922935
+    },
+    "2:1.66666667,0,0,4.33778371,38.8888889": {
+      "parameters": [
+        -0.011819108619491137,
+        2.7349924504387135,
+        -3.3399196114056777,
+        3.2924697496659374,
+        -1.4016598288801396,
+        5.348814280232168
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 54,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.92289404812588e-07
+    },
+    "2:1.66666667,0,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -3.5177145507002113e-10,
+        7.470016302705858,
+        -3.484090437882335,
+        5.9999996081754015,
+        -1.713796923109556,
+        5.348705879363534
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 8,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 4.858658795302207e-05
+    },
+    "2:1.66666667,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -2.9126467891381193e-05,
+        4.561439295664944,
+        -4.240693891194272,
+        3.9128707366626725
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 18,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.0027654418275536476
+    },
+    "2:1.66666667,0,0,4.33778371,37.8888889": {
+      "parameters": [
+        -0.0573410459104271,
+        5.873764912914083,
+        -4.0625755711943565,
+        5.564087924658769,
+        -1.32802129093328,
+        6.2146030701447605
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 50,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.851608190809224e-05
+    },
+    "2:1.66666667,0,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -9.131552145323506e-06,
+        -12.000027971295674,
+        -4.172748148833263,
+        5.548687191444527,
+        -0.4270022226307067,
+        5.697371605284345
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 2,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.620012092291555e-06
+    },
+    "2:1.66666667,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -0.08810359535103685,
+        2.210689524057421,
+        -4.394383359225197,
+        3.2296754949592827
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 8,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0004492973860501773
+    },
+    "2:1.66666667,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -0.7647222916741386,
+        0.03898209691867826,
+        -3.722336987934503,
+        1.0000000000000018
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 10,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.007241136749667622
+    },
+    "2:2.66666667,0,0,3.33778371,38.8888889": {
+      "parameters": [
+        -7.794272494201174e-13,
+        7.095246574506898,
+        0.48948952901167947,
+        5.479719859948095,
+        -2.950144223334817,
+        4.243703777560115
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 21,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.00036947087058873424
+    },
+    "2:2.66666667,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -4.2249366608378085e-14,
+        7.226889355579193,
+        -1.064659211227583,
+        5.999723979307897,
+        -1.4650573863976497,
+        3.456561568561062
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 26,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.001011500829454975
+    },
+    "2:2.66666667,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -2.322483377978026e-13,
+        -13.999999999999998,
+        0.999999974205862,
+        5.999999999999995,
+        -3.9999999998776157,
+        3.551505750849426
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 14,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0010902110724903076
+    },
+    "2:2.66666667,0,0,4.33778371,38.8888889": {
+      "parameters": [
+        -7.824791227894412e-07,
+        4.642804177249387,
+        -0.7478676797841296,
+        2.688569237109641,
+        -2.3415541970347555,
+        3.364276490845678
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 35,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 4.3456602584923866e-05
+    },
+    "2:2.66666667,0,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -0.25897994206139713,
+        7.3239184000275355,
+        -3.1515029987088354,
+        5.999999993326528
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 15,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0006696633653639029
+    },
+    "2:2.66666667,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -8.401131326879689e-06,
+        1.9923528893817117,
+        -4.993258409300659,
+        1.4841831918911972
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 16,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.007196758335061961
+    },
+    "2:2.66666667,0,0,4.33778371,37.8888889": {
+      "parameters": [
+        -2.742333114287397e-10,
+        -13.999999999999998,
+        -3.551319403637569,
+        5.999999999999999,
+        0.07920616410403286,
+        5.041195967906617
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 3.293182883927803e-06
+    },
+    "2:2.66666667,0,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -4.9570104666631334e-08,
+        -13.999999999999998,
+        -3.969189194998581,
+        5.999999996995513,
+        0.5475143542740928,
+        5.106499028180549
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.9957879874914584e-06
+    },
+    "2:2.66666667,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -0.44719410568248424,
+        1.6422955189287298,
+        -3.856490238465563,
+        3.4345321892160237
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 4,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.00024034138621495835
+    },
+    "2:2.66666667,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "parameters": [
+        -0.6185313183674706,
+        3.854550365770887,
+        -3.394043687836683,
+        4.398268460507948
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 7,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0002639617871607735
+    },
+    "3:0,2": {
+      "parameters": [
+        -4.385071835251131e-21,
+        -13.999999999997778,
+        0.9999999999999334,
+        5.999999999999506,
+        -3.9999997143412718,
+        5.318161997934093
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0002785473891372616
+    },
+    "3:0,4": {
+      "parameters": [
+        -6.398645288646289e-16,
+        3.3653006674744113,
+        0.9999999996224735,
+        1.6708562401142197
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 11,
+      "message": "Both `ftol` and `xtol` termination conditions are satisfied.",
+      "objective": 0.00038306511427291414
+    },
+    "3:0.666666667,2": {
+      "parameters": [
+        -2.3197242582958386e-14,
+        -13.999581430935867,
+        0.9999999999980526,
+        5.999959995909306,
+        -3.12378098934029,
+        5.108583374928519
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 7,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0002629988419480062
+    },
+    "3:0.666666667,4": {
+      "parameters": [
+        -2.0691165576680107e-12,
+        7.901767163880259,
+        -0.0017242095196991075,
+        5.472776775961674
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 37,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.0006228904259631283
+    },
+    "3:1.66666667,2": {
+      "parameters": [
+        -4.1577014060103585e-12,
+        7.999799501769074,
+        0.9999296752309701,
+        5.89872566016978,
+        -2.7650167716076295,
+        4.28451329029642
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 14,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 4.502059034303658e-05
+    },
+    "3:1.66666667,4": {
+      "parameters": [
+        -6.182090792609315e-06,
+        6.784612189654551,
+        -2.5702797064363514,
+        5.111396350632062
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 32,
+      "message": "`xtol` termination condition is satisfied.",
+      "objective": 0.00017828940274524976
+    },
+    "3:2.66666667,2": {
+      "parameters": [
+        -9.198718434121887e-14,
+        2.9022645912118086,
+        -2.6926457583257797,
+        2.474027699742547
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 11,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.008500945386510035
+    },
+    "3:2.66666667,4": {
+      "parameters": [
+        -6.482406541169923e-14,
+        1.0407537421848336,
+        0.998448719595575,
+        2.6315529867966982,
+        -1.854211131275397,
+        3.5403705870374553
+      ],
+      "reversible": true,
+      "converged": true,
+      "evaluations": 14,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 5.293968463891944e-05
+    },
+    "2:0,0,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -0.15158891324005777,
+        -9.378448391062303,
+        0.003674504107648246,
+        5.5915855959838225
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 21,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 6.675562072586665e-08,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:0,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -6.004849246407107e-18,
+        3.7996637430046443,
+        0.9999993626163863,
+        1.0000000000000233
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 14,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0004910269159804408,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:0.666666667,0,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -0.2486497283197411,
+        -13.984663541260176,
+        -0.2365698668818811,
+        5.998340826492608
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 13,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 6.370432378137846e-07,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:0.666666667,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -0.6258543926193323,
+        2.810597546975425,
+        0.9998472987128714,
+        1.0000000000271982
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 25,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.2923044824241224e-05,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:1.66666667,0,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -4.9068700568943114e-18,
+        3.367509335688229,
+        -2.55818785684073,
+        5.999999999999429
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 25,
+      "message": "`ftol` termination condition is satisfied.",
+      "objective": 0.0005182660820424887,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:1.66666667,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -1.0898439990586999,
+        0.8423776397543755,
+        -2.3482732111697673,
+        1.0000233841283108
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 42,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 2.2936810808525486e-07,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:2.66666667,0,1.09861229,3.33778371,38.8888889": {
+      "parameters": [
+        -1.2053055978877096e-17,
+        -13.999999186308866,
+        -2.6580890108201967,
+        5.999999994032298
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 26,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 0.0002501601005313458,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "2:2.66666667,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "parameters": [
+        -1.0380070374623747,
+        0.9381144594432393,
+        0.9998535235539502,
+        1.0000000021091284
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 28,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.5516989093650948e-06,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "3:0,3": {
+      "parameters": [
+        -0.9000720188937323,
+        -0.982030507283291,
+        0.42922951957764155,
+        1.790803997475301
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 38,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 3.5410017233774304e-08,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "3:0.666666667,3": {
+      "parameters": [
+        -1.0200888294768056,
+        -6.705960801753541,
+        -0.04853393916978237,
+        5.824025384583363
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 5,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.4076391502826762e-07,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "3:1.66666667,3": {
+      "parameters": [
+        -0.2179689989113241,
+        -13.99999999999708,
+        -3.435742025994586,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 32,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 1.624671344373019e-05,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    },
+    "3:2.66666667,3": {
+      "parameters": [
+        -7.433042656187794e-08,
+        -13.999999999999996,
+        -2.8825025846296883,
+        5.999999999999999
+      ],
+      "reversible": false,
+      "converged": true,
+      "evaluations": 15,
+      "message": "`gtol` termination condition is satisfied.",
+      "objective": 4.349758268340694e-05,
+      "assignment": "Distilled retained same-model prediction using inputs only; no held target used"
+    }
+  },
+  "scope": "Nominal KIT regimes and interval-integrated exposure; measured initial capacity. No within-cycle recovery, own-voltage cutoff or closed lifetime heat qualification. Calendar clock includes scheduled checkups; do not add another calendar loss.",
+  "numerical_checks_passed": true,
+  "recovery_identifiability": "Conditional slow effective recovery only; no within-cycle transient identification",
+  "input_regimes": {
+    "1:0,0.25": {
+      "features": [
+        0.0,
+        0.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0,1.25": {
+      "features": [
+        0.0,
+        1.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0,2.25": {
+      "features": [
+        0.0,
+        2.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0,2.5": {
+      "features": [
+        0.0,
+        2.5
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0.666666667,0.25": {
+      "features": [
+        0.6666666666666666,
+        0.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0.666666667,1.25": {
+      "features": [
+        0.6666666666666666,
+        1.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0.666666667,2.25": {
+      "features": [
+        0.6666666666666666,
+        2.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:0.666666667,2.5": {
+      "features": [
+        0.6666666666666666,
+        2.5
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:1.66666667,0.25": {
+      "features": [
+        1.6666666666666667,
+        0.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:1.66666667,1.25": {
+      "features": [
+        1.6666666666666667,
+        1.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:1.66666667,2.25": {
+      "features": [
+        1.6666666666666667,
+        2.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:1.66666667,2.5": {
+      "features": [
+        1.6666666666666667,
+        2.5
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:2.66666667,0.25": {
+      "features": [
+        2.6666666666666665,
+        0.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:2.66666667,1.25": {
+      "features": [
+        2.6666666666666665,
+        1.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:2.66666667,2.25": {
+      "features": [
+        2.6666666666666665,
+        2.25
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "1:2.66666667,2.5": {
+      "features": [
+        2.6666666666666665,
+        2.5
+      ],
+      "family": "1",
+      "dose_unit": "100 physical days, includes scheduled checkups"
+    },
+    "2:0,0,0,3.33778371,38.8888889": {
+      "features": [
+        0.0,
+        0.0,
+        0.0,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        0.0,
+        1.0986122886681098,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        0.0,
+        1.6094379124341003,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,0,0,4.33778371,38.8888889": {
+      "features": [
+        0.0,
+        0.0,
+        0.0,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,0,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        0.0,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        0.0,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,0,0,4.33778371,37.8888889": {
+      "features": [
+        0.0,
+        0.0,
+        0.0,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,0,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        0.0,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        0.0,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        0.0,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,0,0,3.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        0.0,
+        0.0,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        1.0986122886681098,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        1.6094379124341003,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,0,0,4.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        0.0,
+        0.0,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,0,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,0,0,4.33778371,37.8888889": {
+      "features": [
+        0.6666666666666666,
+        0.0,
+        0.0,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,0,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        0.6666666666666666,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        0.6666666666666666,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        0.6666666666666666,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,0,0,3.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        0.0,
+        0.0,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        1.0986122886681098,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        1.6094379124341003,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,0,0,4.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        0.0,
+        0.0,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,0,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,0,0,4.33778371,37.8888889": {
+      "features": [
+        1.6666666666666667,
+        0.0,
+        0.0,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,0,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        1.6666666666666667,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        1.6666666666666667,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        1.6666666666666667,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,0,0,3.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        0.0,
+        0.0,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,1.09861229,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        1.0986122886681098,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,1.60943791,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        1.6094379124341003,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,0,0,4.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        0.0,
+        0.0,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,0,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,1.09861229,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,0,0,4.33778371,37.8888889": {
+      "features": [
+        2.6666666666666665,
+        0.0,
+        0.0,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,0,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        2.6666666666666665,
+        0.0,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,1.09861229,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        2.6666666666666665,
+        1.0986122886681098,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,1.60943791,1.09861229,4.33778371,37.8888889": {
+      "features": [
+        2.6666666666666665,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        37.888888888888886
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:0,2": {
+      "features": [
+        0.0,
+        2.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:0,4": {
+      "features": [
+        0.0,
+        4.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:0.666666667,2": {
+      "features": [
+        0.6666666666666666,
+        2.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:0.666666667,4": {
+      "features": [
+        0.6666666666666666,
+        4.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:1.66666667,2": {
+      "features": [
+        1.6666666666666667,
+        2.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:1.66666667,4": {
+      "features": [
+        1.6666666666666667,
+        4.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:2.66666667,2": {
+      "features": [
+        2.6666666666666665,
+        2.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:2.66666667,4": {
+      "features": [
+        2.6666666666666665,
+        4.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,0,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        0.0,
+        0.0,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        0.0,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,0,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        0.0,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:0.666666667,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        0.6666666666666666,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,0,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        0.0,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:1.66666667,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        1.6666666666666667,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,0,1.09861229,3.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        0.0,
+        1.0986122886681098,
+        3.3377837116154874,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "2:2.66666667,1.60943791,1.09861229,4.33778371,38.8888889": {
+      "features": [
+        2.6666666666666665,
+        1.6094379124341003,
+        1.0986122886681098,
+        4.337783711615487,
+        38.88888888888889
+      ],
+      "family": "2",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:0,3": {
+      "features": [
+        0.0,
+        3.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:0.666666667,3": {
+      "features": [
+        0.6666666666666666,
+        3.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:1.66666667,3": {
+      "features": [
+        1.6666666666666667,
+        3.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    },
+    "3:2.66666667,3": {
+      "features": [
+        2.6666666666666665,
+        3.0
+      ],
+      "family": "3",
+      "dose_unit": "1000 measured positive nominal charges (3 Ah each)"
+    }
+  },
+  "source_evidence": {
+    "data/calibration/hg2-series-004/series.json": "1326bca23b5cb522ee60d53df974dd6fd55196c2adb615632660b36ecfe4cd21",
+    "examples/battery-models/lg-inr18650hg2-v1.json": "4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
+    "examples/calibration/hg2-kit-wltp-candidate-20261119-all-r1.json": "344a51a71a57209c7292a1e6bb998f123f8880d1ded18137c58438fcfb18f378",
+    "data/calibration/hg2-lifetime-aging-20261119-all-r1/04-wltp/status.json": "8a30d4e1cfd343e3563b22f4462d2ce585cae1da3d85eae33343e4dfb8208599"
+  },
+  "report": "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2/report.json",
+  "previous_components_preserved": true,
+  "limitations": [
+    "Effective protocol coefficients are not universal material constants",
+    "Initial measured usable capacity does not identify intrinsic electrode capacity",
+    "No new final reserves opened; development checks have been inspected previously"
+  ],
+  "source_run": "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2",
+  "source_hashes": {
+    "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2/plan.json": "397a4c6f8225139588971ff8fbe8363aa6d7409e11ea79becebfd3ebe6295ee9",
+    "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2/report.json": "e528c9fb2137f33156bd753c447347423d82c2499185e767e9d11986bd85997b",
+    "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2/numerics.json": "d0257a838711421c6bb1cbf0beefaf2b2d86a7adfd2e09fbe295cfd682d23d08"
+  },
+  "assessment": {
+    "fit": {
+      "cells": 127,
+      "rmse_ah": 0.06473471257752426,
+      "baseline_rmse_ah": 0.10737510199610864,
+      "cells_over_01ah": 14,
+      "max_abs_ah": 0.8925961408039811
+    },
+    "holdout_cell": {
+      "cells": 64,
+      "rmse_ah": 0.20311032194245923,
+      "baseline_rmse_ah": 0.1534556074984491,
+      "cells_over_01ah": 27,
+      "max_abs_ah": 1.9915184380330835
+    },
+    "holdout_condition": {
+      "cells": 36,
+      "rmse_ah": 0.2250629345005331,
+      "baseline_rmse_ah": 0.22419676596262303,
+      "cells_over_01ah": 28,
+      "max_abs_ah": 1.171103298531419
+    }
+  },
+  "promotion": "Research candidate only; not a validated material law or installed default"
+}

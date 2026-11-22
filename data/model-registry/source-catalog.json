@@ -441,6 +441,41 @@
       "warm_shell_response": "examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json",
       "cold_shell_response": "examples/battery-models/turnigy-graphene-5000mah-65c-cold-shell-response-v1.json",
       "cold_transfer_failures_preserved": true
+    },
+    {
+      "id": "nrel-battery-failure-databank-v2",
+      "cell_model": "LG INR18650HG2 (plus multi-model 18650/21700 S-FTRC catalog)",
+      "geometry": "18650",
+      "source_url": "https://www.nrel.gov/transportation/battery-failure.html",
+      "publication_doi": "10.1016/j.jpowsour.2024.234106",
+      "status": "acquired; LG 18650-HG2 100% SOC FTRC enthalpy, body/ejecta split, unrecovered gas mass and 150 um casing thickness calibrated and checked against held-out Run104 (+1.74%)",
+      "observable_scope": "Fractional Thermal Runaway Calorimetry (S-FTRC) in nitrogen: casing wall thickness, bottom-vent presence, pre/post cell mass, corrected total runaway energy, cell-body vs positive/negative ejecta enthalpy split, unrecovered gas/vapor mass, event duration. Does not resolve adiabatic R1 Arrhenius onset rates (~950 W cartridge heater trigger).",
+      "qualification": "candidate",
+      "model_id": "lg-inr18650hg2",
+      "source_root": "data/experiments/nrel-battery-failure-databank-v2",
+      "raw_sha256": "04bb4d940b0b924533ade98bf9a3873f5e0e87b97bb7d23aa3f61eaa6dfd026b",
+      "fit_runs": [
+        "ESRF18_Oct_Run103",
+        "ESRF18_Oct_Run105",
+        "ESRF18_Oct_Run106"
+      ],
+      "heldout_check_run": "ESRF18_Oct_Run104",
+      "candidate_run": "data/calibration/hg2-nrel-ftrc-20261121-r1",
+      "candidate_profile": "examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json"
+    },
+    {
+      "id": "hg2-ifpen-ineris-arc-2019",
+      "cell_model": "LG INR18650HG2",
+      "geometry": "18650",
+      "source_url": "https://www.mdpi.com/2032-6653/10/4/79",
+      "publication_doi": "10.3390/wevj10040079",
+      "status": "acquired benchmark table; 100% SOC HWS-ARC Stage 3 duration, 165 C vent threshold, 190 C runaway onset, 28.5 s burst and ~615 C peak synthesized into unified preset-v3 (50% SOC shift retained as zero-refit check)",
+      "observable_scope": "Quasi-adiabatic BTC-500 HWS-ARC (0.03 C/min sensitivity) on pristine LG 18650 HG2 at 100% and 50% SOC: initial self-heating T1, Stage 3 duration, first venting temperature/rate, Stage 4 onset T3 (48 C/min), Stage 4 duration and peak temperature.",
+      "qualification": "candidate",
+      "model_id": "lg-inr18650hg2",
+      "source_root": "data/experiments/hg2-ifpen-ineris-arc-2019",
+      "candidate_run": "data/calibration/hg2-unified-lifecycle-20261121-r1",
+      "candidate_profile": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v1.json"
     }
   ],
   "selected_profiles": {
@@ -448,6 +483,8 @@
   },
   "candidate_components": {
     "lg-inr18650hg2:electrical": "examples/battery-models/lg-inr18650hg2-electrical-v3.json",
+    "lg-inr18650hg2:ftrc_runaway": "examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json",
+    "lg-inr18650hg2:unified_lifecycle": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v1.json",
     "lg-e66:electrical": "examples/battery-models/lg-e66-electrical-v2.json",
     "panasonic-ncr18650b:calendar_protocol_capacity": "examples/battery-models/panasonic-ncr18650b-calendar-v1.json",
     "panasonic-ncr18650b:cycling_protocol_capacity": "examples/battery-models/panasonic-ncr18650b-l03-aging-v1.json",

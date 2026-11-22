@@ -1,0 +1,154 @@
+{
+  "format": "battery-sim.battery-catalog",
+  "version": 1,
+  "description": "Ready-to-use battery material presets (`battery-sim.battery` v1) for the Experiment Editor and contract scenarios.",
+  "models": [
+    {
+      "id": "lg-inr18650hg2",
+      "revision": "preset-v4",
+      "label": "LG INR18650HG2 (18650, 3.0 Ah NMC)",
+      "chemistry_family": "NMC811/SiOx-C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.008849999999999998,
+        0.06470000000000001
+      ],
+      "nominal_capacity_ah": 3.0,
+      "nominal_voltage_v": 3.729,
+      "qualification_summary": "Candidate (unified lifecycle + 3D CUDA 1-RC): 0.33 K mean RMSE & 14.4 mV V-RMSE across 28 McMaster/KIT cases + KIT aging + HWS-ARC + NREL 64.4kJ runaway.",
+      "path": "examples/contracts/batteries/lg-inr18650hg2.json",
+      "sha256": "4a92bf4a7334d1a7d3e73c56e1c79f5d8c4e86651f69d42638ee1869e55b345f"
+    },
+    {
+      "id": "panasonic-ncr18650b",
+      "revision": "preset-v2",
+      "label": "Panasonic NCR18650B (18650, 3.25 Ah NCA)",
+      "chemistry_family": "NCA/C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.008799999999999999,
+        0.0646
+      ],
+      "nominal_capacity_ah": 3.25,
+      "nominal_voltage_v": 3.69,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): fresh RTP25 1-RC (87.9 mOhm DC, tau=77 s, 2.69 K check RMSE) + L03/L214/L217 aging; R1/R2 abuse proxy.",
+      "path": "examples/contracts/batteries/panasonic-ncr18650b.json",
+      "sha256": "210f55376e21b051d4e78e83da74559ed5afba42e62ec755b5ae3097a5416b0e"
+    },
+    {
+      "id": "panasonic-ncr18650pf",
+      "revision": "preset-v2",
+      "label": "Panasonic NCR18650PF (18650, 2.9 Ah NCA)",
+      "chemistry_family": "NCA/C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.008799999999999999,
+        0.0646
+      ],
+      "nominal_capacity_ah": 2.9,
+      "nominal_voltage_v": 3.651,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): -20..45 C 1-RC (56.3 mOhm DC, tau=30 s, 0.69 K mean 3D CUDA drive RMSE); R1/R2 abuse proxy.",
+      "path": "examples/contracts/batteries/panasonic-ncr18650pf.json",
+      "sha256": "bc4d268f59398cec83745141ca3eafbc873c5c7baf4dc59d1dbef0bceda515a9"
+    },
+    {
+      "id": "samsung-inr21700-30t",
+      "revision": "preset-v2",
+      "label": "Samsung INR21700-30T (21700, 3.0 Ah High-Power)",
+      "chemistry_family": "NCA-NMC/Si-C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.0103,
+        0.06960000000000001
+      ],
+      "nominal_capacity_ah": 3.0,
+      "nominal_voltage_v": 3.711,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): -10..40 C 1-RC (16.8 mOhm DC, tau=20.5 s, 0.56 K 3D CUDA RMSE) + validated 2.8C aging; R1/R2 abuse proxy.",
+      "path": "examples/contracts/batteries/samsung-inr21700-30t.json",
+      "sha256": "6779578793f319d9d66afecace041022147642626345f4b374f6570b4acbbf00"
+    },
+    {
+      "id": "a123-anr26650m1-b",
+      "revision": "preset-v2",
+      "label": "A123 ANR26650M1-B (26650, 2.5 Ah LFP)",
+      "chemistry_family": "LFP/C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.01275,
+        0.0645
+      ],
+      "nominal_capacity_ah": 2.5,
+      "nominal_voltage_v": 3.301,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): fresh 1-RC (42.5 mOhm DC, R0_eff=5.8 mOhm, tau=70.4 s, 0.36 K 3D CUDA RMSE) + WLTP aging; LFP abuse proxy.",
+      "path": "examples/contracts/batteries/a123-anr26650m1-b.json",
+      "sha256": "66a4bdc049b2ede8b29654d207d6aa76680ae0066ba907245a702402894733f2"
+    },
+    {
+      "id": "kokam-slpb533459h4",
+      "revision": "preset-v2",
+      "label": "Kokam SLPB533459H4 (Pouch, 0.74 Ah)",
+      "chemistry_family": "LCO-NMC/C",
+      "geometry_kind": "prismatic",
+      "dimensions_m": [
+        0.00515,
+        0.0333,
+        0.0588
+      ],
+      "nominal_capacity_ah": 0.74,
+      "nominal_voltage_v": 3.783,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): 40 C 1-RC (48.8 mOhm DC, tau=300 s, 0.41 K 3D CUDA RMSE) + validated Artemis aging; pouch/abuse proxy.",
+      "path": "examples/contracts/batteries/kokam-slpb533459h4.json",
+      "sha256": "9dc9cf9f067489746b57221e624d5b32027ce30eb0da8c95c8b3f7bf7ccc9aaa"
+    },
+    {
+      "id": "turnigy-graphene-5000mah-65c",
+      "revision": "preset-v2",
+      "label": "Turnigy Graphene 5000mAh 65C (Pouch, 5.0 Ah)",
+      "chemistry_family": "LCO-NMC/Graphene-C",
+      "geometry_kind": "prismatic",
+      "dimensions_m": [
+        0.009,
+        0.044,
+        0.135
+      ],
+      "nominal_capacity_ah": 5.0,
+      "nominal_voltage_v": 3.825,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): 25/40 C 1-RC (4.29 mOhm DC, tau=4.31 s, 0.72 K 3D CUDA RMSE, 5.7-7.7 mV V-RMSE); envelope/abuse proxy.",
+      "path": "examples/contracts/batteries/turnigy-graphene-5000mah-65c.json",
+      "sha256": "bb065fd7c5ebed801bb669d78bff1689b256fb9cbd480aac15e28cc923876b45"
+    },
+    {
+      "id": "lg-e66",
+      "revision": "preset-v2",
+      "label": "LG E66 EV Pouch (Taycan donor, 65 Ah NMC)",
+      "chemistry_family": "NMC/C",
+      "geometry_kind": "prismatic",
+      "dimensions_m": [
+        0.0145,
+        0.098,
+        0.3
+      ],
+      "nominal_capacity_ah": 65.0,
+      "nominal_voltage_v": 3.673,
+      "qualification_summary": "Candidate (1-RC + 3D CUDA): -20..40 C 65 Ah 1-RC (2.83 mOhm DC, R0_eff=0.81 mOhm, tau=73.3 s, 4.8 mV vs 2-RC); geometry/C/abuse proxies.",
+      "path": "examples/contracts/batteries/lg-e66.json",
+      "sha256": "de11dbaee51dcfd0f178dbc41753ca2b80a6ae4754023eb06cf3f8019daae328"
+    },
+    {
+      "id": "fsri30-18650-selfheat059",
+      "revision": "preset-v1",
+      "label": "FSRI-30 Reference 18650 (Self-Heat Runaway 059)",
+      "chemistry_family": "NCA-NMC/C (UL 9540A 18650)",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.008796891749922806,
+        0.06464
+      ],
+      "nominal_capacity_ah": 3.2,
+      "nominal_voltage_v": 3.65,
+      "qualification_summary": "User-selected 30-cell self-heating runaway reference (059) with ISC + R1/R2 kinetics.",
+      "path": "examples/contracts/batteries/fsri30-18650-selfheat059.json",
+      "sha256": "75e1ea047dfefe3a09df6ffef3948b883f20d7418585585c7c62ba76b11145fb"
+    }
+  ]
+}

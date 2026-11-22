@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "kind": "numerical_method",
+  "scope": "ncr-own-cutoff-chain-v1",
+  "parameters": {
+    "relative_difference_step": 0.0001,
+    "objective": "actual physical voltage cutoff",
+    "jacobian": "chain through Q/logtau/logR; tangent rebuilt at each optimizer Jacobian",
+    "first_repeats_only": true,
+    "native_installed": false
+  },
+  "evidence": {
+    "offline_derivative_check": {
+      "accepted": true,
+      "report": "data/development/ncr-exact-chain-audit-20261120-r1/report.json",
+      "report_sha256": "1d574fd823213a0b6e97ea48d12c0cd99c2c590d30ae33d348236f2113da2b42",
+      "max_absolute_difference": 5.48860176160515e-05
+    },
+    "isolated_regression": "tests/test_cutoff_chain.py",
+    "native_cuda_checked": false,
+    "experimental_validation": false
+  },
+  "compatibility": {
+    "solver": "offline-thermal-maturation",
+    "observation": "measured-I-T-three-volume-own-cutoff",
+    "surrogate_objective": false
+  },
+  "qualification": "candidate",
+  "producer_core": {
+    "cutoff_chain.py": "676f66bce6f75990585ef2dd4885e004cdcf9f123ab0a1450c54687cd8c5861d",
+    "dynamic_aging_observation.py": "5cba1603b61d94b3598dac3f2106f76e0016e7b64e352c4beb504c0807d644fa",
+    "ncr_thermal_fit.py": "e15ac8e6bcf2c2c0699b2da20d9a8a7fcbf8bbd5aef61d4b5b39c0b0131b9f8e",
+    "thermal_charge_diffusion.py": "8633c5e24ccfe57b2758a765f8dd3fbffa51ffaa315e90ab8589f4170416e5fd"
+  },
+  "transferable_as": "numerical_method",
+  "calibrated": false,
+  "validation_passed": false
+}

@@ -169,7 +169,7 @@ void model(const J& m) {
                 "temperature_log_response", "product_conductivity_ratio", "terminal_axis",
                 "reversible_voltage_floor_v", "min_resistance_ohm", "max_resistance_ohm",
                 "charge_acceptance_fraction", "nominal_capacity_coulomb", "charge_log_slope",
-                "charge_state_input"},
+                "charge_state_input", "polarization_resistance_fraction", "polarization_tau_s"},
                {"resistance_ohm"});
     if (!m.at("shell").is_null())
         object(m.at("shell"), "shell",

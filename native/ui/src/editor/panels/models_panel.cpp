@@ -1,7 +1,9 @@
 #include "editor/editor_internal.hpp"
 #include "editor/forms/model_properties.hpp"
+#include "battery_native/contracts/experiment_editing.hpp"
 #include "imgui.h"
 #include "shared/form_fields.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace battery::ui {
@@ -24,6 +26,75 @@ void ExperimentEditor::Impl::draw_models() {
     }
     if (model_index >= models.size())
         model_index = 0;
+
+    battery_catalog.ensure_loaded(file_path);
+    ImGui::SeparatorText("Ready-made battery catalog");
+    if (!battery_catalog.error().empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1, .6f, .3f, 1});
+        ImGui::TextWrapped("%s", battery_catalog.error().c_str());
+        ImGui::PopStyleColor();
+    }
+    const auto& presets = battery_catalog.entries();
+    if (!presets.empty()) {
+        if (catalog_preset_index >= presets.size())
+            catalog_preset_index = 0;
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##catalog_preset", presets[catalog_preset_index].label.c_str())) {
+            for (std::size_t i = 0; i < presets.size(); ++i) {
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::Selectable(presets[i].label.c_str(), catalog_preset_index == i)) {
+                    catalog_preset_index = i;
+                    catalog_apply_error.clear();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::TextWrapped("%s", presets[catalog_preset_index].summary.c_str());
+        if (ImGui::IsItemHovered() && presets[catalog_preset_index].model.contains("provenance")) {
+            ImGui::BeginTooltip();
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 32);
+            ImGui::TextUnformatted(
+                presets[catalog_preset_index].model["provenance"].value("notes", std::string{}).c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+        const bool selected_is_battery = std::any_of(
+            batteries.begin(), batteries.end(), [&](const auto& b) { return b.at("id") == selected; });
+        const bool apply_slot = ImGui::Button("Apply to model slot");
+        ImGui::BeginDisabled(!selected_is_battery);
+        const bool apply_one = ImGui::Button("Apply to selected cell");
+        ImGui::EndDisabled();
+        if (ImGui::SmallButton("Refresh catalog"))
+            battery_catalog.refresh(battery_catalog.path());
+
+        if (apply_slot || apply_one) {
+            try {
+                const auto& chosen = presets[catalog_preset_index].model;
+                const std::string target_bid = apply_one ? selected : std::string{};
+                auto updated = apply_battery_model_preset(document.draft, chosen, model_index, target_bid);
+                document.replace(std::move(updated), "apply battery preset");
+                model_edits.synchronize(document.draft);
+                for (std::size_t i = 0; i < document.draft.at("battery_models").size(); ++i)
+                    if (document.draft["battery_models"][i].at("id") == chosen.at("id") &&
+                        document.draft["battery_models"][i].at("revision") == chosen.at("revision"))
+                        model_index = i;
+                catalog_apply_error.clear();
+                message = "Applied battery preset '" + chosen.at("id").get<std::string>() +
+                          (apply_one ? ("' to " + selected + ".") : "' to active model slot.");
+                return; // document replaced; redraw cleanly next frame
+            } catch (const std::exception& e) {
+                catalog_apply_error = e.what();
+            }
+        }
+        if (!catalog_apply_error.empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1, .45f, .3f, 1});
+            ImGui::TextWrapped("Preset rejected: %s", catalog_apply_error.c_str());
+            ImGui::PopStyleColor();
+        }
+    } else if (ImGui::SmallButton("Refresh catalog")) {
+        battery_catalog.refresh(BatteryCatalog::resolve_default_folder(file_path));
+    }
     const auto title = [](const nlohmann::json& m) {
         return m.at("id").get<std::string>() + " / revision " + m.at("revision").get<std::string>();
     };

@@ -37,4 +37,10 @@ nlohmann::json set_shell_face(const nlohmann::json&, const std::string& battery_
 // Isolates the selected instance's model. Does not infer new gas/contact routes.
 nlohmann::json set_battery_geometry(const nlohmann::json&, const std::string& battery_id,
                                     const std::string& kind, const std::vector<double>& dimensions_m);
+// Apply a validated `battery-sim.battery` v1 preset to either one battery instance
+// (isolating or reusing the model entry) or an entire shared model slot (`battery_id` empty).
+// Updates equal-volume cylinder surrogates, local ports, conforming pore gas volumes and vent routes,
+// then runs full contract + scenario validation.
+nlohmann::json apply_battery_model_preset(const nlohmann::json& experiment, const nlohmann::json& preset,
+                                          std::size_t model_index, const std::string& battery_id = {});
 } // namespace battery

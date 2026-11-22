@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "kind": "constitutive_law",
+  "scope": "lg-inr18650hg2-protocol-stock-research-v1",
+  "parameters": {
+    "profile": "examples/battery-models/lg-inr18650hg2-protocol-stock-research-v1.json",
+    "profile_sha256": "a49af5d88b019053436fb960e65f3d022851e5bff6f4f6d40cfb50bd52e04285"
+  },
+  "evidence": {
+    "source_run": "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2",
+    "report": "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2/report.json",
+    "report_sha256": "e528c9fb2137f33156bd753c447347423d82c2499185e767e9d11986bd85997b",
+    "numerical_checks": {
+      "accepted": true,
+      "path": "data/calibration/model-all-stock-20261121-r4/lg-inr18650hg2/numerics.json",
+      "sha256": "d0257a838711421c6bb1cbf0beefaf2b2d86a7adfd2e09fbe295cfd682d23d08"
+    },
+    "independent_validation": {
+      "accepted": false
+    },
+    "assessment": {
+      "fit": {
+        "cells": 127,
+        "rmse_ah": 0.06473471257752426,
+        "baseline_rmse_ah": 0.10737510199610864,
+        "cells_over_01ah": 14,
+        "max_abs_ah": 0.8925961408039811
+      },
+      "holdout_cell": {
+        "cells": 64,
+        "rmse_ah": 0.20311032194245923,
+        "baseline_rmse_ah": 0.1534556074984491,
+        "cells_over_01ah": 27,
+        "max_abs_ah": 1.9915184380330835
+      },
+      "holdout_condition": {
+        "cells": 36,
+        "rmse_ah": 0.2250629345005331,
+        "baseline_rmse_ah": 0.22419676596262303,
+        "cells_over_01ah": 28,
+        "max_abs_ah": 1.171103298531419
+      }
+    },
+    "limits": [
+      "Effective protocol coefficients are not universal material constants",
+      "Initial measured usable capacity does not identify intrinsic electrode capacity",
+      "No new final reserves opened; development checks have been inspected previously"
+    ],
+    "native_installed": false
+  },
+  "compatibility": {
+    "model_id": "lg-inr18650hg2",
+    "stage": "conditional-capacity-protocol-screen",
+    "algorithm": "thermal-maturation-finite-stock",
+    "native_installed": false
+  },
+  "qualification": "candidate",
+  "producer_core": "fe38f090dda14bad2ec6b9fef4e65d5426fe21becc2bbe528d43ed451e42d273",
+  "transferable_as": "constitutive_law",
+  "calibrated": false,
+  "validation_passed": false
+}

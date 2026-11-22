@@ -1,0 +1,89 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "charge-diffusion-research-v1",
+  "qualification": "candidate",
+  "native_installed": false,
+  "parameters": {
+    "ocv_parameters": [
+      3.578617235283574,
+      0.6092611217730141,
+      0.10843068757601713,
+      0.0010022152436632203
+    ],
+    "capacity_ah": 3.2499999953953957,
+    "surface_fraction": 0.3,
+    "tau_s": 24.45885103658525,
+    "r0_ohm": 0.04964277823614623,
+    "fast_r_ohm": 0.05900522321939037,
+    "fast_tau_s": 3.0,
+    "fit": {
+      "parameters": [
+        3.578617235283574,
+        0.6092611217730141,
+        0.10843068757601713,
+        0.0010022152436632203,
+        3.2499999953953957,
+        3.1969921559989767,
+        -3.0029023525215686,
+        -2.830129309852681
+      ],
+      "cost": 0.007690060441125068,
+      "success": true,
+      "nfev": 24
+    },
+    "eps": 1e-06
+  },
+  "evidence": {
+    "electrical_run": "data/calibration/model-ncr-charge-diffusion-20261120-r5",
+    "frozen_sha256": "0d23add6ad42bdb78e75ae1d79ffd8390a12a6cbbccfffe8fcc7a590ac72d1f3",
+    "conditional_scores": [
+      {
+        "cell": "2_117",
+        "n": 23,
+        "rmse_ah": 0.022009312132313868,
+        "max_abs_ah": 0.03712330803616215,
+        "over_01_count": 0,
+        "conditional": true
+      },
+      {
+        "cell": "2_079",
+        "n": 22,
+        "rmse_ah": 0.07872659504716752,
+        "max_abs_ah": 0.18562724132942432,
+        "over_01_count": 6,
+        "conditional": true
+      },
+      {
+        "cell": "2_118",
+        "n": 23,
+        "rmse_ah": 0.022310063625789623,
+        "max_abs_ah": 0.03937483967987632,
+        "over_01_count": 0,
+        "conditional": true
+      },
+      {
+        "cell": "2_081",
+        "n": 22,
+        "rmse_ah": 0.009811146533643214,
+        "max_abs_ah": 0.029355788870156774,
+        "over_01_count": 0,
+        "conditional": true
+      }
+    ],
+    "working_tolerance_ah": 0.1,
+    "numerical_checks": {
+      "accepted": true,
+      "report": "data/development/ncr-charge-diffusion-qualification-20261120-r1/report.json"
+    },
+    "aging_comparison": "data/calibration/model-ncr-charge-diffusion-20261120-r5/aging-family-comparison.json",
+    "experimental_transfer_accepted": false,
+    "native_installed": false,
+    "final_opened": false,
+    "scope": "Conditioned electrical characterization; first-repeat Q/tau/R fit, second-repeat check. Common OCV from117/079 fresh first repeats. Not a universal aging law.",
+    "references": [
+      "https://docs.pybamm.org/en/v25.12.1/source/examples/notebooks/models/SPM.html"
+    ]
+  },
+  "registry_record": "d40664f8753987c5982efd9e7d6e4319560be6287b31bf34814cde72529e79f7"
+}

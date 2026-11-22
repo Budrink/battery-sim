@@ -91,7 +91,28 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
             }
     }
     checkpoint::Writer w;
-    w.text("cuda-state-v5");
+    const bool rc_mode=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
+        [](const auto& cell){return cell.electrical.enabled && has_rc_relaxation(cell.electrical);});
+    if(rc_mode){w.text("cuda-state-v11");w.vector(rc_electrical_laws(p.scenario));}
+    const bool stochastic=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
+        [](const auto& cell){return cell.conversion.internal_short_degradation_limited;});
+    if(stochastic){w.text("cuda-state-v10");w.vector(stochastic_short_laws(p.scenario));}
+    bool short_mode=false, independent_energy=false, shared_mode=false;
+    std::vector<int> shared_laws;
+    std::vector<double> charge_laws, short_laws;
+    for (const auto& cell:p.scenario.cells) {
+        const auto& c=cell.conversion;short_mode|=c.internal_short_enabled;
+        independent_energy |= c.full_charge_energy_j >= 0.;
+        shared_mode |= c.internal_short_shared_cell;
+        shared_laws.push_back(int(c.internal_short_shared_cell));
+        charge_laws.push_back(c.full_charge_energy_j);
+        short_laws.insert(short_laws.end(),{double(c.internal_short_enabled),c.internal_short_onset,
+                                          c.internal_short_full,c.internal_short_time_s});
+    }
+    w.text(shared_mode ? "cuda-state-v9" : independent_energy ? "cuda-state-v8" : short_mode ? "cuda-state-v7" : "cuda-state-v5");
+    if (short_mode || independent_energy) w.vector(short_laws);
+    if (independent_energy) w.vector(charge_laws);
+    if (shared_mode) w.vector(shared_laws);
     const auto copy = [&](const auto& buffer, std::size_t expected) {
         if (buffer.n != expected)
             throw std::runtime_error("Gas rebase changed solid mesh");
@@ -100,7 +121,16 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
         buffer.download(v);
         w.vector(v);
     };
-    copy(old.state_a, p.state_a.n);
+    if (old.state_a.n != p.state_a.n)
+        throw std::runtime_error("Gas rebase changed solid mesh");
+    if (stochastic)
+        copy(old.state_a, p.state_a.n);
+    else {
+        std::vector<ThermalState> field; old.state_a.download(field);
+        std::vector<LegacyThermalBytes> legacy(field.size());
+        for(std::size_t i=0;i<field.size();++i)std::memcpy(legacy[i].data(),&field[i],legacy[i].size());
+        w.vector(legacy);
+    }
     copy(old.edge_state, p.edge_state.n);
     w.vector(gas);
     w.vector(channels);
@@ -110,7 +140,16 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
         w.vector(std::vector<ShellDamageState>{});
     else
         throw std::runtime_error("Gas rebase changed shell mesh");
-    copy(old.electrical_a, p.electrical_a.n);
+    if (old.electrical_a.n != p.electrical_a.n)
+        throw std::runtime_error("Gas rebase changed solid mesh");
+    if (rc_mode)
+        copy(old.electrical_a, p.electrical_a.n);
+    else {
+        std::vector<ElectricalState> elec; old.electrical_a.download(elec);
+        std::vector<LegacyElectricalBytes> legacy_elec(elec.size());
+        for(std::size_t i=0;i<elec.size();++i)std::memcpy(legacy_elec[i].data(),&elec[i],legacy_elec[i].size());
+        w.vector(legacy_elec);
+    }
     copy(old.electrical_potential_a, p.electrical_potential_a.n);
     // Deterministic network has no stochastic clocks to retain across new
     // edges. Fresh adapter clocks/caches are explicit; no hidden RNG re-seed.

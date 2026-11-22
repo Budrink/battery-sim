@@ -1,0 +1,212 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "lg-inr18650hg2",
+  "revision": "preset-v4",
+  "provenance": {
+    "status": "mixed",
+    "notes": "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate). 1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC matching symmetric KIT cycling calorimetry), verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.332 K overall shell RMSE; 0.312 K vs 0.569 K DC-only on 20 dynamic drives; 15.5 mV vs 56.2 mV mid-SOC drive voltage RMSE; <0.44 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. 2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), aged product conductivity ratio (0.05), ~0.55%/yr 25 C calendar storage fade, and temperature-gated SEI branch (inert at 25-45 C). 3) Adiabatic HWS-ARC self-heating & venting: IFPEN/INERIS (doi:10.3390/wevj10040079) Stage 3 duration (~266 min vs 267 min), 1.5 MPa safety-vent opening (~165 C), Stage 4 runaway onset (~191 C vs 190 C at 48 C/min), Stage 4 burst (~27.9 s vs 28.5 s) and ~610 C adiabatic peak. 4) Full runaway calorimetry & casing: NREL BFD v2 (doi:10.1016/j.jpowsour.2024.234106) 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel energy (+1.74% vs held-out Run104) and ~9.75 g vented gas+vapor. Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight.",
+    "sources": [
+      "examples/battery-models/lg-inr18650hg2-v1.json#sha256=4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
+      "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json#sha256=6aa4d8a0d2f057ef7cbf59e3bc2ed536d8fb160bcef7c21f4b80e4be35e88ab0",
+      "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json#sha256=ffdb9ef46504fbb62249a31926d15f4be8a9404d8b747989a1c09943085b4461",
+      "examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json#sha256=0222ef4131ac7cf4a92dd360b4076cc3c80dc0d5f4df2101f25b247ebdfa3396",
+      "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json#sha256=81ddaa794679b1107eea37def964bd0dafb14d94eb1459057bd21dbd88ef8c70",
+      "data/model-registry/reports/hg2-cuda-1rc-20261122.json#sha256=6399c263e2e5af6c0cb8d5bbc15576b77ecc5ce6a825890b08be33abcf83a0d1",
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.008849999999999998,
+      0.06470000000000001
+    ]
+  },
+  "contents": {
+    "material_id": "lg-inr18650hg2-nmc",
+    "thermal": {
+      "heat_capacity_j_per_k": 63.67965269007142,
+      "conductivity_w_per_m_k": [
+        8.0,
+        8.0,
+        80.0
+      ],
+      "bulk_connectivity": {
+        "active_factor": 1.98,
+        "background_factor": 0.01,
+        "destroyed_active_factor": 0,
+        "destroyed_background_factor": 1,
+        "kind": "directed_geometry"
+      }
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.024,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 540189.091037542,
+      "full_charge_energy_j": 38880.0,
+      "degradation_rate_per_s": 3.7948684420525063e-06,
+      "degradation_reference_k": 390.15,
+      "degradation_activation_j_per_mol": 117835.979364006,
+      "degradation_access_time_s": 0.3937531089600122,
+      "reaction_rate_per_s": 0.02418626998799386,
+      "reaction_reference_k": 463.15,
+      "reaction_activation_j_per_mol": 149657.9253822747,
+      "charge_conversion_per_nominal_charge": 1.0,
+      "charge_degradation_per_nominal_charge": 0.000887841,
+      "precursor_yield": 0.9,
+      "precursor_temperature_ref_k": 392.0,
+      "precursor_yield_temperature_per_k": 0.045,
+      "gas_yield": 0.24078159722222234,
+      "gas_yield_max": 0.24078159722222234,
+      "gas_yield_reference_k": 455.0,
+      "gas_yield_temperature_per_k": 0.10500000000000001,
+      "gas_chemical_fraction": 0.41556042235468404,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.0042,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      }
+    },
+    "electrical": {
+      "resistance_ohm": 0.04604670999406393,
+      "polarization_resistance_fraction": 0.5616015957962357,
+      "polarization_tau_s": 60.0,
+      "reference_temperature_k": 298.15,
+      "temperature_log_response": [
+        [
+          253.15,
+          1.8125930794449572
+        ],
+        [
+          263.15,
+          1.1642325818483117
+        ],
+        [
+          273.15,
+          0.7038960005422037
+        ],
+        [
+          283.15,
+          0.40070490868755676
+        ],
+        [
+          298.15,
+          0.0
+        ],
+        [
+          313.15,
+          -0.17754826864210876
+        ],
+        [
+          333.15,
+          -0.41427929349825376
+        ]
+      ],
+      "product_conductivity_ratio": 0.05,
+      "min_resistance_ohm": 0.005,
+      "max_resistance_ohm": 1.0,
+      "nominal_capacity_coulomb": 10800.0,
+      "charge_acceptance_fraction": 1.0
+    }
+  },
+  "shell": {
+    "material_id": "lg-hg2-steel-can-150um",
+    "thickness_m": 0.00015,
+    "density_kg_m3": 7800.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 648.7392482748834,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    },
+    "contents_connectivity_per_m2": {
+      "active_conductance_w_per_k": 8092.373382980898,
+      "background_conductance_w_per_k": 1.9462177448246507,
+      "damage_onset_k": 423.15,
+      "damage_rate_at_onset_per_s": 0.00010090290607050965,
+      "damage_temperature_scale_k": 100.0,
+      "destroyed_active_conductance_w_per_k": 0.0,
+      "destroyed_background_conductance_w_per_k": 58.90552374335943,
+      "destruction_damage": 1,
+      "endpoint_damage_weight": 0,
+      "geometry_reference_logit": -5.609052105851911,
+      "interface_damage_log_response": 21.16448001028808,
+      "kind": "directed_geometry"
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 2500000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.001,
+            "pressure_factor": 0.6
+          }
+        },
+        "area_m2": 0.0002460573906107865
+      }
+    }
+  ]
+}
