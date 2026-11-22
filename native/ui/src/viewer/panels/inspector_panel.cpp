@@ -42,6 +42,24 @@ void ViewerWindow::draw_inspector() {
         ImGui::TextDisabled("Flow memory: %s", scenario.gas_model.directional_inertia
                                                    ? "physical momentum"
                                                    : "off in this scenario");
+        if (ImGui::CollapsingHeader("Physics modules (demo)")) {
+            auto m = session.physics_modules();
+            bool changed = false;
+            changed |= ImGui::Checkbox("Joule I^2 R heating", &m.joule_heating);
+            changed |= ImGui::Checkbox("1-RC polarization", &m.rc_relaxation);
+            changed |= ImGui::Checkbox("Peltier entropy (dU/dT)", &m.peltier_entropy);
+            changed |= ImGui::Checkbox("Temperature R(T)", &m.temperature_impedance);
+            changed |= ImGui::Checkbox("Charge aging & Bc R", &m.charge_aging);
+            changed |= ImGui::Checkbox("Internal short (ISC)", &m.internal_short);
+            changed |= ImGui::Checkbox("Solid R1/R2 runaway", &m.solid_runaway);
+            changed |= ImGui::Checkbox("Gas R3 combustion", &m.gas_combustion);
+            if (!m.all_enabled() && ImGui::SmallButton("Enable all modules")) {
+                m = PhysicsModules{};
+                changed = true;
+            }
+            if (changed)
+                session.set_physics_modules(m);
+        }
         ImGui::Separator();
     }
     ImGui::TextDisabled("LAYERS");

@@ -39,7 +39,7 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
                                   double* applied, const double* committed_potential, double* potential,
                                   double* heat_per_i2, const ElectricalState* committed,
                                   ElectricalState* diagnostics, DeviceScalar time_input, double horizon,
-                                  const int* circuit_mask) {
+                                  const int* circuit_mask, PhysicsModules modules) {
     const double time = time_input;
     const int group = blockIdx.x;
     if (group >= count)
@@ -50,12 +50,13 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
     const auto& law = m.electrical;
     const double maximum = maximum_current(law, m.current, time, time + horizon);
     const double current = current_at(law, m.current, time);
-    const bool rc = has_rc_relaxation(law);
+    const bool rc = has_rc_relaxation(law, modules);
     const double z0 = rc ? committed[object].polarization_current_a : 0.;
     ElectricalState report;
     report.time_s = time;
     report.current_a = current;
     report.polarization_current_a = z0;
+    report.coulomb_soc = committed[object].coulomb_soc;
     if (law.voltage_limited_current) {
         report.positive_charge_c = committed[object].positive_charge_c;
         report.terminal_work_j = committed[object].terminal_work_j;
@@ -76,7 +77,8 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
         const double fraction = volumes[i].capacity_j_per_k / m.capacity;
         sigma[i] = electrical_mixture_conductivity(law, m.conversion, s.temperature_k, s.reactant_kg,
                                                    s.activated_kg, s.residue_kg,
-                                                   m.conversion.mass_kg * fraction, s.healthy_charged_kg);
+                                                   m.conversion.mass_kg * fraction, s.healthy_charged_kg,
+                                                   modules);
         if (!isfinite(sigma[i]) || sigma[i] < 0.) {
             bad = 1.;
             sigma[i] = 0.;
@@ -208,7 +210,8 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
 // per voxel. Ordered before all chemistry; a retry reads the committed ledger.
 __global__ void electrical_interval_kernel(int count, const int* objects, const ElectricalState* committed,
                                            ElectricalState* candidate, const Material* materials,
-                                           const double* step, DeviceScalar time_input) {
+                                           const double* step, DeviceScalar time_input,
+                                           PhysicsModules modules) {
     const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
@@ -230,13 +233,20 @@ __global__ void electrical_interval_kernel(int count, const int* objects, const 
         e.polarization_voltage_v = 0.;
         e.polarization_energy_j = 0.;
         e.step_polarization_energy_j = 0.;
+        e.step_signed_charge_c = interval.charge_c;
+        e.step_effective_peltier_charge_c =
+            has_peltier_entropy(m.electrical, modules)
+                ? effective_peltier_charge_c(m.electrical, old.coulomb_soc, interval.charge_c)
+                : 0.;
+        e.coulomb_soc = advance_coulomb_soc(m.electrical, old.coulomb_soc, interval.charge_c);
         return;
     }
-    const double z0 = has_rc_relaxation(m.electrical) ? old.polarization_current_a : 0.;
-    const auto rc = rc_current_interval(m.electrical, m.current, z0, time, *step);
+    const bool rc_active = has_rc_relaxation(m.electrical, modules);
+    const double z0 = rc_active ? old.polarization_current_a : 0.;
+    const auto rc = rc_current_interval(m.electrical, m.current, z0, time, *step, modules);
     e.step_i2_a2_s = rc.effective_i2_a2_s;
     e.polarization_current_a = rc.z_end_a;
-    if (has_rc_relaxation(m.electrical)) {
+    if (rc_active) {
         const double alpha = m.electrical.polarization_resistance_fraction;
         const double r0 = (1. - alpha) * e.resistance_ohm, r1 = alpha * e.resistance_ohm;
         const double end_current = current_at(m.electrical, m.current, time + *step);
@@ -246,14 +256,24 @@ __global__ void electrical_interval_kernel(int count, const int* objects, const 
         e.ohmic_drop_v = end_current * r0 + e.polarization_voltage_v;
         e.power_w = end_current * end_current * r0 + rc.z_end_a * rc.z_end_a * r1;
     } else {
+        const double end_current = current_at(m.electrical, m.current, time + *step);
         e.polarization_voltage_v = 0.;
         e.polarization_energy_j = 0.;
         e.step_polarization_energy_j = 0.;
+        e.ohmic_drop_v = end_current * e.resistance_ohm;
+        e.power_w = end_current * end_current * e.resistance_ohm;
     }
+    const double dq = signed_current_integral(m.electrical, m.current, time, *step);
+    e.step_signed_charge_c = dq;
+    e.step_effective_peltier_charge_c =
+        has_peltier_entropy(m.electrical, modules)
+            ? effective_peltier_charge_c(m.electrical, old.coulomb_soc, dq)
+            : 0.;
+    e.coulomb_soc = advance_coulomb_soc(m.electrical, old.coulomb_soc, dq);
 }
 __global__ void electrical_validate_kernel(int count, const int* objects, const ElectricalState* states,
                                            const Material* materials, const double* step, DeviceScalar time_input,
-                                           StepResult* result) {
+                                           StepResult* result, PhysicsModules modules) {
     const double time = time_input;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
@@ -262,7 +282,8 @@ __global__ void electrical_validate_kernel(int count, const int* objects, const 
     const auto& e = states[object];
     const auto& m = materials[object];
     if (e.error || !isfinite(e.step_i2_a2_s) || e.step_i2_a2_s < 0. || !isfinite(e.polarization_current_a) ||
-        !isfinite(e.step_polarization_energy_j))
+        !isfinite(e.step_polarization_energy_j) || !isfinite(e.coulomb_soc) ||
+        !isfinite(e.step_signed_charge_c) || !isfinite(e.step_effective_peltier_charge_c))
         atomicOr(&result->invalid, 128u);
     if (m.electrical.voltage_limited_current &&
         (!isfinite(e.positive_charge_c) || e.positive_charge_c < 0. || !isfinite(e.terminal_work_j) ||
@@ -277,7 +298,9 @@ __global__ void electrical_validate_kernel(int count, const int* objects, const 
         const double budget =
             limited ? work - m.electrical.reversible_voltage_floor_v * e.step_charge_c
                     : electrical_dissipative_budget(m.electrical, m.current, m.voltage, time, *step);
-        const double terminal_dissipation = e.resistance_ohm * e.step_i2_a2_s + e.step_polarization_energy_j;
+        const bool joule_active = modules.joule_heating || !m.is_battery;
+        const double terminal_dissipation =
+            joule_active ? (e.resistance_ohm * e.step_i2_a2_s + e.step_polarization_energy_j) : 0.;
         if (terminal_dissipation > budget + 1e-9 + 1e-9 * fabs(work))
             atomicOr(&result->invalid, 256u);
     }

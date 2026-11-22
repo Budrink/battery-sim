@@ -36,8 +36,17 @@ J compile_normalized(const J& e, const J& network = nullptr) {
     object(n, "numerics", {"simulation", "batteries"}, {"simulation", "batteries"});
     object(n.at("simulation"), "numerics/simulation",
            {"duration_s", "max_dt_s", "minimum_dt_s", "step_interval_s", "output_interval_s",
-            "stability_factor"},
+            "stability_factor", "physics_modules"},
            {"duration_s", "max_dt_s", "output_interval_s"});
+    if (n.at("simulation").contains("physics_modules")) {
+        const auto& pm = n.at("simulation").at("physics_modules");
+        object(pm, "numerics/simulation/physics_modules",
+               {"joule_heating", "rc_relaxation", "peltier_entropy", "temperature_impedance",
+                "charge_aging", "internal_short", "solid_runaway", "gas_combustion"});
+        for (auto it = pm.begin(); it != pm.end(); ++it)
+            if (!it.value().is_boolean())
+                fail("numerics/simulation/physics_modules/" + it.key(), "expected boolean");
+    }
     for (const auto* key : {"duration_s", "max_dt_s", "output_interval_s"})
         number(n.at("simulation").at(key), key, 1e-12, 1e15);
     if (!n.at("batteries").is_object())

@@ -152,6 +152,13 @@ bool ViewerSession::kawasaki() const {
 bool ViewerSession::thermal_monte_carlo() const {
     return simulation_ && simulation_->thermal_monte_carlo();
 }
+PhysicsModules ViewerSession::physics_modules() const {
+    return simulation_ ? simulation_->physics_modules() : scenario_.settings.modules;
+}
+void ViewerSession::set_physics_modules(const PhysicsModules& modules) {
+    if (simulation_)
+        simulation_->set_physics_modules(modules);
+}
 std::vector<ElectricalState> ViewerSession::electrical_states() const {
     return simulation_ ? simulation_->electrical_states() : std::vector<ElectricalState>{};
 }

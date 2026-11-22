@@ -101,7 +101,7 @@ __global__ void network_step(int colors, const int* offsets, const int* ids, con
                 *error = 5;
             return;
         }
-        if (combustion.laws)
+        if (combustion.enabled && combustion.laws)
             for (int i = threadIdx.x; i < node_count; i += blockDim.x)
                 if (!burn_gas(nodes[i], combustion.laws[i], settings, h / 2, model.max_fraction_per_step,
                               model.max_temperature_step_k))
@@ -142,7 +142,7 @@ __global__ void network_step(int colors, const int* offsets, const int* ids, con
                     return;
                 }
             }
-        if (combustion.laws)
+        if (combustion.enabled && combustion.laws)
             for (int i = threadIdx.x; i < node_count; i += blockDim.x)
                 if (!burn_gas(nodes[i], combustion.laws[i], settings, h / 2, model.max_fraction_per_step,
                               model.max_temperature_step_k))
@@ -233,7 +233,7 @@ void CudaGasTransport::reset() {
 }
 void CudaGasTransport::prepare(const GasState* input, GasState* output, ThermalState* solid,
                                GasChannelState* channels, DeviceScalar duration, bool continue_candidate,
-                               bool defer_validation) {
+                               bool defer_validation, bool combustion_enabled) {
     auto& p = *impl_;
     if (!(duration > 0 && std::isfinite(duration)))
         throw std::invalid_argument("Invalid CUDA gas duration");
@@ -260,9 +260,10 @@ void CudaGasTransport::prepare(const GasState* input, GasState* output, ThermalS
     }
     if (p.films)
         p.films->prepare(solid, p.nodes.p, p.settings);
+    const bool active_combustion = p.has_combustion && combustion_enabled;
     const GasCombustionView chemistry =
-        p.has_combustion || p.films
-            ? GasCombustionView{p.combustion.p, p.has_combustion, p.films ? p.films->states.p : nullptr,
+        active_combustion || p.films
+            ? GasCombustionView{p.combustion.p, active_combustion, p.films ? p.films->states.p : nullptr,
                                 p.films ? p.films->view(solid) : GasFilmView{}}
             : GasCombustionView{};
     if (p.edges.n)

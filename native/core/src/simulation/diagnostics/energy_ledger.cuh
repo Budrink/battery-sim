@@ -55,6 +55,7 @@ ProcessDiagnostics CudaSolver::process_diagnostics() const {
         boundary += st.boundary_energy_out_j;
         vent += st.vent_heat_out_j;
         out.joule_energy_j += st.joule_energy_j;
+        out.reversible_energy_j += st.reversible_energy_j;
         out.electrical_chemical_input_j += st.electrical_chemical_input_j;
         chemical += st.chemical_energy_remaining_j + st.sterilized_chemical_j;
         legacy_ejected += st.ejected_chemical_energy_j;
@@ -112,7 +113,8 @@ ProcessDiagnostics CudaSolver::process_diagnostics() const {
         for (const auto& m : p.cuda_gas->directional_memory())
             out.gas_kinetic_j += m.kinetic_j;
     out.thermal_residual_j = current_thermal + out.gas_kinetic_j + out.fracture_work_j - initial_thermal -
-                             (released + out.joule_energy_j - boundary - vent - out.escaped_energy_j);
+                             (released + out.joule_energy_j + out.reversible_energy_j - boundary - vent -
+                              out.escaped_energy_j);
     out.chemical_residual_j = chemical + released + legacy_ejected + out.escaped_chemical_j -
                               initial_chemical - out.electrical_chemical_input_j;
     return out;

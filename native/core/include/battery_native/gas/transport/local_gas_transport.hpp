@@ -10,7 +10,8 @@ class LocalGasTransport {
   public:
     LocalGasTransport(const Scenario&, const ThermalMesh&, const MassMesh&);
     void advance(std::vector<GasState>&, std::vector<ThermalState>&, std::vector<GasChannelState>&,
-                 double duration, GasTransportStats* stats = nullptr) const;
+                 double duration, GasTransportStats* stats = nullptr,
+                 bool combustion_enabled = true) const;
 
   private:
     const Scenario& scenario_;

@@ -38,7 +38,8 @@ struct ThermalState {
     // Replicated cell-level stochastic clock; trial state makes rollback automatic.
     double internal_short_hazard = 0.;
     double internal_short_threshold = 0.; // positive Exp(1) draw; H==threshold latches breakdown
-
+    // Signed reversible entropic (Peltier) heat ledger (dQ_rev < 0 endothermic, > 0 exothermic).
+    double reversible_energy_j = 0.;
 };
 struct GasState {
     double mass_kg = 0., energy_j = 0., chemical_j = 0.;
@@ -85,5 +86,6 @@ struct ProcessDiagnostics {
     double gas_kinetic_j = 0.; // separate reservoir, included in the total energy residual
     double joule_energy_j = 0.;
     double electrical_chemical_input_j = 0.;
+    double reversible_energy_j = 0.;
 };
 } // namespace battery

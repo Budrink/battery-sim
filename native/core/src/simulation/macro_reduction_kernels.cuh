@@ -3,7 +3,7 @@
 struct Aggregate {
     double capacity, energy, damage, max_damage, tmin, tmax, spent, active, released, boundary, start,
         weighted_temperature, reference_capacity;
-    double chemical, ejected, vent, power, quenched, joule;
+    double chemical, ejected, vent, power, quenched, joule, reversible;
 };
 __global__ void macro_kernel(const DeviceVolume* volumes, const Material* materials,
                              const ThermalState* state, const int* offsets, CellState* macros) {
@@ -33,6 +33,7 @@ __global__ void macro_kernel(const DeviceVolume* volumes, const Material* materi
         a.released += s.released_energy_j;
         a.boundary += s.boundary_energy_out_j;
         a.joule += s.joule_energy_j;
+        a.reversible += s.reversible_energy_j;
         a.chemical += s.chemical_energy_remaining_j;
         a.ejected += s.ejected_chemical_energy_j;
         a.vent += s.vent_heat_out_j;
@@ -62,6 +63,7 @@ __global__ void macro_kernel(const DeviceVolume* volumes, const Material* materi
             x.boundary += y.boundary;
             x.start = fmin(x.start, y.start);
             x.joule += y.joule;
+            x.reversible += y.reversible;
             x.chemical += y.chemical;
             x.ejected += y.ejected;
             x.vent += y.vent;
@@ -93,6 +95,7 @@ __global__ void macro_kernel(const DeviceVolume* volumes, const Material* materi
         out.boundary_energy_out_j = x.boundary;
         out.heat_capacity_j_per_k = x.capacity;
         out.joule_energy_j = x.joule;
+        out.reversible_energy_j = x.reversible;
         out.chemical_energy_remaining_j = x.chemical;
         out.ejected_chemical_energy_j = x.ejected;
         out.vent_heat_out_j = x.vent;

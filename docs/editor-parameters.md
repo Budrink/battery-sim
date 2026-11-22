@@ -88,6 +88,12 @@ State-dependent internal conduction amplitude after destruction.
 
 Heat-neutral degradation rate at the R1 reference temperature. Damage produces some R2 precursor and changes electrical/material properties.
 
+### R1 minimum access timescale [s]
+
+Ключ: `degradation_access_time_s`.
+
+Effective R1 rate is k_Arr/(1+tau*k_Arr). Zero preserves pure Arrhenius. At high temperature the fractional rate approaches 1/tau; about 95% takes at least 3*tau at unit runtime speed. This is an effective calibrated hypothesis, not a measured separator property.
+
 ### R1 reference temperature
 
 Ключ: `degradation_reference_k`.
@@ -142,6 +148,30 @@ Arrhenius temperature sensitivity. Larger activation energy steepens acceleratio
 
 Chemical energy released per reacted mass, limited by precursor inventory. Independent of sensible heat capacity. UI displays kJ/kg.
 
+### Electrical energy at full charge [kJ/cell]
+
+Ключ: `full_charge_energy_j`.
+
+Electrical reserve of the whole cell at full charge, before scaling by the initial charged fraction. Independent of R2 chemical energy. Charging pays this energy through the electrical-work ledger. Explicitly setting this field also removes charge-dependent material heat capacity. Absent means legacy compatibility, not a measured electrical capacity.
+
+### R1 damage: short begins [%]
+
+Ключ: `onset_degradation`.
+
+R1 degradation fraction where internal short-circuit conductance starts opening. UI displays percent; contract uses [0..1].
+
+### R1 damage: full short conductance [%]
+
+Ключ: `full_degradation`.
+
+R1 degradation fraction where internal short-circuit conductance reaches its full rate 1 / discharge_time_s. UI displays percent; contract uses [0..1].
+
+### Charge decay time at full conductance [s]
+
+Ключ: `discharge_time_s`.
+
+Characteristic electrical discharge timescale of stored charge into local heat at full internal short conductance.
+
 ### R2 gas mass yield [kg/kg]
 
 Ключ: `gas_yield`.
@@ -194,7 +224,31 @@ How rapidly liquid/vapour exchange approaches the model's local equilibrium. Ene
 
 Ключ: `resistance_ohm`.
 
-Reference resistance of this battery or circuit branch. Joule heating is I squared R and remains subject to the electrical energy balance. Battery UI uses milliohm; branch UI uses ohm.
+Reference steady-state DC resistance of this battery or circuit branch. When 1-RC relaxation is enabled, R splits into instantaneous R0 = (1 - alpha) * R and relaxing R1 = alpha * R. Battery UI uses milliohm; branch UI uses ohm.
+
+### RC polarization resistance share [0..1)
+
+Ключ: `polarization_resistance_fraction`.
+
+Fraction alpha = R1 / (R0 + R1) of steady-state resistance that relaxes with time constant polarization_tau_s. Short pulses heat on R0 = (1 - alpha) * R; sustained DC reaches full R.
+
+### RC relaxation time constant [s]
+
+Ключ: `polarization_tau_s`.
+
+Time constant tau = R1 * C1 of concentration-gradient / diffusion polarization. Zero disables 1-RC relaxation.
+
+### Reversible Peltier dU_oc/dT [mV/K]
+
+Ключ: `entropic_v_per_k`.
+
+Electrochemical entropic coefficient dU_oc/dT driving reversible Peltier heat I * T * dU_oc/dT and thermal EMF shift (T - T_ref) * dU_oc/dT. UI displays mV/K; zero disables Peltier heat.
+
+### Initial SOC for Peltier [0..1]
+
+Ключ: `initial_soc_fraction`.
+
+Initial Coulombic state of charge in [0, 1] used for SOC-dependent Peltier entropy and reversible capacity bounds when conversion chemistry is absent.
 
 ### Nominal electrical capacity
 
@@ -777,3 +831,15 @@ Name of the measured quantity column; retain its documented units.
 Ключ: `time_offset_s`.
 
 Time alignment of the recorded measurement; does not shift the physical solver's reactions.
+
+### Shell pressure averaging time [s]
+
+Ключ: `shell_pressure_average_s`.
+
+Exponential time average of pressure used only for shell rupture and mechanical damage. Gas flow and thermodynamics use instantaneous pressure. Default 1 s is a diagnostic response time, not a calibrated material property; 0 restores instantaneous load. The average is checkpointed.
+
+### Charge-induced R1 aging
+
+Ключ: `charge_degradation_per_nominal_charge`.
+
+Dimensionless hazard epsilon per nominal positive charge throughput. Remaining healthy stock decays as exp(-epsilon Q+/Qnom). Positive current means charging; discharge does not reverse damage. Shares R1 material and energy bookkeeping; adds no heat. Zero disables it; coefficient requires cell-specific calibration.

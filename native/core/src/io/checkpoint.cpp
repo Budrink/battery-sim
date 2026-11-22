@@ -34,13 +34,31 @@ void Simulation::rebase_unvented_from(const Simulation& source, const std::vecto
     field_cache_.clear();
     field_dirty_ = true;
 }
+namespace {
+struct LegacyRuntimePod {
+    double max_dt_s = 0.05;
+    double interface_conductance_scale = 1.0;
+    double ambient_conductance_scale = 1.0;
+    double damage_rate_scale = 1.0;
+    double runaway_power_scale = 1.0;
+};
+} // namespace
+
 std::string Simulation::save_checkpoint(const std::string& contract) const {
     if (contract.empty())
         throw std::invalid_argument("Restart physics contract is required");
     checkpoint::Writer w;
-    w.text("battery-simulation-v2");
+    const bool default_modules = runtime_.modules.all_enabled();
+    w.text(default_modules ? "battery-simulation-v2" : "battery-simulation-v3");
     w.text(contract);
-    w.pod(runtime_);
+    if (default_modules) {
+        const LegacyRuntimePod legacy{runtime_.max_dt_s, runtime_.interface_conductance_scale,
+                                      runtime_.ambient_conductance_scale, runtime_.damage_rate_scale,
+                                      runtime_.runaway_power_scale};
+        w.pod(legacy);
+    } else {
+        w.pod(runtime_);
+    }
     w.pod(time_s_);
     w.pod(next_history_s_);
     w.pod(next_failure_);
@@ -73,9 +91,22 @@ std::string Simulation::save_checkpoint(const std::string& contract) const {
 void Simulation::restore_checkpoint(const std::string& bytes, const std::string& contract) {
     checkpoint::Reader r(bytes);
     const auto version=r.text();
-    if ((version != "battery-simulation-v1" && version != "battery-simulation-v2") || r.text() != contract)
+    if ((version != "battery-simulation-v1" && version != "battery-simulation-v2" &&
+         version != "battery-simulation-v3") ||
+        r.text() != contract)
         throw std::runtime_error("Restart physics/topology contract mismatch");
-    const auto runtime = r.pod<RuntimeParameters>();
+    RuntimeParameters runtime{};
+    if (version == "battery-simulation-v3") {
+        runtime = r.pod<RuntimeParameters>();
+    } else {
+        const auto legacy = r.pod<LegacyRuntimePod>();
+        runtime.max_dt_s = legacy.max_dt_s;
+        runtime.interface_conductance_scale = legacy.interface_conductance_scale;
+        runtime.ambient_conductance_scale = legacy.ambient_conductance_scale;
+        runtime.damage_rate_scale = legacy.damage_rate_scale;
+        runtime.runaway_power_scale = legacy.runaway_power_scale;
+        runtime.modules = scenario_.settings.modules;
+    }
     const double time = r.pod<double>(), next_history = r.pod<double>();
     const auto next_failure = r.pod<std::size_t>(), steps = r.pod<std::size_t>();
     const auto outer = r.pod<std::size_t>(), substeps = r.pod<std::size_t>();
@@ -109,7 +140,9 @@ void Simulation::restore_checkpoint(const std::string& bytes, const std::string&
     }
     const auto device = r.text();
     TemperatureObservation cell_temperature, gas_temperature;
-    if(version=="battery-simulation-v2") {
+    const bool has_observations =
+        version == "battery-simulation-v2" || version == "battery-simulation-v3";
+    if (has_observations) {
         cell_temperature=TemperatureObservation::load(r,cells_.size(),time);
         gas_temperature=TemperatureObservation::load(r,scenario_.gas_compartments.size(),time);
     }
@@ -138,7 +171,7 @@ void Simulation::restore_checkpoint(const std::string& bytes, const std::string&
     gpu_->download_macros(cells_, interfaces_);
     std::vector<GasState> gas;
     gpu_->download_gas_states(gas, gas_channels_);
-    if(version=="battery-simulation-v2") {
+    if (has_observations) {
         cell_temperature_=std::move(cell_temperature);
         gas_temperature_=std::move(gas_temperature);
     } else observe_temperatures(gas,true); // No fabricated pre-restart measurements.

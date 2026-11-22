@@ -55,6 +55,8 @@ class ViewerSession {
     void next_rupture();
     bool kawasaki() const;
     bool thermal_monte_carlo() const;
+    PhysicsModules physics_modules() const;
+    void set_physics_modules(const PhysicsModules&);
     std::vector<ElectricalState> electrical_states() const;
 
     PlaybackControls playback;

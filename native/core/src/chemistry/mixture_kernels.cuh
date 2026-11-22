@@ -115,10 +115,13 @@ __global__ void mixture_aging_kernel(int count, const MassBinding* bindings, con
     const auto& m = materials[v.object];
     if (m.conversion.enabled)
         return;
+    const double solid_speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
+    const double solid_damage_scale =
+        (!m.is_battery || runtime.modules.solid_runaway) ? runtime.damage_rate_scale : 0.;
     if (s.mode == CellMode::Healthy || (m.pulse.profile == RunawayProfile::Kinetic && reaction_live(s))) {
         const double t = .5 * (s.temperature_k + old[index].temperature_k);
         s.damage = fmin(1., s.damage + damage_rate(t, m.onset, m.rate, m.temperature_scale) *
-                                           m.aging_multiplier * runtime.damage_rate_scale * *step);
+                                           m.aging_multiplier * solid_damage_scale * *step);
         const double threshold =
             m.pulse.profile == RunawayProfile::Kinetic ? m.kinetics.activation_damage : 1.;
         if (s.mode == CellMode::Healthy && s.damage >= threshold) {
@@ -127,5 +130,5 @@ __global__ void mixture_aging_kernel(int count, const MassBinding* bindings, con
             s.mode = m.is_battery && m.energy > 0 ? CellMode::Runaway : CellMode::Spent;
         }
     }
-    close_thermal_state(m, v, s, runtime.runaway_power_scale);
+    close_thermal_state(m, v, s, solid_speed);
 }

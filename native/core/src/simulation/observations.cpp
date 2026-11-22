@@ -81,11 +81,18 @@ double Simulation::joule_energy_j() const {
         value += c.joule_energy_j;
     return value;
 }
+double Simulation::reversible_energy_j() const {
+    double value = 0;
+    for (const auto& c : cells_)
+        value += c.reversible_energy_j;
+    return value;
+}
 double Simulation::energy_balance_residual_j() const {
     if (!scenario_.gas_compartments.empty())
         return gpu_->process_diagnostics().thermal_residual_j;
     return stored_energy_j() - initial_energy_j_ -
-           (released_energy_j() + joule_energy_j() - boundary_energy_out_j_ - vent_heat_out_j());
+           (released_energy_j() + joule_energy_j() + reversible_energy_j() - boundary_energy_out_j_ -
+            vent_heat_out_j());
 }
 double Simulation::vent_heat_out_j() const {
     double value = 0;

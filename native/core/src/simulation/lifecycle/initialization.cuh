@@ -59,8 +59,11 @@ void CudaSolver::reset() {
         p.electrical_potential_a.upload(p.electrical_mesh.initial_potential);
         p.electrical_power.upload(std::vector<double>(p.electrical_power.n, 0.));
     }
-    p.electrical_a.upload(std::vector<ElectricalState>(p.scenario.cells.size()));
-    p.electrical_b.upload(std::vector<ElectricalState>(p.scenario.cells.size()));
+    std::vector<ElectricalState> init_electrical(p.scenario.cells.size());
+    for (std::size_t object = 0; object < p.scenario.cells.size(); ++object)
+        init_electrical[object].coulomb_soc = initial_electrical_soc(p.scenario.cells[object]);
+    p.electrical_a.upload(init_electrical);
+    p.electrical_b.upload(init_electrical);
     std::vector<GasState> gas;
     for (const auto& c : p.scenario.gas_compartments) {
         GasState g;

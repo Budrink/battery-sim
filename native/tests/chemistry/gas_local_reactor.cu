@@ -32,7 +32,7 @@ void analytic(double rate,double conductance) {
     close(gpu.f.heat_to_solid,b.f.heat_to_solid,1e-11,"host/device film heat agreement");
 }
 Scenario fixture(double step,bool reactive=true) {
-    Scenario s;s.settings={.1,step,.1,.4};
+    Scenario s;s.settings={false,.1,step,.1,.4};
     s.gas_model.split_transport=s.gas_model.cuda_kawasaki_transport=true;
     s.gas_model.cuda_batched_transport=s.gas_model.cuda_network_transport=true;
     s.gas_model.coupled_gas_films=true;s.gas_model.max_temperature_step_k=step/.02;
@@ -253,6 +253,16 @@ int main(){try {
     const auto cold=simulate(.02,false);
     const double equilibrium=(2.*300.+.0004*600.)/2.0004;
     close(cold.solid,equilibrium,.001,"finite film heat did not reach surface");
+    {
+        auto no_r3_in = fixture(.02, true);
+        no_r3_in.settings.modules.gas_combustion = false;
+        Simulation no_r3(no_r3_in);
+        no_r3.run_to_end();
+        const auto d = no_r3.process_diagnostics();
+        close(no_r3.cells()[0].temperature_k, cold.solid, 1e-12, "gas_combustion=false matches non-reactive film");
+        close(d.gas[0].chemical_j, .1, 1e-12, "gas_combustion=false preserves fuel stock");
+        require(std::abs(no_r3.energy_balance_residual_j()) < 1e-10, "gas_combustion=false energy ledger");
+    }
     auto s=fixture(.02);auto mesh=build_thermal_mesh(s);CudaSolver solver(s,mesh,64);RuntimeParameters rt;
     const double first=solver.prepare_step(0.,.02,.4,rt);solver.discard_step();
     close(first,solver.prepare_step(0.,.02,.4,rt),0.,"coupled retry changes dt");solver.commit_step();

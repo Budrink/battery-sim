@@ -17,6 +17,7 @@ struct RuntimeParameters {
     double ambient_conductance_scale = 1.0;
     double damage_rate_scale = 1.0;
     double runaway_power_scale = 1.0;
+    PhysicsModules modules;
 };
 
 struct History {
@@ -126,6 +127,15 @@ class Simulation {
     const RuntimeParameters& runtime() const {
         return runtime_;
     }
+    const PhysicsModules& physics_modules() const {
+        return runtime_.modules;
+    }
+    void set_physics_modules(const PhysicsModules& modules) {
+        if (modules == runtime_.modules)
+            return;
+        runtime_.modules = modules;
+        events_.push_back({time_s_, "physics_modules_changed", modules.all_enabled() ? "all" : "custom"});
+    }
 
     double time_s() const {
         return time_s_;
@@ -153,6 +163,7 @@ class Simulation {
     double stored_energy_j() const;
     double released_energy_j() const;
     double joule_energy_j() const;
+    double reversible_energy_j() const;
     double vent_heat_out_j() const;
     double chemical_energy_remaining_j() const;
     double ejected_chemical_energy_j() const;

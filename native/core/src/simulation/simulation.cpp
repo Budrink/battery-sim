@@ -10,6 +10,7 @@ Simulation::Simulation(Scenario scenario)
     : scenario_(std::move(scenario)), mesh_(build_thermal_mesh(scenario_)),
       gpu_(std::make_unique<CudaSolver>(scenario_, mesh_)) {
     runtime_.max_dt_s = scenario_.settings.max_dt_s;
+    runtime_.modules = scenario_.settings.modules;
     reset();
 }
 Simulation::~Simulation() = default;

@@ -356,6 +356,24 @@ void check_v2(const J& original) {
     }
     require(battery::compile_experiment(v2)["metadata"]["experiment_contract"] == v2,
             "Editor state leaked into executable snapshot");
+    // Verify physics_modules & Peltier entropic_soc_response round-trip through contract v2 -> Scenario
+    auto modular = electric;
+    modular["numerics"]["simulation"]["physics_modules"] = {
+        {"rc_relaxation", false}, {"peltier_entropy", true}, {"gas_combustion", false}};
+    modular["battery_models"][0]["contents"]["electrical"] = {
+        {"resistance_ohm", .025},
+        {"polarization_resistance_fraction", .45},
+        {"polarization_tau_s", 40.},
+        {"initial_soc_fraction", .65},
+        {"entropic_soc_response", J::array({{0., -.0002}, {.5, .0001}, {1., .0003}})}};
+    const auto compiled_mod = battery::compile_experiment(modular);
+    const auto parsed_mod = battery::scenario_from_json(compiled_mod);
+    require(!parsed_mod.settings.modules.rc_relaxation && parsed_mod.settings.modules.peltier_entropy &&
+                !parsed_mod.settings.modules.gas_combustion && parsed_mod.settings.modules.joule_heating,
+            "Experiment contract physics_modules did not propagate to Scenario::settings.modules");
+    require(parsed_mod.cells[0].electrical.entropic_soc_response.count == 3 &&
+                std::abs(parsed_mod.cells[0].electrical.initial_soc_fraction - .65) < 1e-12,
+            "Experiment contract Peltier entropic_soc_response did not propagate to ElectricalLaw");
     std::cout << "Contract v2: migration, poses, circuits, KCL and isolated editor state passed\n";
 }
 } // namespace

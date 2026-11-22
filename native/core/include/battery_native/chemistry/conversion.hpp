@@ -9,7 +9,8 @@ namespace battery {
 // R2 energy/gas closure. Transfer geometries are deliberately outside this law.
 BN_HD inline double advance_conversion(const ConversionLaw& p, const GasModel& g, ThermalState& s,
                                        double fraction, double dt, double speed, double time,
-                                       double charge_rate = 0., double charge_aging_rate = 0.) {
+                                       double charge_rate = 0., double charge_aging_rate = 0.,
+                                       bool enable_short = true) {
     s.generated_gas_kg = s.generated_gas_energy_j = s.generated_gas_chemical_j = 0.;
     const double kb = completion_rate(p, s.temperature_k) * speed;
     const double phi = precursor_branch(p, s.temperature_k);
@@ -18,7 +19,7 @@ BN_HD inline double advance_conversion(const ConversionLaw& p, const GasModel& g
     if (reporting_onset && s.runaway_started_s < 0)
         s.runaway_started_s = time;
     double short_heat=0., exposure=0., half_exposure=0.;
-    if (p.internal_short_enabled && !p.internal_short_shared_cell) {
+    if (p.internal_short_enabled && !p.internal_short_shared_cell && enable_short) {
         const double m0=p.mass_kg*fraction, d=s.degraded_mass_kg/m0, h=healthy_mass(s)/m0;
         const double r=degradation_rate(p,s.temperature_k)*speed+charge_aging_rate;
         // Split discharge around charging/material conversion. Without external

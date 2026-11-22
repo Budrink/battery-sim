@@ -105,5 +105,7 @@ struct ElectricalState {
     // Optional 1-RC polarization state (z = I_R1 = U_1 / R_1) and step energetics.
     double polarization_current_a = 0., polarization_voltage_v = 0.;
     double polarization_energy_j = 0., step_polarization_energy_j = 0.;
+    // Optional Coulombic SOC & signed charge ledger for reversible Peltier entropy.
+    double coulomb_soc = .5, step_signed_charge_c = 0., step_effective_peltier_charge_c = 0.;
 };
 } // namespace battery

@@ -175,7 +175,7 @@ void LocalGasTransport::group(const GasLocalGroup& p, double duration, std::vect
 }
 void LocalGasTransport::advance(std::vector<GasState>& gas, std::vector<ThermalState>& solid,
                                 std::vector<GasChannelState>& channels, double duration,
-                                GasTransportStats* counters) const {
+                                GasTransportStats* counters, bool combustion_enabled) const {
     GasTransportStats scratch;
     auto& stats = counters ? *counters : scratch;
     if (!(duration > 0 && std::isfinite(duration)))
@@ -213,7 +213,8 @@ void LocalGasTransport::advance(std::vector<GasState>& gas, std::vector<ThermalS
         auto& g = gas[i];
         const auto& c = scenario_.gas_compartments[i];
         const auto& old = reaction_input[i];
-        const double rate = combustion_rate(gas_combustion_law(c), old.temperature_k);
+        const double rate =
+            combustion_enabled ? combustion_rate(gas_combustion_law(c), old.temperature_k) : 0.;
         if (rate > 0) {
             const double available = fmin(old.chemical_j, old.oxidizer_kg * c.oxidizer_heat_j_per_kg);
             const double q = fmax(0., fmin(available * (-expm1(-rate * duration)),

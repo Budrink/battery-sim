@@ -183,6 +183,11 @@ void draw_model_properties(J& model) {
         number(e, "resistance_ohm", "Reference internal resistance [milliohm]", 1000);
         number(e, "polarization_resistance_fraction", "RC polarization share R1/(R0+R1) [0..1)");
         number(e, "polarization_tau_s", "RC relaxation time constant [s]");
+        if (!e.contains("entropic_soc_response"))
+            number(e, "entropic_v_per_k", "Reversible Peltier dU_oc/dT [mV/K]", 1000);
+        else
+            ImGui::TextWrapped("Tabulated SOC-dependent Peltier entropic response is attached and preserved.");
+        number(e, "initial_soc_fraction", "Initial SOC for Peltier entropy [0..1]");
         number(e, "nominal_capacity_coulomb", "Nominal electrical capacity [Ah]", 1. / 3600.);
         number(e, "charge_acceptance_fraction", "Charge acceptance fraction [0..1]");
         ImGui::TextWrapped("Electrical capacity (Ah) is not heat capacity (J/K). Wiring and supplied "

@@ -18,7 +18,7 @@ __device__ inline bool reacting_payload(cooperative_groups::grid_group grid, int
             (p.donor == i ? r.outgoing : r.incoming) += p.mass;
         }
         valid = rt::exposure(old[i].mass, r.incoming, r.outgoing, r.exposure) && valid;
-        const auto law = chemistry.laws ? chemistry.laws[i] : GasCombustionLaw{};
+        const auto law = (chemistry.enabled && chemistry.laws) ? chemistry.laws[i] : GasCombustionLaw{};
         // Arriving enthalpy is included: use the already computed transport
         // temperature, not the cold pre-arrival resident temperature.
         r.rate_dt = dt * combustion_rate(law, kg::temperature(next[i], settings));

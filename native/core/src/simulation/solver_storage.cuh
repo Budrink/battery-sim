@@ -165,7 +165,7 @@ struct CudaSolver::Impl {
             throw std::invalid_argument("Unsupported CUDA work tile size");
         for (const auto& c : s.cells) {
             has_compliant_drive |= c.electrical.enabled && c.electrical.voltage_limited_current;
-            has_rc_drive |= c.electrical.enabled && has_rc_relaxation(c.electrical);
+            has_rc_drive |= c.electrical.enabled && has_rc_relaxation_law(c.electrical);
         }
         const double floor = s.settings.minimum_dt_s;
         if (!std::isfinite(floor) || floor < 0. ||
@@ -619,7 +619,7 @@ struct CudaSolver::Impl {
     }
     void select_solid_step(double time, double cap, double safety, const RuntimeParameters&);
     void apply_step_floor(double cap);
-    void solve_electrical(double time, double horizon) {
+    void solve_electrical(double time, double horizon, PhysicsModules modules) {
         if (electrical_objects.n)
             electrical_kernel<<<electrical_objects.n, 128>>>(
                 electrical_objects.n, electrical_objects.p, object_offsets.p, electrical_edge_offsets.p,
@@ -627,13 +627,13 @@ struct CudaSolver::Impl {
                 electrical_edges.p, electrical_g.p, electrical_sigma.p, electrical_diagonal.p, electrical_r.p,
                 electrical_z.p, electrical_p.p, electrical_ap.p, electrical_potential_a.p,
                 electrical_potential_b.p, electrical_power.p, electrical_a.p, electrical_b.p, device_time(time), horizon,
-                circuit_mask ? circuit_mask->p : nullptr);
+                circuit_mask ? circuit_mask->p : nullptr, modules);
         if (circuit_branches)
             circuit_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, circuit_branches->p,
                                      int(circuit_branches->n), circuit_r->p, circuit_emf->p,
                                      circuit_matrix->p, circuit_rhs->p, circuit_i->p, circuit_v->p,
                                      circuit_voltage->p, materials.p, electrical_a.p, electrical_b.p,
-                                     horizon);
+                                     macro_cells.p, horizon, modules);
     }
     void propose_gas_transport(double time);
     void select_gas_step(double time, double safety, const RuntimeParameters&);

@@ -127,8 +127,25 @@ void validate_electrical(const CellConfig& c, bool network_driven) {
         // A passive resistive heater uses the same conservative I2R
         // source, but cannot own battery charging/polarization chemistry.
         if (!c.is_battery && (e.charge_acceptance_fraction != 0. || e.charge_log_slope != 0. ||
-                              e.polarization_resistance_fraction != 0. || e.polarization_tau_s != 0.))
+                              e.polarization_resistance_fraction != 0. || e.polarization_tau_s != 0. ||
+                              e.entropic_v_per_k != 0. || e.entropic_soc_response.count > 0))
             throw std::runtime_error("Passive resistive heaters cannot store battery charge");
+        if (!std::isfinite(e.entropic_v_per_k) || std::abs(e.entropic_v_per_k) > .05 ||
+            !std::isfinite(e.initial_soc_fraction) || e.initial_soc_fraction < 0. ||
+            e.initial_soc_fraction > 1.)
+            throw std::runtime_error("Invalid electrical Peltier entropic coefficient or initial SOC");
+        const auto& soc_table = e.entropic_soc_response;
+        if (soc_table.count) {
+            if (soc_table.count < 2 || soc_table.count > 8 || e.entropic_v_per_k != 0.)
+                throw std::runtime_error(
+                    "Electrical Peltier SOC table requires 2..8 knots and no scalar entropic_v_per_k");
+            for (int j = 0; j < soc_table.count; ++j)
+                if (!std::isfinite(soc_table.temperature_k[j]) || soc_table.temperature_k[j] < 0. ||
+                    soc_table.temperature_k[j] > 1. || !std::isfinite(soc_table.value[j]) ||
+                    std::abs(soc_table.value[j]) > .05 ||
+                    (j && soc_table.temperature_k[j] <= soc_table.temperature_k[j - 1]))
+                    throw std::runtime_error("Invalid electrical Peltier SOC table");
+        }
         if (!std::isfinite(e.polarization_resistance_fraction) || e.polarization_resistance_fraction < 0. ||
             e.polarization_resistance_fraction >= 1. || !std::isfinite(e.polarization_tau_s) ||
             e.polarization_tau_s < 0. ||

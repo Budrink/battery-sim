@@ -237,6 +237,7 @@ __global__ void validate_candidate_kernel(int nn, const ThermalState* nodes, int
             s.residue_kg < 0 || !isfinite(s.healthy_charged_kg) || s.healthy_charged_kg < 0 ||
             s.healthy_charged_kg > s.activated_kg + 1e-14 || !isfinite(s.degraded_mass_kg) ||
             s.degraded_mass_kg < 0 || !isfinite(s.joule_energy_j) || s.joule_energy_j < 0 ||
+            !isfinite(s.reversible_energy_j) ||
             !isfinite(s.precursor_charge_energy_j) || s.precursor_charge_energy_j < 0 ||
             !isfinite(s.electrical_chemical_input_j) || s.electrical_chemical_input_j < 0)
             error |= 1;
@@ -381,7 +382,8 @@ void CudaSolver::set_resistive_heater_power(std::size_t object, double power) {
     if (c.is_battery || c.conversion.enabled || !e.enabled || e.voltage_limited_current ||
         e.charge_acceptance_fraction != 0. || e.temperature_log_slope_per_k != 0. ||
         e.temperature_log_response.count || e.charge_log_slope != 0. ||
-        e.polarization_resistance_fraction != 0. || e.polarization_tau_s != 0. || e.resistance_ohm <= 0. ||
+        e.polarization_resistance_fraction != 0. || e.polarization_tau_s != 0. ||
+        has_peltier_entropy_law(e) || e.resistance_ohm <= 0. ||
         e.min_resistance_ohm != e.resistance_ohm || e.max_resistance_ohm != e.resistance_ohm)
         throw std::invalid_argument("Controlled heater must be a fixed-R passive resistor");
     const double current = std::sqrt(power / e.resistance_ohm);

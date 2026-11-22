@@ -40,6 +40,26 @@ Scenario scenario_from_json(const json& root) {
     scenario.settings.stability_factor = simulation.value("stability_factor", 0.2);
     scenario.settings.step_interval_s = simulation.value("step_interval_s", 0.0);
     scenario.settings.minimum_dt_s = simulation.value("minimum_dt_s", 0.0);
+    if (simulation.contains("physics_modules")) {
+        const auto& m = simulation.at("physics_modules");
+        if (!m.is_object())
+            throw std::runtime_error("simulation.physics_modules must be an object");
+        auto& dst = scenario.settings.modules;
+        for (auto it = m.begin(); it != m.end(); ++it) {
+            if (!it.value().is_boolean())
+                throw std::runtime_error("simulation.physics_modules." + it.key() + " must be boolean");
+            const bool v = it.value().get<bool>();
+            if (it.key() == "joule_heating") dst.joule_heating = v;
+            else if (it.key() == "rc_relaxation") dst.rc_relaxation = v;
+            else if (it.key() == "peltier_entropy") dst.peltier_entropy = v;
+            else if (it.key() == "temperature_impedance") dst.temperature_impedance = v;
+            else if (it.key() == "charge_aging") dst.charge_aging = v;
+            else if (it.key() == "internal_short") dst.internal_short = v;
+            else if (it.key() == "solid_runaway") dst.solid_runaway = v;
+            else if (it.key() == "gas_combustion") dst.gas_combustion = v;
+            else throw std::runtime_error("unknown physics module toggle: " + it.key());
+        }
+    }
     if (!std::isfinite(scenario.settings.minimum_dt_s) || scenario.settings.minimum_dt_s < 0. ||
         (scenario.settings.minimum_dt_s > 0. && scenario.settings.minimum_dt_s < .005) ||
         scenario.settings.minimum_dt_s > scenario.settings.max_dt_s)

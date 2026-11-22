@@ -34,7 +34,8 @@ int main(int argc, char** argv) {
                 {"center_m",{v.local_center_m.x,v.local_center_m.y,v.local_center_m.z}}});
         const auto sample = [&]() {
             json row{{"time_s",sim.time_s()}, {"temperature_k",json::array()},
-                     {"joule_j",sim.joule_energy_j()}, {"stored_j",sim.stored_energy_j()},
+                     {"joule_j",sim.joule_energy_j()}, {"reversible_j",sim.reversible_energy_j()},
+                     {"stored_j",sim.stored_energy_j()},
                      {"thermal_residual_j",sim.energy_balance_residual_j()}};
             for (const auto& s : sim.thermal_states()) row["temperature_k"].push_back(s.temperature_k);
             result["samples"].push_back(std::move(row));

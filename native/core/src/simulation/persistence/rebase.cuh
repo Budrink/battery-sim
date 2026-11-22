@@ -91,8 +91,11 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
             }
     }
     checkpoint::Writer w;
+    const bool peltier_mode=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
+        [](const auto& cell){return cell.electrical.enabled && has_peltier_entropy_law(cell.electrical);});
+    if(peltier_mode){w.text("cuda-state-v12");w.vector(peltier_electrical_laws(p.scenario));}
     const bool rc_mode=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
-        [](const auto& cell){return cell.electrical.enabled && has_rc_relaxation(cell.electrical);});
+        [](const auto& cell){return cell.electrical.enabled && has_rc_relaxation_law(cell.electrical);});
     if(rc_mode){w.text("cuda-state-v11");w.vector(rc_electrical_laws(p.scenario));}
     const bool stochastic=std::any_of(p.scenario.cells.begin(),p.scenario.cells.end(),
         [](const auto& cell){return cell.conversion.internal_short_degradation_limited;});
@@ -123,9 +126,14 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
     };
     if (old.state_a.n != p.state_a.n)
         throw std::runtime_error("Gas rebase changed solid mesh");
-    if (stochastic)
+    if (peltier_mode)
         copy(old.state_a, p.state_a.n);
-    else {
+    else if (stochastic) {
+        std::vector<ThermalState> field; old.state_a.download(field);
+        std::vector<StochasticThermalBytes> v10(field.size());
+        for(std::size_t i=0;i<field.size();++i)std::memcpy(v10[i].data(),&field[i],v10[i].size());
+        w.vector(v10);
+    } else {
         std::vector<ThermalState> field; old.state_a.download(field);
         std::vector<LegacyThermalBytes> legacy(field.size());
         for(std::size_t i=0;i<field.size();++i)std::memcpy(legacy[i].data(),&field[i],legacy[i].size());
@@ -142,9 +150,14 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
         throw std::runtime_error("Gas rebase changed shell mesh");
     if (old.electrical_a.n != p.electrical_a.n)
         throw std::runtime_error("Gas rebase changed solid mesh");
-    if (rc_mode)
+    if (peltier_mode)
         copy(old.electrical_a, p.electrical_a.n);
-    else {
+    else if (rc_mode) {
+        std::vector<ElectricalState> elec; old.electrical_a.download(elec);
+        std::vector<RcElectricalBytes> v11(elec.size());
+        for(std::size_t i=0;i<elec.size();++i)std::memcpy(v11[i].data(),&elec[i],v11[i].size());
+        w.vector(v11);
+    } else {
         std::vector<ElectricalState> elec; old.electrical_a.download(elec);
         std::vector<LegacyElectricalBytes> legacy_elec(elec.size());
         for(std::size_t i=0;i<elec.size();++i)std::memcpy(legacy_elec[i].data(),&elec[i],legacy_elec[i].size());

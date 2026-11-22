@@ -203,11 +203,18 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
         double joule_power = 0.;
         if (m.electrical.enabled) {
             const double current = maximum_current(m.electrical, m.current, time, time + horizon);
-            const double alpha =
-                has_rc_relaxation(m.electrical) ? m.electrical.polarization_resistance_fraction : 0.;
+            const double alpha = has_rc_relaxation(m.electrical, runtime.modules)
+                                     ? m.electrical.polarization_resistance_fraction
+                                     : 0.;
             const double z_bound = fmax(current, fabs(electrical[volume[i].object].polarization_current_a));
             const double eff_i2 = (1. - alpha) * current * current + alpha * z_bound * z_bound;
-            joule_power = eff_i2 * joule_per_i2[i];
+            const bool joule_active = runtime.modules.joule_heating || !m.is_battery;
+            const double peltier_power =
+                m.is_battery
+                    ? (volume[i].capacity_j_per_k / m.capacity) *
+                          peltier_power_bound_w(m.electrical, current, state[i].temperature_k, runtime.modules)
+                    : 0.;
+            joule_power = (joule_active ? eff_i2 * joule_per_i2[i] : 0.) + peltier_power;
             const double capacity =
                 m.conversion.enabled ? conversion_min_capacity(m.conversion, volume[i].capacity_j_per_k,
                                                                volume[i].capacity_j_per_k / m.capacity)
@@ -236,16 +243,18 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
             const auto& c = m.conversion;
             const auto& s = state[i];
             const auto& g = m.gas_model;
+            const double solid_speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
             const double fraction = volume[i].capacity_j_per_k / m.capacity;
             const double current =
                 m.electrical.enabled ? maximum_charging_current(m.electrical, m.current, time, time + horizon)
                                      : 0.;
             const double charge_rate =
-                charging_precursor_rate(c, m.electrical, current, charge_capacity_fraction(c, s, fraction)) *
-                runtime.runaway_power_scale;
-            const double r1 = degradation_rate(c, s.temperature_k) * runtime.runaway_power_scale +
-                              charge_degradation_rate(c, m.electrical, current);
-            const double kb = completion_rate(c, s.temperature_k) * runtime.runaway_power_scale;
+                charging_precursor_rate(c, m.electrical, current, charge_capacity_fraction(c, s, fraction),
+                                        runtime.modules) *
+                solid_speed;
+            const double r1 = degradation_rate(c, s.temperature_k) * solid_speed +
+                              charge_degradation_rate(c, m.electrical, current, runtime.modules);
+            const double kb = completion_rate(c, s.temperature_k) * solid_speed;
             const double phi = precursor_branch(c, s.temperature_k);
             const double capmin = conversion_min_capacity(c, volume[i].capacity_j_per_k, fraction);
             const double ra = phi * r1 * healthy_mass(s);
@@ -255,14 +264,14 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
             const double charge_power = c.internal_short_enabled ? 0. : completion_rate_bound(
                 kb, available_charge_energy(c, s), charge_energy_per_kg(c) * ra, horizon);
             double short_power=0.;
-            if (c.internal_short_enabled && runtime.runaway_power_scale>0.) {
+            if (c.internal_short_enabled && runtime.modules.internal_short && runtime.runaway_power_scale>0.) {
                 const double m0=c.mass_kg*fraction;
                 const double end_damage=(s.degraded_mass_kg+healthy_mass(s)*(-expm1(-r1*horizon)))/m0;
                 // Common-reservoir heating can exceed the LOCAL residual charge.
                 // Bound external charging using the full original stock; use the
                 // fully uncharged acceptance rate, not this node's current SOC.
-                const double common_charge_rate=charging_precursor_rate(c,m.electrical,current,1.)*
-                    runtime.runaway_power_scale;
+                const double common_charge_rate=charging_precursor_rate(c,m.electrical,current,1.,runtime.modules)*
+                    solid_speed;
                 const double reserve=c.internal_short_shared_cell
                     ? fraction*(shared_short_reserve[volume[i].object]+
                         charge_energy_per_kg(c)*common_charge_rate*c.mass_kg*horizon)

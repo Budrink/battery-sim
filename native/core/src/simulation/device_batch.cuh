@@ -69,26 +69,30 @@ void CudaSolver::Impl::build_device_batch(double time, double safety, const Runt
                 scenario.gas_model, device_time(time), gas_config.p, gas_channels_rows->view(),
                 channel_mass_cap.p, state_b.p, volumes.p, materials.p, mechanical_pressure());
             batch_mass_begin<<<1, 1>>>(s);
-            cuda_gas->prepare(gas_stage->p, gas_b.p, state_b.p, channel_next.p, interval, false, true);
-            equilibrate(state_b.p, gas_b.p, runtime.runaway_power_scale);
+            const double solid_speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
+            cuda_gas->prepare(gas_stage->p, gas_b.p, state_b.p, channel_next.p, interval, false, true,
+                              runtime.modules.gas_combustion);
+            equilibrate(state_b.p, gas_b.p, solid_speed);
             batch_mass_next<<<1, 1>>>(s, dt.p, b.mass);
         });
         auto mass = candidate.conditional(b.mass, cudaGraphCondTypeWhile);
         mass.capture([&] {
+            const double solid_speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
             if (prefix_solid) apply_leading_shell(time, runtime, state_b.p, gas_b.p, channel_next.p);
             gas_channel_kernel<<<work_blocks(channels.n), work_threads>>>(
                 channels.n, channels.p, channel_next.p, channel_next.p, gas_b.p, macro_cells.p,
                 scenario.gas_model, device_time(time), gas_config.p, gas_channels_rows->view(),
                 channel_mass_cap.p, state_b.p, volumes.p, materials.p, mechanical_pressure());
-            cuda_gas->prepare(gas_b.p, gas_stage->p, state_b.p, channel_next.p, interval, true, true);
-            equilibrate(state_b.p, gas_stage->p, runtime.runaway_power_scale);
+            cuda_gas->prepare(gas_b.p, gas_stage->p, state_b.p, channel_next.p, interval, true, true,
+                              runtime.modules.gas_combustion);
+            equilibrate(state_b.p, gas_stage->p, solid_speed);
             check(cudaMemcpyAsync(gas_b.p, gas_stage->p, gas_b.n*sizeof(GasState), cudaMemcpyDeviceToDevice), "batch mass state");
             batch_mass_next<<<1, 1>>>(s, dt.p, b.mass);
         });
         candidate.capture([&] {
             interval_mass_flow_kernel<<<work_blocks(channels.n), work_threads>>>(
                 channels.n, channel_state.p, channel_next.p, duration);
-            equilibrate(state_b.p, gas_b.p, runtime.runaway_power_scale);
+            equilibrate(state_b.p, gas_b.p, runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
             if (film_aging_ids->n)
                 finalize_film_aging_kernel<<<work_blocks(film_aging_ids->n), work_threads>>>(
                     film_aging_ids->n, film_aging_ids->p, volumes.p, materials.p, state_a.p, state_b.p,
@@ -163,7 +167,9 @@ BatchObservation CudaSolver::advance_device_batch(double time, double end, unsig
         return b.safety == safety && r.max_dt_s == runtime.max_dt_s &&
             r.interface_conductance_scale == runtime.interface_conductance_scale &&
             r.ambient_conductance_scale == runtime.ambient_conductance_scale &&
-            r.damage_rate_scale == runtime.damage_rate_scale && r.runaway_power_scale == runtime.runaway_power_scale;
+            r.damage_rate_scale == runtime.damage_rate_scale &&
+            r.runaway_power_scale == runtime.runaway_power_scale &&
+            r.modules == runtime.modules;
     };
     const auto started = std::chrono::steady_clock::now();
     if (!p.batch || !matches(*p.batch)) p.build_device_batch(time, safety, runtime, heating);

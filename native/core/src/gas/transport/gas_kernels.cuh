@@ -203,17 +203,18 @@ __global__ void gas_limit_kernel(int count, const GasState* gas, DeviceRows chan
                                  DeviceRows patch_rows, const double* conductance, const double* flux,
                                  DeviceRows source_rows, const DeviceVolume* volumes,
                                  const Material* materials, const ThermalState* solid, GasModel model,
-                                 double* step, double speed, double safety, const DeviceGas* config,
+                                 double* step, RuntimeParameters runtime, double safety, const DeviceGas* config,
                                  const double* mass_cap, const double* fracture_power,
                                  bool mass_stage = false, DeviceScalar time_input = 0., double horizon = 0.) {
     const double time = time_input;
+    const double speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     double limit = 1e300;
     if (i < count) {
         const auto& s = gas[i];
         double power = fracture_power ? fracture_power[i] : 0., sumg = 0;
         const auto& chemistry = config[i].combustion;
-        if (!model.coupled_gas_films)
+        if (!model.coupled_gas_films && runtime.modules.gas_combustion)
             power += combustion_rate(chemistry, s.temperature_k + fmin(model.max_temperature_step_k,
                                                                        .05 * s.temperature_k)) *
                      fmin(s.chemical_j, s.oxidizer_kg * chemistry.oxidizer_heat_j_per_kg);
@@ -230,7 +231,8 @@ __global__ void gas_limit_kernel(int count, const GasState* gas, DeviceRows chan
                 const auto& c = m.conversion;
                 const double aging = degradation_rate(c, solid[j].temperature_k) * speed +
                     charge_degradation_rate(c, m.electrical,
-                        maximum_charging_current(m.electrical, m.current, time, time + horizon));
+                        maximum_charging_current(m.electrical, m.current, time, time + horizon),
+                        runtime.modules);
                 const double phi = precursor_branch(c, solid[j].temperature_k);
                 power += (completion_rate(c, solid[j].temperature_k) * speed * available_precursor_mass(solid[j]) +
                           phi * aging * healthy_mass(solid[j])) *
@@ -264,12 +266,15 @@ __global__ void gas_limit_kernel(int count, const GasState* gas, DeviceRows chan
 __global__ void gas_reaction_kernel(int count, const GasState* old, const DeviceGas* config, DeviceRows rows,
                                     const DeviceChannel* channels, const GasTransfer* transfer,
                                     DeviceRows source_rows, const GasTransfer* sources, const double* step,
-                                    GasTransfer* reaction, bool mass_stage = false) {
+                                    GasTransfer* reaction, bool mass_stage = false,
+                                    bool combustion_enabled = true) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count)
         return;
-    const auto& c = config[i].combustion;
     reaction[i] = {};
+    if (!combustion_enabled)
+        return;
+    const auto& c = config[i].combustion;
     const double rate = combustion_rate(c, old[i].temperature_k);
     if (!(rate > 0.))
         return;

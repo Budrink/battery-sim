@@ -54,14 +54,16 @@ void CudaSolver::Impl::prepare_thermal_candidate(double time, const RuntimeParam
         gas_heat_stage_kernel<<<work_blocks(gas_a.n), work_threads>>>(
             gas_a.n, gas_a.p, gas_stage->p, gas_patches_rows->view(), gas_flux.p, gas_sources_rows->view(),
             source_transfer.p, scenario.gas_model, dt.p);
-    equilibrate(state_b.p, gas_stage->p, runtime.runaway_power_scale);
+    const double solid_speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
+    equilibrate(state_b.p, gas_stage->p, solid_speed);
 
-    if (has_volatile)
+    if (has_volatile && runtime.modules.solid_runaway)
         volatile_phase_kernel<<<work_blocks(gas_a.n), work_threads>>>(gas_a.n, mass_bindings->p, volumes.p,
                                                                       materials.p, state_b.p, gas_stage->p,
                                                                       scenario.gas_model, dt.p);
 }
 double CudaSolver::Impl::prepare_cuda_mass_candidate(double time, const RuntimeParameters& runtime) {
+    const double solid_speed = runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.;
     if (channels.n)
         gas_channel_kernel<<<work_blocks(channels.n), work_threads>>>(
             channels.n, channels.p, channel_state.p, channel_next.p, gas_stage->p, macro_cells.p,
@@ -81,9 +83,10 @@ double CudaSolver::Impl::prepare_cuda_mass_candidate(double time, const RuntimeP
                 scenario.gas_model, device_time(time) + stage * interval, gas_config.p, gas_channels_rows->view(),
                 channel_mass_cap.p, state_b.p, volumes.p, materials.p, mechanical_pressure());
         }
-        cuda_gas->prepare(input, output, state_b.p, channel_next.p, interval, stage > 0, true);
+        cuda_gas->prepare(input, output, state_b.p, channel_next.p, interval, stage > 0, true,
+                          runtime.modules.gas_combustion);
         ++profiling.fracture_gas_passes;
-        equilibrate(state_b.p, output, runtime.runaway_power_scale);
+        equilibrate(state_b.p, output, solid_speed);
         std::swap(input, output);
     }
     if (input != gas_b.p)
@@ -93,7 +96,7 @@ double CudaSolver::Impl::prepare_cuda_mass_candidate(double time, const RuntimeP
         interval_mass_flow_kernel<<<work_blocks(channels.n), work_threads>>>(
             channels.n, channel_state.p, channel_next.p, duration);
     profiling.cuda_gas_s += std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-    equilibrate(state_b.p, gas_b.p, runtime.runaway_power_scale);
+    equilibrate(state_b.p, gas_b.p, solid_speed);
     if (film_aging_ids && film_aging_ids->n)
         finalize_film_aging_kernel<<<work_blocks(film_aging_ids->n), work_threads>>>(
             film_aging_ids->n, film_aging_ids->p, volumes.p, materials.p, state_a.p, state_b.p, runtime, device_time(time),
@@ -120,7 +123,8 @@ double CudaSolver::Impl::prepare_cpu_mass_candidate(double time, const RuntimePa
     auto now = std::chrono::steady_clock::now();
     profiling.download_s += std::chrono::duration<double>(now - stamp).count();
     stamp = now;
-    cpu_gas->advance(host_gas, host_solid, host_channels, duration, &profiling.gas);
+    cpu_gas->advance(host_gas, host_solid, host_channels, duration, &profiling.gas,
+                     runtime.modules.gas_combustion);
     now = std::chrono::steady_clock::now();
     profiling.cpu_gas_s += std::chrono::duration<double>(now - stamp).count();
     stamp = now;
@@ -128,7 +132,7 @@ double CudaSolver::Impl::prepare_cpu_mass_candidate(double time, const RuntimePa
     state_b.upload(host_solid);
     channel_next.upload(host_channels);
     profiling.upload_s += std::chrono::duration<double>(std::chrono::steady_clock::now() - stamp).count();
-    equilibrate(state_b.p, gas_b.p, runtime.runaway_power_scale);
+    equilibrate(state_b.p, gas_b.p, runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
     if (gas_a.n)
         mixture_aging_kernel<<<work_blocks(gas_a.n), work_threads>>>(
             gas_a.n, mass_bindings->p, volumes.p, materials.p, state_a.p, state_b.p, runtime, device_time(time), dt.p);
@@ -156,7 +160,7 @@ bool CudaSolver::Impl::prepare_explicit_mass_candidate(double time, double& cap,
         gas_limit_kernel<<<blocks(gas_a.n), 128>>>(
             gas_a.n, gas_stage->p, gas_channels_rows->view(), channels.p, channel_next.p,
             gas_patches_rows->view(), gas_conductance.p, gas_flux.p, gas_sources_rows->view(), volumes.p,
-            materials.p, state_b.p, scenario.gas_model, mass_dt->p, runtime.runaway_power_scale, safety,
+            materials.p, state_b.p, scenario.gas_model, mass_dt->p, runtime, safety,
             gas_config.p, channel_mass_cap.p, shell_work_power ? shell_work_power->p : nullptr, true);
     double proposed[2];
     check(cudaMemcpy(proposed, mass_dt->p, sizeof(proposed), cudaMemcpyDeviceToHost),
@@ -177,13 +181,14 @@ bool CudaSolver::Impl::prepare_explicit_mass_candidate(double time, double& cap,
     if (gas_a.n) {
         gas_reaction_kernel<<<work_blocks(gas_a.n), work_threads>>>(
             gas_a.n, gas_stage->p, gas_config.p, gas_channels_rows->view(), channels.p, channel_transfer.p,
-            gas_sources_rows->view(), source_transfer.p, dt.p, gas_reaction.p, true);
+            gas_sources_rows->view(), source_transfer.p, dt.p, gas_reaction.p, true,
+            runtime.modules.gas_combustion);
         gas_advance_kernel<<<work_blocks(gas_a.n), work_threads>>>(
             gas_a.n, gas_stage->p, gas_b.p, gas_config.p, gas_channels_rows->view(), channels.p,
             channel_transfer.p, gas_patches_rows->view(), gas_flux.p, gas_sources_rows->view(),
             source_transfer.p, gas_reaction.p, scenario.gas_model, dt.p, true);
     }
-    equilibrate(state_b.p, gas_b.p, runtime.runaway_power_scale);
+    equilibrate(state_b.p, gas_b.p, runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
     if (gas_a.n)
         mixture_aging_kernel<<<work_blocks(gas_a.n), work_threads>>>(
             gas_a.n, mass_bindings->p, volumes.p, materials.p, state_a.p, state_b.p, runtime, device_time(time), dt.p);

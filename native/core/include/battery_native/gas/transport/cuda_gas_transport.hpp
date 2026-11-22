@@ -20,7 +20,8 @@ class CudaGasTransport {
     ~CudaGasTransport();
     void reset();
     void prepare(const GasState* input, GasState* output, ThermalState* solid, GasChannelState* channels,
-                 DeviceScalar duration, bool continue_candidate = false, bool defer_validation = false);
+                 DeviceScalar duration, bool continue_candidate = false, bool defer_validation = false,
+                 bool combustion_enabled = true);
     // Outer transaction may merge this status with its existing completion
     // readback. It MUST call check_error before committing a failed candidate.
     const int* device_error() const;

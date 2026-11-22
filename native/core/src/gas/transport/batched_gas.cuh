@@ -107,10 +107,11 @@ __device__ inline bool local_process(kg::Node& node, const GasCombustionLaw& law
 __device__ inline bool thermal_reaction_stage(int i, kg::Node& node, const GasCombustionView& chemistry,
                                               const kg::Settings& settings, const GasModel& model,
                                               double step, Control* control) {
+    const auto law = (chemistry.enabled && chemistry.laws) ? chemistry.laws[i] : GasCombustionLaw{};
     if (!chemistry.exchange.patches || model.joint_gas_surface_mixing)
-        return local_process(node, chemistry.laws[i], settings, model, step, nullptr, control);
+        return local_process(node, law, settings, model, step, nullptr, control);
     auto film = evaluate_gas_surface_contacts(i, kg::temperature(node, settings), chemistry.exchange);
-    const bool ok = local_process(node, chemistry.laws[i], settings, model, step, &film, control);
+    const bool ok = local_process(node, law, settings, model, step, &film, control);
     record_gas_surface_heat(i, chemistry.exchange, film, step);
     chemistry.films[i] = film;
     return ok;

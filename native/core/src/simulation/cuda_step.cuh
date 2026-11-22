@@ -7,7 +7,7 @@ void CudaSolver::Impl::select_solid_step(double time, double cap, double safety,
     // Current/composition use one committed snapshot. The warm start and all
     // electrical diagnostics remain disposable until the same thermal commit.
     const double horizon = std::max(cap, runtime.max_dt_s);
-    solve_electrical(time, horizon);
+    solve_electrical(time, horizon, runtime.modules);
     if (cached_interface_scale != runtime.interface_conductance_scale ||
         cached_ambient_scale != runtime.ambient_conductance_scale || cached_safety != safety) {
         cfl.upload({1e300});
@@ -38,7 +38,7 @@ void CudaSolver::Impl::select_solid_step(double time, double cap, double safety,
     if (local_heat_transport) initialize_heat_colors();
     if(shared_short_ids->n)
         shared_short_reserve_kernel<<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-            state_a.p,shared_short_reserve->p,materials.p,horizon,runtime.runaway_power_scale,device_time(time));
+            state_a.p,shared_short_reserve->p,materials.p,horizon,runtime,device_time(time));
     stability_kernel<<<blocks(volumes.n), 128>>>(volumes.n, state_a.p, volumes.p, materials.p, runtime,
                                                  local_heat_transport && independent_heat_clock ? external_cfl.p : cfl.p,
                                                  dt.p, device_time(time), safety, volume_patches->view(), gas_patches.p,
@@ -94,35 +94,38 @@ void CudaSolver::Impl::select_gas_step(double time, double safety, const Runtime
         gas_limit_kernel<<<blocks(gas_a.n), 128>>>(
             gas_a.n, gas_a.p, gas_channels_rows->view(), channels.p, channel_next.p, gas_patches_rows->view(),
             gas_conductance.p, gas_flux.p, gas_sources_rows->view(), volumes.p, materials.p, state_a.p,
-            scenario.gas_model, dt.p, runtime.runaway_power_scale, safety, gas_config.p, channel_mass_cap.p,
+            scenario.gas_model, dt.p, runtime, safety, gas_config.p, channel_mass_cap.p,
             shell_work_power ? shell_work_power->p : nullptr, false, device_time(time), runtime.max_dt_s);
 }
 void CudaSolver::Impl::propose_local_chemistry(double time, const RuntimeParameters& runtime) {
-    if (circuit_branches && has_rc_drive)
+    if (circuit_branches && has_rc_drive && runtime.modules.rc_relaxation)
         circuit_step_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, circuit_branches->p,
                                       int(circuit_branches->n), circuit_r->p, circuit_emf->p,
                                       circuit_matrix->p, circuit_rhs->p, circuit_i->p, circuit_v->p,
-                                      circuit_voltage->p, materials.p, electrical_a.p, electrical_b.p, dt.p);
+                                      circuit_voltage->p, materials.p, electrical_a.p, electrical_b.p,
+                                      macro_cells.p, dt.p, runtime.modules);
     if (electrical_objects.n)
         electrical_interval_kernel<<<blocks(electrical_objects.n), 128>>>(
             electrical_objects.n, electrical_objects.p, electrical_a.p, electrical_b.p, materials.p, dt.p,
-            device_time(time));
+            device_time(time), runtime.modules);
     if (conversion_ids->n)
     {
         if(shared_short_ids->n)
             shared_short_kernel<true><<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime.runaway_power_scale,device_time(time),electrical_b.p);
+                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime,device_time(time),electrical_b.p);
         source_kernel<true><<<work_blocks(conversion_ids->n), work_threads>>>(
             conversion_ids->n, conversion_ids->p, volumes.p, materials.p, state_a.p, local_state.p,
-            local_heat.p, source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p, electrical_b.p);
+            local_heat.p, source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p,
+            electrical_b.p, electrical_a.p);
         if(shared_short_ids->n)
             shared_short_kernel<false><<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime.runaway_power_scale,device_time(time),electrical_b.p);
+                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime,device_time(time),electrical_b.p);
     }
     if (legacy_ids->n)
         source_kernel<false><<<work_blocks(legacy_ids->n), work_threads>>>(
             legacy_ids->n, legacy_ids->p, volumes.p, materials.p, state_a.p, local_state.p, local_heat.p,
-            source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p, electrical_b.p);
+            source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p,
+            electrical_b.p, electrical_a.p);
 }
 void CudaSolver::Impl::propose_processes(double time, const RuntimeParameters& runtime) {
     propose_edges(runtime, time);
@@ -143,7 +146,8 @@ void CudaSolver::Impl::propose_processes(double time, const RuntimeParameters& r
     if (gas_a.n)
         gas_reaction_kernel<<<work_blocks(gas_a.n), work_threads>>>(
             gas_a.n, gas_a.p, gas_config.p, gas_channels_rows->view(), channels.p, channel_transfer.p,
-            gas_sources_rows->view(), source_transfer.p, dt.p, gas_reaction.p);
+            gas_sources_rows->view(), source_transfer.p, dt.p, gas_reaction.p, false,
+            runtime.modules.gas_combustion);
 }
 void CudaSolver::Impl::gather_solid_candidate(double time, const RuntimeParameters& runtime) {
     if (has_spatial)
@@ -195,11 +199,12 @@ double CudaSolver::Impl::close_and_validate_candidate(double time, const Runtime
             channels.n, channels.p, object_offsets.p, shell_patches->p, shell_next->p, channel_next.p, device_time(time),
             dt.p);
     if (scenario.gas_model.split_transport)
-        equilibrate(state_b.p, gas_b.p, runtime.runaway_power_scale);
+        equilibrate(state_b.p, gas_b.p, runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
     check(cudaMemsetAsync(result.p, 0, sizeof(StepResult)), "CUDA candidate status reset");
     if (electrical_objects.n)
         electrical_validate_kernel<<<blocks(electrical_objects.n), 128>>>(
-            electrical_objects.n, electrical_objects.p, electrical_b.p, materials.p, dt.p, device_time(time), result.p);
+            electrical_objects.n, electrical_objects.p, electrical_b.p, materials.p, dt.p, device_time(time),
+            result.p, runtime.modules);
     if (channels.n)
         shell_validate_kernel<<<work_blocks(std::max(shell_patches ? shell_next->n : 0, channels.n)),
                                 work_threads>>>(shell_patches ? shell_next->n : 0,

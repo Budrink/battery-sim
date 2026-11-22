@@ -580,6 +580,206 @@ void rc_relaxation_and_ledgers() {
     }
     std::cout << "1-RC relaxation: analytical partitions, rapid AC filter, CUDA pulse+rest heat and strict UI pass\n";
 }
-int main(){try{rc_relaxation_and_ledgers();passive_resistive_heater();products_do_not_store_polarization();bounded_temperature_resistance();voltage_compliance();cuda_charged_precursor_releases_after_off();stored_charge_energy_reaction();completed_drive_profiles();analytic_and_mesh();profile_and_resistance();mixed_energy_and_tiles();heat_neutral_charging();kirchhoff_axes_and_paths();finite_product_conductivity();voltage_work_bound();charge_resistance_and_storage_budget();
+
+void peltier_entropy_and_physics_modules() {
+    // 1. Reversible Peltier endothermic discharge cooling vs exothermic charge heating + First-Law ledger
+    auto cool_scene = fixture();
+    cool_scene.settings.duration_s = 10.;
+    cool_scene.settings.max_dt_s = .5;
+    auto& bc = cool_scene.cells[0];
+    bc.heat_capacity_j_per_k = 1000.;
+    bc.initial_temperature_k = 300.;
+    bc.electrical.resistance_ohm = .01;
+    bc.electrical.current_a = -2.; // 2 A discharge: I^2 R = 0.04 W, Peltier = -2 * 300 * 0.0005 = -0.30 W -> net cooling!
+    bc.electrical.entropic_v_per_k = .0005; // +0.5 mV/K
+    bc.electrical.nominal_capacity_coulomb = 100.;
+    bc.electrical.initial_soc_fraction = .5;
+
+    Simulation dis(cool_scene);
+    dis.run_to_end();
+    require(dis.reversible_energy_j() < -2.99 && dis.joule_energy_j() > .39 &&
+                dis.cells()[0].temperature_k < 300. - 2.5e-3,
+            "Discharge with positive dU_oc/dT did not produce net endothermic Peltier cooling");
+    require(std::abs(dis.energy_balance_residual_j()) < 1e-8,
+            "Endothermic Peltier cooling violated First-Law thermal energy ledger");
+    require(std::abs(dis.electrical_states()[0].coulomb_soc - .3) < 1e-12,
+            "Coulombic SOC did not track signed discharge integral");
+
+    // Checkpoint v12 round-trip mid-trajectory + SOC capacity clamp at 0
+    auto clamp_scene = cool_scene;
+    clamp_scene.settings.duration_s = 40.; // -80 C requested from 50 C available (SOC=0.5 * 100 C) -> clamps at -50 C!
+    Simulation full_clamp(clamp_scene);
+    while (full_clamp.time_s() < 15. - 1e-9)
+        full_clamp.step(std::min(.5, 15. - full_clamp.time_s()));
+    const auto saved_v12 = full_clamp.save_checkpoint("peltier-v12-contract");
+    full_clamp.run_to_end();
+
+    Simulation restored_v12(clamp_scene);
+    restored_v12.restore_checkpoint(saved_v12, "peltier-v12-contract");
+    restored_v12.run_to_end();
+    require(std::abs(full_clamp.reversible_energy_j() - restored_v12.reversible_energy_j()) < 1e-12 &&
+                std::abs(full_clamp.cells()[0].temperature_k - restored_v12.cells()[0].temperature_k) < 1e-12,
+            "cuda-state-v12 Peltier checkpoint diverged");
+    require(std::abs(full_clamp.electrical_states()[0].coulomb_soc) < 1e-14 &&
+                std::abs(full_clamp.reversible_energy_j() - (-50. * 300. * .0005)) < .02,
+            "Peltier reversible heat was not bounded by remaining capacity at SOC = 0");
+
+    // Tabulated SOC-dependent entropy curve with sign reversal (negative at low SOC, positive at high SOC)
+    auto tab_scene = cool_scene;
+    tab_scene.cells[0].electrical.entropic_v_per_k = 0.;
+    tab_scene.cells[0].electrical.entropic_soc_response.count = 3;
+    tab_scene.cells[0].electrical.entropic_soc_response.temperature_k[0] = 0.;
+    tab_scene.cells[0].electrical.entropic_soc_response.value[0] = -.0004;
+    tab_scene.cells[0].electrical.entropic_soc_response.temperature_k[1] = .5;
+    tab_scene.cells[0].electrical.entropic_soc_response.value[1] = 0.;
+    tab_scene.cells[0].electrical.entropic_soc_response.temperature_k[2] = 1.;
+    tab_scene.cells[0].electrical.entropic_soc_response.value[2] = .0004;
+    tab_scene.cells[0].electrical.initial_soc_fraction = .15;
+    Simulation low_soc_dis(tab_scene);
+    low_soc_dis.run_to_end();
+    require(low_soc_dis.reversible_energy_j() > 0. && std::abs(low_soc_dis.energy_balance_residual_j()) < 1e-8,
+            "Negative low-SOC dU_oc/dT should be exothermic under discharge");
+
+    // 2. Explicit PhysicsModules ablation on IDENTICAL presets without modifying material laws:
+    // (a) joule_heating = false isolates pure reversible Peltier cooling (joule == 0)
+    auto pure_peltier = cool_scene;
+    pure_peltier.settings.modules.joule_heating = false;
+    Simulation pure_p(pure_peltier);
+    pure_p.run_to_end();
+    require(pure_p.joule_energy_j() == 0. && pure_p.reversible_energy_j() < -2.99 &&
+                std::abs(pure_p.energy_balance_residual_j()) < 1e-8,
+            "Disabling joule_heating module did not isolate pure Peltier heat");
+
+    // (b) peltier_entropy = false disables reversible heat while preserving exact I^2 R
+    auto pure_joule = cool_scene;
+    pure_joule.settings.modules.peltier_entropy = false;
+    Simulation pure_j(pure_joule);
+    pure_j.run_to_end();
+    require(pure_j.reversible_energy_j() == 0. && std::abs(pure_j.joule_energy_j() - .4) < 1e-12 &&
+                std::abs(pure_j.energy_balance_residual_j()) < 1e-8,
+            "Disabling peltier_entropy module did not zero reversible heat");
+
+    // (c) rc_relaxation = true vs false on HG2 1-RC parameters (10 A for 10 s: ~22.3 J vs 46.05 J)
+    auto hg2_pulse = fixture();
+    hg2_pulse.settings.duration_s = 10.;
+    hg2_pulse.settings.max_dt_s = .5;
+    hg2_pulse.cells[0].heat_capacity_j_per_k = 500.;
+    hg2_pulse.cells[0].electrical.current_a = 10.;
+    hg2_pulse.cells[0].electrical.resistance_ohm = .0460467;
+    hg2_pulse.cells[0].electrical.polarization_resistance_fraction = .561602;
+    hg2_pulse.cells[0].electrical.polarization_tau_s = 60.;
+    Simulation hg2_rc_on(hg2_pulse);
+    hg2_rc_on.run_to_end();
+    Simulation hg2_rc_off(hg2_pulse);
+    auto m_no_rc = hg2_rc_off.physics_modules();
+    m_no_rc.rc_relaxation = false;
+    hg2_rc_off.set_physics_modules(m_no_rc);
+    // Also verify battery-simulation-v3 checkpoint preserves custom PhysicsModules!
+    hg2_rc_off.step(.5);
+    const auto saved_v3 = hg2_rc_off.save_checkpoint("custom-modules-v3");
+    Simulation hg2_rc_off_restored(hg2_pulse);
+    hg2_rc_off_restored.restore_checkpoint(saved_v3, "custom-modules-v3");
+    require(!hg2_rc_off_restored.physics_modules().rc_relaxation,
+            "battery-simulation-v3 checkpoint lost custom PhysicsModules state");
+    hg2_rc_off_restored.run_to_end();
+    require(hg2_rc_on.joule_energy_j() < 21.5 &&
+                std::abs(hg2_rc_off_restored.joule_energy_j() - 46.0467) < 1e-6 &&
+                std::abs(hg2_rc_off_restored.energy_balance_residual_j()) < 1e-10,
+            "Toggling rc_relaxation off did not recover exact DC R_tot Joule dissipation");
+
+    // (d) temperature_impedance = false freezes R at R(T_ref) even at elevated T
+    auto temp_r = fixture();
+    temp_r.cells[0].initial_temperature_k = 340.;
+    temp_r.cells[0].heat_capacity_j_per_k = 1e6;
+    temp_r.cells[0].electrical.reference_temperature_k = 300.;
+    temp_r.cells[0].electrical.temperature_log_slope_per_k = -.02;
+    Simulation r_var(temp_r), r_frozen(temp_r);
+    auto m_no_rt = r_frozen.physics_modules();
+    m_no_rt.temperature_impedance = false;
+    r_frozen.set_physics_modules(m_no_rt);
+    r_var.run_to_end();
+    r_frozen.run_to_end();
+    require(std::abs(r_frozen.joule_energy_j() - 35. * 35. * .02 * 2.) < 1e-8 &&
+                r_var.joule_energy_j() < .6 * r_frozen.joule_energy_j(),
+            "Disabling temperature_impedance module did not freeze R(T_ref)");
+
+    // (e) solid_runaway, internal_short, and gas_combustion toggles
+    auto tr = fixture();
+    tr.settings.duration_s = 1.;
+    tr.settings.max_dt_s = .05;
+    tr.gas_model.reference_temperature_k = 300.;
+    tr.gas_model.split_transport = true;
+    tr.gas_model.cuda_network_transport = true;
+    auto& tc = tr.cells[0];
+    tc.electrical.enabled = false;
+    tc.heat_capacity_j_per_k = 200.;
+    tc.initial_temperature_k = 520.;
+    tc.conversion.enabled = true;
+    tc.conversion.mass_kg = .004;
+    tc.conversion.reactant_cp = tc.conversion.activated_cp = tc.conversion.residue_cp = 1000.;
+    tc.conversion.net_heat_j_per_kg = 4e5;
+    tc.conversion.full_charge_energy_j = 5000.;
+    tc.conversion.initial_precursor_fraction = .4;
+    tc.conversion.initial_charged_fraction = .5;
+    tc.conversion.reaction_reference_k = 500.;
+    tc.conversion.reaction_rate_per_s = .5;
+    tc.conversion.degradation_reference_k = 500.;
+    tc.conversion.degradation_rate_per_s = .5;
+    tc.conversion.internal_short_enabled = true;
+    tc.conversion.internal_short_onset = .1;
+    tc.conversion.internal_short_full = .3;
+    tc.conversion.internal_short_time_s = .5;
+    tc.conversion.gas_yield = .2;
+    tc.conversion.gas_chemical_fraction = .5;
+    tc.conversion.gas_compartment = 0;
+    GasCompartment gc;
+    gc.id = "headspace";
+    gc.owner_cell = 0;
+    gc.volume_m3 = 1e-6;
+    gc.initial_mass_kg = 2e-4;
+    gc.initial_temperature_k = 650.;
+    gc.initial_oxidizer_mass_fraction = .232;
+    gc.reaction_reference_k = 600.;
+    gc.reaction_rate_per_s = 2.;
+    tr.gas_compartments = {gc};
+
+    Simulation full_tr(tr), no_r3(tr), no_isc(tr), no_solid(tr);
+    {
+        auto m = no_r3.physics_modules();
+        m.gas_combustion = false;
+        no_r3.set_physics_modules(m);
+    }
+    {
+        auto m = no_isc.physics_modules();
+        m.internal_short = false;
+        no_isc.set_physics_modules(m);
+    }
+    {
+        auto m = no_solid.physics_modules();
+        m.solid_runaway = false;
+        m.internal_short = false;
+        m.gas_combustion = false;
+        no_solid.set_physics_modules(m);
+    }
+    full_tr.run_to_end();
+    no_r3.run_to_end();
+    no_isc.run_to_end();
+    no_solid.run_to_end();
+
+    const auto d_full = full_tr.process_diagnostics();
+    const auto d_no_r3 = no_r3.process_diagnostics();
+    require(d_full.gas[0].released_energy_j > 10. && d_no_r3.gas[0].released_energy_j == 0.,
+            "Disabling gas_combustion module did not suppress R3 gas oxidation");
+    require(no_r3.released_energy_j() > no_isc.released_energy_j() + 200.,
+            "Disabling internal_short module did not suppress ISC energy release");
+    require(no_solid.released_energy_j() == 0. && d_full.thermal_residual_j < 1e-8 &&
+                std::abs(d_no_r3.thermal_residual_j) < 1e-8 &&
+                std::abs(no_isc.energy_balance_residual_j()) < 1e-8 &&
+                std::abs(no_solid.energy_balance_residual_j()) < 1e-8,
+            "Physics module ablations violated zero-release or First-Law conservation");
+
+    std::cout << "Peltier entropy & modular PhysicsModules switches: cooling/heating, SOC clamp, v12/v3 checkpoints and all 8 ablations pass\n";
+}
+int main(){try{peltier_entropy_and_physics_modules();rc_relaxation_and_ledgers();passive_resistive_heater();products_do_not_store_polarization();bounded_temperature_resistance();voltage_compliance();cuda_charged_precursor_releases_after_off();stored_charge_energy_reaction();completed_drive_profiles();analytic_and_mesh();profile_and_resistance();mixed_energy_and_tiles();heat_neutral_charging();kirchhoff_axes_and_paths();finite_product_conductivity();voltage_work_bound();charge_resistance_and_storage_budget();
     std::cout<<"Kirchhoff/Joule: KCL, series/parallel local heat, finite products, exact current profiles, mesh/block invariance and ledgers pass\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

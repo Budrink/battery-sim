@@ -23,7 +23,21 @@
         "minimum_dt_s": {"anyOf": [{"const": 0}, {"type": "number", "minimum": 0.005}]},
         "step_interval_s": {"type": "number", "exclusiveMinimum": 0},
         "output_interval_s": {"type": "number", "exclusiveMinimum": 0},
-        "stability_factor": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5}
+        "stability_factor": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5},
+        "physics_modules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "joule_heating": {"type": "boolean"},
+            "rc_relaxation": {"type": "boolean"},
+            "peltier_entropy": {"type": "boolean"},
+            "temperature_impedance": {"type": "boolean"},
+            "charge_aging": {"type": "boolean"},
+            "internal_short": {"type": "boolean"},
+            "solid_runaway": {"type": "boolean"},
+            "gas_combustion": {"type": "boolean"}
+          }
+        }
       }
     },
     "heating_protocols": {"type":"array","items":{"type":"object","additionalProperties":false,
@@ -168,13 +182,21 @@
                   "then": {"required": ["polarization_tau_s"], "properties": {"polarization_tau_s": {"exclusiveMinimum": 0}}}},
                  {"if": {"required": ["polarization_tau_s"], "properties": {"polarization_tau_s": {"exclusiveMinimum": 0}}},
                   "then": {"required": ["polarization_resistance_fraction"], "properties": {"polarization_resistance_fraction": {"exclusiveMinimum": 0}}}},
-                 {"not": {"required": ["temperature_log_slope_per_k", "temperature_log_response"]}}],
+                 {"not": {"required": ["temperature_log_slope_per_k", "temperature_log_response"]}},
+                 {"not": {"required": ["entropic_v_per_k", "entropic_soc_response"]}}],
       "properties": {
         "resistance_ohm": {"$ref": "#/$defs/positive"},
         "polarization_resistance_fraction": {"type": "number", "minimum": 0, "exclusiveMaximum": 1,
           "description": "Optional 1-RC Thevenin polarization share R1/(R0+R1) in [0,1). Instantaneous series resistance is (1-alpha)*R and steady-state resistance remains R."},
         "polarization_tau_s": {"$ref": "#/$defs/nonnegative",
           "description": "Optional 1-RC relaxation time constant tau = R1*C1 [s]. Must be paired with polarization_resistance_fraction > 0."},
+        "entropic_v_per_k": {"type": "number", "minimum": -0.05, "maximum": 0.05,
+          "description": "Optional scalar reversible entropic coefficient dU_oc/dT [V/K] for Peltier heat I*T*dU_oc/dT."},
+        "entropic_soc_response": {"type": "array", "minItems": 2, "maxItems": 8,
+          "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/fraction"}, {"type": "number", "minimum": -0.05, "maximum": 0.05}], "minItems": 2, "maxItems": 2},
+          "description": "Optional tabulated reversible entropic coefficient [soc_0_to_1, dU_oc/dT_v_per_k], mutually exclusive with entropic_v_per_k."},
+        "initial_soc_fraction": {"$ref": "#/$defs/fraction",
+          "description": "Optional initial Coulombic SOC in [0,1] for reversible Peltier tracking when conversion law is absent."},
         "current_a": {"type": "number"},
         "current_input": {"enum": ["measured", "voltage_limited_setpoint"]},
         "reference_temperature_k": {"$ref": "#/$defs/positive"},

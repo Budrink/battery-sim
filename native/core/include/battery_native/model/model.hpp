@@ -1,4 +1,5 @@
 #pragma once
+#include "battery_native/model/physics_modules.hpp"
 #include "battery_native/simulation/heating_protocol.hpp"
 #include "battery_native/electrical/circuit_model.hpp"
 
@@ -150,6 +151,11 @@ struct ElectricalLaw {
     // into instantaneous series R0 = (1 - alpha) * R and relaxing R1 = alpha * R
     // with time constant polarization_tau_s = R1 * C1. Zero disables RC relaxation.
     double polarization_resistance_fraction = 0., polarization_tau_s = 0.;
+    // Optional reversible electrochemical Peltier / entropic law:
+    // dQ_rev = d_q_signed * T * (dU_oc / dT)(SOC). Zero disables Peltier entropy.
+    double entropic_v_per_k = 0.;
+    ScalarTable entropic_soc_response; // [SOC in 0..1, dU_oc/dT in V/K]; exclusive with scalar entropic_v_per_k
+    double initial_soc_fraction = .5;  // [0..1] initial Coulombic SOC when conversion law is absent
 };
 struct GasModel {
     static constexpr int maximum_pressure_iterations = 8192;
@@ -517,6 +523,7 @@ struct SimulationSettings {
     double stability_factor = 0.2;
     double step_interval_s = 0.0; // outer step; 0 preserves legacy max_dt_s cadence
     double minimum_dt_s = 0.;     // opt-in coarse integration; accuracy floor, NOT a conduction CFL override
+    PhysicsModules modules;       // modular physics switches (all enabled by default)
 };
 
 struct Scenario {
@@ -587,6 +594,7 @@ struct CellState {
     double vent_heat_out_j = 0.0;
     double chemical_power_w = 0.0;
     double quenched_fraction = 0.0;
+    double reversible_energy_j = 0.0;
 };
 
 struct InterfaceState {

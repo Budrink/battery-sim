@@ -22,6 +22,35 @@ void ExperimentEditor::Impl::draw_run_settings() {
     form::number(settings, "output_interval_s", "Recording interval [s]");
     form::number(settings, "step_interval_s", "Integration output interval [s]");
     form::number(settings, "stability_factor", "Explicit thermal stability safety factor [0..1]");
+    if (ImGui::CollapsingHeader("Active physics modules")) {
+        ImGui::TextWrapped("Explicit solver module switches for ablation and mode demonstrations. "
+                           "All modules are enabled by default.");
+        auto toggle = [&](const char* key, const char* label) {
+            bool value = settings.contains("physics_modules") && settings.at("physics_modules").contains(key)
+                             ? settings.at("physics_modules").at(key).get<bool>()
+                             : true;
+            if (ImGui::Checkbox(label, &value)) {
+                if (!settings.contains("physics_modules"))
+                    settings["physics_modules"] = nlohmann::json::object();
+                if (value) {
+                    settings["physics_modules"].erase(key);
+                    if (settings["physics_modules"].empty())
+                        settings.erase("physics_modules");
+                } else {
+                    settings["physics_modules"][key] = false;
+                }
+                document.field_changed(std::string("run.physics_modules.") + key);
+            }
+        };
+        toggle("joule_heating", "Irreversible Joule I^2 R heating");
+        toggle("rc_relaxation", "1-RC Thevenin polarization relaxation");
+        toggle("peltier_entropy", "Reversible Peltier entropic heat (I * T * dU_oc/dT)");
+        toggle("temperature_impedance", "Temperature-dependent resistance R(T)");
+        toggle("charge_aging", "Charge-throughput R1 aging & Bc impedance");
+        toggle("internal_short", "Internal short-circuit (ISC) discharge");
+        toggle("solid_runaway", "Solid-phase R1/R2 runaway & volatile boiling");
+        toggle("gas_combustion", "Vented gas R3 combustion");
+    }
     }
     ImGui::SeparatorText("Battery thermal grid");
     auto& grids = document.draft.at("numerics").at("batteries");

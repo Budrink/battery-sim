@@ -61,9 +61,9 @@ void ExperimentEditor::Impl::draw_models() {
         }
         const bool selected_is_battery = std::any_of(
             batteries.begin(), batteries.end(), [&](const auto& b) { return b.at("id") == selected; });
-        const bool apply_slot = ImGui::Button("Apply to model slot");
+        const bool apply_slot = ImGui::Button("Use in model slot");
         ImGui::BeginDisabled(!selected_is_battery);
-        const bool apply_one = ImGui::Button("Apply to selected cell");
+        const bool apply_one = ImGui::Button("Use for selected cell");
         ImGui::EndDisabled();
         if (ImGui::SmallButton("Refresh catalog"))
             battery_catalog.refresh(battery_catalog.path());
