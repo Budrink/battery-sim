@@ -1,0 +1,90 @@
+{
+  "format_version": 1,
+  "catalog_id": "cylindrical-safety-aging-materials-v1",
+  "qualification": "candidate",
+  "scope": "Material variants for cylindrical cell safety hardware. Each role has its own aging modes and response functions. Contents R1→φ→R2 chemistry is separate and must not be used as a valve/cover surrogate.",
+  "materials": [
+    {
+      "material_id": "cid-vent-disc-aluminum-foil-v1",
+      "role": "cid_vent_disc",
+      "function": "Primary pressure-relief disc / CID burst element",
+      "fresh": {
+        "opening_pressure_pa": 2000000.0,
+        "p_floor_pa": 50000.0,
+        "thermal_soften_per_k": 0.03,
+        "thermal_soften_t_ref_c": 80.0,
+        "orifice_fresh": 0.45
+      },
+      "aging_modes": {
+        "fatigue_creep": {
+          "description": "Cyclic/pressure creep weakens disc → earlier open",
+          "effect": "soften",
+          "p_open_multiplier": "1 - alpha * D",
+          "alpha": 0.55,
+          "D_range": [0.0, 1.0],
+          "drivers": ["pressure_cycles", "sustained_overpressure", "thermal_excursions"]
+        }
+      }
+    },
+    {
+      "material_id": "valve-seat-steel-v1",
+      "role": "valve_seat",
+      "function": "Seat/seal around vent path; can rust, foul, or stick",
+      "fresh": {
+        "orifice_factor": 1.0,
+        "p_open_factor": 1.0
+      },
+      "aging_modes": {
+        "rust_fouling": {
+          "description": "Corrosion/fouling seizes the path toward a high open threshold and clogs orifice → late/restricted vent (not a multiplier on already-softened foil)",
+          "effect": "seize_or_clog",
+          "p_open_blend": "(1-w)*p_disc_fatigued + w*seize_pressure_pa",
+          "w": "1 - exp(-kappa * D)",
+          "kappa": 2.8,
+          "seize_pressure_pa": 20000000.0,
+          "orifice_multiplier": "max(orifice_floor, orifice0 * exp(-3*gamma*D))",
+          "gamma": 1.0,
+          "orifice_floor": 0.001,
+          "D_range": [0.0, 1.0],
+          "drivers": ["humidity", "electrolyte_residues", "calendar_corrosion"]
+        }
+      }
+    },
+    {
+      "material_id": "top-cover-crimp-steel-v1",
+      "role": "top_cover_crimp",
+      "function": "Remaining top cover / crimp; harder structural open after valve (or instead of a seized valve)",
+      "fresh": {
+        "opening_pressure_pa": 2800000.0
+      },
+      "aging_modes": {
+        "fatigue_creep": {
+          "description": "Slow structural fatigue of cover/crimp",
+          "effect": "soften",
+          "p_open_multiplier": "1 - alpha * D",
+          "alpha": 0.25,
+          "D_range": [0.0, 1.0],
+          "drivers": ["pressure_cycles", "mechanical_abuse"]
+        },
+        "rust_fouling": {
+          "description": "Corrosion can raise cover rupture threshold slightly",
+          "effect": "stiffen",
+          "p_open_multiplier": "1 + beta * D",
+          "beta": 0.4,
+          "D_range": [0.0, 1.0],
+          "drivers": ["calendar_corrosion"]
+        }
+      }
+    }
+  ],
+  "compose_effective_valve": {
+    "note": "Disc thermal+fatigue path blended with seat seize pressure by rust weight w; orifice from disc×seat clog. Cover may open independently if gauge hits cover threshold (stuck valve).",
+    "p_open_pa": "clip((1-w)*p_disc_thermal_fatigued(T) + w*seize_pressure_pa, p_floor, p_ceil)",
+    "w": "1 - exp(-kappa * D_seat_rust)",
+    "orifice": "clip(orifice_fresh * exp(-3*g_rust*D_rust), orifice_floor, 1)"
+  },
+  "compose_effective_cover": {
+    "p_open_pa": "p_cover_fresh * (1 - a_c*D_cover_fat) * (1 + b_c*D_cover_rust)",
+    "independent_of_valve": true
+  }
+}

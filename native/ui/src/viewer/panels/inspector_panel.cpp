@@ -49,6 +49,7 @@ void ViewerWindow::draw_inspector() {
             changed |= ImGui::Checkbox("1-RC polarization", &m.rc_relaxation);
             changed |= ImGui::Checkbox("Peltier entropy (dU/dT)", &m.peltier_entropy);
             changed |= ImGui::Checkbox("Temperature R(T)", &m.temperature_impedance);
+            changed |= ImGui::Checkbox("SOC impedance R(SOC)", &m.soc_impedance);
             changed |= ImGui::Checkbox("Charge aging & Bc R", &m.charge_aging);
             changed |= ImGui::Checkbox("Internal short (ISC)", &m.internal_short);
             changed |= ImGui::Checkbox("Solid R1/R2 runaway", &m.solid_runaway);

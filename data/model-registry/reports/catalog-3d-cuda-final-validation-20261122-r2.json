@@ -1,0 +1,231 @@
+{
+  "campaign": "catalog-3d-cuda-final-validation-20261122-r2",
+  "parent_campaign": "catalog-3d-cuda-final-validation-20261122-r1",
+  "opened_at": "2026-11-22T22:15:23.967146+00:00",
+  "final_validation_opened": true,
+  "parameters_refitted": false,
+  "binary": "build/dev/battery_sim_thermal_replay",
+  "binary_sha256": "b7e579ce3579ef015928ce21c9fe7cc69445eca1700a017ea45724c8ebc2f03c",
+  "lockbox_statement": "Additional sealed final_validation files were opened for frozen evaluation only. No parameters were changed after opening. Cold probes are out-of-domain transfer, not a warm pass claim.",
+  "opened_files": [
+    {
+      "model_id": "panasonic-ncr18650pf",
+      "path": "data/experiments/panasonic-pf-mcmaster-v1/raw/Panasonic 18650PF Data/10degC/Drive Cycles/03-27-17_09.06 10degC_LA92_Pan18650PF.mat",
+      "sha256": "fa07e78f300ec15d58e110675268c1ca9c20a606526330b3b2d0ec40b1e15c9c",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "panasonic-ncr18650pf",
+      "path": "data/experiments/panasonic-pf-mcmaster-v1/raw/Panasonic 18650PF Data/0degC/Drive cycles/06-01-17_10.36 0degC_LA92_Pan18650PF.mat",
+      "sha256": "3225340cb1a3b8ef2527c703b71953ff7e47b853bf2442b9eb0185e37c5d7e4a",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "samsung-inr21700-30t",
+      "path": "data/experiments/samsung-30t-mcmaster-v1/raw/10degC/03-28-19_17.06 752_LA92_10degC_IN21700_30T.mat",
+      "sha256": "37e5a4b31b483673b87d57db2c557ea52b7830e3f41838285a43cd0a71b66e5e",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "samsung-inr21700-30t",
+      "path": "data/experiments/samsung-30t-mcmaster-v1/raw/0degC/06-03-19_01.11 824_LA92_0degC_IN21700_30T.mat",
+      "sha256": "b79222540cf21bee50b624f762e69249730a77b48cefbcadd58575d89737365c",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "turnigy-graphene-5000mah-65c",
+      "path": "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/10 degC/05-22-19_05.17 802_LA92_10degC_Turnigy_Graphene.mat",
+      "sha256": "cfad0213d233e0143d59e22363ceef2199e5c9d33a529bdcd478a771e339b814",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "turnigy-graphene-5000mah-65c",
+      "path": "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/0 degC/06-03-19_09.46 825_LA92_0degC_Turnigy_Graphene.mat",
+      "sha256": "8a3e55f181e88e9e8b1e3c2bad8310d6b735010b74638ef2d634dbe1b7bad9d4",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "a123-anr26650m1-b",
+      "path": "raw/3-206k km case.zip",
+      "domain": "in_domain_warm"
+    }
+  ],
+  "summary": {
+    "panasonic-ncr18650pf": {
+      "n_cases": 2,
+      "mean_rmse_k_all": 14.563192960201302,
+      "mean_rmse_k_cold_transfer": 14.563192960201302,
+      "mean_rmse_k_in_domain_warm": null,
+      "worst_rmse_k": 16.81885938873195,
+      "max_energy_residual_j": 2.8319391276454553e-10
+    },
+    "samsung-inr21700-30t": {
+      "n_cases": 2,
+      "mean_rmse_k_all": 0.5801573272587612,
+      "mean_rmse_k_cold_transfer": 0.5801573272587612,
+      "mean_rmse_k_in_domain_warm": null,
+      "worst_rmse_k": 0.8266231100280512,
+      "max_energy_residual_j": 6.989466783124954e-10
+    },
+    "turnigy-graphene-5000mah-65c": {
+      "n_cases": 2,
+      "mean_rmse_k_all": 5.987730935804523,
+      "mean_rmse_k_cold_transfer": 5.987730935804523,
+      "mean_rmse_k_in_domain_warm": null,
+      "worst_rmse_k": 10.709895086549315,
+      "max_energy_residual_j": 1.325588527834043e-10
+    },
+    "a123-anr26650m1-b": {
+      "n_cases": 3,
+      "mean_rmse_k_all": 0.2106764108697374,
+      "mean_rmse_k_cold_transfer": null,
+      "mean_rmse_k_in_domain_warm": 0.2106764108697374,
+      "worst_rmse_k": 0.26420971353115824,
+      "max_energy_residual_j": 5.162519300938584e-10
+    }
+  },
+  "models": {
+    "panasonic-ncr18650pf": {
+      "cases": [
+        {
+          "id": "03-27-17_09.06 10degC_LA92_Pan18650PF.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "chamber_source": "fixture_baths_k[10degC]",
+          "chamber_init_eq_offset_k": 13.1531,
+          "shell_rmse_k": 12.307526531670652,
+          "shell_max_abs_k": 13.622918514048536,
+          "shell_bias_k": 12.110921468996816,
+          "joule_j": 303.5282162939712,
+          "reversible_j": -0.641865703258003,
+          "max_energy_residual_j": 2.8319391276454553e-10,
+          "duration_s": 5999.969004839659,
+          "wall_s": 4.832
+        },
+        {
+          "id": "06-01-17_10.36 0degC_LA92_Pan18650PF.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "chamber_source": "fixture_baths_k[0degC]",
+          "chamber_init_eq_offset_k": 17.3165,
+          "shell_rmse_k": 16.81885938873195,
+          "shell_max_abs_k": 17.982471444577584,
+          "shell_bias_k": 16.515910293446574,
+          "joule_j": 0.0,
+          "reversible_j": 0.0,
+          "max_energy_residual_j": 0.0,
+          "duration_s": 5940.001003816724,
+          "wall_s": 3.691
+        }
+      ]
+    },
+    "samsung-inr21700-30t": {
+      "cases": [
+        {
+          "id": "03-28-19_17.06 752_LA92_10degC_IN21700_30T.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 0.33369154448947136,
+          "shell_max_abs_k": 1.1086848852380058,
+          "shell_bias_k": 0.1374993256879668,
+          "joule_j": 2068.721826591737,
+          "reversible_j": 209.68993203759047,
+          "max_energy_residual_j": 6.762093107681721e-10,
+          "duration_s": 3807.7300004661083,
+          "wall_s": 3.103
+        },
+        {
+          "id": "06-03-19_01.11 824_LA92_0degC_IN21700_30T.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 0.8266231100280512,
+          "shell_max_abs_k": 2.2335535041501657,
+          "shell_bias_k": -0.459818190707694,
+          "joule_j": 4010.2697930837494,
+          "reversible_j": 177.49199758522496,
+          "max_energy_residual_j": 6.989466783124954e-10,
+          "duration_s": 3166.712998598814,
+          "wall_s": 2.667
+        }
+      ]
+    },
+    "turnigy-graphene-5000mah-65c": {
+      "cases": [
+        {
+          "id": "05-22-19_05.17 802_LA92_10degC_Turnigy_Graphene.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 1.265566785059731,
+          "shell_max_abs_k": 1.6300541226426617,
+          "shell_bias_k": 1.2253975709410252,
+          "joule_j": 191.98813741829565,
+          "reversible_j": 104.6188872706498,
+          "max_energy_residual_j": 8.93862761586206e-11,
+          "duration_s": 5999.924999848008,
+          "wall_s": 3.298
+        },
+        {
+          "id": "06-03-19_09.46 825_LA92_0degC_Turnigy_Graphene.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 10.709895086549315,
+          "shell_max_abs_k": 22.466561470531644,
+          "shell_bias_k": -5.3267379375469375,
+          "joule_j": 282.5484893740063,
+          "reversible_j": 99.12883156285895,
+          "max_energy_residual_j": 1.325588527834043e-10,
+          "duration_s": 5999.948998913169,
+          "wall_s": 3.258
+        }
+      ]
+    },
+    "a123-anr26650m1-b": {
+      "cases": [
+        {
+          "id": "206k/HPPC",
+          "split": "final_validation",
+          "domain": "in_domain_warm",
+          "shell_rmse_k": 0.11183547840461404,
+          "shell_max_abs_k": 0.5304245762520736,
+          "shell_bias_k": 0.06855035705058225,
+          "joule_j": 228.8584948371832,
+          "reversible_j": 2.328249162646327,
+          "max_energy_residual_j": 4.1015368879016023e-10,
+          "duration_s": 5390.433998778462,
+          "wall_s": 3.145
+        },
+        {
+          "id": "206k/Cap_1Ca",
+          "split": "final_validation",
+          "domain": "in_domain_warm",
+          "shell_rmse_k": 0.2559840406734399,
+          "shell_max_abs_k": 0.4953544492450419,
+          "shell_bias_k": 0.23484714039677282,
+          "joule_j": 975.4252192262034,
+          "reversible_j": -233.10286289024086,
+          "max_energy_residual_j": 5.162519300938584e-10,
+          "duration_s": 3740.7739967107773,
+          "wall_s": 2.266
+        },
+        {
+          "id": "206k/Cap_1Cb",
+          "split": "final_validation",
+          "domain": "in_domain_warm",
+          "shell_rmse_k": 0.26420971353115824,
+          "shell_max_abs_k": 0.5374479980337696,
+          "shell_bias_k": 0.23772405643001418,
+          "joule_j": 977.4367980010968,
+          "reversible_j": -231.2530402811659,
+          "max_energy_residual_j": 3.072671006520977e-10,
+          "duration_s": 3746.798003464937,
+          "wall_s": 2.238
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Cold transfer uses the warm-calibrated package without cold-specific refit.",
+    "HG2 sealed drive cycles are Charge/PausCycl only; US06/Mixed are development_check (already opened in prior work).",
+    "A123 206k requires the acquired Borealis archive; Cycle 0 fresh HPPC/Cap only."
+  ]
+}

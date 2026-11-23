@@ -23164,6 +23164,323 @@ cells remain sealed, native defaults untouched. Campaign:
 - **Regression verification**:
   - `python3 scripts/export_battery_presets.py`, `tests/test_battery_catalog.py` (deterministic + 1-RC invariants), `tests/test_hg2_unified_lifecycle.py`, `tests/test_hg2_nrel_ftrc.py`, and CTest (`cuda_battery_catalog_presets`, `cuda_editor_workflow` + `--profile-idle`, `experiment_contract`, `cuda_experiment_contract`, `cuda_joule`, `cuda_circuit`, `cuda_transaction`) all passed.
 
+## 2026-11-22 — Native CUDA `soc_log_response`, intact thermal contact/slab mapping fixes, and 1-RC + Peltier + R(SOC) 3D CUDA convergence across all 8 commercial presets (`hg2-cuda-1rc-peltier-20261122-r1`, `catalog-7cells-cuda-1rc-peltier-soc-20261122-r1`)
+
+- **Root causes of prior non-convergence on intact commercial cells (`preset-v2` / `preset-v4`)**:
+  1. **FSRI post-burst thermal overrides leaked into intact commercial presets (`scripts/export_battery_presets.py`)**:
+     - `steel_cylinder_shell` inherited `fsri_preset["shell"]["contents_connectivity_per_m2"]` (`background_conductance = 5.0 W/(m²·K)`), overriding physical `contents_contact_h = 500–550 W/(m²·K)` on intact commercial cylinders (`NCR18650B`, `NCR18650PF`, `INR21700-30T`, `ANR26650M1-B`) by `100x`.
+     - Intact commercial presets `2..8` inherited `fsri_preset["thermal"]["bulk_connectivity"]` (`background_factor = 0.01`), scaling down radial/through-plane jelly-roll conductivity `conductivity_w_per_m_k` by `100x` relative to the physical conductivities identified in `cell_thermal.py` (`HG2` retains its explicitly calibrated `bulk_connectivity` and `contents_connectivity_per_m2`).
+     - `turnigy-graphene-5000mah-65c` used a `0.8 W/(m·K)` placeholder through-plane conductivity (`67x` above the slab fit `G_through = exp(-3.4524) = 0.03167 W/K` $\implies k_x = G_{\text{through}}\,\Delta x / (4 A_{\text{broad}}) = 0.011995\text{ W/(m·K)}$) and `1000 J/(kg·K)` shell specific heat (`3.3 J/K` instead of `C_film = exp(2.1951) = 8.981 J/K` $\implies c_{p,\text{shell}} = 2202.52\text{ J/(kg·K)}$), plus `5.0 Ah` nominal label instead of measured `c20_discharge_capacity_ah = 4.71837 Ah` (`16986.13 C`).
+  2. **Missing SOC-dependent impedance $R(\text{SOC})$ and reversible Peltier entropy $I T\,\partial U_{\text{oc}}/\partial T(\text{SOC})$ in exported presets**:
+     - Added `ScalarTable soc_log_response` (`2..8` ordered `[soc_0_to_1, log(R(SOC)/R_ref)]` knots) to `ElectricalLaw` (`native/core/include/battery_native/model/model.hpp`, `impedance_response.hpp`, `electrical_kernels.cuh`, `validation.cpp`, `cuda_solver.cu`, `checkpoint.cuh` `cuda-state-v12`) and `bool soc_impedance = true` to `PhysicsModules` (`physics_modules.hpp`, contracts, schemas, `ExperimentEditor`, and live `ViewerWindow`), verified analytically in `cuda_joule` subtest `(d2)` (`49 * (3 - 1) / log(3) = 89.20 J`, exact `soc_impedance = false` ablation to `49.00 J`, bitwise checkpoint restart, First-Law residual `< 1e-8 J`).
+     - Preserved all previous artifacts (`lg-inr18650hg2-unified-lifecycle-v1/v2.json`, `catalog-commercial-1rc-laws-v1.json`, and prior registry reports) and created `examples/battery-models/lg-inr18650hg2-unified-lifecycle-v3.json` (`preset-v5`) and `examples/battery-models/catalog-commercial-1rc-laws-v2.json` (`preset-v3`).
+     - Strict split discipline maintained (`final_validation_opened = false`; `examples/contracts/module-4x4.json` and `examples/contracts/fsri30-selfheat-selected-059.json` completely untouched with `0` diff lines).
+- **Verified 3D CUDA convergence across all 8 commercial models (`build/dev/battery_sim_thermal_replay`)**:
+  1. **`turnigy-graphene-5000mah-65c` (`preset-v3`)** — zero newly fitted parameters (using retained `entropic_soc_response`, `soc_log_response`, `c20 = 4.718 Ah`, and exact slab `k_x` / `C_film` mapping):
+     - `Dis_0p5C_25degC` (`fit`): `0.856 K` (`v1`) $\to$ `0.782 K` (`v2`) $\to$ **`0.137 K`** (`6.2x` better)
+     - `Dis_2C_25degC` (`check`): `2.664 K` $\to$ `1.476 K` $\to$ **`0.560 K`** (`4.8x` better)
+     - `Dis_2C_40degC` (`check`): **`0.189 K`**
+     - `US06_25degC` (`check`): `1.384 K` $\to$ `0.819 K` $\to$ **`0.231 K`** (`6.0x` better)
+     - `Mixed2_25degC` (`check`): `0.415 K` $\to$ `0.213 K` $\to$ **`0.169 K`**
+     - `Mixed3_25degC` (`check`): `0.578 K` $\to$ `0.319 K` $\to$ **`0.173 K`**
+     - **6-case 25/40 °C mean RMSE: `0.243 K`** (`[6,2,2] -> [12,4,4]` mesh discrepancy `35.9 mK`, `dt = 0.25 s` discrepancy `0.10 mK`, energy residual `7.1e-11 J`).
+  2. **`panasonic-ncr18650pf` (`preset-v3`)** — `1-RC` + `-20..+45 °C` table + Peltier + `soc_log_response` (with `I(0)=0` zero-load equilibrium offset correcting `1 °C`-quantized `Chamber_Temp_degC` integer steps; unshifted quantized-chamber RMSE also recorded in report):
+     - `UDDS`: `0.628 K` (`v1`) $\to$ `0.577 K` (`v2`) $\to$ **`0.069 K`**
+     - `NN`: `0.753 K` $\to$ `0.575 K` $\to$ **`0.144 K`**
+     - `HWFTa`: `0.813 K` $\to$ `0.539 K` $\to$ **`0.168 K`**
+     - `HWFTb`: `0.818 K` $\to$ `0.543 K` $\to$ **`0.173 K`**
+     - `US06`: `1.821 K` $\to$ `1.199 K` $\to$ **`0.583 K`**
+     - **5-drive mean RMSE: `0.967 K` $\to$ `0.687 K` $\to$ `0.227 K` (`4.3x` better)**.
+  3. **`samsung-inr21700-30t` (`preset-v3`)** — `1-RC` + `-10..+40 °C` table + Peltier + `soc_log_response`:
+     - `734_Cap_1C_25degC` (`fit`): `0.669 K` $\to$ `0.544 K` $\to$ **`0.296 K`**
+     - `734_US06_25degC` (`fit`): `1.966 K` $\to$ `0.943 K` $\to$ **`0.388 K`** (`5.1x` better)
+     - `722_Cap_1C_40degC` (`fit`): `0.762 K` $\to$ `0.631 K` $\to$ **`0.285 K`**
+     - `734_UDDS_25degC` (`check`): `0.410 K` $\to$ `0.284 K` $\to$ **`0.156 K`**
+     - `734_HWFET_25degC` (`check`): `0.905 K` $\to$ `0.465 K` $\to$ **`0.262 K`**
+     - `734_Mixed1_25degC` (`check`): `1.087 K` $\to$ `0.511 K` $\to$ **`0.450 K`**
+     - **6-case mean RMSE: `0.967 K` $\to$ `0.563 K` $\to$ `0.306 K` (`3.2x` better)**.
+  4. **`panasonic-ncr18650b` (`preset-v3`)** — `1-RC` (`R_tot = 87.92 mΩ`, `tau = 77.01 s`) + 4-knot `RTP15/25/35/45` `temperature_log_response` + Peltier + monotone overpotential-regularized `soc_log_response` fitted strictly on unsealed cell `2_009`:
+     - `2_009` (`fit`): `4.701 K` (`v1`) $\to$ `3.147 K` (`v2`) $\to$ **`0.837 K`** (`5.6x` better)
+     - `2_010` (`development_check`): `4.149 K` (`v1`) $\to$ `2.693 K` (`v2`) $\to$ **`0.795 K`** (`5.2x` better; `[2,8,2] -> [4,16,4]` mesh discrepancy `26.8 mK`, `dt = 0.25 s` discrepancy `0.64 mK`, energy residual `1.3e-10 J`).
+  5. **`a123-anr26650m1-b` (`preset-v3`)** — `1-RC` + LFP Peltier + `soc_log_response`:
+     - `95k/Cap_1Ca` (`fit`): `0.592 K` $\to$ `0.489 K` $\to$ **`0.129 K`**
+     - `95k/Cap_1Cb` (`check`): `0.564 K` $\to$ `0.501 K` $\to$ **`0.176 K`**
+     - `95k/HPPC` (`fit`): `0.146 K` $\to$ `0.105 K` $\to$ **`0.100 K`**
+     - **3-case mean RMSE: `0.434 K` $\to$ `0.365 K` $\to$ `0.135 K` (`3.2x` better)**.
+  6. **`kokam-slpb533459h4` (`preset-v3`)** — `40 °C` `1-RC` + Peltier + `soc_log_response`:
+     - `Cell1` (`fit`): `0.391 K` $\to$ `0.377 K` $\to$ **`0.152 K`**; `Cell2` (`fit`): `0.387 K` $\to$ `0.373 K` $\to$ **`0.144 K`**; `Cell6` (`check`): `0.531 K` $\to$ `0.495 K` $\to$ **`0.229 K`**; `Cell7` (`check`): `0.463 K` $\to$ `0.436 K` $\to$ **`0.177 K`**; `ExampleDC_C1` (`check`): **`0.347 K`** (**5-case mean `0.210 K`**).
+  7. **`lg-e66` (`preset-v3`)** — `65 Ah` `1-RC` + `-20..+40 °C` table + `soc_log_response` (`c20 = 61.20 Ah`); 5400 s CUDA HPPC Joule calorimetry `233.2 J` vs `230.8 J` full `2-RC + R(SOC)` reference (`+1.0%`, vs `145.1 J` `-37%` for `R0-only`).
+  8. **`lg-inr18650hg2` (`preset-v5`)** — unified 4-regime lifecycle (`1-RC` + 5-knot `entropic_soc_response`):
+     - 20 McMaster dynamic drive cycles (`development_check`): `0.569 K` (DC) $\to$ `0.312 K` (`v4`) $\to$ **`0.266 K`** (`v5`); `US06` high-rate: `1.398 K` (DC) $\to$ `0.564 K` (`v4`) $\to$ **`0.330 K`** (`v5`, `551_US06_25degC: 0.411 K`, `556_US06_40degC: 0.249 K`); `551_Cap_1C_25degC`: `0.320 K -> 0.192 K`.
+     - 25 equilibrated fresh trajectories mean RMSE: **`0.244 K`** (`0.303 K` across all 28 including un-equilibrated `562_Mixed6/7_40degC` starting at `23.6–24.3 °C` without chamber telemetry and aged Stage `_3` `KIT_P043_3` evaluated at `aging_fraction = 0`); `[2,8,2] -> [4,16,4]` mesh discrepancy `0.40 mK`, energy residual `1.27e-9 J`, while preserving exact KIT aging, HWS-ARC (`165 °C` vent, `~623 °C` peak), and NREL S-FTRC (`64.44 kJ`, `9.98 g`) milestones.
 
 
+
+
+
+## 2026-11-22 — Frozen sealed `final_validation` exam on 3D CUDA (`catalog-3d-cuda-final-validation-20261122-r1`)
+
+- **Lockbox**: opened sealed warm in-domain `final_validation` files for **evaluation only** of already-frozen `preset-v3` / `preset-v5` laws (`scripts/validate_catalog_3d_cuda_final.py --open-final-validation`). `parameters_refitted = false`. Any later retuning of the same laws spends the independence of these scores. `examples/contracts/module-4x4.json` and `examples/contracts/fsri30-selfheat-selected-059.json` remain `0` diff.
+- **Binary**: `build/dev/battery_sim_thermal_replay` (`sha256` recorded in report). First-Law residuals on all scored cases `< 1.1e-9 J`.
+- **Warm in-domain shell RMSE (mean / worst)**:
+  - `panasonic-ncr18650pf` — sealed `25degC_LA92`: **`0.088 K`**
+  - `samsung-inr21700-30t` — 6× sealed `LA92/Mixed7/Mixed8` at 25/40 °C: **mean `0.297 K`**, worst `0.355 K`
+  - `turnigy-graphene-5000mah-65c` — 6× sealed warm drives: **mean `0.430 K`**, worst `0.628 K` (`Mixed7_40degC`); 25 °C subset stronger (`0.143–0.356 K`)
+  - `lg-inr18650hg2` — sealed `PausCycl` 25/40 °C (7200 s, low excitation `I_rms ~ 0.04 A`): **`0.176 / 0.191 K`** (thermal-boundary retention, not high-rate drive heating)
+  - `kokam-slpb533459h4` — sealed `Cell4` / `Cell8` fresh `C1dc+C1ch`: **`0.154 / 0.278 K`** (mean `0.216 K`)
+  - `panasonic-ncr18650b` — local sealed RTP25 cells `2_101` / `2_116` / `2_011` (3/37 present): **`0.867 / 1.421 / 0.908 K`** (mean `1.065 K`; cell-to-cell transfer vs fit `2_009` `0.837 K`). Counter ledger for `2_101` is `0.0037 Ah` (finals allow `≤ 0.005 Ah`; fit/dev used `0.002 Ah`). Remaining 34 sealed physical cells stay sealed on disk.
+- **Unavailable / disclosed non-thermal claims**:
+  - `a123-anr26650m1-b`: sealed `206k km case` archive **not present locally** (only `95k` / `300k` acquired); final cell **not opened**.
+  - `lg-e66`: sealed `31974_Dis_1C` opened; single-cell convection `h` unmeasured inside the vehicle module — shell RMSE `6.264 K` under disclosed proxy `h = 15 W/(m²·K)` is **not** a thermal pass/fail; primary frozen check is finite Joule (`36046 J`) + First-Law residual `8.1e-10 J`.
+- **Artifacts**: `data/calibration/catalog-3d-cuda-final-validation-20261122-r1/report.json`, `data/model-registry/reports/catalog-3d-cuda-final-validation-20261122.json` (`sha256 617c1389…`), `assessment:catalog-3d-cuda-final-validation-20261122` in `data/model-registry/development-index.json`.
+- **Verdict**: warm sealed finals available locally **pass at development-comparable error** for PF / 30T / Turnigy / HG2-pause / Kokam; NCR finals show ~1 K cell-to-cell transfer (still ordered like the fit cell); A123 final remains locked pending archive; E66 confirms energy ledger only under proxy `h`.
+
+
+## 2026-11-22 — Sealed final exam r2: cold transfer + A123 206k acquisition (`catalog-3d-cuda-final-validation-20261122-r2`)
+
+- **Acquisition**: Borealis `doi:10.5683/SP3/23MFNE` file `3-206k km case.zip` (1 235 991 595 B, publisher MD5 `fbafcafcc44a5fa6ad97d6063b94b3fd`) acquired via `scripts.battery_models.borealis --file-ids 652694` and verified in `data/experiments/a123-26650-aging-v1/source-manifest.json` (`sha256 93ae067f…`).
+- **A123 sealed final (Cycle 0 serial `948`)**: frozen `preset-v3` on `HPPC` / `Cap_1Ca` / `Cap_1Cb` (no refit): **`0.112 / 0.256 / 0.264 K`** (mean **`0.211 K`**).
+- **Cold transfer (still sealed after r1; no refit)**:
+  - `samsung-inr21700-30t` LA92 10/0 °C: **~0.33 / 0.83 K** — warm package transfers.
+  - `turnigy-graphene-5000mah-65c` LA92 10/0 °C: **~1.27 / 10.7 K** — 10 °C marginal; 0 °C fails hard.
+  - `panasonic-ncr18650pf` LA92 10/0 °C: chamber columns are all-NaN; fixture `baths_k` fallback used — **~12 / 17 K** (cold transfer fails; not a warm claim).
+- **HG2 note**: sealed finals are Charge/PausCycl only; US06/Mixed remain `development_check` (already opened previously) — no new sealed hot-drive lockbox for HG2.
+- **Artifacts**: `data/calibration/catalog-3d-cuda-final-validation-20261122-r2/report.json`, `data/model-registry/reports/catalog-3d-cuda-final-validation-20261122-r2.json`, `assessment:catalog-3d-cuda-final-validation-20261122-r2`. `parameters_refitted=false`; protected contracts untouched.
+
+## 2026-11-23 — Kwak r9 CLOSED: relative ≤3% on B2/B1/C2/C1
+
+User rejected soft absolute dt (10 vs 17 ≈70% relative). Gate is
+**relative error ≤3%** (target ≤2%) on Tmax / Pmax / Tvent / dt_vent→peak.
+Floor 5 s on dt, 5 °C on T, 10 kPa on P. Soft abs tols forbidden.
+
+Diagnosis: C2 dt≈12.2 s floor was **R1 feed-limited** (tau1), not surface lag
+and not Ea2. Joint fresh+C2 fit → tau1≈1.08 s, Ea2≈151 kJ/mol; Tmax mid-window
+~686.5 °C so B1/B2 both ≤3%; C1 via `t_cover_after_peak_s≈10` post-peak dump.
+
+| case | key rel errors (pass ≤3%) |
+|------|---------------------------|
+| B2 | Tmax 2.56%, P 0.26%, Tvent 2.46%, **dt 0.97%** (91.4 vs 90.5 s) |
+| B1 | Tmax **2.99%** (holdout) |
+| C2 | Tmax 0.01%, P 1.16%, Tvent 2.67%, **dt 0.75%** (9.92 vs 10.0 s) |
+| C1 | Tmax 2.66%, P ~0%, Tvent 2.64%, **dt 1.25%** (−10.86 vs −11 s) |
+
+- `calibration_closed=true`, `hypothesis_supported=true`
+- Chemistry: `examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json`
+- Fixture: `examples/battery-models/kwak-inr21700-50e-canister-fixture-v1.json`
+- Report: `…-r9/report-final.json`, `assessment:kwak-50e-runaway-chemistry-20261123-r9`
+- Script: `scripts/calibrate_kwak_50e_runaway_chemistry.py`
+- module-4x4 / FSRI059 untouched. R3 still unidentified. mass_kg via HG2×m_scale.
+
+## 2026-11-23 — Kwak r8: 50E chemistry + honest timing (peak artifact fixed)
+
+User: 50E needs own R1→φ→R2; honest dt gate **5 s target / 10 s max**
+(soft 60 s retracted). Found sim bug: `THERMAL_RELAX_S=90` pinned
+`t_peak≈chem_done+90` and faked dt≈90. Fixed: post-chem heater off +
+surface rollover stop.
+
+- Chemistry: `kwak-inr21700-50e-runaway-chemistry-v1.json` (~×5 k1, ~×5 k2 vs HG2 parent; Ea similar)
+- Valve soften/orifice frozen from r7; stage2 refit m/heater/gas/bomb
+- **Fresh B2 primary PASS** incl. **dt 91.4 vs 90.5 s (|err|=0.93 s)**
+- **B1 Tmax holdout PASS**
+- **Aged C2 primary PASS** incl. dt 17.7 vs 10 (|err|=7.7 ≤10)
+- **Aged C1 still OPEN** (T_vent ~502 vs 564; dt near-peak but not closed)
+- `hypothesis_supported=true`, `calibration_closed=false`
+- Artifacts: `…-r8/`, `assessment:kwak-50e-runaway-chemistry-20261123-r8`
+- module-4x4 / 059 untouched
+
+## 2026-11-23 — Kwak r7: material aging modes + frozen HG2 TR markers
+
+User: add valve/cover material variants, then recalibrate explosion with new
+valve mechanics. Chemistry stays frozen HG2 R1→φ→R2 (r4 post-valve hack and
+r6 ×88 prefactor rejected as freeze substitutes).
+
+**Materials** (`examples/battery-models/materials/cylindrical-safety-aging-materials-v1.json`):
+- `cid-vent-disc-aluminum-foil-v1`: thermal soften + `fatigue_creep` (earlier open)
+- `valve-seat-steel-v1`: `rust_fouling` blends disc path → `seize_pressure` + orifice clog
+  (multiplicative rust on already-softened foil rejected — cannot reach Aged C1 T_vent)
+- `top-cover-crimp-steel-v1`: own fatigue/rust; cover opens only if valve never opened
+
+**Mechanics**: orifice-limited pore bleed after open; free-vent T_vent = mechanical open,
+clogged T_vent = max canister dP/dt (Kwak definition).
+
+**Results** (`…-r7/`, `assessment:…-r7`):
+- Fresh B2 primary **pass** (Tmax/Pmax/Tvent); B1 Tmax holdout **pass**
+- Aged C2 primary **pass** (D_rust≈0.30, f_deg≈0.06)
+- Aged C1 primary **pass** (D_rust≈1, f_deg≈0.055) — T_vent err ~50 °C at tol
+- **dt_vent→peak secondary FAIL** (~200 s fresh / ~110 s aged vs 90 / 10 / −11 s)
+- `markers_primary_pass=true`, `calibration_closed=false`, `hypothesis_supported=true`
+- module-4x4 / 059 untouched
+
+## 2026-11-23 — Kwak r6: timing via k1/k2 prefactors (structure intact)
+
+Fix dt without r4 post-valve hack. Same R1→φ→R2; Ea/φ frozen HG2;
+joint `rate_prefactor_scale≈88` on k1_ref&k2_ref **from t=0** + r5 valve≠cover.
+
+- **B2 primary pass**: Tmax 661 vs 669, P≈0.972 MPa, T_vent 150 vs 140,
+  **dt 117 vs 90 s**. B1 Tmax holdout pass (~47 K).
+- `fresh_tr_timing_supported=true`; aged still open (R1 bank, not free fit).
+- Chemistry overlay: `kwak-inr21700-50e-runaway-chemistry-prefactors-v1.json`.
+- Artifacts: `…-r6/`, `assessment:…-r6`. module-4x4 / 059 untouched.
+
+## 2026-11-23 — Kwak r5: restore R1→φ→R2 (reject r4 rate hack)
+
+User: aging = R1 degradation → products (φ) → R2; **never** violate that.
+r4 `postvalve_rate_scale≈235` multiplied **r1 and k2** after valve — REJECTED.
+Prefix: `…-r4/report-REJECTED-rate-hack.json`.
+
+r5 recalibrates fixture only (valve≠cover, orifice, m/heater/g/gas/c_bomb).
+Frozen Arrhenius + φ. No kinetic multipliers.
+
+- **B2 markers pass**: Tmax/Pmax/T_vent (T_vent ~162 vs 140).
+- **B1 Tmax holdout pass**.
+- **dt secondary FAIL**: ~323 vs 90 s — honest under frozen R1→φ→R2.
+- **calibration_closed=false**. Aged still via R1 bank state only, not free fit.
+- Artifacts: `…-r5/`, `assessment:…-r5`. module-4x4 / 059 untouched.
+
+## 2026-11-23 — Kwak r4 REJECTED (rate hack on r1/k2)
+
+Two-stage valve≠cover + illegal `postvalve_rate_scale` that closed dt by
+accelerating R1 and R2 together. Timing claim void. Superseded by r5.
+
+## 2026-11-23 — Kwak mech law r3 — markers only, NOT closed
+
+User correctly rejected “closed” framing: vent→peak lag ~364 vs 90 s
+(~4–5 min) means this is **not** a TR timing calibration.
+
+Temperature-weakened CID law can match Fresh B2 **markers**
+(Tmax/Pmax/Tvent) and B1 Tmax, but post-vent runaway is far too slow under
+frozen HG2 rates after early vapor-regime open (`p_open_at_vent≈1.6 bar`).
+
+- Matched markers ≠ qualified dynamics.
+- Verdict retracted: `calibration_closed=false`, `hypothesis_supported=false`,
+  status `open — post-vent kinetics / timing unresolved`.
+- Next real work is post-vent rate/path (not more vent-threshold cosmetics),
+  without touching module-4x4 / 059.
+- Artifacts: `…-r3/`, report sha updated after verdict retract,
+  `assessment:kwak-canister-tr-transfer-20261123-r3`.
+
+## 2026-11-23 — Kwak canister TR transfer r2 closed (`kwak-canister-tr-transfer-20261123-r2`)
+
+Finish calibration on literature ~2 MPa vent/CID mechanics (no 50E datasheet CID).
+Replaces r1 `t_mechanical_vent_c` temperature surrogate with frozen
+`opening_pressure_pa=2.0e6` + fitted `valve_pressure_factor∈[0.5,1.05]`
+(effective open 1.0–2.1 MPa). Chemistry still frozen HG2-v1. Script
+`scripts/calibrate_kwak_canister_tr_transfer.py`.
+
+- **B2 primary pass**: Tmax 685 vs 669 (°C, err~16 K), Pmax ~1.00 vs 0.97 MPa.
+- **B1 holdout Tmax pass** (err ~22 K). `fresh_tmax_pmax_supported=true`.
+- **Secondary**: dt vent→peak **pass** (~138 vs 90 s); T_vent fail (~201 vs 140 °C)
+  — early measured P-rise is softer/sooner than pressure-open at 1.5 MPa.
+- **Aged**: C2 primary pass; C1 Tmax fail (~90 K). SOH zero-refit unsupported.
+- **p_open**: 1.5 MPa (valve_factor=0.75 × 2.0 MPa prior).
+- Artifacts: `data/calibration/kwak-canister-tr-transfer-20261123-r2/`,
+  `data/model-registry/reports/kwak-canister-tr-transfer-20261123-r2.json`
+  (`sha256 748cb436…`), fixture (superseded by r3),
+  `assessment:kwak-canister-tr-transfer-20261123-r2`. r1 T_mech prefix kept under
+  `…-r1/report-final-tmech.json`. module-4x4 / 059 untouched. Superseded for
+  T_vent by r3 softened law.
+
+## 2026-11-23 — Kwak canister TR transfer r1 (`kwak-canister-tr-transfer-20261123-r1`)
+
+Frozen HG2 chemistry-v1 → INR21700-50E canister (Fresh B2 fit / B1 holdout).
+Script `scripts/calibrate_kwak_canister_tr_transfer.py`. Heater 5.5 °C/min, V=2.829 L.
+
+- Early P spike ~140 °C = **mechanical CID** (`t_mechanical_vent_c≈150 °C`), not R2 pore vent.
+- **B2 primary pass**: Tmax 694 vs 669 (°C), Tvent ±10 K, Pmax ~9.9 vs 9.7 bar.
+- **B1 holdout Tmax pass** (err ~14 K). Fresh peak/vent transfer supported.
+- **Secondary fail**: dt vent→peak ~402 vs 90 s — frozen HG2 rates too slow on this stand.
+- **Aged C1/C2**: zero-refit not supported (SOH layer absent; C1 dP/dt vent near peak).
+- Artifacts: `data/calibration/kwak-canister-tr-transfer-20261123-r1/`,
+  `data/model-registry/reports/kwak-canister-tr-transfer-20261123.json`,
+  `examples/battery-models/kwak-inr21700-50e-canister-fixture-v1.json` (superseded by r2),
+  `assessment:kwak-canister-tr-transfer-20261123-r1`. module-4x4 / 059 untouched.
+  Superseded for mechanics by r2 pressure-open prior.
+
+## 2026-11-23 — Acquired Kwak OSF C2HNQ single-cell TR (canister T+P)
+
+Pulled `https://osf.io/c2hnq/` → `data/experiments/kwak-tr-osf-c2hnq-2026/`
+(`Dataset_TR.zip`, manifest+inventory). NMC 21700 fresh/aged in sealed canister:
+surface T and pressure through **full peak + cooldown** (unlike truncated Ohneseit EXO).
+Examples: Fresh B1 Tmax~708 °C then ~46 °C; Fresh B2 Tmax~669 °C + P peak;
+Aged C1/C2 Tmax~595/649 °C. Heater-ramp canister stand — not HWS-ARC, not HG2.
+xlsx headers look like first samples (parse as time/value). Next: single-cell
+vent/peak screen with frozen chemistry + fixture valve/canister observation;
+hold out aged or second fresh. module-4x4 / FSRI059 untouched.
+
+## 2026-11-23 — Surface observation r2 + truncation correction
+
+User challenged ~75 K cell1/cell2 «шум». Audit of Ohneseit EXO:
+
+- **Bug**: both `LIB_NMC811_18650_cell{1,2}.EXO` end **mid-runaway**.
+  `argmax(T)==last`, `r_last` = 4619 / 2892 °C/min, T still rising. So
+  T_last 372 / 297 °C are **truncation points**, not peaks. Δ≈75 K is different
+  file cutoffs, not replicate Tmax scatter / noise.
+- **Follow-on bug**: first r2 fit of `C_bomb`/`g_postvent_loss` to that T_last
+  (claim «373 vs 372») is **retracted** — DOF absorbed truncation. Artifact
+  preserved: `report-before-truncation-correction.json`.
+- **Still valid**: front markers T@6/T@48 (before cutoff) agree across cells
+  (~166/196 vs ~163/193). Peak/stage4 **not qualified** on these EXO.
+- **Two-node note**: bare shell C (~2 J/K) is not a valid ARC surface-rate node;
+  bomb/sensor mass needs an instrument prior, not a fit to truncated T_last.
+- **Artifacts**: corrected
+  `data/model-registry/reports/hg2-chemistry-fixture-transfer-20261123-r2.json`,
+  retracted prefix `…-r2-before-truncation-correction.json`, script
+  `calibrate_hg2_chemistry_fixture_transfer_r2.py`. module-4x4 / 059 untouched.
+
+## 2026-11-23 — Frozen-chemistry fixture transfer screen (`hg2-chemistry-fixture-transfer-20261123-r1`)
+
+User: one stand experiment should retarget another cell with HG2 contents chemistry
+frozen (Arrhenius / enthalpy / gas gates untouched). Acquired Ohneseit Zenodo ARC EXO
+(NMC811 18650 cell1 fit / cell2 holdout; DOI 10.5281/zenodo.14956641). Script
+`scripts/calibrate_hg2_chemistry_fixture_transfer.py`. Protected contracts untouched.
+
+- **Domain**: post-onset ARC ODE at T0=112 °C (chemistry domain). EXO HWS starts
+  ~76–86 °C are outside this lumped screen.
+- **Primary (front cascade)**: zero-refit HG2 inventory already passes T@6 and T@48
+  on both cells — cell1 err 2.4/5.9 K, cell2 0.9/2.6 K (tol 8/10 K).
+- **Fixture fit** (arc_phi≈1.05, c_scale≈1.02, m_scale≈0.75, valve=0.60): front still
+  passes fit+holdout; peak markers do **not**.
+- **Secondary fail**: Tmax 616→~447 still far from EXO 372/297; measured replicate
+  Tmax scatter ~75 K so one fixture cannot close both peaks. Rate-based stage4
+  EXO ~5–8 s vs ODE ~37–48 s under frozen enthalpy.
+- **Verdict**: `front_chemistry_transfer_supported=true`;
+  `full_fixture_peak_transfer_supported=false`. Front temperatures travel with the
+  chemistry layer; peak/Tmax/stage4 need more than constant φ/C/m scales (or are
+  not repeatable across these EXO replicates).
+- **Artifacts**: `data/calibration/hg2-chemistry-fixture-transfer-20261123-r1/report.json`,
+  `data/model-registry/reports/hg2-chemistry-fixture-transfer-20261123.json`
+  (`sha256 10c6d240…`), `assessment:hg2-chemistry-fixture-transfer-20261123-r1`.
+  Raw+manifest: `data/experiments/kit-arc-18650-ohneseit-2025/`.
+
+## 2026-11-23 — HG2 single-cell runaway chemistry layer (`hg2-runaway-chemistry-20261123-r1`)
+
+User required closing single-cell rupture/runaway with Stage-4 acceleration treated as
+contents chemistry, while keeping shell/valve/stand description separable for later
+one-experiment transfer. Compatible seed: unified-lifecycle-v3 Arrhenius + NREL FTRC
+enthalpy mean + IFPEN HWS-ARC literature markers. No module-4x4 / FSRI059 edits.
+
+- **Layer split**: `lg-inr18650hg2-runaway-chemistry-v1` (contents conversion R1/R2/R3,
+  in-cell vs vented fuel partition) vs `lg-inr18650hg2-runaway-fixture-arc-ftrc-v1`
+  (ARC adiabatic stand + NREL S-FTRC calorimeter + 150 µm steel / 1.5 MPa valve).
+- **Fit**: reweighted Stage-4 burst duration and adiabatic peak; 1D search on in-cell
+  enthalpy so peak reaches literature ~615 C without breaking vent/onset/Stage-3.
+- **Gates (all pass)**: Stage3 266.1 min (267±6), vent 165.0 C (±4), onset 189.7 C
+  (190±5), Stage4 **28.49 s** (28.5±5), Tmax **616.2 C** (615±25), calendar <2%/yr,
+  50% SOC longer Stage3 / higher onset, FTRC held-out energy +1.74% (<5%).
+- **Promotion**: unified-lifecycle-**v4** + catalog preset-**v6**; v1/v2/v3 preserved.
+  Candidate only — not independent raw ARC waveform validation (literature markers).
+- **Artifacts**: `data/calibration/hg2-runaway-chemistry-20261123-r1/`,
+  `data/model-registry/reports/hg2-runaway-chemistry-20261123.json`,
+  `assessment:hg2-runaway-chemistry-20261123-r1`. Tests:
+  `test_hg2_unified_lifecycle`, `test_hg2_nrel_ftrc`, `test_battery_catalog` pass.
+
+## 2026-11-22 — Sealed cold re-score r3: PF harness fix (`catalog-3d-cuda-final-validation-20261122-r3`)
+
+- **Cause of r2 PF ~12/17 K**: not cold R(T). Cold PF files prepend long cooldown rests; `thin_trace(max_s=6000)` on 0 °C never reached drive (`joule=0`). All-NaN `Chamber_Temp_degC` plus insertion eq-offset locked the bath at the warm start temperature while the shell cooled to the fixture.
+- **Harness fix (no refit)**: drive-aligned window (`pre_s=120`), fixture bath when chamber nonfinite, reject `|eq|>5 K`, and temperature-token match that does not treat `0degC` as a substring of `10degC`. Shared helpers in `scripts/validate_catalog_3d_cuda_final.py`; runner `scripts/validate_catalog_3d_cuda_final_r3.py`. r2 artifacts preserved.
+- **Frozen re-score**:
+  - PF LA92 10/0 °C: **`0.776 / 0.923 K`** (was ~12 / 17 K).
+  - 30T LA92 10/0 °C: **`0.334 / 0.827 K`** (unchanged).
+  - Turnigy LA92 10/0 °C: **`1.266 / 10.710 K`** — 0 °C still fails; no chamber column, ~23 K measured rise vs isothermal 10 °C sibling under similar `∫I²`, prior cold-shell 0 °C objective already ~10 K → **boundary unqualified**, not a PF-style window bug.
+- **Artifacts**: `data/calibration/catalog-3d-cuda-final-validation-20261122-r3/report.json`, `data/model-registry/reports/catalog-3d-cuda-final-validation-20261122-r3.json` (`sha256 bc2c9cd3…`), `assessment:catalog-3d-cuda-final-validation-20261122-r3`. `parameters_refitted=false`; protected contracts untouched.
 

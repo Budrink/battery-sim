@@ -2,15 +2,15 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "lg-e66",
-  "revision": "preset-v2",
+  "revision": "preset-v3",
   "provenance": {
     "status": "mixed",
-    "notes": "LG E66 65 Ah EV pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). 25 C 2-RC impedance from Borealis SP3/7JP3NM donor-cell characterization inside a Porsche Taycan module is reduced to an optimal DC-preserving 1-RC law (R_tot = 2.83 mOhm, R0_eff = 0.81 mOhm, R1_eff = 2.02 mOhm, alpha = 0.712402, tau = 73.33 s; 4.79 mV overpotential RMSE and +0.21% Joule error vs full 2-RC) with 6-knot multi-temperature log-response (-20..+40 C), 65 Ah nominal capacity and OCV midpoint. Single-cell physical dimensions, absolute heat capacity (950 J/K), pouch laminate and R1/R2 abuse kinetics are disclosed engineering proxy priors because the source tests the cell inside the vehicle module without cell teardown.",
+    "notes": "LG E66 65 Ah EV pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation and 7-knot R(SOC) table). 25 C 2-RC impedance from Borealis SP3/7JP3NM donor-cell characterization inside a Porsche Taycan module is reduced to an optimal DC-preserving 1-RC law (R_tot = 2.83 mOhm, R0_eff = 0.81 mOhm, R1_eff = 2.02 mOhm, alpha = 0.712402, tau = 73.33 s; 4.79 mV overpotential RMSE and +0.21% Joule error vs full 2-RC) with 6-knot multi-temperature log-response (-20..+40 C), 7-knot low-SOC impedance curve, measured 61.20 Ah C/20 capacity and OCV midpoint. Single-cell physical dimensions, absolute heat capacity (950 J/K), pouch laminate and R1/R2 abuse kinetics are disclosed engineering proxy priors because the source tests the cell inside the vehicle module without cell teardown.",
     "sources": [
       "examples/battery-models/lg-e66-electrical-v4.json#sha256=1e9d67dffb289fb15d61010759ed4345bc330cd8cd57e50ff9cc435f43638ae4",
       "examples/calibration/lg-e66-module-response-candidate-v2.json#sha256=47b93aee3005e7347e3ae4067eb0483f67eef5ef481aebc02df68a6dae6492bc",
-      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
-      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
       "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
     ]
   },
@@ -30,14 +30,7 @@
         1.0,
         25.0,
         25.0
-      ],
-      "bulk_connectivity": {
-        "kind": "directed_geometry",
-        "background_factor": 0.01,
-        "active_factor": 1.98,
-        "destroyed_background_factor": 1.0,
-        "destroyed_active_factor": 0.0
-      }
+      ]
     },
     "conversion": {
       "chemistry": "r1-r2-r3",
@@ -107,7 +100,38 @@
       ],
       "min_resistance_ohm": 0.00015,
       "max_resistance_ohm": 0.08,
-      "nominal_capacity_coulomb": 234000.0,
+      "soc_log_response": [
+        [
+          0.0,
+          0.168592
+        ],
+        [
+          0.05,
+          0.234425
+        ],
+        [
+          0.1,
+          0.189154
+        ],
+        [
+          0.2,
+          0.037697
+        ],
+        [
+          0.5,
+          -0.038933
+        ],
+        [
+          0.8,
+          -0.035595
+        ],
+        [
+          1.0,
+          0.016085
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 220332.24,
       "charge_acceptance_fraction": 0.0
     }
   },

@@ -123,6 +123,10 @@ def top_vent_law(fsri_preset: dict, area_m2: float, opening_pressure_pa: float, 
 
 def steel_cylinder_shell(fsri_preset: dict, wall_m: float, rho: float, cp: float, k: float, contact_h: float) -> dict:
     shell = copy.deepcopy(fsri_preset["shell"])
+    # Do not inherit FSRI post-burst `contents_connectivity_per_m2` (`background_conductance = 5 W/(m^2 K)`),
+    # which would override `contents_contact_h` on intact commercial cylinders; models with an explicitly
+    # calibrated state-dependent contact law (e.g. HG2) attach their own `contents_connectivity_per_m2`.
+    shell.pop("contents_connectivity_per_m2", None)
     shell.update(
         material_id="steel-can-prior",
         thickness_m=wall_m,
@@ -193,19 +197,21 @@ def build_presets() -> list[dict]:
     fsri_preset = load_json(fsri_preset_rel)
     fsri059_rel = "data/model-registry/records/86a5740ed243f02e84f00d3890330239cabb26c673d28b4a36950faa62675638.json"
     fsri059_record = load_json(fsri059_rel)
-    hg2_cuda_1rc_rel = "data/model-registry/reports/hg2-cuda-1rc-20261122.json"
-    cat7_cuda_1rc_rel = "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json"
-    cat7_laws_rel = "examples/battery-models/catalog-commercial-1rc-laws-v1.json"
-    cat7_cuda_1rc = load_json(cat7_cuda_1rc_rel)["models"]
+    hg2_cuda_1rc_rel = "data/model-registry/reports/hg2-cuda-1rc-peltier-20261122.json"
+    cat7_cuda_1rc_rel = "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json"
+    cat7_laws_rel = "examples/battery-models/catalog-commercial-1rc-laws-v2.json"
+    cat7_laws = load_json(cat7_laws_rel)["models"]
 
     entries = []
 
-    # 1. LG INR18650HG2 (3.0 Ah NMC/SiOx-graphite 18650) — full unified lifecycle preset-v4 (with 1-RC relaxation)
+    # 1. LG INR18650HG2 (3.0 Ah NMC/SiOx-graphite 18650) — full unified lifecycle preset-v5 (1-RC + Peltier)
     hg2_base_rel = "examples/battery-models/lg-inr18650hg2-v1.json"
     hg2_shell_rel = "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json"
     hg2_elec_rel = "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json"
     hg2_ftrc_rel = "examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json"
-    hg2_unified_rel = "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json"
+    hg2_unified_rel = "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v4.json"
+    hg2_runaway_chem_rel = "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json"
+    hg2_runaway_fix_rel = "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json"
     hg2_base = load_json(hg2_base_rel)
     hg2_shell = load_json(hg2_shell_rel)["parameters"]
     hg2_elec = load_json(hg2_elec_rel)["parameters"]
@@ -239,43 +245,50 @@ def build_presets() -> list[dict]:
     hg2_vents[0]["channel"]["damage_opening"]["valve"]["pressure_factor"] = float(
         hg2_unified["vent"]["valve_pressure_factor"]
     )
+    hg2_sources = [
+        f"{hg2_base_rel}#sha256={sha256(hg2_base_rel)}",
+        f"{hg2_shell_rel}#sha256={sha256(hg2_shell_rel)}",
+        f"{hg2_elec_rel}#sha256={sha256(hg2_elec_rel)}",
+        f"{hg2_ftrc_rel}#sha256={sha256(hg2_ftrc_rel)}",
+        f"{hg2_unified_rel}#sha256={sha256(hg2_unified_rel)}",
+        f"{hg2_runaway_chem_rel}#sha256={sha256(hg2_runaway_chem_rel)}",
+        f"{hg2_runaway_fix_rel}#sha256={sha256(hg2_runaway_fix_rel)}",
+        f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
+    ]
+    if (ROOT / hg2_cuda_1rc_rel).is_file():
+        hg2_sources.insert(5, f"{hg2_cuda_1rc_rel}#sha256={sha256(hg2_cuda_1rc_rel)}")
+
     entries.append({
         "label": "LG INR18650HG2 (18650, 3.0 Ah NMC)",
         "chemistry_family": "NMC811/SiOx-C",
         "nominal_capacity_ah": 3.0,
         "nominal_voltage_v": round(hg2_ocv, 3),
-        "qualification_summary": "Candidate (unified lifecycle + 3D CUDA 1-RC): 0.33 K mean RMSE & 14.4 mV V-RMSE across 28 McMaster/KIT cases + KIT aging + HWS-ARC + NREL 64.4kJ runaway.",
+        "qualification_summary": "Candidate (unified lifecycle v4 + runaway chemistry layer + 3D CUDA 1-RC + Peltier): HWS-ARC Stage4 ~28.5 s / ~616 C + NREL 64.4 kJ + 0.30 K electro-thermal.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "lg-inr18650hg2",
-            "revision": "preset-v4",
+            "revision": "preset-v6",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate). "
-                    "1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing "
-                    "(tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC matching symmetric KIT cycling calorimetry), "
-                    "verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA "
-                    "(0.332 K overall shell RMSE; 0.312 K vs 0.569 K DC-only on 20 dynamic drives; 15.5 mV vs 56.2 mV mid-SOC drive voltage RMSE; "
-                    "<0.44 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. "
+                    "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate, preset-v6). "
+                    "1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation and 5-knot SOC-dependent reversible Peltier entropy: "
+                    "R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC), "
+                    "dU_oc/dT(SOC) in +0.005..+0.222 mV/K from McMaster chamber shell response, verified across 28 McMaster dynamic drive cycles "
+                    "(UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.303 K overall 28-case RMSE, 0.244 K across 25 equilibrated fresh cases, "
+                    "0.266 K across 20 dynamic drives; US06 25 C improved from 0.652 K to 0.411 K, US06 40 C from 0.476 K to 0.249 K, Cap_1C 25 C from 0.320 K to 0.192 K; "
+                    "<0.40 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), "
+                    "7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. "
                     "2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), "
-                    "aged product conductivity ratio (0.05), ~0.55%/yr 25 C calendar storage fade, and temperature-gated SEI branch (inert at 25-45 C). "
-                    "3) Adiabatic HWS-ARC self-heating & venting: IFPEN/INERIS (doi:10.3390/wevj10040079) Stage 3 duration (~266 min vs 267 min), "
-                    "1.5 MPa safety-vent opening (~165 C), Stage 4 runaway onset (~191 C vs 190 C at 48 C/min), Stage 4 burst (~27.9 s vs 28.5 s) and ~610 C adiabatic peak. "
-                    "4) Full runaway calorimetry & casing: NREL BFD v2 (doi:10.1016/j.jpowsour.2024.234106) 150 um steel can without bottom vent, "
-                    "64.44 kJ total net runaway+fuel energy (+1.74% vs held-out Run104) and ~9.75 g vented gas+vapor. "
+                    "aged product conductivity ratio (0.05), room-temp calendar screen <2%/yr, and temperature-gated SEI branch (inert at 25-45 C). "
+                    "3) Runaway chemistry layer (contents conversion, separate from fixture): IFPEN/INERIS HWS-ARC Stage 3 ~266 min, "
+                    "vent ~165 C, Stage 4 onset ~190 C at 48 C/min, Stage 4 burst ~28.5 s, adiabatic peak ~616 C; 50% SOC onset shifts higher (held-out direction). "
+                    "4) Fixture/calorimetry: NREL BFD v2 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel (+1.74% vs held-out Run104). "
+                    "Valve 1.5 MPa gauge is mechanical fixture; gas routes are not universal material coefficients. "
                     "Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight."
                 ),
-                "sources": [
-                    f"{hg2_base_rel}#sha256={sha256(hg2_base_rel)}",
-                    f"{hg2_shell_rel}#sha256={sha256(hg2_shell_rel)}",
-                    f"{hg2_elec_rel}#sha256={sha256(hg2_elec_rel)}",
-                    f"{hg2_ftrc_rel}#sha256={sha256(hg2_ftrc_rel)}",
-                    f"{hg2_unified_rel}#sha256={sha256(hg2_unified_rel)}",
-                    f"{hg2_cuda_1rc_rel}#sha256={sha256(hg2_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": hg2_sources,
             },
             "geometry": {"kind": "cylinder", "dimensions_m": hg2_dims},
             "contents": {
@@ -293,7 +306,15 @@ def build_presets() -> list[dict]:
         },
     })
 
-    # 2. Panasonic NCR18650B (3.25 / 3.35 Ah NCA 18650)
+    def cat7_sources(*rels: str) -> list[str]:
+        out = [f"{r}#sha256={sha256(r)}" for r in rels]
+        out.append(f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}")
+        if (ROOT / cat7_cuda_1rc_rel).is_file():
+            out.append(f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}")
+        out.append(f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}")
+        return out
+
+    # 2. Panasonic NCR18650B (3.25 Ah nominal / 3.15 Ah C/20 NCA 18650)
     ncr_elec_rel = "examples/battery-models/panasonic-ncr18650b-fresh-electrical-v1.json"
     ncr_shell_rel = "examples/battery-models/panasonic-ncr18650b-shell-response-v1.json"
     ncr_aging_rel = "examples/battery-models/panasonic-ncr18650b-l214-aging-validated-v1.json"
@@ -305,39 +326,35 @@ def build_presets() -> list[dict]:
     ncr_k = math.exp(float(ncr_shell["parameters"][1]))
     ncr_c_jk = ncr_vol * ncr_cv
     ncr_ocv = open_circuit_mid_v(ncr_elec["soc"], ncr_elec["ocv_v"])
-    ncr_q_coul = 3.25 * 3600.0
-    ncr_elec_v2 = copy.deepcopy(cat7_cuda_1rc["panasonic-ncr18650b"]["electrical_v2"])
-    ncr_elec_v2.update(nominal_capacity_coulomb=ncr_q_coul, charge_acceptance_fraction=0.0)
+    ncr_q_nom_coul = 3.25 * 3600.0
+    ncr_elec_v3 = copy.deepcopy(cat7_laws["panasonic-ncr18650b"]["electrical"])
+    ncr_elec_v3["charge_acceptance_fraction"] = 0.0
     entries.append({
         "label": "Panasonic NCR18650B (18650, 3.25 Ah NCA)",
         "chemistry_family": "NCA/C",
         "nominal_capacity_ah": 3.25,
         "nominal_voltage_v": round(ncr_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): fresh RTP25 1-RC (87.9 mOhm DC, tau=77 s, 2.69 K check RMSE) + L03/L214/L217 aging; R1/R2 abuse proxy.",
+        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC)/R(T) on 3D CUDA): 15..45 C RTP 1-RC (0.84 K fit / 0.79 K check RMSE) + L03/L214/L217 aging; abuse proxy.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "panasonic-ncr18650b",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "Panasonic NCR18650B 18650 preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). "
-                    "Fresh 25 C 2-RC impedance from VVirtual RTP25 characterization is reduced to an optimal DC-preserving "
-                    "1-RC law (R_tot = 87.92 mOhm, R0_eff = 46.98 mOhm, R1_eff = 40.94 mOhm, alpha = 0.465656, tau = 77.01 s; "
-                    "3.06 mV overpotential RMSE and +0.14% Joule heat error vs full 2-RC, cutting RTP25 3D CUDA shell RMSE "
-                    "from 4.15 K to 2.69 K on held-out cell 2_010). Fixed-protocol capacity aging validated separately on L03/L214/L217. "
+                    "Panasonic NCR18650B 18650 preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
+                    "15..45 C RTP multi-temperature table, reversible Peltier entropy, and low-SOC impedance response). "
+                    "Fresh VVirtual RTP25 2-RC impedance is reduced to an optimal DC-preserving 1-RC law "
+                    "(R_tot = 87.92 mOhm, R0_eff = 46.98 mOhm, R1_eff = 40.94 mOhm, alpha = 0.465656, tau = 77.01 s) "
+                    "coupled with RTP15/25/35/45 temperature scaling, 5-knot Peltier dU_oc/dT(SOC), and monotone low-SOC "
+                    "impedance rise fitted strictly on unsealed cell 2_009, cutting 3D CUDA shell RMSE from 4.15 K (v1) "
+                    "and 2.69 K (v2) down to 0.79 K on held-out cell 2_010 (0.84 K on 2_009 fit) with physical 500 W/(m^2 K) "
+                    "contents-can contact and 1.0x radial conductivity. Fixed-protocol capacity aging validated separately on L03/L214/L217. "
                     "0.2 mm steel casing, high-temperature R1/R2 kinetics, volatile inventory and top vent rupture are "
                     "disclosed engineering/FSRI proxy priors, not measured NCR18650B abuse calorimetry."
                 ),
-                "sources": [
-                    f"{ncr_elec_rel}#sha256={sha256(ncr_elec_rel)}",
-                    f"{ncr_shell_rel}#sha256={sha256(ncr_shell_rel)}",
-                    f"{ncr_aging_rel}#sha256={sha256(ncr_aging_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(ncr_elec_rel, ncr_shell_rel, ncr_aging_rel),
             },
             "geometry": {"kind": "cylinder", "dimensions_m": ncr_dims},
             "contents": {
@@ -345,10 +362,9 @@ def build_presets() -> list[dict]:
                 "thermal": {
                     "heat_capacity_j_per_k": ncr_c_jk,
                     "conductivity_w_per_m_k": [ncr_k, ncr_k, 10.0 * ncr_k],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, ncr_vol, ncr_c_jk, ncr_q_coul * ncr_ocv),
-                "electrical": ncr_elec_v2,
+                "conversion": proxy_abuse_conversion(fsri_preset, ncr_vol, ncr_c_jk, ncr_q_nom_coul * ncr_ocv),
+                "electrical": ncr_elec_v3,
             },
             "shell": steel_cylinder_shell(fsri_preset, 0.0002, 7850.0, 500.0, 15.0, 500.0),
             "vents": top_vent_law(fsri_preset, math.pi * ncr_dims[0] ** 2, 1200000.0, 0.001),
@@ -366,37 +382,32 @@ def build_presets() -> list[dict]:
     pf_k = math.exp(float(pf_shell["parameters"][1]))
     pf_c_jk = pf_vol * pf_cv
     pf_ocv = open_circuit_mid_v(pf_elec_25["soc"], pf_elec_25["ocv_v"])
-    pf_q_coul = 2.9 * 3600.0
-    pf_elec_v2 = copy.deepcopy(cat7_cuda_1rc["panasonic-ncr18650pf"]["electrical_v2"])
-    pf_elec_v2.update(nominal_capacity_coulomb=pf_q_coul, charge_acceptance_fraction=0.0)
+    pf_q_nom_coul = 2.9 * 3600.0
+    pf_elec_v3 = copy.deepcopy(cat7_laws["panasonic-ncr18650pf"]["electrical"])
+    pf_elec_v3["charge_acceptance_fraction"] = 0.0
     entries.append({
         "label": "Panasonic NCR18650PF (18650, 2.9 Ah NCA)",
         "chemistry_family": "NCA/C",
         "nominal_capacity_ah": 2.9,
         "nominal_voltage_v": round(pf_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): -20..45 C 1-RC (56.3 mOhm DC, tau=30 s, 0.69 K mean 3D CUDA drive RMSE); R1/R2 abuse proxy.",
+        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): -20..45 C 1-RC (56.3 mOhm DC, tau=30 s, 0.23 K mean 3D CUDA drive RMSE); abuse proxy.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "panasonic-ncr18650pf",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "Panasonic NCR18650PF 2.9 Ah 18650 preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). "
+                    "Panasonic NCR18650PF 2.9 Ah 18650 preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
+                    "5-knot reversible Peltier entropy, and 7-knot R(SOC) table). "
                     "25 C 1-RC impedance (R0 = 31.79 mOhm, R1 = 24.53 mOhm, R_tot = 56.32 mOhm, alpha = 0.435490, tau = 30.0 s), "
-                    "6-knot multi-temperature log-response (-20..+45 C), contents heat capacity and radial conductivity come from "
-                    "McMaster PF characterization and measured-chamber 3D CUDA drive replay (mean RMSE improved from 0.966 K R0-only "
-                    "to 0.687 K across US06/HWFTa/HWFTb/UDDS/NN). "
+                    "6-knot multi-temperature log-response (-20..+45 C), entropic dU_oc/dT(SOC), physical 500 W/(m^2 K) shell contact "
+                    "and 1.0x radial conductivity come from McMaster PF characterization and measured-chamber 3D CUDA drive replay "
+                    "(mean shell RMSE improved from 0.967 K R0-only and 0.687 K v2 to 0.227 K across US06/HWFTa/HWFTb/UDDS/NN). "
                     "No aging series or PF abuse calorimetry is in the catalog; R1/R2/volatile and vent parameters are disclosed proxy priors."
                 ),
-                "sources": [
-                    f"{pf_elec_rel}#sha256={sha256(pf_elec_rel)}",
-                    f"{pf_shell_rel}#sha256={sha256(pf_shell_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(pf_elec_rel, pf_shell_rel),
             },
             "geometry": {"kind": "cylinder", "dimensions_m": pf_dims},
             "contents": {
@@ -404,10 +415,9 @@ def build_presets() -> list[dict]:
                 "thermal": {
                     "heat_capacity_j_per_k": pf_c_jk,
                     "conductivity_w_per_m_k": [pf_k, pf_k, 10.0 * pf_k],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, pf_vol, pf_c_jk, pf_q_coul * pf_ocv),
-                "electrical": pf_elec_v2,
+                "conversion": proxy_abuse_conversion(fsri_preset, pf_vol, pf_c_jk, pf_q_nom_coul * pf_ocv),
+                "electrical": pf_elec_v3,
             },
             "shell": steel_cylinder_shell(fsri_preset, 0.0002, 7850.0, 500.0, 15.0, 500.0),
             "vents": top_vent_law(fsri_preset, math.pi * pf_dims[0] ** 2, 1200000.0, 0.001),
@@ -426,38 +436,33 @@ def build_presets() -> list[dict]:
     s30t_k = math.exp(float(s30t_shell["thermal_parameters"][1]))
     s30t_c_jk = s30t_vol * s30t_cv
     s30t_ocv = open_circuit_mid_v(s30t_elec["soc"], s30t_elec["ocv_reference_v"])
-    s30t_q_coul = 3.0 * 3600.0
-    s30t_elec_v2 = copy.deepcopy(cat7_cuda_1rc["samsung-inr21700-30t"]["electrical_v2"])
-    s30t_elec_v2.update(nominal_capacity_coulomb=s30t_q_coul, charge_acceptance_fraction=0.0)
+    s30t_q_nom_coul = 3.0 * 3600.0
+    s30t_elec_v3 = copy.deepcopy(cat7_laws["samsung-inr21700-30t"]["electrical"])
+    s30t_elec_v3["charge_acceptance_fraction"] = 0.0
     entries.append({
         "label": "Samsung INR21700-30T (21700, 3.0 Ah High-Power)",
         "chemistry_family": "NCA-NMC/Si-C",
         "nominal_capacity_ah": 3.0,
         "nominal_voltage_v": round(s30t_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): -10..40 C 1-RC (16.8 mOhm DC, tau=20.5 s, 0.56 K 3D CUDA RMSE) + validated 2.8C aging; R1/R2 abuse proxy.",
+        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): -10..40 C 1-RC (16.8 mOhm DC, tau=20.5 s, ~0.31 K 3D CUDA RMSE) + validated 2.8C aging; abuse proxy.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "samsung-inr21700-30t",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "Samsung INR21700-30T 3.0 Ah 21700 cylinder preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). "
+                    "Samsung INR21700-30T 3.0 Ah 21700 cylinder preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
+                    "5-knot reversible Peltier entropy, and 7-knot R(SOC) table). "
                     "Low internal 1-RC impedance (R0 = 9.23 mOhm, R1 = 7.54 mOhm, R_tot = 16.77 mOhm, alpha = 0.449412, tau = 20.53 s), "
-                    "6-knot multi-temperature log-response (-10..+40 C), and 21700 contents heat capacity/radial conductivity come from "
-                    "McMaster characterization, cutting 6-case 3D CUDA thermal RMSE from 0.966 K (R0-only) to 0.563 K (US06: 1.97 K -> 0.94 K, "
-                    "UDDS: 0.41 K -> 0.28 K). 2.8C CC fast-charge capacity aging passed independent second-cell validation. "
+                    "6-knot multi-temperature log-response (-10..+40 C), entropic dU_oc/dT(SOC), physical 550 W/(m^2 K) shell contact "
+                    "and 1.0x radial conductivity come from McMaster characterization, cutting 6-case 3D CUDA thermal RMSE from "
+                    "0.966 K (R0-only) and 0.563 K (v2) to ~0.31 K (US06: 1.97 K -> 0.40 K, UDDS: 0.41 K -> 0.17 K). "
+                    "2.8C CC fast-charge capacity aging passed independent second-cell validation. "
                     "0.2 mm steel shell, R1/R2 runaway kinetics and top vent rupture are volume-scaled proxy priors, not measured 30T abuse calorimetry."
                 ),
-                "sources": [
-                    f"{s30t_elec_rel}#sha256={sha256(s30t_elec_rel)}",
-                    f"{s30t_shell_rel}#sha256={sha256(s30t_shell_rel)}",
-                    f"{s30t_aging_rel}#sha256={sha256(s30t_aging_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(s30t_elec_rel, s30t_shell_rel, s30t_aging_rel),
             },
             "geometry": {"kind": "cylinder", "dimensions_m": s30t_dims},
             "contents": {
@@ -465,10 +470,9 @@ def build_presets() -> list[dict]:
                 "thermal": {
                     "heat_capacity_j_per_k": s30t_c_jk,
                     "conductivity_w_per_m_k": [s30t_k, s30t_k, 12.0 * s30t_k],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, s30t_vol, s30t_c_jk, s30t_q_coul * s30t_ocv),
-                "electrical": s30t_elec_v2,
+                "conversion": proxy_abuse_conversion(fsri_preset, s30t_vol, s30t_c_jk, s30t_q_nom_coul * s30t_ocv),
+                "electrical": s30t_elec_v3,
             },
             "shell": steel_cylinder_shell(fsri_preset, 0.0002, 7850.0, 500.0, 15.0, 550.0),
             "vents": top_vent_law(fsri_preset, math.pi * s30t_dims[0] ** 2, 1200000.0, 0.0012),
@@ -487,10 +491,10 @@ def build_presets() -> list[dict]:
     a123_k = float(a123_shell["contents_conductivity_w_m_k"])
     a123_c_jk = a123_vol * a123_cv
     a123_ocv = open_circuit_mid_v(a123_elec["soc"], a123_elec["ocv_v"])
-    a123_q_coul = 2.5 * 3600.0
-    a123_elec_v2 = copy.deepcopy(cat7_cuda_1rc["a123-anr26650m1-b"]["electrical_v2"])
-    a123_elec_v2.update(nominal_capacity_coulomb=a123_q_coul, charge_acceptance_fraction=0.0)
-    a123_conv = proxy_abuse_conversion(fsri_preset, a123_vol, a123_c_jk, a123_q_coul * a123_ocv, net_heat_scale=0.55)
+    a123_q_nom_coul = 2.5 * 3600.0
+    a123_elec_v3 = copy.deepcopy(cat7_laws["a123-anr26650m1-b"]["electrical"])
+    a123_elec_v3["charge_acceptance_fraction"] = 0.0
+    a123_conv = proxy_abuse_conversion(fsri_preset, a123_vol, a123_c_jk, a123_q_nom_coul * a123_ocv, net_heat_scale=0.55)
     a123_conv["degradation_reference_k"] = 430.0
     a123_conv["reaction_reference_k"] = 480.0
     entries.append({
@@ -498,31 +502,25 @@ def build_presets() -> list[dict]:
         "chemistry_family": "LFP/C",
         "nominal_capacity_ah": 2.5,
         "nominal_voltage_v": round(a123_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): fresh 1-RC (42.5 mOhm DC, R0_eff=5.8 mOhm, tau=70.4 s, 0.36 K 3D CUDA RMSE) + WLTP aging; LFP abuse proxy.",
+        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): fresh 1-RC (42.5 mOhm DC, tau=70.4 s, ~0.13 K 3D CUDA RMSE) + WLTP aging; LFP abuse proxy.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "a123-anr26650m1-b",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "A123 ANR26650M1-B 2.5 Ah LFP 26650 cylinder preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). "
+                    "A123 ANR26650M1-B 2.5 Ah LFP 26650 cylinder preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
+                    "5-knot LFP Peltier entropy, and 7-knot R(SOC) table). "
                     "25 C 2-RC impedance from Borealis 23MFNE characterization is reduced to an optimal DC-preserving 1-RC law "
-                    "(R_tot = 42.47 mOhm, R0_eff = 5.80 mOhm, R1_eff = 36.67 mOhm, alpha = 0.863431, tau = 70.37 s; +0.006% Joule "
-                    "heat discrepancy vs full 2-RC, recovering the 86% diffusive LFP polarization heat missed by R0-only and improving "
-                    "3D CUDA shell RMSE across HPPC/Cap_1Ca/Cap_1Cb to 0.105-0.501 K); WLTP aging retained separately. "
+                    "(R_tot = 42.47 mOhm, R0_eff = 5.80 mOhm, R1_eff = 36.67 mOhm, alpha = 0.863431, tau = 70.37 s) with physical "
+                    "550 W/(m^2 K) shell contact and 1.0x radial conductivity, cutting 3D CUDA shell RMSE across Cap_1Ca/Cap_1Cb/HPPC "
+                    "from 1.59 K (R0-only) and 0.49 K (v2) down to ~0.14 K; WLTP aging retained separately. "
                     "High-temperature R1/R2 parameters use a disclosed conservative lower-specific-heat LFP proxy prior, "
                     "not a measured ANR26650M1-B ARC/FTRC test."
                 ),
-                "sources": [
-                    f"{a123_elec_rel}#sha256={sha256(a123_elec_rel)}",
-                    f"{a123_shell_rel}#sha256={sha256(a123_shell_rel)}",
-                    f"{a123_aging_rel}#sha256={sha256(a123_aging_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(a123_elec_rel, a123_shell_rel, a123_aging_rel),
             },
             "geometry": {"kind": "cylinder", "dimensions_m": a123_dims},
             "contents": {
@@ -530,10 +528,9 @@ def build_presets() -> list[dict]:
                 "thermal": {
                     "heat_capacity_j_per_k": a123_c_jk,
                     "conductivity_w_per_m_k": [a123_k, a123_k, 8.0 * a123_k],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
                 },
                 "conversion": a123_conv,
-                "electrical": a123_elec_v2,
+                "electrical": a123_elec_v3,
             },
             "shell": steel_cylinder_shell(fsri_preset, 0.00025, 7850.0, 500.0, 15.0, 550.0),
             "vents": top_vent_law(fsri_preset, math.pi * a123_dims[0] ** 2, 1500000.0, 0.0015),
@@ -551,41 +548,35 @@ def build_presets() -> list[dict]:
     kokam_dims = [0.00535 - 2 * kokam_wall, 0.0335 - 2 * kokam_wall, 0.059 - 2 * kokam_wall]
     kokam_vol = math.prod(kokam_dims)
     kokam_c_jk = kokam_vol * float(kokam_shell["contents_volumetric_capacity_j_m3_k"])
-    kokam_kx = max(0.25, float(kokam_shell["contents_conductivity_w_m_k"]))
+    kokam_kx = max(0.05, float(kokam_shell["contents_conductivity_w_m_k"]))
     kokam_ocv = open_circuit_mid_v(kokam_elec["soc"], kokam_elec["ocv_v"])
-    kokam_q_coul = 0.74 * 3600.0
-    kokam_elec_v2 = copy.deepcopy(cat7_cuda_1rc["kokam-slpb533459h4"]["electrical_v2"])
-    kokam_elec_v2.update(nominal_capacity_coulomb=kokam_q_coul, charge_acceptance_fraction=0.0)
+    kokam_q_nom_coul = 0.74 * 3600.0
+    kokam_elec_v3 = copy.deepcopy(cat7_laws["kokam-slpb533459h4"]["electrical"])
+    kokam_elec_v3["charge_acceptance_fraction"] = 0.0
     entries.append({
         "label": "Kokam SLPB533459H4 (Pouch, 0.74 Ah)",
         "chemistry_family": "LCO-NMC/C",
         "nominal_capacity_ah": 0.74,
         "nominal_voltage_v": round(kokam_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): 40 C 1-RC (48.8 mOhm DC, tau=300 s, 0.41 K 3D CUDA RMSE) + validated Artemis aging; pouch/abuse proxy.",
+        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): 40 C 1-RC (48.8 mOhm DC, tau=300 s, 0.21 K 3D CUDA RMSE) + validated Artemis aging; pouch/abuse proxy.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "kokam-slpb533459h4",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation; "
-                    "represented as rectangular pouch prism 5.15 x 33.3 x 58.8 mm contents inside 0.1 mm laminate casing "
-                    "per manufacturer 5.35 x 33.5 x 59 mm datasheet). "
+                    "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
+                    "5-knot reversible Peltier entropy, and 7-knot R(SOC) table; represented as rectangular pouch prism "
+                    "5.15 x 33.3 x 58.8 mm contents inside 0.1 mm laminate casing per manufacturer 5.35 x 33.5 x 59 mm datasheet). "
                     "40 C 1-RC impedance (R0 = 27.05 mOhm, R1 = 21.73 mOhm, R_tot = 48.78 mOhm, alpha = 0.445472, tau = 300.0 s), "
-                    "OCV and volumetric heat capacity come from Oxford Battery Degradation Dataset 1 (verified on 3D CUDA across "
-                    "Cell1/Cell2/Cell6/Cell7/ExampleDC_C1 with 0.408 K mean RMSE); Artemis protocol capacity aging passed independent validation. "
+                    "OCV, dU_oc/dT(SOC), and volumetric heat capacity come from Oxford Battery Degradation Dataset 1 "
+                    "(verified on 3D CUDA across Cell1/Cell2/Cell6/Cell7/ExampleDC_C1 with 0.210 K mean RMSE, Cell1/Cell2 down to 0.15 K); "
+                    "Artemis protocol capacity aging passed independent validation. "
                     "Laminate shell rupture and R1/R2 thermal-runaway kinetics are disclosed proxy priors."
                 ),
-                "sources": [
-                    f"{kokam_elec_rel}#sha256={sha256(kokam_elec_rel)}",
-                    f"{kokam_shell_rel}#sha256={sha256(kokam_shell_rel)}",
-                    f"{kokam_aging_rel}#sha256={sha256(kokam_aging_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(kokam_elec_rel, kokam_shell_rel, kokam_aging_rel),
             },
             "geometry": {"kind": "prismatic", "dimensions_m": kokam_dims},
             "contents": {
@@ -593,73 +584,77 @@ def build_presets() -> list[dict]:
                 "thermal": {
                     "heat_capacity_j_per_k": kokam_c_jk,
                     "conductivity_w_per_m_k": [kokam_kx, 15.0, 15.0],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, kokam_vol, kokam_c_jk, kokam_q_coul * kokam_ocv),
-                "electrical": kokam_elec_v2,
+                "conversion": proxy_abuse_conversion(fsri_preset, kokam_vol, kokam_c_jk, kokam_q_nom_coul * kokam_ocv),
+                "electrical": kokam_elec_v3,
             },
             "shell": pouch_laminate_shell(fsri_preset, kokam_wall, 1800.0, 1000.0, 0.5, 400.0),
             "vents": top_vent_law(fsri_preset, kokam_dims[0] * kokam_dims[1], 250000.0, 0.0),
         },
     })
 
-    # 7. Turnigy Graphene 5000mAh 65C (5.0 Ah high-rate pouch)
+    # 7. Turnigy Graphene 5000mAh 65C (5.0 Ah nominal / 4.72 Ah C/20 high-rate pouch)
     turn_elec_rel = "examples/battery-models/turnigy-graphene-5000mah-65c-warm-electrical-validated-v1.json"
     turn_shell_rel = "examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json"
     turn_elec = load_json(turn_elec_rel)["parameters"]["25 degC"]
     turn_shell = load_json(turn_shell_rel)["parameters"]
-    # Fitted total core heat capacity exp(p0) = 105.4 J/K; single-cell dimensions are unmeasured in Mendeley v1,
-    # so use a disclosed proxy single-pouch envelope (9.0 x 44.0 x 135.0 mm contents) matching ~105.4 J/K.
+    # Fitted total core heat capacity exp(p0) = 105.40 J/K, through-plane conductance G_through = exp(p1) = 0.03167 W/K,
+    # and pouch film heat capacity C_film = exp(p3) = 8.981 J/K from the warm slab shell fit.
+    # Single-cell dimensions are unmeasured in Mendeley v1, so map those exact identified lumped conductances/capacities
+    # onto the disclosed 9.0 x 44.0 x 135.0 mm single-pouch prism (`k_x = G_through * dx / (4 * A_broad)`).
     turn_wall = 0.00015
     turn_dims = [0.009, 0.044, 0.135]
     turn_vol = math.prod(turn_dims)
     turn_c_jk = math.exp(float(turn_shell["parameters"][0]))
+    turn_g_through = math.exp(float(turn_shell["parameters"][1]))
+    turn_kx = round(turn_g_through * turn_dims[0] / (4.0 * turn_dims[1] * turn_dims[2]), 8)
+    turn_c_film = math.exp(float(turn_shell["parameters"][3]))
+    turn_shell_vol = 2.0 * turn_wall * (
+        turn_dims[1] * turn_dims[2] + turn_dims[0] * turn_dims[2] + turn_dims[0] * turn_dims[1]
+    )
+    turn_shell_cp = round(turn_c_film / (1800.0 * turn_shell_vol), 4)
     turn_ocv = open_circuit_mid_v(turn_elec["soc"], turn_elec["ocv_v"])
-    turn_q_coul = 5.0 * 3600.0
-    turn_elec_v2 = copy.deepcopy(cat7_cuda_1rc["turnigy-graphene-5000mah-65c"]["electrical_v2"])
-    turn_elec_v2.update(nominal_capacity_coulomb=turn_q_coul, charge_acceptance_fraction=0.0)
+    turn_q_nom_coul = 5.0 * 3600.0
+    turn_elec_v3 = copy.deepcopy(cat7_laws["turnigy-graphene-5000mah-65c"]["electrical"])
+    turn_elec_v3["charge_acceptance_fraction"] = 0.0
     entries.append({
         "label": "Turnigy Graphene 5000mAh 65C (Pouch, 5.0 Ah)",
         "chemistry_family": "LCO-NMC/Graphene-C",
         "nominal_capacity_ah": 5.0,
         "nominal_voltage_v": round(turn_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): 25/40 C 1-RC (4.29 mOhm DC, tau=4.31 s, 0.72 K 3D CUDA RMSE, 5.7-7.7 mV V-RMSE); envelope/abuse proxy.",
+        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): 25/40 C 1-RC (4.29 mOhm DC, tau=4.31 s, ~0.24 K 3D CUDA RMSE, 5.7-7.7 mV V-RMSE); envelope/abuse proxy.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "turnigy-graphene-5000mah-65c",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). "
+                    "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
+                    "5-knot reversible Peltier entropy, 7-knot R(SOC) table, and exact slab through-plane/film thermal mapping). "
                     "25/40 C ultra-low 1-RC impedance (R0 = 1.56 mOhm, R1 = 2.72 mOhm, R_tot = 4.29 mOhm, alpha = 0.635194, "
-                    "tau = 4.31 s, temperature log-slope -0.0395/K) passed whole-drive electrical validation (5.7-7.7 mV RMSE) "
-                    "and cut 5-case 3D CUDA thermal RMSE from 1.062 K (R0-only) to 0.722 K; total contents heat capacity (105.4 J/K) "
-                    "comes from the warm slab shell fit. Because Mendeley 4fx8cjprxm.1 does not measure single-cell dimensions "
-                    "(published specs are 3S packs), the 9 x 44 x 135 mm pouch prism, laminate casing and R1/R2 abuse kinetics "
-                    "are disclosed engineering proxies."
+                    "tau = 4.31 s, temperature log-slope -0.0395/K, measured C/20 capacity 4.718 Ah) passed whole-drive electrical "
+                    "validation (5.7-7.7 mV RMSE) and cut 6-case 25/40 C 3D CUDA thermal RMSE from 1.06 K (R0-only) and 0.72 K (v2) "
+                    "down to ~0.24 K (Dis_0p5C: 0.14 K, US06: 0.23 K, Mixed2/3: 0.17 K, Dis_2C_40C: 0.19 K) with zero newly fitted "
+                    "parameters once core capacity (105.4 J/K), through-plane conductance (0.0317 W/K), and laminate film capacity (8.98 J/K) "
+                    "from turnigy-graphene-5000mah-65c-shell-response-v1 are mapped consistently onto the 3D pouch prism. "
+                    "Because Mendeley 4fx8cjprxm.1 does not measure single-cell dimensions (published specs are 3S packs), "
+                    "the 9 x 44 x 135 mm pouch prism, laminate rupture and R1/R2 abuse kinetics are disclosed engineering proxies."
                 ),
-                "sources": [
-                    f"{turn_elec_rel}#sha256={sha256(turn_elec_rel)}",
-                    f"{turn_shell_rel}#sha256={sha256(turn_shell_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(turn_elec_rel, turn_shell_rel),
             },
             "geometry": {"kind": "prismatic", "dimensions_m": turn_dims},
             "contents": {
                 "material_id": "turnigy-graphene-5ah-pouch",
                 "thermal": {
                     "heat_capacity_j_per_k": turn_c_jk,
-                    "conductivity_w_per_m_k": [0.8, 20.0, 20.0],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
+                    "conductivity_w_per_m_k": [turn_kx, 20.0, 20.0],
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, turn_vol, turn_c_jk, turn_q_coul * turn_ocv),
-                "electrical": turn_elec_v2,
+                "conversion": proxy_abuse_conversion(fsri_preset, turn_vol, turn_c_jk, turn_q_nom_coul * turn_ocv),
+                "electrical": turn_elec_v3,
             },
-            "shell": pouch_laminate_shell(fsri_preset, turn_wall, 1800.0, 1000.0, 0.5, 450.0),
+            "shell": pouch_laminate_shell(fsri_preset, turn_wall, 1800.0, turn_shell_cp, 0.5, 450.0),
             "vents": top_vent_law(fsri_preset, turn_dims[0] * turn_dims[1], 250000.0, 0.0),
         },
     })
@@ -674,38 +669,32 @@ def build_presets() -> list[dict]:
     e66_vol = math.prod(e66_dims)
     e66_c_jk = 950.0
     e66_ocv = open_circuit_mid_v(e66_elec["soc"], e66_elec["ocv_v"])
-    e66_q_coul = 65.0 * 3600.0
-    e66_elec_v2 = copy.deepcopy(cat7_cuda_1rc["lg-e66"]["electrical_v2"])
-    e66_elec_v2.update(nominal_capacity_coulomb=e66_q_coul, charge_acceptance_fraction=0.0)
+    e66_q_nom_coul = 65.0 * 3600.0
+    e66_elec_v3 = copy.deepcopy(cat7_laws["lg-e66"]["electrical"])
+    e66_elec_v3["charge_acceptance_fraction"] = 0.0
     entries.append({
         "label": "LG E66 EV Pouch (Taycan donor, 65 Ah NMC)",
         "chemistry_family": "NMC/C",
         "nominal_capacity_ah": 65.0,
         "nominal_voltage_v": round(e66_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + 3D CUDA): -20..40 C 65 Ah 1-RC (2.83 mOhm DC, R0_eff=0.81 mOhm, tau=73.3 s, 4.8 mV vs 2-RC); geometry/C/abuse proxies.",
+        "qualification_summary": "Candidate (1-RC + R(SOC)/R(T) on 3D CUDA): -20..40 C 65 Ah 1-RC (2.83 mOhm DC, R0_eff=0.81 mOhm, tau=73.3 s, 4.8 mV vs 2-RC); geometry/C/abuse proxies.",
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "lg-e66",
-            "revision": "preset-v2",
+            "revision": "preset-v3",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "LG E66 65 Ah EV pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). "
+                    "LG E66 65 Ah EV pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation and 7-knot R(SOC) table). "
                     "25 C 2-RC impedance from Borealis SP3/7JP3NM donor-cell characterization inside a Porsche Taycan module "
                     "is reduced to an optimal DC-preserving 1-RC law (R_tot = 2.83 mOhm, R0_eff = 0.81 mOhm, R1_eff = 2.02 mOhm, "
                     "alpha = 0.712402, tau = 73.33 s; 4.79 mV overpotential RMSE and +0.21% Joule error vs full 2-RC) with "
-                    "6-knot multi-temperature log-response (-20..+40 C), 65 Ah nominal capacity and OCV midpoint. "
-                    "Single-cell physical dimensions, absolute heat capacity (950 J/K), pouch laminate and R1/R2 abuse kinetics "
-                    "are disclosed engineering proxy priors because the source tests the cell inside the vehicle module without cell teardown."
+                    "6-knot multi-temperature log-response (-20..+40 C), 7-knot low-SOC impedance curve, measured 61.20 Ah C/20 capacity "
+                    "and OCV midpoint. Single-cell physical dimensions, absolute heat capacity (950 J/K), pouch laminate and R1/R2 abuse "
+                    "kinetics are disclosed engineering proxy priors because the source tests the cell inside the vehicle module without cell teardown."
                 ),
-                "sources": [
-                    f"{e66_elec_rel}#sha256={sha256(e66_elec_rel)}",
-                    f"{e66_mod_rel}#sha256={sha256(e66_mod_rel)}",
-                    f"{cat7_laws_rel}#sha256={sha256(cat7_laws_rel)}",
-                    f"{cat7_cuda_1rc_rel}#sha256={sha256(cat7_cuda_1rc_rel)}",
-                    f"{fsri_preset_rel}#sha256={sha256(fsri_preset_rel)}",
-                ],
+                "sources": cat7_sources(e66_elec_rel, e66_mod_rel),
             },
             "geometry": {"kind": "prismatic", "dimensions_m": e66_dims},
             "contents": {
@@ -713,10 +702,9 @@ def build_presets() -> list[dict]:
                 "thermal": {
                     "heat_capacity_j_per_k": e66_c_jk,
                     "conductivity_w_per_m_k": [1.0, 25.0, 25.0],
-                    "bulk_connectivity": copy.deepcopy(fsri_preset["thermal"]["bulk_connectivity"]),
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, e66_vol, e66_c_jk, e66_q_coul * e66_ocv),
-                "electrical": e66_elec_v2,
+                "conversion": proxy_abuse_conversion(fsri_preset, e66_vol, e66_c_jk, e66_q_nom_coul * e66_ocv),
+                "electrical": e66_elec_v3,
             },
             "shell": pouch_laminate_shell(fsri_preset, e66_wall, 1800.0, 1000.0, 0.5, 500.0),
             "vents": top_vent_law(fsri_preset, e66_dims[0] * e66_dims[1], 220000.0, 0.0),

@@ -77,13 +77,23 @@ class BatteryCatalogTests(unittest.TestCase):
             elec = model["contents"]["electrical"]
             if row["id"] == "fsri30-18650-selfheat059":
                 self.assertEqual(model["revision"], "preset-v1")
+            elif row["id"] == "lg-inr18650hg2":
+                self.assertEqual(model["revision"], "preset-v6")
+                self.assertIn("polarization_resistance_fraction", elec)
+                self.assertIn("polarization_tau_s", elec)
+                self.assertIn("entropic_soc_response", elec)
+                self.assertEqual(len(elec["entropic_soc_response"]), 5)
             else:
-                self.assertIn(model["revision"], ("preset-v2", "preset-v4"))
+                self.assertEqual(model["revision"], "preset-v3")
                 self.assertIn("polarization_resistance_fraction", elec)
                 self.assertIn("polarization_tau_s", elec)
                 self.assertGreater(elec["polarization_resistance_fraction"], 0.0)
                 self.assertLess(elec["polarization_resistance_fraction"], 1.0)
                 self.assertGreater(elec["polarization_tau_s"], 0.0)
+                self.assertIn("soc_log_response", elec)
+                self.assertGreaterEqual(len(elec["soc_log_response"]), 2)
+                if row["id"] != "lg-e66":
+                    self.assertIn("entropic_soc_response", elec)
 
     def test_exporter_is_deterministic(self):
         before = {p.name: p.read_bytes() for p in sorted(CATALOG_DIR.glob("*.json"))}

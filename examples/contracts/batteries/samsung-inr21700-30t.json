@@ -2,16 +2,16 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "samsung-inr21700-30t",
-  "revision": "preset-v2",
+  "revision": "preset-v3",
   "provenance": {
     "status": "mixed",
-    "notes": "Samsung INR21700-30T 3.0 Ah 21700 cylinder preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). Low internal 1-RC impedance (R0 = 9.23 mOhm, R1 = 7.54 mOhm, R_tot = 16.77 mOhm, alpha = 0.449412, tau = 20.53 s), 6-knot multi-temperature log-response (-10..+40 C), and 21700 contents heat capacity/radial conductivity come from McMaster characterization, cutting 6-case 3D CUDA thermal RMSE from 0.966 K (R0-only) to 0.563 K (US06: 1.97 K -> 0.94 K, UDDS: 0.41 K -> 0.28 K). 2.8C CC fast-charge capacity aging passed independent second-cell validation. 0.2 mm steel shell, R1/R2 runaway kinetics and top vent rupture are volume-scaled proxy priors, not measured 30T abuse calorimetry.",
+    "notes": "Samsung INR21700-30T 3.0 Ah 21700 cylinder preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 5-knot reversible Peltier entropy, and 7-knot R(SOC) table). Low internal 1-RC impedance (R0 = 9.23 mOhm, R1 = 7.54 mOhm, R_tot = 16.77 mOhm, alpha = 0.449412, tau = 20.53 s), 6-knot multi-temperature log-response (-10..+40 C), entropic dU_oc/dT(SOC), physical 550 W/(m^2 K) shell contact and 1.0x radial conductivity come from McMaster characterization, cutting 6-case 3D CUDA thermal RMSE from 0.966 K (R0-only) and 0.563 K (v2) to ~0.31 K (US06: 1.97 K -> 0.40 K, UDDS: 0.41 K -> 0.17 K). 2.8C CC fast-charge capacity aging passed independent second-cell validation. 0.2 mm steel shell, R1/R2 runaway kinetics and top vent rupture are volume-scaled proxy priors, not measured 30T abuse calorimetry.",
     "sources": [
       "examples/battery-models/samsung-inr21700-30t-electrical-v2.json#sha256=f5b972e890196f96dffc476629f1ce3d13f4f8d1e94b2707909d7f051407da34",
       "examples/battery-models/samsung-inr21700-30t-chamber-shell-response-v1.json#sha256=d802c3a57982ed3ae59b599518d9c3465ac897940576bc6bef632c12185a67b2",
       "examples/battery-models/samsung-inr21700-30t-cc-aging-validated-v1.json#sha256=ba06b1102f21e7e2164df451a5988860f795132a07d9f0ebdb38877c254a448d",
-      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
-      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
       "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
     ]
   },
@@ -30,14 +30,7 @@
         0.6485884949638098,
         0.6485884949638098,
         7.783061939565718
-      ],
-      "bulk_connectivity": {
-        "kind": "directed_geometry",
-        "background_factor": 0.01,
-        "active_factor": 1.98,
-        "destroyed_background_factor": 1.0,
-        "destroyed_active_factor": 0.0
-      }
+      ]
     },
     "conversion": {
       "chemistry": "r1-r2-r3",
@@ -107,7 +100,60 @@
       ],
       "min_resistance_ohm": 0.003,
       "max_resistance_ohm": 0.4,
-      "nominal_capacity_coulomb": 10800.0,
+      "entropic_soc_response": [
+        [
+          0.0,
+          -0.000273186
+        ],
+        [
+          0.25,
+          -0.000278387
+        ],
+        [
+          0.5,
+          0.000111265
+        ],
+        [
+          0.75,
+          -0.000138526
+        ],
+        [
+          1.0,
+          7.5413e-05
+        ]
+      ],
+      "soc_log_response": [
+        [
+          0.0,
+          0.454177
+        ],
+        [
+          0.05,
+          0.400519
+        ],
+        [
+          0.1,
+          0.31556
+        ],
+        [
+          0.2,
+          0.132508
+        ],
+        [
+          0.5,
+          -0.010464
+        ],
+        [
+          0.8,
+          0.0
+        ],
+        [
+          1.0,
+          0.036892
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 10920.38,
       "charge_acceptance_fraction": 0.0
     }
   },
@@ -150,20 +196,6 @@
         "damage_rate_per_s": 0.0,
         "damage_scale_k": 40.0
       }
-    },
-    "contents_connectivity_per_m2": {
-      "kind": "directed_geometry",
-      "background_conductance_w_per_k": 5.0,
-      "active_conductance_w_per_k": 990.0,
-      "geometry_reference_logit": -1.4008710880338169,
-      "interface_damage_log_response": 4.44539352575724,
-      "damage_onset_k": 423.15,
-      "damage_rate_at_onset_per_s": 1e-07,
-      "damage_temperature_scale_k": 5.0,
-      "endpoint_damage_weight": 0.0,
-      "destruction_damage": 1.0,
-      "destroyed_background_conductance_w_per_k": 950.0,
-      "destroyed_active_conductance_w_per_k": 0.0
     }
   },
   "vents": [

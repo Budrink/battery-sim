@@ -1,0 +1,188 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "component": "lg-inr18650hg2-runaway-chemistry-v1",
+  "qualification": "candidate",
+  "native_installed": false,
+  "layer": "contents_conversion_chemistry",
+  "parent_unified": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v3.json#sha256=e9e7adc1edea2fbe853b1198045e8cfdcc046058db3bac77e5a3b225c544726b",
+  "scope": "Portable HG2 contents R1/R2/R3 conversion + runaway enthalpy partition calibrated to IFPEN HWS-ARC milestones (including Stage-4 runaway) and NREL S-FTRC energy/mass ledger. Shell thickness/valve pressure thresholds are fixture/mechanical. Not a module cascade law.",
+  "conversion": {
+    "chemistry": "r1-r2-r3",
+    "mass_kg": 0.024,
+    "reactant_cp": 900.0,
+    "activated_cp": 900.0,
+    "residue_cp": 800.0,
+    "net_heat_j_per_kg": 540189.091037542,
+    "full_charge_energy_j": 38880.0,
+    "degradation_rate_per_s": 5.831903200557795e-06,
+    "degradation_reference_k": 390.15,
+    "degradation_activation_j_per_mol": 101125.20521549776,
+    "degradation_access_time_s": 1.5344492136561443,
+    "reaction_rate_per_s": 0.012624311602129843,
+    "reaction_reference_k": 463.15,
+    "reaction_activation_j_per_mol": 149500.15465917214,
+    "charge_conversion_per_nominal_charge": 1.0,
+    "charge_degradation_per_nominal_charge": 0.000887841,
+    "precursor_yield": 0.9,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.045,
+    "gas_yield": 0.24078159722222234,
+    "gas_yield_max": 0.24078159722222234,
+    "gas_yield_reference_k": 455.0,
+    "gas_yield_temperature_per_k": 0.1,
+    "gas_chemical_fraction": 0.34997974367501167,
+    "residue_conductivity": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "volatile_phase": {
+      "initial_mass_kg": 0.0042,
+      "liquid_cp": 1800.0,
+      "density_kg_m3": 1200.0,
+      "latent_j_per_kg": 500000.0,
+      "boiling_temperature_k": 400.0,
+      "saturation_reference_pa": 101325.0,
+      "vapor_specific_r": 287.0,
+      "relaxation_per_s": 10.0,
+      "chemical_j_per_kg": 3500000.0
+    }
+  },
+  "energy_ledger_100soc": {
+    "incell_solid_gross_kj": 33.7,
+    "incell_solid_net_kj": 31.6,
+    "vented_r2_gas_fuel_kj": 18.14453818490101,
+    "vented_volatile_vapor_fuel_kj": 14.7,
+    "vented_total_fuel_kj": 32.844538184901005,
+    "total_net_runaway_plus_combustion_kj": 64.444538184901,
+    "nrel_sftrc_heldout_run104_kj": 63.34054301235764,
+    "nrel_sftrc_heldout_rel_error_pct": 1.7429518599611251
+  },
+  "arc_100soc_fit": {
+    "cal_1yr_pct": 1.2151302993832158,
+    "dur_stage3_min": 265.9968213181437,
+    "T_vent_c": 164.9846259411754,
+    "T_at_6c_min": 163.88452772430406,
+    "T_at_48c_min": 190.2735383677487,
+    "stage4_s": 28.49048561903328,
+    "T_max_c": 616.2129483408968,
+    "total_gas_vapor_g": 8.839497743902395
+  },
+  "arc_50soc_heldout_check": {
+    "cal_1yr_pct": 1.2151302993832158,
+    "dur_stage3_min": 359.2256458803042,
+    "T_vent_c": 160.5534389178817,
+    "T_at_6c_min": 169.977266185384,
+    "T_at_48c_min": 205.02538016773224,
+    "stage4_s": 48.6850576588331,
+    "T_max_c": 404.28089687825263,
+    "total_gas_vapor_g": 8.242032210923057
+  },
+  "literature_targets_100soc": {
+    "soc_pct": 100.0,
+    "t1_initial_self_heating_degc": 90.0,
+    "t2_stage3_transition_degc": 117.0,
+    "stage3_reversible_duration_min": 267.0,
+    "first_venting_temp_degc": 165.0,
+    "first_venting_rate_degc_per_min": 6.0,
+    "t3_accelerated_runaway_onset_degc": 190.0,
+    "t3_accelerated_runaway_rate_degc_per_min": 48.0,
+    "stage4_explosive_duration_s": 28.5,
+    "tmax_adiabatic_degc": 615.0
+  },
+  "literature_targets_50soc": {
+    "soc_pct": 50.0,
+    "first_venting_rate_degc_per_min": 6.0,
+    "t3_accelerated_runaway_onset_degc": 222.0,
+    "t3_accelerated_runaway_rate_degc_per_min": 48.0,
+    "tmax_adiabatic_degc": 535.0,
+    "qualitative_stage3_duration_vs_100soc": "longer than 267 min"
+  },
+  "gates": [
+    {
+      "name": "stage3_min",
+      "value": 265.9968213181437,
+      "target": 267.0,
+      "tol": 6.0,
+      "abs_error": 1.0031786818562978,
+      "pass": true
+    },
+    {
+      "name": "T_vent_c",
+      "value": 164.9846259411754,
+      "target": 165.0,
+      "tol": 4.0,
+      "abs_error": 0.015374058824590975,
+      "pass": true
+    },
+    {
+      "name": "T_at_6c_min",
+      "value": 163.88452772430406,
+      "target": 165.0,
+      "tol": 5.0,
+      "abs_error": 1.1154722756959359,
+      "pass": true
+    },
+    {
+      "name": "T_at_48c_min",
+      "value": 190.2735383677487,
+      "target": 190.0,
+      "tol": 5.0,
+      "abs_error": 0.27353836774869933,
+      "pass": true
+    },
+    {
+      "name": "stage4_s",
+      "value": 28.49048561903328,
+      "target": 28.5,
+      "tol": 5.0,
+      "abs_error": 0.009514380966720637,
+      "pass": true
+    },
+    {
+      "name": "T_max_c",
+      "value": 616.2129483408968,
+      "target": 615.0,
+      "tol": 25.0,
+      "abs_error": 1.2129483408967872,
+      "pass": true
+    },
+    {
+      "name": "calendar_1yr_pct_lt_2p0",
+      "value": 1.2151302993832158,
+      "target": 2.0,
+      "tol": null,
+      "pass": true,
+      "note": "Same screen as tests/test_hg2_unified_lifecycle.py; runaway refit must not reopen room-temp fade."
+    },
+    {
+      "name": "soc50_stage3_longer",
+      "value": 359.2256458803042,
+      "target": 265.9968213181437,
+      "tol": null,
+      "pass": true
+    },
+    {
+      "name": "soc50_runaway_onset_higher",
+      "value": 205.02538016773224,
+      "target": 190.2735383677487,
+      "tol": null,
+      "pass": true
+    },
+    {
+      "name": "ftrc_total_energy_heldout_pct",
+      "value": 1.7429518599611251,
+      "target": 0.0,
+      "tol": 5.0,
+      "pass": true
+    }
+  ],
+  "all_gates_pass": true,
+  "optimizer": {
+    "cost": 0.15274366905167075,
+    "nfev": 20,
+    "status": 3,
+    "seed": "unified-lifecycle-v3 Arrhenius coefficients"
+  }
+}

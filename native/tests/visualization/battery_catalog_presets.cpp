@@ -106,7 +106,11 @@ int main(int argc, char** argv) {
         auto base_1x1x1 = base_draft;
         base_1x1x1["numerics"]["batteries"]["B"]["divisions"] = {1, 1, 1};
         auto hg2_cycle_exp = battery::apply_battery_model_preset(base_1x1x1, hg2, 0);
-        require(hg2.at("revision") == "preset-v4", "Expected unified lifecycle + 1-RC preset-v4 for HG2");
+        require(hg2.at("revision") == "preset-v5", "Expected unified lifecycle + 1-RC + Peltier preset-v5 for HG2");
+        require(hg2.at("contents").at("electrical").contains("entropic_soc_response"),
+                "Expected SOC-dependent Peltier entropic_soc_response on HG2 preset-v5");
+        require(s30t.at("contents").at("electrical").contains("soc_log_response"),
+                "Expected SOC-dependent impedance soc_log_response on 30T preset-v3");
         require(std::abs(hg2.at("contents").at("electrical").at("polarization_tau_s").get<double>() - 60.0) < 1e-9,
                 "HG2 1-RC polarization_tau_s must be 60 s");
         require(std::abs(hg2.at("shell").at("thickness_m").get<double>() - 0.00015) < 1e-12,

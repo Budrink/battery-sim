@@ -16,25 +16,48 @@ class Hg2UnifiedLifecycleTests(unittest.TestCase):
         if raw_path.is_file():
             self.assertEqual(hashlib.sha256(raw_path.read_bytes()).hexdigest(), manifest["files"][0]["sha256"])
 
-    def test_unified_preset_v4_covers_all_four_regimes_and_rc(self) -> None:
+    def test_unified_preset_v6_covers_all_four_regimes_rc_and_peltier(self) -> None:
         self.assertTrue(
             (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v1.json").is_file(),
             "Prior v1 lifecycle component must remain preserved",
         )
+        self.assertTrue(
+            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json").is_file(),
+            "Prior v2 lifecycle component must remain preserved",
+        )
+        self.assertTrue(
+            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v3.json").is_file(),
+            "Prior v3 lifecycle component must remain preserved",
+        )
+        self.assertTrue(
+            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json").is_file(),
+            "Runaway chemistry layer must exist",
+        )
+        self.assertTrue(
+            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json").is_file(),
+            "Runaway fixture layer must exist",
+        )
         hg2 = json.loads((REPO_ROOT / "examples/contracts/batteries/lg-inr18650hg2.json").read_text())
         unified = json.loads(
-            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json").read_text()
+            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v4.json").read_text()
+        )
+        chemistry = json.loads(
+            (REPO_ROOT / "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json").read_text()
         )
         ftrc_report = json.loads(
             (REPO_ROOT / "data/model-registry/reports/hg2-nrel-ftrc-20261121.json").read_text()
         )
 
-        self.assertEqual(hg2["revision"], "preset-v4")
+        self.assertEqual(hg2["revision"], "preset-v6")
         self.assertEqual(hg2["provenance"]["status"], "mixed")
         self.assertAlmostEqual(hg2["shell"]["thickness_m"], 0.00015, places=9)
+        self.assertTrue(chemistry["all_gates_pass"])
+        self.assertTrue(unified["verification_summary"]["runaway_chemistry_all_gates_pass"])
 
-        # 1. Working electrical, 1-RC relaxation & multi-temperature table (-20..+60 C)
+        # 1. Working electrical, 1-RC relaxation, Peltier entropy & multi-temperature table (-20..+60 C)
         elec = hg2["contents"]["electrical"]
+        self.assertEqual(len(elec["entropic_soc_response"]), 5)
+        self.assertEqual(elec["initial_soc_fraction"], 1.0)
         self.assertAlmostEqual(elec["resistance_ohm"], 0.0460467, places=6)
         self.assertAlmostEqual(
             elec["resistance_ohm"] * (1.0 - elec["polarization_resistance_fraction"]),
@@ -63,6 +86,7 @@ class Hg2UnifiedLifecycleTests(unittest.TestCase):
         self.assertAlmostEqual(arc100["T_vent_c"], 165.0, delta=4.0)
         self.assertAlmostEqual(arc100["T_at_48c_min"], 190.0, delta=5.0)
         self.assertAlmostEqual(arc100["stage4_s"], 28.5, delta=5.0)
+        self.assertAlmostEqual(arc100["T_max_c"], 615.0, delta=25.0)
         self.assertGreater(arc50["dur_stage3_min"], arc100["dur_stage3_min"])
         self.assertGreater(arc50["T_at_48c_min"], arc100["T_at_48c_min"])
 

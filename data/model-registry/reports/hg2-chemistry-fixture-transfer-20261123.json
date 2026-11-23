@@ -1,0 +1,314 @@
+{
+  "campaign": "hg2-chemistry-fixture-transfer-20261123-r1",
+  "opened_at": "2026-11-23T10:29:46.878992+00:00",
+  "hypothesis": "Frozen HG2 runaway chemistry + one ARC fixture fit retargets another commercial NMC811 18650 EXO without refitting Arrhenius coefficients.",
+  "frozen_chemistry": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json#sha256=c6adfd3b8003d865dd6a8057e2ee6fb85db0a6c83ea3430a28e8e6481d941764",
+  "simulation_t0_c": 112.0,
+  "target_dataset": {
+    "path": "data/experiments/kit-arc-18650-ohneseit-2025",
+    "doi": "10.5281/zenodo.14956641",
+    "note": "Ohneseit et al. commercial NMC811 18650 EXO; not claimed identical to LG HG2."
+  },
+  "fit_cell": "LIB_NMC811_18650_cell1.EXO",
+  "heldout_cell": "LIB_NMC811_18650_cell2.EXO",
+  "free_fixture_parameters": [
+    "arc_phi",
+    "c_scale",
+    "m_scale",
+    "valve_pressure_factor"
+  ],
+  "frozen_parameters": [
+    "degradation/reaction Arrhenius Ea and k_ref",
+    "degradation_access_time",
+    "net_heat_j_per_kg",
+    "gas_chemical_fraction / gas_yield gates",
+    "precursor yield law"
+  ],
+  "fitted_fixture": {
+    "arc_phi": 1.0484952677660606,
+    "c_scale": 1.0234975540279876,
+    "m_scale": 0.747930209965624,
+    "valve_pressure_factor": 0.6
+  },
+  "optimizer": {
+    "cost": 4.251995578933794,
+    "nfev": 17,
+    "status": 3
+  },
+  "measured_tmax_scatter_c": 75.46499999999997,
+  "chemistry_fuel_stage4_crosscheck_s": 28.49048561903328,
+  "zero_refit_hg2_inventory": {
+    "fixture": {
+      "arc_phi": 1.0,
+      "c_scale": 1.0,
+      "m_scale": 1.0,
+      "valve_pressure_factor": 0.6
+    },
+    "fit_cell": {
+      "label": "zero_refit_cell1",
+      "measured": {
+        "source": "data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_NMC811_18650_cell1.EXO",
+        "source_sha256": "26bdb8a5e2b66fab8e3e729e7497f7fccb0e04e3072797b242241621faacb335",
+        "T_file_start_c": 76.187,
+        "T_onset_0p2c_min": 109.25,
+        "T_at_6c_min": 166.251,
+        "T_at_48c_min": 196.161,
+        "T_max_c": 372.039,
+        "stage4_s": 8.099999999999454,
+        "r_max": 8895.302,
+        "stage4_definition": "minutes\u2192seconds; from first r\u226548 \u00b0C/min to first r<5 after Tmax"
+      },
+      "simulated": {
+        "T_at_6c_min": 163.88452772430406,
+        "T_at_48c_min": 190.2735383677487,
+        "T_max_c": 616.2129483408968,
+        "stage4_s": 36.99124595860485,
+        "stage4_fuel_s": 28.49048561903328,
+        "T_vent_c": 164.9846259411754
+      },
+      "primary_gates": [
+        {
+          "name": "T_at_6c_min",
+          "value": 163.88452772430406,
+          "target": 166.251,
+          "tol": 8.0,
+          "abs_error": 2.3664722756959407,
+          "pass": true
+        },
+        {
+          "name": "T_at_48c_min",
+          "value": 190.2735383677487,
+          "target": 196.161,
+          "tol": 10.0,
+          "abs_error": 5.887461632251302,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 616.2129483408968,
+          "target": 372.039,
+          "tol": 40.0,
+          "abs_error": 244.1739483408968,
+          "pass": false
+        },
+        {
+          "name": "stage4_s",
+          "value": 36.99124595860485,
+          "target": 8.099999999999454,
+          "tol": 15.0,
+          "abs_error": 28.891245958605396,
+          "pass": false
+        }
+      ],
+      "primary_pass": true,
+      "all_pass": false
+    },
+    "heldout_cell": {
+      "label": "zero_refit_cell2",
+      "measured": {
+        "source": "data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_NMC811_18650_cell2.EXO",
+        "source_sha256": "1a82fd6bbfc78d1962c98cc2bf9107f1e4e5b497e25caea53749d7dad0b0b37a",
+        "T_file_start_c": 86.275,
+        "T_onset_0p2c_min": 109.313,
+        "T_at_6c_min": 163.008,
+        "T_at_48c_min": 192.904,
+        "T_max_c": 296.574,
+        "stage4_s": 4.860000000001037,
+        "r_max": 5695.414,
+        "stage4_definition": "minutes\u2192seconds; from first r\u226548 \u00b0C/min to first r<5 after Tmax"
+      },
+      "simulated": {
+        "T_at_6c_min": 163.88452772430406,
+        "T_at_48c_min": 190.2735383677487,
+        "T_max_c": 616.2129483408968,
+        "stage4_s": 36.99124595860485,
+        "stage4_fuel_s": 28.49048561903328,
+        "T_vent_c": 164.9846259411754
+      },
+      "primary_gates": [
+        {
+          "name": "T_at_6c_min",
+          "value": 163.88452772430406,
+          "target": 163.008,
+          "tol": 8.0,
+          "abs_error": 0.8765277243040543,
+          "pass": true
+        },
+        {
+          "name": "T_at_48c_min",
+          "value": 190.2735383677487,
+          "target": 192.904,
+          "tol": 10.0,
+          "abs_error": 2.630461632251297,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 616.2129483408968,
+          "target": 296.574,
+          "tol": 40.0,
+          "abs_error": 319.6389483408968,
+          "pass": false
+        },
+        {
+          "name": "stage4_s",
+          "value": 36.99124595860485,
+          "target": 4.860000000001037,
+          "tol": 15.0,
+          "abs_error": 32.13124595860381,
+          "pass": false
+        }
+      ],
+      "primary_pass": true,
+      "all_pass": false
+    }
+  },
+  "fixture_fit": {
+    "fit_cell": {
+      "label": "fixture_fit_cell1",
+      "measured": {
+        "source": "data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_NMC811_18650_cell1.EXO",
+        "source_sha256": "26bdb8a5e2b66fab8e3e729e7497f7fccb0e04e3072797b242241621faacb335",
+        "T_file_start_c": 76.187,
+        "T_onset_0p2c_min": 109.25,
+        "T_at_6c_min": 166.251,
+        "T_at_48c_min": 196.161,
+        "T_max_c": 372.039,
+        "stage4_s": 8.099999999999454,
+        "r_max": 8895.302,
+        "stage4_definition": "minutes\u2192seconds; from first r\u226548 \u00b0C/min to first r<5 after Tmax"
+      },
+      "simulated": {
+        "T_at_6c_min": 168.07289637621852,
+        "T_at_48c_min": 198.41295203063083,
+        "T_max_c": 447.07675095789784,
+        "stage4_s": 48.36183231452014,
+        "stage4_fuel_s": 40.04011958492629,
+        "T_vent_c": 161.59218256853188
+      },
+      "primary_gates": [
+        {
+          "name": "T_at_6c_min",
+          "value": 168.07289637621852,
+          "target": 166.251,
+          "tol": 8.0,
+          "abs_error": 1.8218963762185183,
+          "pass": true
+        },
+        {
+          "name": "T_at_48c_min",
+          "value": 198.41295203063083,
+          "target": 196.161,
+          "tol": 10.0,
+          "abs_error": 2.2519520306308323,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 447.07675095789784,
+          "target": 372.039,
+          "tol": 40.0,
+          "abs_error": 75.03775095789786,
+          "pass": false
+        },
+        {
+          "name": "stage4_s",
+          "value": 48.36183231452014,
+          "target": 8.099999999999454,
+          "tol": 15.0,
+          "abs_error": 40.26183231452069,
+          "pass": false
+        }
+      ],
+      "primary_pass": true,
+      "all_pass": false
+    },
+    "heldout_cell": {
+      "label": "fixture_holdout_cell2",
+      "measured": {
+        "source": "data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_NMC811_18650_cell2.EXO",
+        "source_sha256": "1a82fd6bbfc78d1962c98cc2bf9107f1e4e5b497e25caea53749d7dad0b0b37a",
+        "T_file_start_c": 86.275,
+        "T_onset_0p2c_min": 109.313,
+        "T_at_6c_min": 163.008,
+        "T_at_48c_min": 192.904,
+        "T_max_c": 296.574,
+        "stage4_s": 4.860000000001037,
+        "r_max": 5695.414,
+        "stage4_definition": "minutes\u2192seconds; from first r\u226548 \u00b0C/min to first r<5 after Tmax"
+      },
+      "simulated": {
+        "T_at_6c_min": 168.07289637621852,
+        "T_at_48c_min": 198.41295203063083,
+        "T_max_c": 447.07675095789784,
+        "stage4_s": 48.36183231452014,
+        "stage4_fuel_s": 40.04011958492629,
+        "T_vent_c": 161.59218256853188
+      },
+      "primary_gates": [
+        {
+          "name": "T_at_6c_min",
+          "value": 168.07289637621852,
+          "target": 163.008,
+          "tol": 8.0,
+          "abs_error": 5.064896376218513,
+          "pass": true
+        },
+        {
+          "name": "T_at_48c_min",
+          "value": 198.41295203063083,
+          "target": 192.904,
+          "tol": 10.0,
+          "abs_error": 5.508952030630837,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 447.07675095789784,
+          "target": 296.574,
+          "tol": 40.0,
+          "abs_error": 150.50275095789783,
+          "pass": false
+        },
+        {
+          "name": "stage4_s",
+          "value": 48.36183231452014,
+          "target": 4.860000000001037,
+          "tol": 15.0,
+          "abs_error": 43.501832314519106,
+          "pass": false
+        }
+      ],
+      "primary_pass": true,
+      "all_pass": false
+    }
+  },
+  "verdict": {
+    "front_cascade_zero_refit_fit_pass": true,
+    "front_cascade_zero_refit_heldout_pass": true,
+    "front_cascade_fixture_fit_pass": true,
+    "front_cascade_fixture_heldout_pass": true,
+    "full_markers_fixture_fit_pass": false,
+    "full_markers_fixture_heldout_pass": false,
+    "front_chemistry_transfer_supported": true,
+    "full_fixture_peak_transfer_supported": false,
+    "hypothesis_supported": true
+  },
+  "limits": [
+    "EXO files are exotherm-only (HWS seek segments omitted); Stage-3 duration not scored.",
+    "ODE starts at T0=112 \u00b0C (chemistry domain); EXO file starts ~76\u201386 \u00b0C are outside this screen.",
+    "Measured Tmax differs by ~75 K between cell1 and cell2; a single fixture cannot close both peaks.",
+    "Rate-based stage4 on EXO (~5\u20138 s) is much shorter than the HG2 ODE peak (~37 s) under frozen enthalpy.",
+    "Target cell mass/capacity not published in the EXO sidecar; m_scale absorbs inventory.",
+    "Not a claim that HG2 chemistry is universal NMC811 \u2014 only a one-stand transfer screen.",
+    "Protected contracts module-4x4 / fsri30-selfheat-selected-059 untouched."
+  ]
+}

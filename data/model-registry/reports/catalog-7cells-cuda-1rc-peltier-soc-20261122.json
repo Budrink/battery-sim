@@ -1,0 +1,953 @@
+{
+  "campaign": "catalog-7cells-cuda-1rc-peltier-soc-20261122-r1",
+  "parent_report": "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json",
+  "laws_artifact": "examples/battery-models/catalog-commercial-1rc-laws-v2.json",
+  "binary": "build/dev/battery_sim_thermal_replay",
+  "binary_sha256": "b7e579ce3579ef015928ce21c9fe7cc69445eca1700a017ea45724c8ebc2f03c",
+  "final_validation_opened": false,
+  "numerical_checks": {
+    "mesh_and_dt_refinement": [
+      {
+        "model_id": "turnigy-graphene-5000mah-65c",
+        "case_id": "04-20-19_11.14 780_US06_25degC_Turnigy_Graphene.mat",
+        "coarse_divisions": [
+          6,
+          2,
+          2
+        ],
+        "coarse_volumes": 80,
+        "fine_divisions": [
+          12,
+          4,
+          4
+        ],
+        "fine_volumes": 416,
+        "max_shell_discrepancy_k": 0.03590442246246539,
+        "dt_0p25s_max_shell_discrepancy_k": 0.00010165165696207623,
+        "fine_max_energy_residual_j": 7.122480383259244e-11
+      }
+    ]
+  },
+  "models": {
+    "panasonic-ncr18650pf": {
+      "electrical_v3": {
+        "resistance_ohm": 0.05631751,
+        "polarization_resistance_fraction": 0.4354903,
+        "polarization_tau_s": 30.0,
+        "reference_temperature_k": 298.15,
+        "temperature_log_response": [
+          [
+            253.15,
+            1.282344
+          ],
+          [
+            263.15,
+            0.70384
+          ],
+          [
+            273.15,
+            0.298187
+          ],
+          [
+            283.15,
+            0.298187
+          ],
+          [
+            298.15,
+            0.0
+          ],
+          [
+            318.15,
+            -0.44
+          ]
+        ],
+        "min_resistance_ohm": 0.008,
+        "max_resistance_ohm": 0.8,
+        "entropic_soc_response": [
+          [
+            0.0,
+            -0.0005
+          ],
+          [
+            0.25,
+            -0.000167833
+          ],
+          [
+            0.5,
+            0.000156087
+          ],
+          [
+            0.75,
+            0.000102587
+          ],
+          [
+            1.0,
+            -4.6783e-05
+          ]
+        ],
+        "soc_log_response": [
+          [
+            0.0,
+            0.059819
+          ],
+          [
+            0.05,
+            0.05982
+          ],
+          [
+            0.1,
+            0.058333
+          ],
+          [
+            0.2,
+            0.049
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            0.8,
+            -0.01065
+          ],
+          [
+            1.0,
+            -0.003777
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 10790.35
+      },
+      "r0_25c_ohm": 0.03179177696811242,
+      "r1_25c_ohm": 0.02452572996883264,
+      "cases": [
+        {
+          "id": "03-20-17_01.43 25degC_US06_Pan18650PF.mat",
+          "split": "fit",
+          "legacy_v1_rmse_k": 1.8205070185429186,
+          "legacy_v2_rmse_k": 1.1991810591133685,
+          "v1_r0_only_rmse_k": 1.2979494260294402,
+          "v2_1rc_rmse_k": 0.7606190312981084,
+          "v3_calibrated_rmse_k": 0.5833866978009523,
+          "v3_unshifted_quantized_chamber_rmse_k": 1.0794366891632416,
+          "chamber_init_eq_offset_k": 0.6195,
+          "v3_joule_j": 2678.4797499108,
+          "v3_reversible_j": -33.41881676477277,
+          "v3_max_energy_residual_j": 3.15026227326598e-10
+        },
+        {
+          "id": "03-20-17_05.56 25degC_HWFTa_Pan18650PF.mat",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.8128201277053937,
+          "legacy_v2_rmse_k": 0.5392825823227264,
+          "v1_r0_only_rmse_k": 0.2383618923137089,
+          "v2_1rc_rmse_k": 0.10744592037209057,
+          "v3_calibrated_rmse_k": 0.16819945915935897,
+          "v3_unshifted_quantized_chamber_rmse_k": 0.7067191855221612,
+          "chamber_init_eq_offset_k": 0.6307,
+          "v3_joule_j": 790.1177510757947,
+          "v3_reversible_j": -134.01783581552604,
+          "v3_max_energy_residual_j": 2.7284841053187847e-10
+        },
+        {
+          "id": "03-20-17_19.27 25degC_HWFTb_Pan18650PF.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.8179050560031111,
+          "legacy_v2_rmse_k": 0.5429408254899136,
+          "v1_r0_only_rmse_k": 0.24490356127145604,
+          "v2_1rc_rmse_k": 0.1056105627609007,
+          "v3_calibrated_rmse_k": 0.17273429710286006,
+          "v3_unshifted_quantized_chamber_rmse_k": 0.7109175777420161,
+          "chamber_init_eq_offset_k": 0.6307,
+          "v3_joule_j": 791.8722278995298,
+          "v3_reversible_j": -133.68146737498245,
+          "v3_max_energy_residual_j": 2.2532731236424297e-10
+        },
+        {
+          "id": "03-21-17_00.29 25degC_UDDS_Pan18650PF.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.6275474862996842,
+          "legacy_v2_rmse_k": 0.5774380147325254,
+          "v1_r0_only_rmse_k": 0.08178549148380258,
+          "v2_1rc_rmse_k": 0.06994532562733595,
+          "v3_calibrated_rmse_k": 0.06917277237525488,
+          "v3_unshifted_quantized_chamber_rmse_k": 0.5927054477552796,
+          "chamber_init_eq_offset_k": 0.6307,
+          "v3_joule_j": 288.1805105587047,
+          "v3_reversible_j": -17.056372562893387,
+          "v3_max_energy_residual_j": 6.286882126005366e-10
+        },
+        {
+          "id": "03-21-17_16.27 25degC_NN_Pan18650PF.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.752837231442438,
+          "legacy_v2_rmse_k": 0.5748396342999423,
+          "v1_r0_only_rmse_k": 0.22028878754849446,
+          "v2_1rc_rmse_k": 0.13716199464672707,
+          "v3_calibrated_rmse_k": 0.14367914678843494,
+          "v3_unshifted_quantized_chamber_rmse_k": 0.6509665461539195,
+          "chamber_init_eq_offset_k": 0.6195,
+          "v3_joule_j": 1401.8105657255055,
+          "v3_reversible_j": -89.49557449615557,
+          "v3_max_energy_residual_j": 3.1309355108533055e-10
+        }
+      ]
+    },
+    "samsung-inr21700-30t": {
+      "electrical_v3": {
+        "resistance_ohm": 0.01676817,
+        "polarization_resistance_fraction": 0.4494116,
+        "polarization_tau_s": 20.5263,
+        "reference_temperature_k": 297.2313,
+        "temperature_log_response": [
+          [
+            263.15,
+            1.963776
+          ],
+          [
+            273.15,
+            1.557948
+          ],
+          [
+            283.15,
+            0.160118
+          ],
+          [
+            297.2313,
+            0.0
+          ],
+          [
+            298.15,
+            -0.010446
+          ],
+          [
+            313.15,
+            -0.21767
+          ]
+        ],
+        "min_resistance_ohm": 0.003,
+        "max_resistance_ohm": 0.4,
+        "entropic_soc_response": [
+          [
+            0.0,
+            -0.000273186
+          ],
+          [
+            0.25,
+            -0.000278387
+          ],
+          [
+            0.5,
+            0.000111265
+          ],
+          [
+            0.75,
+            -0.000138526
+          ],
+          [
+            1.0,
+            7.5413e-05
+          ]
+        ],
+        "soc_log_response": [
+          [
+            0.0,
+            0.454177
+          ],
+          [
+            0.05,
+            0.400519
+          ],
+          [
+            0.1,
+            0.31556
+          ],
+          [
+            0.2,
+            0.132508
+          ],
+          [
+            0.5,
+            -0.010464
+          ],
+          [
+            0.8,
+            0.0
+          ],
+          [
+            1.0,
+            0.036892
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 10920.38
+      },
+      "r0_ref_ohm": 0.009232360912696875,
+      "r1_ref_ohm": 0.007535809919930664,
+      "cases": [
+        {
+          "id": "03-18-19_13.37 734_Cap_1C_25degC_IN21700_30T.mat",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.6686056744614647,
+          "legacy_v2_rmse_k": 0.5437507006983257,
+          "v1_r0_only_rmse_k": 0.6693808547190166,
+          "v2_1rc_rmse_k": 0.5471110025578738,
+          "v3_calibrated_rmse_k": 0.29550571688133326,
+          "v3_joule_j": 568.4171097490705,
+          "v3_reversible_j": 302.44181968025896,
+          "v3_max_energy_residual_j": 4.5577053242595866e-10
+        },
+        {
+          "id": "03-19-19_01.03 734_US06_25degC_IN21700_30T.mat",
+          "split": "fit",
+          "legacy_v1_rmse_k": 1.965855799997148,
+          "legacy_v2_rmse_k": 0.9430458888924589,
+          "v1_r0_only_rmse_k": 1.8429718351888102,
+          "v2_1rc_rmse_k": 0.8277027379552908,
+          "v3_calibrated_rmse_k": 0.3878261450015031,
+          "v3_joule_j": 3009.7633730699295,
+          "v3_reversible_j": 266.0230658257125,
+          "v3_max_energy_residual_j": 5.597939889412373e-10
+        },
+        {
+          "id": "03-08-19_12.02 722_Cap_1C_40degC_IN21700_30T.mat",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.7618717143203049,
+          "legacy_v2_rmse_k": 0.6306185622789549,
+          "v1_r0_only_rmse_k": 0.7613551324387156,
+          "v2_1rc_rmse_k": 0.6319767127377874,
+          "v3_calibrated_rmse_k": 0.28546358255691207,
+          "v3_joule_j": 484.97376447314,
+          "v3_reversible_j": 339.8035700034086,
+          "v3_max_energy_residual_j": 5.37397681910079e-10
+        },
+        {
+          "id": "03-18-19_16.26 734_UDDS_25degC_IN21700_30T.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.4098562693507555,
+          "legacy_v2_rmse_k": 0.28407469457691276,
+          "v1_r0_only_rmse_k": 0.39716326757941495,
+          "v2_1rc_rmse_k": 0.27165953484087524,
+          "v3_calibrated_rmse_k": 0.1558563406597186,
+          "v3_joule_j": 1555.3718539649226,
+          "v3_reversible_j": 260.076688076021,
+          "v3_max_energy_residual_j": 9.679297363618389e-10
+        },
+        {
+          "id": "03-18-19_19.53 734_HWFET_25degC_IN21700_30T.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.9046582460688145,
+          "legacy_v2_rmse_k": 0.4647125023162767,
+          "v1_r0_only_rmse_k": 0.889847616984766,
+          "v2_1rc_rmse_k": 0.4628778269097543,
+          "v3_calibrated_rmse_k": 0.26246424660138445,
+          "v3_joule_j": 1250.8364956110092,
+          "v3_reversible_j": 262.1604290438983,
+          "v3_max_energy_residual_j": 3.340119292261079e-10
+        },
+        {
+          "id": "03-19-19_03.13 734_Mixed1_25degC_IN21700_30T.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 1.0872379988109415,
+          "legacy_v2_rmse_k": 0.510751393924947,
+          "v1_r0_only_rmse_k": 1.0184293440948844,
+          "v2_1rc_rmse_k": 0.4640185188846421,
+          "v3_calibrated_rmse_k": 0.4503522139735732,
+          "v3_joule_j": 2125.8081847436824,
+          "v3_reversible_j": 264.5270900058131,
+          "v3_max_energy_residual_j": 5.550191417569295e-10
+        }
+      ]
+    },
+    "kokam-slpb533459h4": {
+      "electrical_v3": {
+        "resistance_ohm": 0.04877613,
+        "polarization_resistance_fraction": 0.4454723,
+        "polarization_tau_s": 300.0,
+        "reference_temperature_k": 313.15,
+        "temperature_log_slope_per_k": -0.02,
+        "min_resistance_ohm": 0.008,
+        "max_resistance_ohm": 0.5,
+        "entropic_soc_response": [
+          [
+            0.0,
+            3.6014e-05
+          ],
+          [
+            0.25,
+            -0.000362092
+          ],
+          [
+            0.5,
+            -0.000240623
+          ],
+          [
+            0.75,
+            0.000233225
+          ],
+          [
+            1.0,
+            -0.000210282
+          ]
+        ],
+        "soc_log_response": [
+          [
+            0.0,
+            -0.028815
+          ],
+          [
+            0.05,
+            -0.001298
+          ],
+          [
+            0.1,
+            0.01338
+          ],
+          [
+            0.2,
+            0.017425
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            0.8,
+            -0.015527
+          ],
+          [
+            1.0,
+            -0.014681
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 2647.31
+      },
+      "r0_40c_ohm": 0.02704771436217936,
+      "r1_40c_ohm": 0.02172841208771209,
+      "cases": [
+        {
+          "id": "Cell1/fresh C1dc+C1ch",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.39073167147082166,
+          "legacy_v2_rmse_k": 0.3766277467736971,
+          "v1_r0_only_rmse_k": 0.389299525010803,
+          "v2_1rc_rmse_k": 0.376075004019175,
+          "v3_calibrated_rmse_k": 0.15233770437670235,
+          "v3_joule_j": 176.0860902928768,
+          "v3_reversible_j": 2.9482536738439293,
+          "v3_max_energy_residual_j": 1.1266365618212149e-10
+        },
+        {
+          "id": "Cell2/fresh C1dc+C1ch",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.38743422556017565,
+          "legacy_v2_rmse_k": 0.37319191025808396,
+          "v1_r0_only_rmse_k": 0.3859172234680244,
+          "v2_1rc_rmse_k": 0.37247954755196877,
+          "v3_calibrated_rmse_k": 0.14401536030545514,
+          "v3_joule_j": 174.61123747555513,
+          "v3_reversible_j": 3.9175437932509674,
+          "v3_max_energy_residual_j": 1.6224532828346128e-10
+        },
+        {
+          "id": "Cell6/fresh C1dc+C1ch",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.5314442065357228,
+          "legacy_v2_rmse_k": 0.49471395412103997,
+          "v1_r0_only_rmse_k": 0.5282167093520996,
+          "v2_1rc_rmse_k": 0.4902112028068713,
+          "v3_calibrated_rmse_k": 0.2290409998784221,
+          "v3_joule_j": 172.33893544860166,
+          "v3_reversible_j": 3.9080576832651452,
+          "v3_max_energy_residual_j": 2.426645551167894e-10
+        },
+        {
+          "id": "Cell7/fresh C1dc+C1ch",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.46341208541704665,
+          "legacy_v2_rmse_k": 0.43559274509747015,
+          "v1_r0_only_rmse_k": 0.460732080439354,
+          "v2_1rc_rmse_k": 0.4323444090174791,
+          "v3_calibrated_rmse_k": 0.17736796783369574,
+          "v3_joule_j": 171.45559075158025,
+          "v3_reversible_j": 3.734780311676518,
+          "v3_max_energy_residual_j": 9.86233317235019e-11
+        },
+        {
+          "id": "ExampleDC_C1/whole charge+drive",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.3163161595900408,
+          "legacy_v2_rmse_k": 0.35909119452853033,
+          "v1_r0_only_rmse_k": 0.33116985872154575,
+          "v2_1rc_rmse_k": 0.37996534287548067,
+          "v3_calibrated_rmse_k": 0.3467666239564993,
+          "v3_joule_j": 202.72962861976106,
+          "v3_reversible_j": 34.81056859777701,
+          "v3_max_energy_residual_j": 1.8496848497306928e-10
+        }
+      ]
+    },
+    "turnigy-graphene-5000mah-65c": {
+      "electrical_v3": {
+        "resistance_ohm": 0.00428804,
+        "polarization_resistance_fraction": 0.6351935,
+        "polarization_tau_s": 4.3108,
+        "reference_temperature_k": 298.15,
+        "temperature_log_slope_per_k": -0.039467,
+        "min_resistance_ohm": 0.0005,
+        "max_resistance_ohm": 0.1,
+        "entropic_soc_response": [
+          [
+            0.0,
+            -0.000194623
+          ],
+          [
+            0.25,
+            -0.000388787
+          ],
+          [
+            0.5,
+            -1.1542e-05
+          ],
+          [
+            0.75,
+            8.6589e-05
+          ],
+          [
+            1.0,
+            -0.000287925
+          ]
+        ],
+        "soc_log_response": [
+          [
+            0.0,
+            1.16534
+          ],
+          [
+            0.05,
+            0.717194
+          ],
+          [
+            0.1,
+            0.510724
+          ],
+          [
+            0.2,
+            0.350422
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            0.8,
+            -0.121104
+          ],
+          [
+            1.0,
+            -0.013261
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 16986.13
+      },
+      "r0_25c_ohm": 0.0015643059506232839,
+      "r1_25c_ohm": 0.002723737606233719,
+      "cases": [
+        {
+          "id": "04-18-19_18.46 773_Dis_0p5C_25degC_Turnigy_Graphene.mat",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.9049879234134107,
+          "legacy_v2_rmse_k": 0.7824404779284158,
+          "v1_r0_only_rmse_k": 0.9022630183727343,
+          "v2_1rc_rmse_k": 0.7784063249838429,
+          "v3_calibrated_rmse_k": 0.13734654686201755,
+          "v3_joule_j": 175.92460582950596,
+          "v3_reversible_j": 547.2355147156005,
+          "v3_max_energy_residual_j": 1.8746959540294483e-10
+        },
+        {
+          "id": "04-18-19_22.23 773_Dis_2C_25degC_Turnigy_Graphene.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 2.664326809464963,
+          "legacy_v2_rmse_k": 1.4756391714487929,
+          "v1_r0_only_rmse_k": 2.8289041384967852,
+          "v2_1rc_rmse_k": 1.8472681814235745,
+          "v3_calibrated_rmse_k": 0.5602255092270145,
+          "v3_joule_j": 718.3403726927062,
+          "v3_reversible_j": 662.8875356180245,
+          "v3_max_energy_residual_j": 9.367795428261161e-11
+        },
+        {
+          "id": "04-07-19_04.57 761_Dis_2C_40degC_Turnigy_Graphene.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": null,
+          "legacy_v2_rmse_k": null,
+          "v1_r0_only_rmse_k": 1.905539147079289,
+          "v2_1rc_rmse_k": 1.3107599321161225,
+          "v3_calibrated_rmse_k": 0.1888383607619429,
+          "v3_joule_j": 429.073252568681,
+          "v3_reversible_j": 710.3399486221077,
+          "v3_max_energy_residual_j": 6.059508450562134e-11
+        },
+        {
+          "id": "04-20-19_11.14 780_US06_25degC_Turnigy_Graphene.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 1.0842022113180887,
+          "legacy_v2_rmse_k": 0.8192611050178209,
+          "v1_r0_only_rmse_k": 1.0852565803616303,
+          "v2_1rc_rmse_k": 0.8202654843275551,
+          "v3_calibrated_rmse_k": 0.23117465118963257,
+          "v3_joule_j": 441.6653251501025,
+          "v3_reversible_j": 480.88761625875117,
+          "v3_max_energy_residual_j": 6.45172804070171e-11
+        },
+        {
+          "id": "04-20-19_20.57 780_Mixed2_25degC_Turnigy_Graphene.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.27740650694229024,
+          "legacy_v2_rmse_k": 0.21291922534190627,
+          "v1_r0_only_rmse_k": 0.28881915040714357,
+          "v2_1rc_rmse_k": 0.23831462246475343,
+          "v3_calibrated_rmse_k": 0.1687399435188609,
+          "v3_joule_j": 97.25090979468357,
+          "v3_reversible_j": 104.29590760831167,
+          "v3_max_energy_residual_j": 2.305569068994373e-10
+        },
+        {
+          "id": "04-21-19_06.29 783_Mixed3_25degC_Turnigy_Graphene.mat",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.37906628580829504,
+          "legacy_v2_rmse_k": 0.3185400270412583,
+          "v1_r0_only_rmse_k": 0.3893573751551495,
+          "v2_1rc_rmse_k": 0.3406051860456443,
+          "v3_calibrated_rmse_k": 0.17275487160263006,
+          "v3_joule_j": 158.349357187944,
+          "v3_reversible_j": 79.77436826083809,
+          "v3_max_energy_residual_j": 1.3235990081739146e-10
+        }
+      ]
+    },
+    "panasonic-ncr18650b": {
+      "electrical_v3": {
+        "resistance_ohm": 0.08792413,
+        "polarization_resistance_fraction": 0.4656557,
+        "polarization_tau_s": 77.0141,
+        "reference_temperature_k": 298.15,
+        "min_resistance_ohm": 0.01,
+        "max_resistance_ohm": 0.8,
+        "temperature_log_response": [
+          [
+            288.15,
+            0.171088
+          ],
+          [
+            298.15,
+            0.0
+          ],
+          [
+            308.15,
+            -0.095663
+          ],
+          [
+            318.15,
+            -0.162445
+          ]
+        ],
+        "entropic_soc_response": [
+          [
+            0.0,
+            -0.0005
+          ],
+          [
+            0.25,
+            -0.000403205
+          ],
+          [
+            0.5,
+            5.5862e-05
+          ],
+          [
+            0.75,
+            0.000158126
+          ],
+          [
+            1.0,
+            3.06e-06
+          ]
+        ],
+        "soc_log_response": [
+          [
+            0.0,
+            0.962356
+          ],
+          [
+            0.12,
+            0.428262
+          ],
+          [
+            0.3,
+            0.428262
+          ],
+          [
+            0.55,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 11326.41
+      },
+      "reduction_2rc_to_1rc": {
+        "r_tot_ohm": 0.08792412516523179,
+        "r0_eff_ohm": 0.046981752208692516,
+        "r1_eff_ohm": 0.040942372956539276,
+        "polarization_resistance_fraction": 0.46565573304935526,
+        "polarization_tau_s": 77.01413063211592,
+        "overpotential_rmse_vs_2rc_mv": 3.0635953328798604,
+        "joule_2rc_j": 11921.464170574192,
+        "joule_1rc_j": 11937.80553012844,
+        "joule_r0_only_j": 6537.14358326265,
+        "joule_1rc_rel_error_pct": 0.13707510520883298,
+        "joule_r0_only_rel_error_pct": -45.16492697769194
+      },
+      "cases": [
+        {
+          "id": "2_009/fresh-RTP25-full-charge-boundary",
+          "split": "fit",
+          "legacy_v1_rmse_k": 4.701377875295988,
+          "legacy_v2_rmse_k": 3.147410648123454,
+          "v1_r0_only_rmse_k": 4.6855540465196714,
+          "v2_1rc_rmse_k": 3.1181482881486713,
+          "v3_calibrated_rmse_k": 0.8366721918361841,
+          "v3_joule_j": 3920.42481948199,
+          "v3_reversible_j": 390.890013965538,
+          "v3_max_energy_residual_j": 5.220499588176608e-10
+        },
+        {
+          "id": "2_010/fresh-RTP25-full-charge-boundary",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 4.148798946712827,
+          "legacy_v2_rmse_k": 2.693079278082404,
+          "v1_r0_only_rmse_k": 4.138588038983127,
+          "v2_1rc_rmse_k": 2.6829652703172706,
+          "v3_calibrated_rmse_k": 0.7946166390132412,
+          "v3_joule_j": 3920.871754002183,
+          "v3_reversible_j": 391.0482265922726,
+          "v3_max_energy_residual_j": 3.5413449950283393e-10
+        }
+      ]
+    },
+    "a123-anr26650m1-b": {
+      "electrical_v3": {
+        "resistance_ohm": 0.04247062,
+        "polarization_resistance_fraction": 0.8634314,
+        "polarization_tau_s": 70.3739,
+        "reference_temperature_k": 298.15,
+        "temperature_log_slope_per_k": -0.018,
+        "min_resistance_ohm": 0.002,
+        "max_resistance_ohm": 0.3,
+        "entropic_soc_response": [
+          [
+            0.0,
+            -0.0005
+          ],
+          [
+            0.25,
+            -2.2582e-05
+          ],
+          [
+            0.5,
+            0.000339039
+          ],
+          [
+            0.75,
+            0.000223634
+          ],
+          [
+            1.0,
+            -4.4483e-05
+          ]
+        ],
+        "soc_log_response": [
+          [
+            0.0,
+            0.252897
+          ],
+          [
+            0.05,
+            0.252126
+          ],
+          [
+            0.1,
+            0.207246
+          ],
+          [
+            0.2,
+            0.119649
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            0.8,
+            -0.004483
+          ],
+          [
+            1.0,
+            0.110782
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 9000.0
+      },
+      "reduction_2rc_to_1rc": {
+        "r_tot_ohm": 0.0424706242114652,
+        "r0_eff_ohm": 0.005800155369970446,
+        "r1_eff_ohm": 0.036670468841494754,
+        "polarization_resistance_fraction": 0.8634313604365471,
+        "polarization_tau_s": 70.37394395844025,
+        "overpotential_rmse_vs_2rc_mv": 12.835242730241939,
+        "joule_2rc_j": 2116.1320747489426,
+        "joule_1rc_j": 2116.2647388786727,
+        "joule_r0_only_j": 1112.8471612133326,
+        "joule_1rc_rel_error_pct": 0.006269180043774591,
+        "joule_r0_only_rel_error_pct": -47.41126158936178
+      },
+      "cases": [
+        {
+          "id": "95k/Cap_1Ca",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.5923393736558094,
+          "legacy_v2_rmse_k": 0.4885763879975491,
+          "v1_r0_only_rmse_k": 0.5921529262895481,
+          "v2_1rc_rmse_k": 0.5021130570898906,
+          "v3_calibrated_rmse_k": 0.12903827199376652,
+          "v3_joule_j": 964.1007241923016,
+          "v3_reversible_j": -236.6518029218026,
+          "v3_max_energy_residual_j": 9.780478649190627e-10
+        },
+        {
+          "id": "95k/Cap_1Cb",
+          "split": "development_check",
+          "legacy_v1_rmse_k": 0.5644500622679126,
+          "legacy_v2_rmse_k": 0.5009813574892442,
+          "v1_r0_only_rmse_k": 0.5644710120355929,
+          "v2_1rc_rmse_k": 0.5162268708224151,
+          "v3_calibrated_rmse_k": 0.17567113063868656,
+          "v3_joule_j": 965.5844071968036,
+          "v3_reversible_j": -235.31623591151032,
+          "v3_max_energy_residual_j": 6.11265704719699e-10
+        },
+        {
+          "id": "95k/HPPC",
+          "split": "fit",
+          "legacy_v1_rmse_k": 0.14634379814304008,
+          "legacy_v2_rmse_k": 0.10513346935281716,
+          "v1_r0_only_rmse_k": 0.14237836467436685,
+          "v2_1rc_rmse_k": 0.09992559557988644,
+          "v3_calibrated_rmse_k": 0.10011240905523253,
+          "v3_joule_j": 227.23219116866932,
+          "v3_reversible_j": 2.322682254768903,
+          "v3_max_energy_residual_j": 1.0566054697846994e-09
+        }
+      ]
+    },
+    "lg-e66": {
+      "electrical_v3": {
+        "resistance_ohm": 0.00283009,
+        "polarization_resistance_fraction": 0.7124022,
+        "polarization_tau_s": 73.3261,
+        "reference_temperature_k": 298.15,
+        "temperature_log_response": [
+          [
+            253.15,
+            1.468208
+          ],
+          [
+            263.15,
+            1.105762
+          ],
+          [
+            273.15,
+            0.538949
+          ],
+          [
+            283.15,
+            0.294573
+          ],
+          [
+            298.15,
+            0.0
+          ],
+          [
+            313.15,
+            -0.132296
+          ]
+        ],
+        "min_resistance_ohm": 0.00015,
+        "max_resistance_ohm": 0.08,
+        "soc_log_response": [
+          [
+            0.0,
+            0.168592
+          ],
+          [
+            0.05,
+            0.234425
+          ],
+          [
+            0.1,
+            0.189154
+          ],
+          [
+            0.2,
+            0.037697
+          ],
+          [
+            0.5,
+            -0.038933
+          ],
+          [
+            0.8,
+            -0.035595
+          ],
+          [
+            1.0,
+            0.016085
+          ]
+        ],
+        "initial_soc_fraction": 1.0,
+        "nominal_capacity_coulomb": 220332.24
+      },
+      "reduction_2rc_to_1rc": {
+        "r_tot_ohm": 0.0028300885017471526,
+        "r0_eff_ohm": 0.0008139272502053498,
+        "r1_eff_ohm": 0.002016161251541803,
+        "polarization_resistance_fraction": 0.7124021917678997,
+        "polarization_tau_s": 73.326098058831,
+        "overpotential_rmse_vs_2rc_mv": 4.785634438903725,
+        "joule_2rc_j": 22690.844694085325,
+        "joule_1rc_j": 22739.56661755499,
+        "joule_r0_only_j": 12253.74496857573,
+        "joule_1rc_rel_error_pct": 0.21472062466834504,
+        "joule_r0_only_rel_error_pct": -45.99696426563691
+      },
+      "cuda_5400s_hppc_check": {
+        "id": "07-28-23_02.06 31974_HPPC.mat",
+        "split": "fit",
+        "reference_2rc_soc_joule_25c_j": 230.78781042859734,
+        "v1_r0_only_cuda_joule_j": 145.12177640639888,
+        "v2_1rc_cuda_joule_j": 229.62075805432494,
+        "v3_1rc_soc_cuda_joule_j": 233.15004506029055,
+        "v3_max_energy_residual_j": 1.0178951015404891e-09,
+        "note": "Cell tested inside liquid-cooled Porsche Taycan module; single-cell convection h unmeasured, so CUDA check verifies 1-RC + R(SOC) vs 2-RC Joule calorimetry and energy conservation."
+      }
+    }
+  }
+}

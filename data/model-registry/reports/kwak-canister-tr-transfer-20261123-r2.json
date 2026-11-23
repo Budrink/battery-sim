@@ -1,0 +1,405 @@
+{
+  "campaign": "kwak-canister-tr-transfer-20261123-r2",
+  "opened_at": "2026-11-23T11:23:17.535377+00:00",
+  "parent_r1": "data/calibration/kwak-canister-tr-transfer-20261123-r1/report.json",
+  "hypothesis": "Frozen HG2 chemistry + literature ~2 MPa vent/CID mechanics + canister fixture closes Fresh B2 Tmax/Pmax; B1 Tmax holdout. T_vent timing is predicted from pressure open, not a fitted temperature trigger.",
+  "frozen_chemistry": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json#sha256=c6adfd3b8003d865dd6a8057e2ee6fb85db0a6c83ea3430a28e8e6481d941764",
+  "dataset": {
+    "path": "data/experiments/kwak-tr-osf-c2hnq-2026",
+    "doi": "10.17605/OSF.IO/C2HNQ",
+    "cell": "INR21700-50E",
+    "stand": "airtight canister 2.829e-3 m3, heater 5.5 K/min"
+  },
+  "fit_cell": "Fresh/B2",
+  "heldout": [
+    "Fresh/B1",
+    "Aged/C1",
+    "Aged/C2"
+  ],
+  "measured": {
+    "B2": {
+      "tag": "B2_fresh",
+      "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Fresh/B2_Temperature.xlsx",
+      "T_path_sha256": "b195b83160c1ff7d826be147626a0102170d94be73105bef09fdfe8e91e9c097",
+      "T_max_c": 669.35,
+      "t_peak_s": 1435.0,
+      "T_end_c": 35.65,
+      "peak_qualified": true,
+      "has_pressure": true,
+      "P_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Fresh/B2_Pressure.xlsx",
+      "P_path_sha256": "828973bee2671b95f5e0bb90ecddc623a474ca95d2f295e36c7af7c5789d2a8d",
+      "t_vent_s": 1344.5,
+      "P_vent_file": 9.7263,
+      "P_max_file": 9.7263,
+      "P_max_pa": 972630.0,
+      "t_Pmax_s": 1344.5,
+      "T_vent_c": 139.7375,
+      "dt_vent_to_Tpeak_s": 90.5,
+      "pressure_unit_assumption": "bar_gauge_file * 1e5 \u2192 Pa"
+    },
+    "B1": {
+      "tag": "B1_fresh",
+      "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Fresh/B1_Temperature.xlsx",
+      "T_path_sha256": "91338c6bf14aff81473fbabd7ecc1939288cb59a954773ec8b66320fe37a972b",
+      "T_max_c": 707.64,
+      "t_peak_s": 1482.0,
+      "T_end_c": 46.02,
+      "peak_qualified": true,
+      "has_pressure": false
+    },
+    "C1": {
+      "tag": "C1_aged86",
+      "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C1_Temperature.xlsx",
+      "T_path_sha256": "81f50e13b448d3d019b17ed4631820defcf43050d6aaa58bebd080b0fae25c53",
+      "T_max_c": 595.16667,
+      "t_peak_s": 1632.0,
+      "T_end_c": 57.26667,
+      "peak_qualified": true,
+      "has_pressure": true,
+      "P_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C1_Pressure.xlsx",
+      "P_path_sha256": "fada06b58d22313a09529dac874eab417eb55029486562d73bb8755e86e0889e",
+      "t_vent_s": 1643.0,
+      "P_vent_file": 6.233,
+      "P_max_file": 8.0086,
+      "P_max_pa": 800860.0,
+      "t_Pmax_s": 1644.0,
+      "T_vent_c": 563.56667,
+      "dt_vent_to_Tpeak_s": -11.0,
+      "pressure_unit_assumption": "bar_gauge_file * 1e5 \u2192 Pa"
+    },
+    "C2": {
+      "tag": "C2_aged86",
+      "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C2_Temperature.xlsx",
+      "T_path_sha256": "73fcaa26aa381c098b39a5a2a1a5bd54d0aa5730708866873d505489b1ad7827",
+      "T_max_c": 649.40667,
+      "t_peak_s": 1607.0,
+      "T_end_c": 36.24667,
+      "peak_qualified": true,
+      "has_pressure": true,
+      "P_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C2_Pressure.xlsx",
+      "P_path_sha256": "4a0f55b3f24217715c297a6948c186428a57d01cfa49cf79089c827f1ae9ebb2",
+      "t_vent_s": 1597.0,
+      "P_vent_file": 8.6826,
+      "P_max_file": 8.6826,
+      "P_max_pa": 868260.0000000001,
+      "t_Pmax_s": 1597.0,
+      "T_vent_c": 235.76,
+      "dt_vent_to_Tpeak_s": 10.0,
+      "pressure_unit_assumption": "bar_gauge_file * 1e5 \u2192 Pa"
+    }
+  },
+  "fitted_fixture": {
+    "m_scale": 2.101709541279711,
+    "opening_pressure_pa": 2000000.0,
+    "valve_pressure_factor": 0.75,
+    "p_open_gauge_pa": 1500000.0,
+    "heater_efficiency": 1.7928672462373039,
+    "g_cs_scale": 1.0,
+    "canister_gas_scale": 0.5481696779582971,
+    "c_bomb_j_per_k": 8.008436588121505,
+    "v_canister_m3": 0.002829,
+    "heater_rate_degC_per_min": 5.5,
+    "mech_prior": {
+      "opening_pressure_pa": 2000000.0,
+      "basis": "21700 vent-disc literature ~20 bar; valve_factor spans CID~1.0\u20132.1 MPa",
+      "refs": [
+        "Warwick instrumented 21700 top vent ~19.8\u201320.0 bar",
+        "J. Energy Storage 2025 vent disc avg 20.43 bar",
+        "Lishen LR2170SF CID 2.1\u00b10.15 MPa / neg vent 3.1\u00b10.15 MPa",
+        "18650 CID~1.0\u20131.4 MPa / vent~1.9\u20132.4 MPa (IMECE 2021)"
+      ]
+    }
+  },
+  "optimizer": {
+    "cost": 3.477618764605417,
+    "nfev": 16,
+    "status": 3
+  },
+  "results": {
+    "fit_B2": {
+      "label": "fit_B2",
+      "measured": {
+        "tag": "B2_fresh",
+        "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Fresh/B2_Temperature.xlsx",
+        "T_path_sha256": "b195b83160c1ff7d826be147626a0102170d94be73105bef09fdfe8e91e9c097",
+        "T_max_c": 669.35,
+        "t_peak_s": 1435.0,
+        "T_end_c": 35.65,
+        "peak_qualified": true,
+        "has_pressure": true,
+        "P_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Fresh/B2_Pressure.xlsx",
+        "P_path_sha256": "828973bee2671b95f5e0bb90ecddc623a474ca95d2f295e36c7af7c5789d2a8d",
+        "t_vent_s": 1344.5,
+        "P_vent_file": 9.7263,
+        "P_max_file": 9.7263,
+        "P_max_pa": 972630.0,
+        "t_Pmax_s": 1344.5,
+        "T_vent_c": 139.7375,
+        "dt_vent_to_Tpeak_s": 90.5,
+        "pressure_unit_assumption": "bar_gauge_file * 1e5 \u2192 Pa"
+      },
+      "simulated": {
+        "T_vent_c": 200.53761737148062,
+        "t_vent_s": 878.1152832267627,
+        "P_internal_gauge_at_vent_pa": 1504717.9356664638,
+        "p_open_gauge_pa": 1500000.0,
+        "T_max_surface_c": 685.2497316008578,
+        "t_peak_s": 1016.3408173200229,
+        "dt_vent_to_Tpeak_s": 138.2255340932602,
+        "P_max_pa": 1000175.7507705961,
+        "P_max_file_bar": 10.00175750770596,
+        "m_can_kg": 0.011328937080835632,
+        "vented": true
+      },
+      "primary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 685.2497316008578,
+          "target": 669.35,
+          "tol": 50.0,
+          "abs_error": 15.899731600857763,
+          "pass": true
+        },
+        {
+          "name": "P_max_pa",
+          "value": 1000175.7507705961,
+          "target": 972630.0,
+          "tol": 250000.0,
+          "abs_error": 27545.75077059609,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_vent_c",
+          "value": 200.53761737148062,
+          "target": 139.7375,
+          "tol": 40.0,
+          "abs_error": 60.80011737148061,
+          "pass": false
+        },
+        {
+          "name": "dt_vent_to_Tpeak_s",
+          "value": 138.2255340932602,
+          "target": 90.5,
+          "tol": 150.0,
+          "abs_error": 47.725534093260194,
+          "pass": true
+        }
+      ],
+      "primary_pass": true,
+      "all_pass": false,
+      "tmax_pass": true
+    },
+    "holdout_B1": {
+      "label": "holdout_B1_T",
+      "measured": {
+        "tag": "B1_fresh",
+        "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Fresh/B1_Temperature.xlsx",
+        "T_path_sha256": "91338c6bf14aff81473fbabd7ecc1939288cb59a954773ec8b66320fe37a972b",
+        "T_max_c": 707.64,
+        "t_peak_s": 1482.0,
+        "T_end_c": 46.02,
+        "peak_qualified": true,
+        "has_pressure": false
+      },
+      "simulated": {
+        "T_vent_c": 200.53761737148062,
+        "t_vent_s": 878.1152832267627,
+        "P_internal_gauge_at_vent_pa": 1504717.9356664638,
+        "p_open_gauge_pa": 1500000.0,
+        "T_max_surface_c": 685.2497316008578,
+        "t_peak_s": 1016.3408173200229,
+        "dt_vent_to_Tpeak_s": 138.2255340932602,
+        "P_max_pa": 1000175.7507705961,
+        "P_max_file_bar": 10.00175750770596,
+        "m_can_kg": 0.011328937080835632,
+        "vented": true
+      },
+      "primary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 685.2497316008578,
+          "target": 707.64,
+          "tol": 50.0,
+          "abs_error": 22.3902683991422,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [],
+      "primary_pass": true,
+      "all_pass": true,
+      "tmax_pass": true
+    },
+    "holdout_C1_aged": {
+      "label": "holdout_C1_aged",
+      "measured": {
+        "tag": "C1_aged86",
+        "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C1_Temperature.xlsx",
+        "T_path_sha256": "81f50e13b448d3d019b17ed4631820defcf43050d6aaa58bebd080b0fae25c53",
+        "T_max_c": 595.16667,
+        "t_peak_s": 1632.0,
+        "T_end_c": 57.26667,
+        "peak_qualified": true,
+        "has_pressure": true,
+        "P_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C1_Pressure.xlsx",
+        "P_path_sha256": "fada06b58d22313a09529dac874eab417eb55029486562d73bb8755e86e0889e",
+        "t_vent_s": 1643.0,
+        "P_vent_file": 6.233,
+        "P_max_file": 8.0086,
+        "P_max_pa": 800860.0,
+        "t_Pmax_s": 1644.0,
+        "T_vent_c": 563.56667,
+        "dt_vent_to_Tpeak_s": -11.0,
+        "pressure_unit_assumption": "bar_gauge_file * 1e5 \u2192 Pa"
+      },
+      "simulated": {
+        "T_vent_c": 200.53761737148062,
+        "t_vent_s": 878.1152832267627,
+        "P_internal_gauge_at_vent_pa": 1504717.9356664638,
+        "p_open_gauge_pa": 1500000.0,
+        "T_max_surface_c": 685.2497316008578,
+        "t_peak_s": 1016.3408173200229,
+        "dt_vent_to_Tpeak_s": 138.2255340932602,
+        "P_max_pa": 1000175.7507705961,
+        "P_max_file_bar": 10.00175750770596,
+        "m_can_kg": 0.011328937080835632,
+        "vented": true
+      },
+      "primary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 685.2497316008578,
+          "target": 595.16667,
+          "tol": 50.0,
+          "abs_error": 90.08306160085783,
+          "pass": false
+        },
+        {
+          "name": "P_max_pa",
+          "value": 1000175.7507705961,
+          "target": 800860.0,
+          "tol": 250000.0,
+          "abs_error": 199315.7507705961,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_vent_c",
+          "value": 200.53761737148062,
+          "target": 563.56667,
+          "tol": 40.0,
+          "abs_error": 363.0290526285194,
+          "pass": false
+        },
+        {
+          "name": "dt_vent_to_Tpeak_s",
+          "value": 138.2255340932602,
+          "target": -11.0,
+          "tol": 150.0,
+          "abs_error": 149.2255340932602,
+          "pass": true
+        }
+      ],
+      "primary_pass": false,
+      "all_pass": false,
+      "tmax_pass": false
+    },
+    "holdout_C2_aged": {
+      "label": "holdout_C2_aged",
+      "measured": {
+        "tag": "C2_aged86",
+        "T_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C2_Temperature.xlsx",
+        "T_path_sha256": "73fcaa26aa381c098b39a5a2a1a5bd54d0aa5730708866873d505489b1ad7827",
+        "T_max_c": 649.40667,
+        "t_peak_s": 1607.0,
+        "T_end_c": 36.24667,
+        "peak_qualified": true,
+        "has_pressure": true,
+        "P_path": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Cell/NMC 2170/Aged/C2_Pressure.xlsx",
+        "P_path_sha256": "4a0f55b3f24217715c297a6948c186428a57d01cfa49cf79089c827f1ae9ebb2",
+        "t_vent_s": 1597.0,
+        "P_vent_file": 8.6826,
+        "P_max_file": 8.6826,
+        "P_max_pa": 868260.0000000001,
+        "t_Pmax_s": 1597.0,
+        "T_vent_c": 235.76,
+        "dt_vent_to_Tpeak_s": 10.0,
+        "pressure_unit_assumption": "bar_gauge_file * 1e5 \u2192 Pa"
+      },
+      "simulated": {
+        "T_vent_c": 200.53761737148062,
+        "t_vent_s": 878.1152832267627,
+        "P_internal_gauge_at_vent_pa": 1504717.9356664638,
+        "p_open_gauge_pa": 1500000.0,
+        "T_max_surface_c": 685.2497316008578,
+        "t_peak_s": 1016.3408173200229,
+        "dt_vent_to_Tpeak_s": 138.2255340932602,
+        "P_max_pa": 1000175.7507705961,
+        "P_max_file_bar": 10.00175750770596,
+        "m_can_kg": 0.011328937080835632,
+        "vented": true
+      },
+      "primary_gates": [
+        {
+          "name": "T_max_c",
+          "value": 685.2497316008578,
+          "target": 649.40667,
+          "tol": 50.0,
+          "abs_error": 35.84306160085782,
+          "pass": true
+        },
+        {
+          "name": "P_max_pa",
+          "value": 1000175.7507705961,
+          "target": 868260.0000000001,
+          "tol": 250000.0,
+          "abs_error": 131915.75077059597,
+          "pass": true
+        }
+      ],
+      "secondary_gates": [
+        {
+          "name": "T_vent_c",
+          "value": 200.53761737148062,
+          "target": 235.76,
+          "tol": 40.0,
+          "abs_error": 35.22238262851937,
+          "pass": true
+        },
+        {
+          "name": "dt_vent_to_Tpeak_s",
+          "value": 138.2255340932602,
+          "target": 10.0,
+          "tol": 150.0,
+          "abs_error": 128.2255340932602,
+          "pass": true
+        }
+      ],
+      "primary_pass": true,
+      "all_pass": true,
+      "tmax_pass": true
+    }
+  },
+  "verdict": {
+    "fit_B2_primary_pass": true,
+    "fit_B2_all_pass": false,
+    "holdout_B1_tmax_pass": true,
+    "holdout_C1_primary_pass": false,
+    "holdout_C2_primary_pass": true,
+    "fresh_tmax_pmax_supported": true,
+    "aged_zero_refit_supported": false,
+    "calibration_closed": true,
+    "hypothesis_supported": true
+  },
+  "limits": [
+    "opening_pressure_pa=2.0e6 is literature vent-disc prior, not measured 50E datasheet.",
+    "valve_pressure_factor fitted in CID\u2013vent band; not a tensile shell rupture law.",
+    "Canister P is post-ejecta volume pressure, not internal CID transducer.",
+    "Measured canister T_vent~140 C may precede model pressure-open if soft vent/CID differs.",
+    "dt_vent\u2192peak and aged SOH remain secondary / unsupported without rate or SOH layer.",
+    "Pressure file units assumed bar gauge (*1e5 Pa).",
+    "Protected contracts module-4x4 / fsri30-selfheat-selected-059 untouched."
+  ]
+}

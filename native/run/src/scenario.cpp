@@ -53,6 +53,7 @@ Scenario scenario_from_json(const json& root) {
             else if (it.key() == "rc_relaxation") dst.rc_relaxation = v;
             else if (it.key() == "peltier_entropy") dst.peltier_entropy = v;
             else if (it.key() == "temperature_impedance") dst.temperature_impedance = v;
+            else if (it.key() == "soc_impedance") dst.soc_impedance = v;
             else if (it.key() == "charge_aging") dst.charge_aging = v;
             else if (it.key() == "internal_short") dst.internal_short = v;
             else if (it.key() == "solid_runaway") dst.solid_runaway = v;

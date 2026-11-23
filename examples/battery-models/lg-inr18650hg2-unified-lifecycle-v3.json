@@ -1,0 +1,198 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "component": "unified-electrothermal-rc-peltier-aging-arc-ftrc",
+  "qualification": "candidate",
+  "parent_component": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json#sha256=81ddaa794679b1107eea37def964bd0dafb14d94eb1459057bd21dbd88ef8c70",
+  "sources": {
+    "mcmaster_electrical_v3": "examples/battery-models/lg-inr18650hg2-electrical-v3.json#sha256=465314791b048f590db579a0a22983e94a253ba0f84781f0779820efc2b9d9c1",
+    "mcmaster_25c_validated": "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json#sha256=ffdb9ef46504fbb62249a31926d15f4be8a9404d8b747989a1c09943085b4461",
+    "kit_cycle_heat": "examples/calibration/hg2-kit-cycle-heat-candidate-20261119-r3.json#sha256=bb925c79e85587f96d4c69b14f30a189b925381c90da3376aada8f26ba66b5bf",
+    "kit_warm_shell": "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json#sha256=6aa4d8a0d2f057ef7cbf59e3bc2ed536d8fb160bcef7c21f4b80e4be35e88ab0",
+    "kit_lifetime_aging": "examples/battery-models/lg-inr18650hg2-electrothermal-aging-candidate-v2.json#sha256=296ca49458f09e70ec5a8ced9beb4912276067676ee43f993a66243c4e0f0b93",
+    "nrel_bfd_v2_raw": "data/experiments/nrel-battery-failure-databank-v2/raw/BatteryFailureDatabankV2.xlsx#sha256=04bb4d940b0b924533ade98bf9a3873f5e0e87b97bb7d23aa3f61eaa6dfd026b",
+    "ifpen_ineris_arc_2019": "data/experiments/hg2-ifpen-ineris-arc-2019/raw/nguyen2019_lg_hg2_arc_benchmarks.json#sha256=44a7b2918cf710c5f813fe5d1980c326d9a826eed9140488c9c07ae2afd0f004"
+  },
+  "electrical": {
+    "resistance_ohm": 0.04604670999406393,
+    "polarization_resistance_fraction": 0.5616015957962357,
+    "polarization_tau_s": 60.0,
+    "reference_temperature_k": 298.15,
+    "temperature_log_response": [
+      [
+        253.15,
+        1.8125930794449572
+      ],
+      [
+        263.15,
+        1.1642325818483117
+      ],
+      [
+        273.15,
+        0.7038960005422037
+      ],
+      [
+        283.15,
+        0.40070490868755676
+      ],
+      [
+        298.15,
+        0.0
+      ],
+      [
+        313.15,
+        -0.17754826864210876
+      ],
+      [
+        333.15,
+        -0.41427929349825376
+      ]
+    ],
+    "product_conductivity_ratio": 0.05,
+    "min_resistance_ohm": 0.005,
+    "max_resistance_ohm": 1.0,
+    "nominal_capacity_coulomb": 10800.0,
+    "charge_acceptance_fraction": 1.0,
+    "entropic_soc_response": [
+      [
+        0.0,
+        5.306e-06
+      ],
+      [
+        0.25,
+        0.000116104
+      ],
+      [
+        0.5,
+        0.00017227
+      ],
+      [
+        0.75,
+        0.000221916
+      ],
+      [
+        1.0,
+        6.7691e-05
+      ]
+    ],
+    "initial_soc_fraction": 1.0
+  },
+  "conversion": {
+    "chemistry": "r1-r2-r3",
+    "mass_kg": 0.024,
+    "reactant_cp": 900.0,
+    "activated_cp": 900.0,
+    "residue_cp": 800.0,
+    "net_heat_j_per_kg": 540189.091037542,
+    "full_charge_energy_j": 38880.0,
+    "degradation_rate_per_s": 3.7948684420525063e-06,
+    "degradation_reference_k": 390.15,
+    "degradation_activation_j_per_mol": 117835.979364006,
+    "degradation_access_time_s": 0.3937531089600122,
+    "reaction_rate_per_s": 0.02418626998799386,
+    "reaction_reference_k": 463.15,
+    "reaction_activation_j_per_mol": 149657.9253822747,
+    "charge_conversion_per_nominal_charge": 1.0,
+    "charge_degradation_per_nominal_charge": 0.000887841,
+    "precursor_yield": 0.9,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.045,
+    "gas_yield": 0.24078159722222234,
+    "gas_yield_max": 0.24078159722222234,
+    "gas_yield_reference_k": 455.0,
+    "gas_yield_temperature_per_k": 0.10500000000000001,
+    "gas_chemical_fraction": 0.41556042235468404,
+    "residue_conductivity": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "volatile_phase": {
+      "initial_mass_kg": 0.0042,
+      "liquid_cp": 1800.0,
+      "density_kg_m3": 1200.0,
+      "latent_j_per_kg": 500000.0,
+      "boiling_temperature_k": 400.0,
+      "saturation_reference_pa": 101325.0,
+      "vapor_specific_r": 287.0,
+      "relaxation_per_s": 10.0,
+      "chemical_j_per_kg": 3500000.0
+    }
+  },
+  "vent": {
+    "opening_pressure_pa": 2500000.0,
+    "valve_pressure_factor": 0.6,
+    "valve_gauge_threshold_pa": 1500000.0
+  },
+  "verification_summary": {
+    "rc_pulse_relaxation_25c": {
+      "r0_25c_50soc_ohm": 0.02018680418023115,
+      "r1_25c_50soc_ohm": 0.025859905813832774,
+      "r_dc_25c_50soc_ohm": 0.04604670999406393,
+      "mcmaster_standalone_r1_ohm": 0.02624531777392531,
+      "polarization_resistance_fraction": 0.5616015957962357,
+      "polarization_tau_s": 60.0,
+      "pulse_10a_10s_active_heat_j": 20.398513202891746,
+      "pulse_10a_10s_post_rest_heat_j": 1.8283879809874555,
+      "pulse_10a_10s_total_with_rest_j": 22.2269011838792,
+      "pulse_10a_10s_legacy_dc_heat_j": 46.046709994063924
+    },
+    "arc_100soc_fit": {
+      "cal_1yr_pct": 0.1621664188388161,
+      "dur_stage3_min": 265.34614377410713,
+      "T_vent_c": 165.20929605957662,
+      "T_at_6c_min": 164.29150581899063,
+      "T_at_48c_min": 192.96395173383678,
+      "stage4_s": 25.544897735824634,
+      "T_max_c": 568.3388728461144,
+      "total_gas_vapor_g": 8.824734748948421
+    },
+    "arc_50soc_heldout_check": {
+      "cal_1yr_pct": 0.1621664188388161,
+      "dur_stage3_min": 366.2709941349829,
+      "T_vent_c": 160.9130412754639,
+      "T_at_6c_min": 173.09850669852824,
+      "T_at_48c_min": 209.2247920520802,
+      "stage4_s": 30.118181016412564,
+      "T_max_c": 376.02777009252554,
+      "total_gas_vapor_g": 8.182550289191
+    },
+    "energy_ledger_100soc": {
+      "incell_solid_gross_kj": 30.3,
+      "incell_solid_net_kj": 28.2,
+      "vented_r2_gas_fuel_kj": 21.544538184901008,
+      "vented_volatile_vapor_fuel_kj": 14.7,
+      "vented_total_fuel_kj": 36.24453818490101,
+      "total_net_runaway_plus_combustion_kj": 64.444538184901,
+      "nrel_sftrc_heldout_run104_kj": 63.34054301235764,
+      "nrel_sftrc_heldout_rel_error_pct": 1.7429518599611251
+    },
+    "peltier_entropic_response": {
+      "source": "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json",
+      "entropic_soc_response_v_per_k": [
+        [
+          0.0,
+          5.306e-06
+        ],
+        [
+          0.25,
+          0.000116104
+        ],
+        [
+          0.5,
+          0.00017227
+        ],
+        [
+          0.75,
+          0.000221916
+        ],
+        [
+          1.0,
+          6.7691e-05
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "note": "Reversible Peltier heat I * T * dU_oc/dT(SOC) vanishes identically at I=0 (HWS-ARC, NREL S-FTRC, calendar storage) and preserves exact Joule energy while capturing endothermic high-SOC discharge cooling and exothermic charge entropy on McMaster & KIT trajectories."
+    }
+  }
+}

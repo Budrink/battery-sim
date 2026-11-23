@@ -1,0 +1,186 @@
+{
+  "campaign": "catalog-3d-cuda-final-validation-20261122-r3",
+  "parent_campaign": "catalog-3d-cuda-final-validation-20261122-r2",
+  "opened_at": "2026-11-22T22:28:39.076362+00:00",
+  "final_validation_opened": true,
+  "parameters_refitted": false,
+  "harness_fix": {
+    "pf_drive_aligned_pre_s": 120.0,
+    "pf_reject_eq_offset_abs_gt_k": 5.0,
+    "pf_nan_chamber_uses_fixture_bath": true,
+    "name_token_avoids_0degC_subset_of_10degC": true
+  },
+  "binary": "build/dev/battery_sim_thermal_replay",
+  "binary_sha256": "b7e579ce3579ef015928ce21c9fe7cc69445eca1700a017ea45724c8ebc2f03c",
+  "lockbox_statement": "Same sealed cold finals as r2, re-evaluated with corrected PF input window/chamber policy only. No parameters changed. Turnigy 0 C remains boundary-unqualified.",
+  "opened_files": [
+    {
+      "model_id": "panasonic-ncr18650pf",
+      "path": "data/experiments/panasonic-pf-mcmaster-v1/raw/Panasonic 18650PF Data/10degC/Drive Cycles/03-27-17_09.06 10degC_LA92_Pan18650PF.mat",
+      "sha256": "fa07e78f300ec15d58e110675268c1ca9c20a606526330b3b2d0ec40b1e15c9c",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "panasonic-ncr18650pf",
+      "path": "data/experiments/panasonic-pf-mcmaster-v1/raw/Panasonic 18650PF Data/0degC/Drive cycles/06-01-17_10.36 0degC_LA92_Pan18650PF.mat",
+      "sha256": "3225340cb1a3b8ef2527c703b71953ff7e47b853bf2442b9eb0185e37c5d7e4a",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "samsung-inr21700-30t",
+      "path": "data/experiments/samsung-30t-mcmaster-v1/raw/10degC/03-28-19_17.06 752_LA92_10degC_IN21700_30T.mat",
+      "sha256": "37e5a4b31b483673b87d57db2c557ea52b7830e3f41838285a43cd0a71b66e5e",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "samsung-inr21700-30t",
+      "path": "data/experiments/samsung-30t-mcmaster-v1/raw/0degC/06-03-19_01.11 824_LA92_0degC_IN21700_30T.mat",
+      "sha256": "b79222540cf21bee50b624f762e69249730a77b48cefbcadd58575d89737365c",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "turnigy-graphene-5000mah-65c",
+      "path": "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/10 degC/05-22-19_05.17 802_LA92_10degC_Turnigy_Graphene.mat",
+      "sha256": "cfad0213d233e0143d59e22363ceef2199e5c9d33a529bdcd478a771e339b814",
+      "domain": "cold_transfer"
+    },
+    {
+      "model_id": "turnigy-graphene-5000mah-65c",
+      "path": "data/experiments/turnigy-graphene-5000mah-65c-v1/raw/0 degC/06-03-19_09.46 825_LA92_0degC_Turnigy_Graphene.mat",
+      "sha256": "8a3e55f181e88e9e8b1e3c2bad8310d6b735010b74638ef2d634dbe1b7bad9d4",
+      "domain": "cold_transfer"
+    }
+  ],
+  "summary": {
+    "panasonic-ncr18650pf": {
+      "n_cases": 2,
+      "mean_rmse_k_all": 0.849944233333884,
+      "mean_rmse_k_cold_transfer": 0.849944233333884,
+      "worst_rmse_k": 0.9234177345862176,
+      "max_energy_residual_j": 6.969003152335063e-10
+    },
+    "samsung-inr21700-30t": {
+      "n_cases": 2,
+      "mean_rmse_k_all": 0.5801573272587612,
+      "mean_rmse_k_cold_transfer": 0.5801573272587612,
+      "worst_rmse_k": 0.8266231100280512,
+      "max_energy_residual_j": 6.989466783124954e-10
+    },
+    "turnigy-graphene-5000mah-65c": {
+      "n_cases": 2,
+      "mean_rmse_k_all": 5.987730935804523,
+      "mean_rmse_k_cold_transfer": 5.987730935804523,
+      "worst_rmse_k": 10.709895086549315,
+      "max_energy_residual_j": 1.325588527834043e-10
+    }
+  },
+  "models": {
+    "panasonic-ncr18650pf": {
+      "cases": [
+        {
+          "id": "03-27-17_09.06 10degC_LA92_Pan18650PF.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "chamber_source": "fixture_baths_k[10degC]",
+          "chamber_init_eq_offset_k": -0.2239,
+          "eq_offset_applied_k": -0.2239,
+          "eq_policy": "applied",
+          "drive_aligned_pre_s": 120.0,
+          "shell_rmse_k": 0.7764707320815506,
+          "shell_max_abs_k": 1.3566050894583555,
+          "shell_bias_k": -0.6899807206190982,
+          "joule_j": 989.4879200013675,
+          "reversible_j": -61.091602934168435,
+          "max_energy_residual_j": 6.969003152335063e-10,
+          "duration_s": 5999.927997216582,
+          "wall_s": 5.744
+        },
+        {
+          "id": "06-01-17_10.36 0degC_LA92_Pan18650PF.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "chamber_source": "fixture_baths_k[0degC]",
+          "chamber_init_eq_offset_k": -0.4283,
+          "eq_offset_applied_k": -0.4283,
+          "eq_policy": "applied",
+          "drive_aligned_pre_s": 120.0,
+          "shell_rmse_k": 0.9234177345862176,
+          "shell_max_abs_k": 1.6554121545689782,
+          "shell_bias_k": -0.8710011612414542,
+          "joule_j": 987.6322355673512,
+          "reversible_j": -136.63528206005304,
+          "max_energy_residual_j": 6.571099220309407e-10,
+          "duration_s": 5999.9270014464855,
+          "wall_s": 5.657
+        }
+      ]
+    },
+    "samsung-inr21700-30t": {
+      "cases": [
+        {
+          "id": "03-28-19_17.06 752_LA92_10degC_IN21700_30T.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 0.33369154448947136,
+          "shell_max_abs_k": 1.1086848852380058,
+          "shell_bias_k": 0.1374993256879668,
+          "joule_j": 2068.721826591737,
+          "reversible_j": 209.68993203759047,
+          "max_energy_residual_j": 6.762093107681721e-10,
+          "duration_s": 3807.7300004661083,
+          "wall_s": 2.862
+        },
+        {
+          "id": "06-03-19_01.11 824_LA92_0degC_IN21700_30T.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 0.8266231100280512,
+          "shell_max_abs_k": 2.2335535041501657,
+          "shell_bias_k": -0.459818190707694,
+          "joule_j": 4010.2697930837494,
+          "reversible_j": 177.49199758522496,
+          "max_energy_residual_j": 6.989466783124954e-10,
+          "duration_s": 3166.712998598814,
+          "wall_s": 2.478
+        }
+      ]
+    },
+    "turnigy-graphene-5000mah-65c": {
+      "cases": [
+        {
+          "id": "05-22-19_05.17 802_LA92_10degC_Turnigy_Graphene.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 1.265566785059731,
+          "shell_max_abs_k": 1.6300541226426617,
+          "shell_bias_k": 1.2253975709410252,
+          "joule_j": 191.98813741829565,
+          "reversible_j": 104.6188872706498,
+          "max_energy_residual_j": 8.93862761586206e-11,
+          "duration_s": 5999.924999848008,
+          "wall_s": 3.069
+        },
+        {
+          "id": "06-03-19_09.46 825_LA92_0degC_Turnigy_Graphene.mat",
+          "split": "final_validation",
+          "domain": "cold_transfer",
+          "shell_rmse_k": 10.709895086549315,
+          "shell_max_abs_k": 22.466561470531644,
+          "shell_bias_k": -5.3267379375469375,
+          "joule_j": 282.5484893740063,
+          "reversible_j": 99.12883156285895,
+          "max_energy_residual_j": 1.325588527834043e-10,
+          "duration_s": 5999.948998913169,
+          "wall_s": 3.073,
+          "boundary_note": "No Chamber_Temp column; measured shell rises ~23 K while sibling 10 C LA92 stays isothermal under similar \u222bI\u00b2. Warm Gbath + constant T0 bath cannot close the energy budget; prior cold-shell 0 C objective already ~10 K. Boundary unqualified.",
+          "boundary_qualified": false
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Cold transfer uses the warm-calibrated package without cold-specific refit.",
+    "PF cold files: Chamber_Temp all-NaN \u2192 fixture baths_k; eq-offset rejected if |\u0394T|>5 K.",
+    "Turnigy has no chamber column; 0 C rise vs 10 C isothermal sibling leaves bath unqualified."
+  ]
+}

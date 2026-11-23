@@ -13,6 +13,8 @@ static_assert(sizeof(RcElectricalBytes) + 3 * sizeof(double) == sizeof(Electrica
 
 std::vector<double> peltier_electrical_laws(const Scenario& scenario) {
     std::vector<double> laws;
+    const bool any_soc_r = std::any_of(scenario.cells.begin(), scenario.cells.end(),
+        [](const auto& cell) { return cell.electrical.enabled && has_soc_impedance_law(cell.electrical); });
     for (const auto& cell : scenario.cells) {
         const auto& e = cell.electrical;
         laws.push_back(e.enabled ? e.entropic_v_per_k : 0.);
@@ -23,6 +25,14 @@ std::vector<double> peltier_electrical_laws(const Scenario& scenario) {
                 laws.push_back(e.entropic_soc_response.temperature_k[k]);
                 laws.push_back(e.entropic_soc_response.value[k]);
             }
+        if (any_soc_r) {
+            laws.push_back(e.enabled ? double(e.soc_log_response.count) : 0.);
+            if (e.enabled)
+                for (int k = 0; k < e.soc_log_response.count; ++k) {
+                    laws.push_back(e.soc_log_response.temperature_k[k]);
+                    laws.push_back(e.soc_log_response.value[k]);
+                }
+        }
     }
     return laws;
 }
@@ -63,7 +73,10 @@ std::string CudaSolver::save_state() const {
                                              c.internal_short_full, c.internal_short_time_s});
     }
     const bool peltier_mode = std::any_of(p.scenario.cells.begin(), p.scenario.cells.end(),
-        [](const auto& cell) { return cell.electrical.enabled && has_peltier_entropy_law(cell.electrical); });
+        [](const auto& cell) {
+            return cell.electrical.enabled &&
+                   (has_peltier_entropy_law(cell.electrical) || has_soc_impedance_law(cell.electrical));
+        });
     if (peltier_mode) {
         w.text("cuda-state-v12");
         w.vector(peltier_electrical_laws(p.scenario));
@@ -152,7 +165,10 @@ void CudaSolver::restore_state(const std::string& bytes) {
     auto version = r.text();
     const bool peltier_mode = version == "cuda-state-v12";
     const bool expected_peltier = std::any_of(p.scenario.cells.begin(), p.scenario.cells.end(),
-        [](const auto& cell) { return cell.electrical.enabled && has_peltier_entropy_law(cell.electrical); });
+        [](const auto& cell) {
+            return cell.electrical.enabled &&
+                   (has_peltier_entropy_law(cell.electrical) || has_soc_impedance_law(cell.electrical));
+        });
     const auto expected_peltier_laws = peltier_electrical_laws(p.scenario);
     if (peltier_mode != expected_peltier ||
         (peltier_mode && r.vector<double>(expected_peltier_laws.size()) != expected_peltier_laws))

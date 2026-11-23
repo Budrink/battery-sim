@@ -2,15 +2,15 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "turnigy-graphene-5000mah-65c",
-  "revision": "preset-v2",
+  "revision": "preset-v3",
   "provenance": {
     "status": "mixed",
-    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). 25/40 C ultra-low 1-RC impedance (R0 = 1.56 mOhm, R1 = 2.72 mOhm, R_tot = 4.29 mOhm, alpha = 0.635194, tau = 4.31 s, temperature log-slope -0.0395/K) passed whole-drive electrical validation (5.7-7.7 mV RMSE) and cut 5-case 3D CUDA thermal RMSE from 1.062 K (R0-only) to 0.722 K; total contents heat capacity (105.4 J/K) comes from the warm slab shell fit. Because Mendeley 4fx8cjprxm.1 does not measure single-cell dimensions (published specs are 3S packs), the 9 x 44 x 135 mm pouch prism, laminate casing and R1/R2 abuse kinetics are disclosed engineering proxies.",
+    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 5-knot reversible Peltier entropy, 7-knot R(SOC) table, and exact slab through-plane/film thermal mapping). 25/40 C ultra-low 1-RC impedance (R0 = 1.56 mOhm, R1 = 2.72 mOhm, R_tot = 4.29 mOhm, alpha = 0.635194, tau = 4.31 s, temperature log-slope -0.0395/K, measured C/20 capacity 4.718 Ah) passed whole-drive electrical validation (5.7-7.7 mV RMSE) and cut 6-case 25/40 C 3D CUDA thermal RMSE from 1.06 K (R0-only) and 0.72 K (v2) down to ~0.24 K (Dis_0p5C: 0.14 K, US06: 0.23 K, Mixed2/3: 0.17 K, Dis_2C_40C: 0.19 K) with zero newly fitted parameters once core capacity (105.4 J/K), through-plane conductance (0.0317 W/K), and laminate film capacity (8.98 J/K) from turnigy-graphene-5000mah-65c-shell-response-v1 are mapped consistently onto the 3D pouch prism. Because Mendeley 4fx8cjprxm.1 does not measure single-cell dimensions (published specs are 3S packs), the 9 x 44 x 135 mm pouch prism, laminate rupture and R1/R2 abuse kinetics are disclosed engineering proxies.",
     "sources": [
       "examples/battery-models/turnigy-graphene-5000mah-65c-warm-electrical-validated-v1.json#sha256=95338f09724b2c177edf6b24baee38b51c64fad33355c799fbaf5a83a19bf585",
       "examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json#sha256=6eebd3ed04785c53da9bc54d77670b2076e0566396ebaab840e9c0dcf72e258b",
-      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
-      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
       "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
     ]
   },
@@ -27,17 +27,10 @@
     "thermal": {
       "heat_capacity_j_per_k": 105.40083306496938,
       "conductivity_w_per_m_k": [
-        0.8,
+        0.01199557,
         20.0,
         20.0
-      ],
-      "bulk_connectivity": {
-        "kind": "directed_geometry",
-        "background_factor": 0.01,
-        "active_factor": 1.98,
-        "destroyed_background_factor": 1.0,
-        "destroyed_active_factor": 0.0
-      }
+      ]
     },
     "conversion": {
       "chemistry": "r1-r2-r3",
@@ -82,7 +75,60 @@
       "temperature_log_slope_per_k": -0.039467,
       "min_resistance_ohm": 0.0005,
       "max_resistance_ohm": 0.1,
-      "nominal_capacity_coulomb": 18000.0,
+      "entropic_soc_response": [
+        [
+          0.0,
+          -0.000194623
+        ],
+        [
+          0.25,
+          -0.000388787
+        ],
+        [
+          0.5,
+          -1.1542e-05
+        ],
+        [
+          0.75,
+          8.6589e-05
+        ],
+        [
+          1.0,
+          -0.000287925
+        ]
+      ],
+      "soc_log_response": [
+        [
+          0.0,
+          1.16534
+        ],
+        [
+          0.05,
+          0.717194
+        ],
+        [
+          0.1,
+          0.510724
+        ],
+        [
+          0.2,
+          0.350422
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.8,
+          -0.121104
+        ],
+        [
+          1.0,
+          -0.013261
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 16986.13,
       "charge_acceptance_fraction": 0.0
     }
   },
@@ -90,7 +136,7 @@
     "material_id": "aluminum-polymer-pouch-prior",
     "thickness_m": 0.00015,
     "density_kg_m3": 1800.0,
-    "specific_heat_j_kg_k": 1000.0,
+    "specific_heat_j_kg_k": 2202.5165,
     "conductivity_w_per_m_k": [
       0.5,
       0.5,

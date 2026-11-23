@@ -41,7 +41,7 @@ class Hg2NrelFtrcTests(unittest.TestCase):
 
         # Casing thickness from NREL Cell-Characteristics = 150 um.
         self.assertAlmostEqual(hg2_preset["shell"]["thickness_m"], 0.00015, places=9)
-        self.assertEqual(hg2_preset["revision"], "preset-v4")
+        self.assertEqual(hg2_preset["revision"], "preset-v6")
         self.assertEqual(hg2_preset["provenance"]["status"], "mixed")
         self.assertEqual(ftrc_model["qualification"], "candidate")
 

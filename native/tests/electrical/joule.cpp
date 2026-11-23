@@ -703,6 +703,42 @@ void peltier_entropy_and_physics_modules() {
                 r_var.joule_energy_j() < .6 * r_frozen.joule_energy_j(),
             "Disabling temperature_impedance module did not freeze R(T_ref)");
 
+    // (d2) soc_log_response analytical discharge integral, checkpoint parity, and soc_impedance = false toggle
+    {
+        auto soc_r = fixture();
+        soc_r.settings.duration_s = 2.;
+        soc_r.settings.max_dt_s = .002;
+        soc_r.settings.output_interval_s = .1;
+        soc_r.cells[0].heat_capacity_j_per_k = 500.;
+        soc_r.cells[0].electrical.current_a = -35.; // discharge from SOC = 1.0 -> 0.0 over 2 s (70 C)
+        soc_r.cells[0].electrical.nominal_capacity_coulomb = 70.;
+        soc_r.cells[0].electrical.initial_soc_fraction = 1.;
+        soc_r.cells[0].electrical.soc_log_response.count = 2;
+        soc_r.cells[0].electrical.soc_log_response.temperature_k[0] = 0.;
+        soc_r.cells[0].electrical.soc_log_response.value[0] = std::log(3.);
+        soc_r.cells[0].electrical.soc_log_response.temperature_k[1] = 1.;
+        soc_r.cells[0].electrical.soc_log_response.value[1] = 0.;
+        const double expected_base_j = 35. * 35. * .02 * 2.;
+        const double expected_soc_j = expected_base_j * (3. - 1.) / std::log(3.);
+        Simulation s_on(soc_r), s_off(soc_r), s_split(soc_r);
+        auto m_no_soc = s_off.physics_modules();
+        m_no_soc.soc_impedance = false;
+        s_off.set_physics_modules(m_no_soc);
+        s_on.run_to_end();
+        s_off.run_to_end();
+        while (s_split.time_s() + 1e-12 < 1.)
+            s_split.advance();
+        const auto saved = s_split.save_checkpoint("soc-test");
+        Simulation s_resumed(soc_r);
+        s_resumed.restore_checkpoint(saved, "soc-test");
+        s_resumed.run_to_end();
+        require(std::abs(s_off.joule_energy_j() - expected_base_j) < 1e-8 &&
+                    std::abs(s_on.joule_energy_j() - expected_soc_j) < .06 &&
+                    std::abs(s_on.joule_energy_j() - s_resumed.joule_energy_j()) < 1e-11 &&
+                    std::abs(s_on.energy_balance_residual_j()) < 1e-8,
+                "SOC impedance response failed analytical integral, toggle ablation, or checkpoint parity");
+    }
+
     // (e) solid_runaway, internal_short, and gas_combustion toggles
     auto tr = fixture();
     tr.settings.duration_s = 1.;

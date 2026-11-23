@@ -213,6 +213,27 @@ void parse_cells(const json& root, Scenario& scenario, CellIndex& cell_index) {
                 }
                 p.entropic_soc_response = t;
             }
+            if (e.contains("soc_log_response")) {
+                const auto& raw = e.at("soc_log_response");
+                if (!raw.is_array() || raw.size() < 2 || raw.size() > 8)
+                    throw std::runtime_error(
+                        "soc_log_response requires 2..8 [soc_0_to_1, log_r_ratio] knots");
+                ScalarTable t;
+                t.count = static_cast<int>(raw.size());
+                for (int k = 0; k < t.count; ++k) {
+                    if (!raw[k].is_array() || raw[k].size() != 2)
+                        throw std::runtime_error("Invalid soc_log_response knot");
+                    t.temperature_k[k] = raw[k][0].get<double>();
+                    t.value[k] = raw[k][1].get<double>();
+                    if (!std::isfinite(t.temperature_k[k]) || t.temperature_k[k] < 0. ||
+                        t.temperature_k[k] > 1. || !std::isfinite(t.value[k]) ||
+                        std::abs(t.value[k]) > 10. ||
+                        (k && t.temperature_k[k] <= t.temperature_k[k - 1]))
+                        throw std::runtime_error(
+                            "soc_log_response knots must be finite and ordered in [0, 1]");
+                }
+                p.soc_log_response = t;
+            }
             if (e.contains("charge_state_input") && e.at("charge_state_input") != "stored_precursor")
                 throw std::runtime_error("Electrical charge_state_input must be stored_precursor");
             if (p.charge_log_slope > 0. && !e.contains("charge_state_input"))

@@ -1,0 +1,2083 @@
+{
+  "campaign": "hg2-cuda-1rc-peltier-20261122-r1",
+  "parent_report": "data/model-registry/reports/hg2-cuda-1rc-20261122.json",
+  "model_id": "lg-inr18650hg2",
+  "lifecycle_component": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v3.json",
+  "binary": "build/dev/battery_sim_thermal_replay",
+  "binary_sha256": "b7e579ce3579ef015928ce21c9fe7cc69445eca1700a017ea45724c8ebc2f03c",
+  "preset_prior": "examples/contracts/batteries/lg-inr18650hg2.json",
+  "preset_prior_sha256": "e3baa876f364e1b8212e0b7ae0e9813bb20c2c0d628cb7210e410b10ba4c136b",
+  "final_validation_opened": false,
+  "calibrated_parameters": {
+    "resistance_ohm": 0.04604671,
+    "r0_25c_ohm": 0.0201868,
+    "r1_25c_ohm": 0.02585991,
+    "polarization_resistance_fraction": 0.5616016,
+    "polarization_tau_s": 60.0,
+    "entropic_soc_response": [
+      [
+        0.0,
+        5.306e-06
+      ],
+      [
+        0.25,
+        0.000116104
+      ],
+      [
+        0.5,
+        0.00017227
+      ],
+      [
+        0.75,
+        0.000221916
+      ],
+      [
+        1.0,
+        6.7691e-05
+      ]
+    ]
+  },
+  "boundary_audit_notes": {
+    "562_Mixed6_40degC_and_562_Mixed7_40degC": "Stored in raw/40degC folder in McMaster dataset but start at 23.6-24.3 C without chamber temperature telemetry; constant-bath assumption at T(0) cannot track unlogged chamber warm-up.",
+    "KIT_P043_3_S14_C03_25C": "Aged lifetime stage _3 window replayed here at aging_fraction=0 (fresh R_tot) to avoid conditioning on aged resistance."
+  },
+  "numerical_checks": {
+    "fast_3d_operator_vs_cuda_max_k": 0.03953633660034939,
+    "mesh_refinement_2x8x2_vs_4x16x4": [
+      {
+        "id": "10-29-18_10.08 551_US06_25degC_LGHG2.mat",
+        "coarse_divisions": [
+          2,
+          8,
+          2
+        ],
+        "coarse_volumes": 80,
+        "fine_divisions": [
+          4,
+          16,
+          4
+        ],
+        "fine_volumes": 448,
+        "max_shell_discrepancy_k": 0.00039836847372498596,
+        "dt_refinement_max_dt_0p25s_discrepancy_k": 0.012638171280059396,
+        "fine_max_energy_residual_j": 1.2726104614557698e-09
+      },
+      {
+        "id": "10-28-18_13.10 551_Cap_1C_25degC_LGHG2.mat",
+        "coarse_divisions": [
+          2,
+          8,
+          2
+        ],
+        "coarse_volumes": 80,
+        "fine_divisions": [
+          4,
+          16,
+          4
+        ],
+        "fine_volumes": 448,
+        "max_shell_discrepancy_k": 0.0001822947177174683,
+        "dt_refinement_max_dt_0p25s_discrepancy_k": 0.0028880091809924124,
+        "fine_max_energy_residual_j": 1.2436771612556186e-09
+      }
+    ]
+  },
+  "summary": {
+    "all_fit": {
+      "dc_only_v3": {
+        "count": 6,
+        "mean_rmse_k": 0.26652332592313993,
+        "rms_of_rmse_k": 0.2711753065320821,
+        "median_rmse_k": 0.2576568251510081,
+        "worst_case_max_abs_k": 1.044297867349826,
+        "max_energy_residual_j": 7.912035471235868e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.015992973221900995
+      },
+      "r0_only": {
+        "count": 6,
+        "mean_rmse_k": 0.32085555139452626,
+        "rms_of_rmse_k": 0.33237911102440654,
+        "median_rmse_k": 0.3065243895548036,
+        "worst_case_max_abs_k": 1.120713394836514,
+        "max_energy_residual_j": 0.0,
+        "mean_mid_soc_voltage_rmse_v": 0.046051014833069615
+      },
+      "v4_1rc_no_peltier": {
+        "count": 6,
+        "mean_rmse_k": 0.2579485383666769,
+        "rms_of_rmse_k": 0.2600279817063617,
+        "median_rmse_k": 0.25285008436858647,
+        "worst_case_max_abs_k": 0.8338822177644261,
+        "max_energy_residual_j": 1.2343264188530156e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.009898062340076442
+      },
+      "v5_1rc_peltier": {
+        "count": 6,
+        "mean_rmse_k": 0.26104304975700826,
+        "rms_of_rmse_k": 0.26611569595364554,
+        "median_rmse_k": 0.24435770249897526,
+        "worst_case_max_abs_k": 0.8255846364943977,
+        "max_energy_residual_j": 8.732428113944479e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.00938762359682465
+      }
+    },
+    "mcmaster_drive_check": {
+      "dc_only_v3": {
+        "count": 20,
+        "mean_rmse_k": 0.5686011189093937,
+        "rms_of_rmse_k": 0.669435583475488,
+        "median_rmse_k": 0.5286633775814416,
+        "worst_case_max_abs_k": 2.2663693408412087,
+        "max_energy_residual_j": 1.5720615920145065e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.05621300391525188
+      },
+      "r0_only": {
+        "count": 20,
+        "mean_rmse_k": 0.2623926497738592,
+        "rms_of_rmse_k": 0.30411861031913623,
+        "median_rmse_k": 0.2325172995778118,
+        "worst_case_max_abs_k": 1.479447210261128,
+        "max_energy_residual_j": 0.0,
+        "mean_mid_soc_voltage_rmse_v": 0.035932793090063204
+      },
+      "v4_1rc_no_peltier": {
+        "count": 20,
+        "mean_rmse_k": 0.31184048991723196,
+        "rms_of_rmse_k": 0.3659692416642934,
+        "median_rmse_k": 0.2567117228288074,
+        "worst_case_max_abs_k": 1.4211177777218609,
+        "max_energy_residual_j": 1.557964424137026e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.01546293504203873
+      },
+      "v5_1rc_peltier": {
+        "count": 20,
+        "mean_rmse_k": 0.265955348872169,
+        "rms_of_rmse_k": 0.318854873023463,
+        "median_rmse_k": 0.2134254809403837,
+        "worst_case_max_abs_k": 1.4575567771012743,
+        "max_energy_residual_j": 1.437456376152113e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.015650907895094497
+      }
+    },
+    "mcmaster_us06_high_rate": {
+      "dc_only_v3": {
+        "count": 2,
+        "mean_rmse_k": 1.3977506579785823,
+        "rms_of_rmse_k": 1.4063346507960686,
+        "median_rmse_k": 1.3977506579785823,
+        "worst_case_max_abs_k": 2.2663693408412087,
+        "max_energy_residual_j": 4.3928594095632434e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.08663952292783028
+      },
+      "r0_only": {
+        "count": 2,
+        "mean_rmse_k": 0.24897603466642676,
+        "rms_of_rmse_k": 0.2514008200404396,
+        "median_rmse_k": 0.24897603466642676,
+        "worst_case_max_abs_k": 1.0914053649250377,
+        "max_energy_residual_j": 0.0,
+        "mean_mid_soc_voltage_rmse_v": 0.058889196086388304
+      },
+      "v4_1rc_no_peltier": {
+        "count": 2,
+        "mean_rmse_k": 0.5640073209496259,
+        "rms_of_rmse_k": 0.5709071197063511,
+        "median_rmse_k": 0.5640073209496259,
+        "worst_case_max_abs_k": 1.4211177777218609,
+        "max_energy_residual_j": 1.1448264558566734e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.022731522662384186
+      },
+      "v5_1rc_peltier": {
+        "count": 2,
+        "mean_rmse_k": 0.33025576410534185,
+        "rms_of_rmse_k": 0.34003930726877474,
+        "median_rmse_k": 0.33025576410534185,
+        "worst_case_max_abs_k": 1.27563427067156,
+        "max_energy_residual_j": 8.785718819126487e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.02321567508269968
+      }
+    },
+    "mcmaster_hppc_pulses": {
+      "dc_only_v3": {
+        "count": 2,
+        "mean_rmse_k": 0.25498293556289575,
+        "rms_of_rmse_k": 0.2646246090588432,
+        "median_rmse_k": 0.25498293556289575,
+        "worst_case_max_abs_k": 1.044297867349826,
+        "max_energy_residual_j": 5.611013875750359e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.023181254270404295
+      },
+      "r0_only": {
+        "count": 2,
+        "mean_rmse_k": 0.23368151614188942,
+        "rms_of_rmse_k": 0.23417996628390303,
+        "median_rmse_k": 0.23368151614188942,
+        "worst_case_max_abs_k": 0.8273748841398287,
+        "max_energy_residual_j": 0.0,
+        "mean_mid_soc_voltage_rmse_v": 0.01377111868309703
+      },
+      "v4_1rc_no_peltier": {
+        "count": 2,
+        "mean_rmse_k": 0.23423215746322057,
+        "rms_of_rmse_k": 0.23533868658218293,
+        "median_rmse_k": 0.23423215746322057,
+        "worst_case_max_abs_k": 0.8338822177644261,
+        "max_energy_residual_j": 9.060698857865646e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.010978800725097937
+      },
+      "v5_1rc_peltier": {
+        "count": 2,
+        "mean_rmse_k": 0.23432251953886393,
+        "rms_of_rmse_k": 0.23447502613375673,
+        "median_rmse_k": 0.23432251953886393,
+        "worst_case_max_abs_k": 0.8255846364943977,
+        "max_energy_residual_j": 4.440208201117457e-10,
+        "mean_mid_soc_voltage_rmse_v": 0.010970207727140963
+      }
+    },
+    "kit_oil_bath_all": {
+      "dc_only_v3": {
+        "count": 4,
+        "mean_rmse_k": 0.4971095477090287,
+        "rms_of_rmse_k": 0.5647439841241607,
+        "median_rmse_k": 0.41727377516623687,
+        "worst_case_max_abs_k": 3.3894271426597697,
+        "max_energy_residual_j": 1.0972200925607467e-09
+      },
+      "r0_only": {
+        "count": 4,
+        "mean_rmse_k": 0.6968378271921397,
+        "rms_of_rmse_k": 0.8097941406089029,
+        "median_rmse_k": 0.6302476439127163,
+        "worst_case_max_abs_k": 3.782342424971546,
+        "max_energy_residual_j": 0.0
+      },
+      "v4_1rc_no_peltier": {
+        "count": 4,
+        "mean_rmse_k": 0.5050785383234822,
+        "rms_of_rmse_k": 0.576600506959577,
+        "median_rmse_k": 0.4195136732249113,
+        "worst_case_max_abs_k": 3.475547421703027,
+        "max_energy_residual_j": 1.2343264188530156e-09
+      },
+      "v5_1rc_peltier": {
+        "count": 4,
+        "mean_rmse_k": 0.5658441126500843,
+        "rms_of_rmse_k": 0.6249801043942034,
+        "median_rmse_k": 0.48032839197444005,
+        "worst_case_max_abs_k": 3.5371427724965088,
+        "max_energy_residual_j": 8.732428113944479e-10
+      }
+    },
+    "equilibrated_fresh_25_cases": {
+      "dc_only_v3": {
+        "count": 24,
+        "mean_rmse_k": 0.5185079302764594,
+        "rms_of_rmse_k": 0.6197775005640777,
+        "median_rmse_k": 0.4796028986595364,
+        "worst_case_max_abs_k": 2.2663693408412087,
+        "max_energy_residual_j": 1.5720615920145065e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.04816899777658171
+      },
+      "r0_only": {
+        "count": 24,
+        "mean_rmse_k": 0.2717031326119302,
+        "rms_of_rmse_k": 0.3157661630133999,
+        "median_rmse_k": 0.2420738100808859,
+        "worst_case_max_abs_k": 3.3471831553866878,
+        "max_energy_residual_j": 0.0,
+        "mean_mid_soc_voltage_rmse_v": 0.03795643743866449
+      },
+      "v4_1rc_no_peltier": {
+        "count": 24,
+        "mean_rmse_k": 0.2833275325259716,
+        "rms_of_rmse_k": 0.3171534781943371,
+        "median_rmse_k": 0.25285008436858647,
+        "worst_case_max_abs_k": 2.2412400951070595,
+        "max_energy_residual_j": 1.557964424137026e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.014349960501646272
+      },
+      "v5_1rc_peltier": {
+        "count": 24,
+        "mean_rmse_k": 0.24362453604412834,
+        "rms_of_rmse_k": 0.2684840963545988,
+        "median_rmse_k": 0.22567470716967794,
+        "worst_case_max_abs_k": 2.6657809650753848,
+        "max_energy_residual_j": 1.437456376152113e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.014398251035440526
+      }
+    },
+    "all_28_cases": {
+      "dc_only_v3": {
+        "count": 28,
+        "mean_rmse_k": 0.5158673883664575,
+        "rms_of_rmse_k": 0.6137372979667066,
+        "median_rmse_k": 0.4796028986595364,
+        "worst_case_max_abs_k": 3.3894271426597697,
+        "max_energy_residual_j": 1.5720615920145065e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.04816899777658171
+      },
+      "r0_only": {
+        "count": 28,
+        "mean_rmse_k": 0.333831744053689,
+        "rms_of_rmse_k": 0.4201585821267253,
+        "median_rmse_k": 0.2531441151615328,
+        "worst_case_max_abs_k": 3.782342424971546,
+        "max_energy_residual_j": 0.0,
+        "mean_mid_soc_voltage_rmse_v": 0.03795643743866449
+      },
+      "v4_1rc_no_peltier": {
+        "count": 28,
+        "mean_rmse_k": 0.3317411170017393,
+        "rms_of_rmse_k": 0.3910102967662042,
+        "median_rmse_k": 0.262203187263691,
+        "worst_case_max_abs_k": 3.475547421703027,
+        "max_energy_residual_j": 1.557964424137026e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.014349960501646272
+      },
+      "v5_1rc_peltier": {
+        "count": 28,
+        "mean_rmse_k": 0.3031793420874684,
+        "rms_of_rmse_k": 0.36854241873813215,
+        "median_rmse_k": 0.23432251953886393,
+        "worst_case_max_abs_k": 3.5371427724965088,
+        "max_energy_residual_j": 1.437456376152113e-09,
+        "mean_mid_soc_voltage_rmse_v": 0.014398251035440526
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "10-25-18_07.39 549_HPPC_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "fit",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-25-18_07.39 549_HPPC_25degC_LGHG2.mat",
+      "source_sha256": "eb3fdfa111a9761d825ce164d8108c09be3129e039eb1fd1c95ba1f3520fcc75",
+      "duration_s": 80202.54099816084,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 297.2313,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 18.00122,
+      "measured_temp_rise_k": 0.630960000000016,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.32576348579580766,
+          "shell_max_abs_k": 1.044297867349826,
+          "shell_bias_k": 0.29185473814372376,
+          "joule_heat_j": 3043.20842703648,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.611013875750359e-10,
+          "cuda_steps": 1447,
+          "cuda_vs_3d_operator_max_k": 0.03953633660034939,
+          "wall_s": 12.178,
+          "voltage_rmse_v": 0.022809333744162476
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.24895258756330066,
+          "shell_max_abs_k": 0.8273748841398287,
+          "shell_bias_k": 0.21623463793346437,
+          "joule_heat_j": 1349.5600740669988,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.013952393616904932
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.2570267579719371,
+          "shell_max_abs_k": 0.8338822177644261,
+          "shell_bias_k": 0.22552512345539513,
+          "joule_heat_j": 1594.2858364218605,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 9.060698857865646e-10,
+          "cuda_steps": 1447,
+          "cuda_vs_3d_operator_max_k": 0.017383866579734786,
+          "wall_s": 12.577,
+          "voltage_rmse_v": 0.008284289466597471
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.24277797442814328,
+          "shell_max_abs_k": 0.8255846364943977,
+          "shell_bias_k": 0.20989710851843635,
+          "joule_heat_j": 1597.6819455787568,
+          "reversible_heat_j": -406.70297594555956,
+          "cuda_max_energy_residual_j": 4.440208201117457e-10,
+          "cuda_steps": 1448,
+          "cuda_vs_3d_operator_max_k": 0.015746574861509544,
+          "wall_s": 11.694,
+          "voltage_rmse_v": 0.008256344085025711
+        }
+      }
+    },
+    {
+      "id": "11-02-18_18.30 555_HPPC_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "fit",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-02-18_18.30 555_HPPC_40degC_LGHG2.mat",
+      "source_sha256": "3d9108971b6909db18723a55dea7831ee78bcc6f3a63bc7523fcd09d53c795e8",
+      "duration_s": 73502.46499814093,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 311.4277,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 18.00122,
+      "measured_temp_rise_k": 0.841259999999977,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.18420238532998381,
+          "shell_max_abs_k": 0.5426957469445028,
+          "shell_bias_k": -0.12881594601983407,
+          "joule_heat_j": 2531.43098636001,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 4.716014245786937e-10,
+          "cuda_steps": 1443,
+          "cuda_vs_3d_operator_max_k": 0.031212557377330086,
+          "wall_s": 11.567,
+          "voltage_rmse_v": 0.023553174796646117
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.21841044472047816,
+          "shell_max_abs_k": 0.592168087728794,
+          "shell_bias_k": -0.19606856788097918,
+          "joule_heat_j": 1117.354922827817,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.013589843749289126
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.21143755695450403,
+          "shell_max_abs_k": 0.5711223161038106,
+          "shell_bias_k": -0.18797029554010755,
+          "joule_heat_j": 1315.4736895806623,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 8.248406402344699e-10,
+          "cuda_steps": 1443,
+          "cuda_vs_3d_operator_max_k": 0.014371335761609316,
+          "wall_s": 11.582,
+          "voltage_rmse_v": 0.013673311983598401
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.2258670646495846,
+          "shell_max_abs_k": 0.5778459811492667,
+          "shell_bias_k": -0.2052303383996838,
+          "joule_heat_j": 1316.9763915497363,
+          "reversible_heat_j": -412.04719060707833,
+          "cuda_max_energy_residual_j": 4.093720917808241e-10,
+          "cuda_steps": 1447,
+          "cuda_vs_3d_operator_max_k": 0.012331856224022886,
+          "wall_s": 11.603,
+          "voltage_rmse_v": 0.013684071369256215
+        }
+      }
+    },
+    {
+      "id": "10-28-18_13.10 551_Cap_1C_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "fit",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-28-18_13.10 551_Cap_1C_25degC_LGHG2.mat",
+      "source_sha256": "0846effa0812b2a1a04e845e220a07ba3653387744bbd8a9a366902adbed2177",
+      "duration_s": 3921.4690033346415,
+      "cuda_verified_duration_s": 3921.4690033346415,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 3.00106,
+      "measured_temp_rise_k": 1.5773699999999735,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.32890545019403206,
+          "shell_max_abs_k": 0.6109689058764616,
+          "shell_bias_k": 0.26497559914219865,
+          "joule_heat_j": 1316.3559903653022,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.081801646156237e-10,
+          "cuda_steps": 785,
+          "cuda_vs_3d_operator_max_k": 0.004109790092059029,
+          "wall_s": 6.423,
+          "voltage_rmse_v": 0.007806566394786854
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.37967553252420794,
+          "shell_max_abs_k": 1.023861229829663,
+          "shell_bias_k": -0.27806987545631434,
+          "joule_heat_j": 590.8938910570944,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.07664804407677948
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.320351874489371,
+          "shell_max_abs_k": 0.6077472423969539,
+          "shell_bias_k": 0.25195627663973647,
+          "joule_heat_j": 1303.329455544625,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 3.228706191293895e-10,
+          "cuda_steps": 785,
+          "cuda_vs_3d_operator_max_k": 0.003724035131654091,
+          "wall_s": 6.779,
+          "voltage_rmse_v": 0.007833337008562303
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.1919556807578624,
+          "shell_max_abs_k": 0.5596150805093316,
+          "shell_bias_k": -0.04925765863263472,
+          "joule_heat_j": 1321.5619497363623,
+          "reversible_heat_j": -408.49219257845516,
+          "cuda_max_energy_residual_j": 5.979927664157003e-10,
+          "cuda_steps": 785,
+          "cuda_vs_3d_operator_max_k": 0.0030142320493382613,
+          "wall_s": 6.802,
+          "voltage_rmse_v": 0.007157091555191354
+        }
+      }
+    },
+    {
+      "id": "10-30-18_01.54 552_Cap_1C_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "fit",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-30-18_01.54 552_Cap_1C_25degC_LGHG2.mat",
+      "source_sha256": "eac84ce59f8f7af7cb1199947a6f515ad7a42aae5352b993738ecebcb0ee05c4",
+      "duration_s": 3880.864003300667,
+      "cuda_verified_duration_s": 3880.864003300667,
+      "initial_k": 296.9158,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 3.00106,
+      "measured_temp_rise_k": 1.6825299999999856,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.24495498391699974,
+          "shell_max_abs_k": 0.5022004255934576,
+          "shell_bias_k": 0.14439997986308367,
+          "joule_heat_j": 1302.0908104791804,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.550191417569295e-10,
+          "cuda_steps": 777,
+          "cuda_vs_3d_operator_max_k": 0.00411350559204493,
+          "wall_s": 6.425,
+          "voltage_rmse_v": 0.009802817952008535
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.46504596444956364,
+          "shell_max_abs_k": 1.120713394836514,
+          "shell_bias_k": -0.39766291065202564,
+          "joule_heat_j": 584.5872270372519,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.08001377788930492
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.2428111349943198,
+          "shell_max_abs_k": 0.47808845603157124,
+          "shell_bias_k": 0.1312396289820605,
+          "joule_heat_j": 1289.0768750111388,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 8.672031981404871e-10,
+          "cuda_steps": 777,
+          "cuda_vs_3d_operator_max_k": 0.0037433107719948566,
+          "wall_s": 6.364,
+          "voltage_rmse_v": 0.009801310901547587
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.24593743056980727,
+          "shell_max_abs_k": 0.6663371394650426,
+          "shell_bias_k": -0.1716513193118884,
+          "joule_heat_j": 1307.2248576860316,
+          "reversible_heat_j": -407.74254983927324,
+          "cuda_max_energy_residual_j": 6.077698344597593e-10,
+          "cuda_steps": 777,
+          "cuda_vs_3d_operator_max_k": 0.0029990927748144713,
+          "wall_s": 6.354,
+          "voltage_rmse_v": 0.008452987377825325
+        }
+      }
+    },
+    {
+      "id": "KIT_P041_1_S11_C08_25C",
+      "suite": "kit_oil_bath",
+      "split": "fit",
+      "source": "data/calibration/hg2-thermal-windows-20261119-r7/P041_1_S11_C08-input.npz",
+      "source_sha256": "92c608619de4daa6dcf652ac2b165c2d52b06393e9e7e076f0dec33b5a1618da",
+      "duration_s": 21600.0,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 297.9773,
+      "initial_soc": 0.022,
+      "peak_abs_current_a": 1.0024,
+      "measured_temp_rise_k": 1.0,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.24745644793714716,
+          "shell_max_abs_k": 0.4666709458259106,
+          "shell_bias_k": -0.20727221515302943,
+          "joule_heat_j": 870.7334899907625,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 7.912035471235868e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.006092555129612265,
+          "wall_s": 12.284
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.3557131363498423,
+          "shell_max_abs_k": 0.6044010265437691,
+          "shell_bias_k": -0.3232400679344679,
+          "joule_heat_j": 383.1496857852555,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.24867341076523586,
+          "shell_max_abs_k": 0.4666693157196846,
+          "shell_bias_k": -0.20836704014635982,
+          "joule_heat_j": 866.333296614169,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 6.236930971681431e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.006092555118016207,
+          "wall_s": 12.299
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.33047893483240665,
+          "shell_max_abs_k": 0.6868504009997309,
+          "shell_bias_k": -0.19341357576763704,
+          "joule_heat_j": 866.4816739744997,
+          "reversible_heat_j": 30.908922168847994,
+          "cuda_max_energy_residual_j": 8.732428113944479e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.006092521932771433,
+          "wall_s": 12.304
+        }
+      }
+    },
+    {
+      "id": "KIT_P053_1_S15_C08_40C",
+      "suite": "kit_oil_bath",
+      "split": "fit",
+      "source": "data/calibration/hg2-thermal-windows-20261119-r7/P053_1_S15_C08-input.npz",
+      "source_sha256": "760a78dcaea4b5393af226306fb064e660d98ad3591753b6799b2938930ad845",
+      "duration_s": 21600.0,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 312.9147,
+      "initial_soc": 0.4159,
+      "peak_abs_current_a": 1.0045,
+      "measured_temp_rise_k": 1.1920000000000073,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.26785720236486904,
+          "shell_max_abs_k": 0.637681427843745,
+          "shell_bias_k": 0.1830015415645313,
+          "joule_heat_j": 466.85596289059663,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.628493227050058e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.00835186755466566,
+          "wall_s": 12.305
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2573356427597649,
+          "shell_max_abs_k": 0.7174410291441404,
+          "shell_bias_k": 0.12880331611987209,
+          "joule_heat_j": 205.21939922839715,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.26739049502469375,
+          "shell_max_abs_k": 0.6426750424221837,
+          "shell_bias_k": 0.18140987742149425,
+          "joule_heat_j": 459.6753722907383,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.2343264188530156e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.0084128608402807,
+          "wall_s": 12.313
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.3292412133042454,
+          "shell_max_abs_k": 0.7220963739921444,
+          "shell_bias_k": 0.239315878498521,
+          "joule_heat_j": 457.9817967336466,
+          "reversible_heat_j": 304.4127984787129,
+          "cuda_max_energy_residual_j": 6.788383188904845e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.008456171456771244,
+          "wall_s": 12.319
+        }
+      }
+    },
+    {
+      "id": "10-28-18_17.44 551_UDDS_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-28-18_17.44 551_UDDS_25degC_LGHG2.mat",
+      "source_sha256": "2beafcb42b5eec07ffa465b95abce1746d90504c440113276dc07f8b8a958b77",
+      "duration_s": 15965.596996620297,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 9.18451,
+      "measured_temp_rise_k": 0.8412700000000086,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.3008775534140493,
+          "shell_max_abs_k": 0.6915349743536581,
+          "shell_bias_k": 0.2793469797703037,
+          "joule_heat_j": 1995.4919684920246,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.0021494745160453e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.010380914119821227,
+          "wall_s": 11.732,
+          "voltage_rmse_v": 0.03636166719151753
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.13936313869848105,
+          "shell_max_abs_k": 0.5630032769746549,
+          "shell_bias_k": 0.06269746749566953,
+          "joule_heat_j": 888.93752829067,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.024814581689393947
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.1597979730820034,
+          "shell_max_abs_k": 0.481472613430185,
+          "shell_bias_k": 0.10671076273390168,
+          "joule_heat_j": 1121.1257278308346,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.115907697472721e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.0035455796534620276,
+          "wall_s": 11.889,
+          "voltage_rmse_v": 0.009641221574964892
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.11847079206173004,
+          "shell_max_abs_k": 0.5280382931882741,
+          "shell_bias_k": 0.026036265118170077,
+          "joule_heat_j": 1129.6035015107054,
+          "reversible_heat_j": -402.563087527019,
+          "cuda_max_energy_residual_j": 5.67155211683712e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.0032298166420332564,
+          "wall_s": 12.292,
+          "voltage_rmse_v": 0.009505995286226285
+        }
+      }
+    },
+    {
+      "id": "10-29-18_01.36 551_HWFET_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-29-18_01.36 551_HWFET_25degC_LGHG2.mat",
+      "source_sha256": "28660bc4de7348ba296a855ea778a2078c2764ac78323d2525e2490f571f1f94",
+      "duration_s": 600.0070050358772,
+      "cuda_verified_duration_s": 600.0070050358772,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 0.0,
+      "measured_temp_rise_k": 0.10516000000001213,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.06522256007401625,
+          "shell_max_abs_k": 0.2103200000001948,
+          "shell_bias_k": 0.01468795335563859,
+          "joule_heat_j": 0.0,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 121,
+          "cuda_vs_3d_operator_max_k": 5.172751116333529e-12,
+          "wall_s": 0.833
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.06570316082428547,
+          "shell_max_abs_k": 0.21032000000474227,
+          "shell_bias_k": 0.01973933555148366,
+          "joule_heat_j": 0.0,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.06522256007401625,
+          "shell_max_abs_k": 0.2103200000001948,
+          "shell_bias_k": 0.01468795335563859,
+          "joule_heat_j": 0.0,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 121,
+          "cuda_vs_3d_operator_max_k": 5.172751116333529e-12,
+          "wall_s": 0.882
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.06522256007401625,
+          "shell_max_abs_k": 0.2103200000001948,
+          "shell_bias_k": 0.01468795335563859,
+          "joule_heat_j": 0.0,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 121,
+          "cuda_vs_3d_operator_max_k": 5.172751116333529e-12,
+          "wall_s": 0.845
+        }
+      }
+    },
+    {
+      "id": "10-29-18_03.53 551_LA92_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-29-18_03.53 551_LA92_25degC_LGHG2.mat",
+      "source_sha256": "43b9803b858e44ad29e7dcfa59fb395ebb06560732fac86b5fc0c1dc5bb62dcf",
+      "duration_s": 10083.576999977231,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 296.9158,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 12.1447,
+      "measured_temp_rise_k": 1.2619000000000256,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.48740278958558586,
+          "shell_max_abs_k": 0.8798933434916307,
+          "shell_bias_k": 0.44938082172074467,
+          "joule_heat_j": 2994.7572600168983,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 6.835989552200772e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.028117657037569188,
+          "wall_s": 12.158,
+          "voltage_rmse_v": 0.059263351191741066
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.17421423490310456,
+          "shell_max_abs_k": 0.6971257415204946,
+          "shell_bias_k": -0.06658215292273417,
+          "joule_heat_j": 1342.712081443379,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.03321556491457702
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.1569765529616276,
+          "shell_max_abs_k": 0.5225725407692039,
+          "shell_bias_k": 0.04669779816269083,
+          "joule_heat_j": 1705.5882190881828,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.2420287021086551e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.013520995845453854,
+          "wall_s": 11.843,
+          "voltage_rmse_v": 0.009475045214569187
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.1605345967329837,
+          "shell_max_abs_k": 0.616725490209717,
+          "shell_bias_k": -0.08244883363605567,
+          "joule_heat_j": 1716.1914489400417,
+          "reversible_heat_j": -403.6554070951903,
+          "cuda_max_energy_residual_j": 1.0159055818803608e-09,
+          "cuda_steps": 1443,
+          "cuda_vs_3d_operator_max_k": 0.01006299959504986,
+          "wall_s": 11.827,
+          "voltage_rmse_v": 0.009478647821398201
+        }
+      }
+    },
+    {
+      "id": "10-29-18_10.08 551_US06_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-29-18_10.08 551_US06_25degC_LGHG2.mat",
+      "source_sha256": "87eb8d7a735e6b54c582f663c21bcc06037390feb773770b9901163878c50485",
+      "duration_s": 4015.2739964425564,
+      "cuda_verified_duration_s": 4015.2739964425564,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 17.91694,
+      "measured_temp_rise_k": 2.944439999999986,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 1.5528965510925798,
+          "shell_max_abs_k": 2.2663693408412087,
+          "shell_bias_k": 1.452078411313043,
+          "joule_heat_j": 3636.4079747159985,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 3.587956598494202e-10,
+          "cuda_steps": 846,
+          "cuda_vs_3d_operator_max_k": 0.03464871617075005,
+          "wall_s": 6.708,
+          "voltage_rmse_v": 0.094450936001763
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2838085837949039,
+          "shell_max_abs_k": 1.0914053649250377,
+          "shell_bias_k": 0.029607151360464424,
+          "joule_heat_j": 1691.4894753020005,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.07258612212090194
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.6524984574923757,
+          "shell_max_abs_k": 1.4211177777218609,
+          "shell_bias_k": 0.5457375434285392,
+          "joule_heat_j": 2395.5722658083628,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.315996531862766e-10,
+          "cuda_steps": 851,
+          "cuda_vs_3d_operator_max_k": 0.01623752933215883,
+          "wall_s": 6.745,
+          "voltage_rmse_v": 0.018177087233701764
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.41123638378082344,
+          "shell_max_abs_k": 1.27563427067156,
+          "shell_bias_k": 0.2646166801106126,
+          "joule_heat_j": 2425.8353942364174,
+          "reversible_heat_j": -408.41584257809996,
+          "cuda_max_energy_residual_j": 8.785718819126487e-10,
+          "cuda_steps": 867,
+          "cuda_vs_3d_operator_max_k": 0.013266414071608779,
+          "wall_s": 6.764,
+          "voltage_rmse_v": 0.018133329375369895
+        }
+      }
+    },
+    {
+      "id": "10-29-18_14.41 551_Mixed1_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-29-18_14.41 551_Mixed1_25degC_LGHG2.mat",
+      "source_sha256": "8e05da70b31c3f8b10d34592cce193daae0478ccabf9112bef59c778cdc3b74d",
+      "duration_s": 7722.473995015025,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 297.1261,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 16.89019,
+      "measured_temp_rise_k": 1.89285000000001,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.8577459959294353,
+          "shell_max_abs_k": 1.5355094285518476,
+          "shell_bias_k": 0.7832508201053111,
+          "joule_heat_j": 2650.11756005022,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.5720615920145065e-09,
+          "cuda_steps": 1459,
+          "cuda_vs_3d_operator_max_k": 0.02977003697640157,
+          "wall_s": 11.776,
+          "voltage_rmse_v": 0.06333165707447538
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.3425907065757542,
+          "shell_max_abs_k": 0.8001757946641987,
+          "shell_bias_k": 0.21885833221984807,
+          "joule_heat_j": 1199.3913583396352,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.04612339066596657
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.46657257542483244,
+          "shell_max_abs_k": 1.0413369744040892,
+          "shell_bias_k": 0.411208365889388,
+          "joule_heat_j": 1695.367068785491,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.843503458891064e-10,
+          "cuda_steps": 1459,
+          "cuda_vs_3d_operator_max_k": 0.011315850357732415,
+          "wall_s": 11.863,
+          "voltage_rmse_v": 0.012178050621406084
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.3288936536967372,
+          "shell_max_abs_k": 0.9515844055733282,
+          "shell_bias_k": 0.24891257269628597,
+          "joule_heat_j": 1711.2650161374386,
+          "reversible_heat_j": -404.6484325082003,
+          "cuda_max_energy_residual_j": 5.973106453893706e-10,
+          "cuda_steps": 1466,
+          "cuda_vs_3d_operator_max_k": 0.007851747978008916,
+          "wall_s": 11.853,
+          "voltage_rmse_v": 0.012135800926461158
+        }
+      }
+    },
+    {
+      "id": "10-29-18_20.16 551_Mixed2_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-29-18_20.16 551_Mixed2_25degC_LGHG2.mat",
+      "source_sha256": "9608ed630bf4cac74f6204dff3e6cfad04e70446f4fcf2d447f92291572d49fb",
+      "duration_s": 7916.923000663519,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 296.9158,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 16.44834,
+      "measured_temp_rise_k": 2.418639999999982,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.5305235617056543,
+          "shell_max_abs_k": 1.4136348676621537,
+          "shell_bias_k": 0.4200807416941487,
+          "joule_heat_j": 2596.8086850384407,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 9.422365110367537e-10,
+          "cuda_steps": 1452,
+          "cuda_vs_3d_operator_max_k": 0.036912362059638326,
+          "wall_s": 11.782,
+          "voltage_rmse_v": 0.057161858592427284
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2933385936966886,
+          "shell_max_abs_k": 1.3671156933472162,
+          "shell_bias_k": -0.10064848547539477,
+          "joule_heat_j": 1170.7056817336497,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.043288291094011624
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.26737961655544495,
+          "shell_max_abs_k": 0.893003799159942,
+          "shell_bias_k": 0.06398455122062054,
+          "joule_heat_j": 1644.8878548567636,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.566107574850321e-10,
+          "cuda_steps": 1453,
+          "cuda_vs_3d_operator_max_k": 0.012932384801445096,
+          "wall_s": 11.872,
+          "voltage_rmse_v": 0.011360214948628903
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.2637806037630362,
+          "shell_max_abs_k": 1.0726383003897126,
+          "shell_bias_k": -0.09059997756132018,
+          "joule_heat_j": 1659.7743763218841,
+          "reversible_heat_j": -404.08088804972965,
+          "cuda_max_energy_residual_j": 4.806679498869926e-10,
+          "cuda_steps": 1460,
+          "cuda_vs_3d_operator_max_k": 0.009649589060529706,
+          "wall_s": 11.883,
+          "voltage_rmse_v": 0.011442804891267361
+        }
+      }
+    },
+    {
+      "id": "10-30-18_06.27 552_Mixed3_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-30-18_06.27 552_Mixed3_25degC_LGHG2.mat",
+      "source_sha256": "07f9cdf938fc9f705ad68d30ba881f12cec91eeb43ac5a61a17a21436d065944",
+      "duration_s": 7382.451005280018,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 16.24401,
+      "measured_temp_rise_k": 1.6825299999999856,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.7503003256289175,
+          "shell_max_abs_k": 1.5650754923952377,
+          "shell_bias_k": 0.6863075717389753,
+          "joule_heat_j": 2781.76463643608,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.057927410234697e-10,
+          "cuda_steps": 1458,
+          "cuda_vs_3d_operator_max_k": 0.030059578989209967,
+          "wall_s": 11.767,
+          "voltage_rmse_v": 0.060619213272679336
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2351950325984712,
+          "shell_max_abs_k": 0.6615724692468348,
+          "shell_bias_k": 0.03999027167024526,
+          "joule_heat_j": 1258.7265063692107,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.045442349106410714
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.3220221054565958,
+          "shell_max_abs_k": 0.8842157922944693,
+          "shell_bias_k": 0.2528422866955544,
+          "joule_heat_j": 1751.0820634349834,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 6.255049811443314e-10,
+          "cuda_steps": 1459,
+          "cuda_vs_3d_operator_max_k": 0.012105305089278318,
+          "wall_s": 11.803,
+          "voltage_rmse_v": 0.012448046634523915
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.21844469560485172,
+          "shell_max_abs_k": 0.6949119986072105,
+          "shell_bias_k": 0.07990221779373839,
+          "joule_heat_j": 1766.7065726589422,
+          "reversible_heat_j": -403.4771118226935,
+          "cuda_max_energy_residual_j": 9.324594429926947e-10,
+          "cuda_steps": 1463,
+          "cuda_vs_3d_operator_max_k": 0.008415334945254926,
+          "wall_s": 11.817,
+          "voltage_rmse_v": 0.012477487680130213
+        }
+      }
+    },
+    {
+      "id": "10-30-18_17.36 552_Mixed5_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-30-18_17.36 552_Mixed5_25degC_LGHG2.mat",
+      "source_sha256": "9ff7675181f2e93106a0a4513e3f5fa23ce8ea8ca9c841ae55e789ddc52b597c",
+      "duration_s": 7218.112991005182,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 17.52872,
+      "measured_temp_rise_k": 2.418639999999982,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.7711247660603728,
+          "shell_max_abs_k": 1.5751186476356906,
+          "shell_bias_k": 0.7115695161823841,
+          "joule_heat_j": 2708.240347633636,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 7.321432349272072e-10,
+          "cuda_steps": 1456,
+          "cuda_vs_3d_operator_max_k": 0.034012090358203295,
+          "wall_s": 11.794,
+          "voltage_rmse_v": 0.06235893741772639
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.3222437998107626,
+          "shell_max_abs_k": 1.2124708221396645,
+          "shell_bias_k": 0.10941864500791336,
+          "joule_heat_j": 1225.229882591881,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.04497953165034644
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.3933219703798853,
+          "shell_max_abs_k": 1.0271363856106746,
+          "shell_bias_k": 0.3109566614619924,
+          "joule_heat_j": 1727.9031462156167,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.674110070685856e-10,
+          "cuda_steps": 1457,
+          "cuda_vs_3d_operator_max_k": 0.013292383698455978,
+          "wall_s": 11.845,
+          "voltage_rmse_v": 0.010725689137719738
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.2816538844179753,
+          "shell_max_abs_k": 0.9404964923865577,
+          "shell_bias_k": 0.14028410282217685,
+          "joule_heat_j": 1743.6822412505521,
+          "reversible_heat_j": -403.11527203310044,
+          "cuda_max_energy_residual_j": 4.31313651461096e-10,
+          "cuda_steps": 1463,
+          "cuda_vs_3d_operator_max_k": 0.008901213073670533,
+          "wall_s": 11.836,
+          "voltage_rmse_v": 0.010761562374207816
+        }
+      }
+    },
+    {
+      "id": "10-30-18_23.02 552_Mixed6_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-30-18_23.02 552_Mixed6_25degC_LGHG2.mat",
+      "source_sha256": "453606081f7a821bf5c8149de085ed57d0a2f8a61ce51da9be087e3a52bb341a",
+      "duration_s": 7810.396008566022,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 296.7055,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 15.94518,
+      "measured_temp_rise_k": 1.892849999999953,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.47180300773348693,
+          "shell_max_abs_k": 1.3440769127863064,
+          "shell_bias_k": 0.3095538692428828,
+          "joule_heat_j": 2546.805580960709,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 7.248672773130238e-10,
+          "cuda_steps": 1453,
+          "cuda_vs_3d_operator_max_k": 0.03150688403144386,
+          "wall_s": 11.802,
+          "voltage_rmse_v": 0.055647838636166916
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.3496689463207845,
+          "shell_max_abs_k": 1.077892578393346,
+          "shell_bias_k": -0.26104322827467946,
+          "joule_heat_j": 1150.6657009166663,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.04245738777140054
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.24604382910216985,
+          "shell_max_abs_k": 0.8258112499933077,
+          "shell_bias_k": -0.07631531369894158,
+          "joule_heat_j": 1630.140282468111,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 9.820269042393193e-10,
+          "cuda_steps": 1458,
+          "cuda_vs_3d_operator_max_k": 0.014033352378987729,
+          "wall_s": 11.892,
+          "voltage_rmse_v": 0.013663631856815513
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.32673493739652776,
+          "shell_max_abs_k": 0.9488442919276281,
+          "shell_bias_k": -0.2353105534205184,
+          "joule_heat_j": 1645.202736190219,
+          "reversible_heat_j": -402.62551380676,
+          "cuda_max_energy_residual_j": 8.744791557546705e-10,
+          "cuda_steps": 1464,
+          "cuda_vs_3d_operator_max_k": 0.009952958328710793,
+          "wall_s": 11.858,
+          "voltage_rmse_v": 0.013577289329097486
+        }
+      }
+    },
+    {
+      "id": "10-31-18_04.38 552_Mixed7_25degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/25degC/10-31-18_04.38 552_Mixed7_25degC_LGHG2.mat",
+      "source_sha256": "a76eb3f148d5655d3e07b442ad6c48a8d6229b98e71b20feb50de44ae9e5037a",
+      "duration_s": 7323.292997851968,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 296.9158,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 15.62592,
+      "measured_temp_rise_k": 1.472219999999993,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.6037634888645421,
+          "shell_max_abs_k": 1.2552545568893834,
+          "shell_bias_k": 0.5258533304358439,
+          "joule_heat_j": 2588.3476371463908,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 6.857590051367879e-10,
+          "cuda_steps": 1452,
+          "cuda_vs_3d_operator_max_k": 0.028547744179434176,
+          "wall_s": 11.757,
+          "voltage_rmse_v": 0.06150364928639845
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2310586735922824,
+          "shell_max_abs_k": 0.8529270794121544,
+          "shell_bias_k": -0.07863818988047164,
+          "joule_heat_j": 1166.7174747878669,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.044688268546045136
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.24065739703255934,
+          "shell_max_abs_k": 0.680786464617313,
+          "shell_bias_k": 0.11872540355151388,
+          "joule_heat_j": 1654.4231585892753,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 4.185949364909902e-10,
+          "cuda_steps": 1452,
+          "cuda_vs_3d_operator_max_k": 0.01254852527449657,
+          "wall_s": 11.956,
+          "voltage_rmse_v": 0.01372514083767724
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.20840626627591566,
+          "shell_max_abs_k": 0.6861118616260455,
+          "shell_bias_k": -0.05048853203930854,
+          "joule_heat_j": 1667.3799637184943,
+          "reversible_heat_j": -402.9320924484613,
+          "cuda_max_energy_residual_j": 8.521965355612338e-10,
+          "cuda_steps": 1457,
+          "cuda_vs_3d_operator_max_k": 0.010286126181370037,
+          "wall_s": 12.012,
+          "voltage_rmse_v": 0.013637170171755503
+        }
+      }
+    },
+    {
+      "id": "11-06-18_00.10 556_UDDS_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-06-18_00.10 556_UDDS_40degC_LGHG2.mat",
+      "source_sha256": "a38de6d1db2976f96b3b276da91655e5a2dfd71c10f26c78ca370f0f0629bc64",
+      "duration_s": 15896.962003782392,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 311.5329,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 9.2126,
+      "measured_temp_rise_k": 0.630960000000016,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.1290662690817167,
+          "shell_max_abs_k": 0.40258183953397975,
+          "shell_bias_k": 0.09882606941408406,
+          "joule_heat_j": 1649.2050354225914,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 8.036522558541037e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.00862119468314404,
+          "wall_s": 11.737,
+          "voltage_rmse_v": 0.031637221691254984
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.12361532729923286,
+          "shell_max_abs_k": 0.44230521413908264,
+          "shell_bias_k": -0.08344480136765899,
+          "joule_heat_j": 728.5927441867913,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.012142135675666903
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.09872724153008708,
+          "shell_max_abs_k": 0.39199788513570866,
+          "shell_bias_k": -0.04677218139766272,
+          "joule_heat_j": 914.1834526167783,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 8.338361112691928e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.003084114193654841,
+          "wall_s": 11.907,
+          "voltage_rmse_v": 0.013966324035964841
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.15794187518465794,
+          "shell_max_abs_k": 0.45467234277856505,
+          "shell_bias_k": -0.13089273640638918,
+          "joule_heat_j": 917.3955931400726,
+          "reversible_heat_j": -409.0953369232953,
+          "cuda_max_energy_residual_j": 1.1078213901782874e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.002752008065897371,
+          "wall_s": 11.799,
+          "voltage_rmse_v": 0.014039312719887311
+        }
+      }
+    },
+    {
+      "id": "11-06-18_08.01 556_HWFET_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-06-18_08.01 556_HWFET_40degC_LGHG2.mat",
+      "source_sha256": "274df0939f8222335872446c9e82a5f2f1e283a6cc9a617544cc4e0e1fb55b31",
+      "duration_s": 5590.786995738745,
+      "cuda_verified_duration_s": 5590.786995738745,
+      "initial_k": 311.5329,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 7.1489,
+      "measured_temp_rise_k": 1.051589999999976,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.24428176007639993,
+          "shell_max_abs_k": 0.5074822286354106,
+          "shell_bias_k": 0.21209275344550432,
+          "joule_heat_j": 1097.5980919644594,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 4.214371074340306e-10,
+          "cuda_steps": 1119,
+          "cuda_vs_3d_operator_max_k": 0.007140360964513093,
+          "wall_s": 9.193,
+          "voltage_rmse_v": 0.03426281967918154
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.17428393624731148,
+          "shell_max_abs_k": 0.6729165088631817,
+          "shell_bias_k": -0.10847774473428981,
+          "joule_heat_j": 487.8896109966397,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.026258357220965742
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.14740946898191526,
+          "shell_max_abs_k": 0.39266955009719595,
+          "shell_bias_k": 0.08639456311992992,
+          "joule_heat_j": 865.5589286713837,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.089290435629664e-09,
+          "cuda_steps": 1119,
+          "cuda_vs_3d_operator_max_k": 0.005014756796583697,
+          "wall_s": 9.231,
+          "voltage_rmse_v": 0.01808696527534214
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.175144118798211,
+          "shell_max_abs_k": 0.4776809695980546,
+          "shell_bias_k": -0.13453589640238306,
+          "joule_heat_j": 874.1413595354852,
+          "reversible_heat_j": -409.5573516953425,
+          "cuda_max_energy_residual_j": 5.77216496822075e-10,
+          "cuda_steps": 1119,
+          "cuda_vs_3d_operator_max_k": 0.004270237812306732,
+          "wall_s": 9.243,
+          "voltage_rmse_v": 0.01881167169085428
+        }
+      }
+    },
+    {
+      "id": "11-06-18_12.59 556_LA92_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-06-18_12.59 556_LA92_40degC_LGHG2.mat",
+      "source_sha256": "43f51b51d5f8de34f24a1c55cb93e6f5535052bc68bb9bab37a2cfc8ca7a442a",
+      "duration_s": 9874.397004023194,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 311.5329,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 11.99656,
+      "measured_temp_rise_k": 1.1567499999999882,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.4197311095878643,
+          "shell_max_abs_k": 0.7237372576992698,
+          "shell_bias_k": 0.3933095988514183,
+          "joule_heat_j": 2468.149272668137,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.2703367247013375e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.02471989908889327,
+          "wall_s": 11.813,
+          "voltage_rmse_v": 0.05027289917050034
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.12174944217222397,
+          "shell_max_abs_k": 0.6757537844547983,
+          "shell_bias_k": -0.043850302573065644,
+          "joule_heat_j": 1102.0379035725684,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.018497863397435466
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.11922705795187298,
+          "shell_max_abs_k": 0.5218877278466039,
+          "shell_bias_k": 0.05185964708918887,
+          "joule_heat_j": 1404.5539181471,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.1491465556900948e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.010519516512772498,
+          "wall_s": 11.901,
+          "voltage_rmse_v": 0.01719644870467898
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.12900683049704845,
+          "shell_max_abs_k": 0.6070392550494148,
+          "shell_bias_k": -0.0817657084246449,
+          "joule_heat_j": 1412.6735637598595,
+          "reversible_heat_j": -410.0121097533313,
+          "cuda_max_energy_residual_j": 1.437456376152113e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.007590864221299398,
+          "wall_s": 11.858,
+          "voltage_rmse_v": 0.01739464513329069
+        }
+      }
+    },
+    {
+      "id": "11-06-18_19.09 556_US06_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-06-18_19.09 556_US06_40degC_LGHG2.mat",
+      "source_sha256": "7eddd1dd28ee9f208ba4ed9314d731d5b1f16cb004de707f6145c6f47aba315d",
+      "duration_s": 3995.8939969539642,
+      "cuda_verified_duration_s": 3995.8939969539642,
+      "initial_k": 311.5329,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 17.81477,
+      "measured_temp_rise_k": 2.4186500000000137,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 1.2426047648645848,
+          "shell_max_abs_k": 1.8734231034757158,
+          "shell_bias_k": 1.1571872193914567,
+          "joule_heat_j": 3024.8465558619887,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 4.3928594095632434e-10,
+          "cuda_steps": 825,
+          "cuda_vs_3d_operator_max_k": 0.031143397006019313,
+          "wall_s": 6.67,
+          "voltage_rmse_v": 0.07882810985389756
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2141434855379496,
+          "shell_max_abs_k": 0.9040186220774444,
+          "shell_bias_k": -0.03086211859507061,
+          "joule_heat_j": 1393.650792509207,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.04519227005187466
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.4755161844068762,
+          "shell_max_abs_k": 0.8935615007703177,
+          "shell_bias_k": 0.3871373061233127,
+          "joule_heat_j": 1972.6475498748437,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.1448264558566734e-09,
+          "cuda_steps": 829,
+          "cuda_vs_3d_operator_max_k": 0.014573670645006587,
+          "wall_s": 6.697,
+          "voltage_rmse_v": 0.027285958091066605
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.24927514442986032,
+          "shell_max_abs_k": 0.7007472145765519,
+          "shell_bias_k": 0.09702737916534673,
+          "joule_heat_j": 1998.3619971541673,
+          "reversible_heat_j": -413.42923895641263,
+          "cuda_max_energy_residual_j": 3.2036950869951397e-10,
+          "cuda_steps": 845,
+          "cuda_vs_3d_operator_max_k": 0.012067370638419561,
+          "wall_s": 6.713,
+          "voltage_rmse_v": 0.028298020790029462
+        }
+      }
+    },
+    {
+      "id": "11-06-18_23.41 556_Mixed1_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-06-18_23.41 556_Mixed1_40degC_LGHG2.mat",
+      "source_sha256": "329e99a96ced01eb6ea229679131cc09ce6ac75b69925b00badacd7109d8a0ba",
+      "duration_s": 7533.8569935411215,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 311.5329,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 16.46877,
+      "measured_temp_rise_k": 1.7877000000000294,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.5268031934572289,
+          "shell_max_abs_k": 1.1038436825606368,
+          "shell_bias_k": 0.4350408379524849,
+          "joule_heat_j": 2166.1724737621944,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 4.192770575173199e-10,
+          "cuda_steps": 1447,
+          "cuda_vs_3d_operator_max_k": 0.03201018022105018,
+          "wall_s": 11.782,
+          "voltage_rmse_v": 0.054149171067533586
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.1935390818247311,
+          "shell_max_abs_k": 0.879536901271365,
+          "shell_bias_k": -0.03067458636560417,
+          "joule_heat_j": 974.6425758831516,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.02594863161279282
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.21165959827778566,
+          "shell_max_abs_k": 0.572044376485394,
+          "shell_bias_k": 0.127398685493383,
+          "joule_heat_j": 1384.9066983509401,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.112497092341073e-10,
+          "cuda_steps": 1451,
+          "cuda_vs_3d_operator_max_k": 0.013186761241001932,
+          "wall_s": 12.183,
+          "voltage_rmse_v": 0.020374284771168906
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.1624099750731006,
+          "shell_max_abs_k": 0.700283418587901,
+          "shell_bias_k": -0.04126918986553228,
+          "joule_heat_j": 1397.4783090289673,
+          "reversible_heat_j": -410.52639604774276,
+          "cuda_max_energy_residual_j": 7.41692929295823e-10,
+          "cuda_steps": 1458,
+          "cuda_vs_3d_operator_max_k": 0.007780163980612542,
+          "wall_s": 12.303,
+          "voltage_rmse_v": 0.02076149048861254
+        }
+      }
+    },
+    {
+      "id": "11-07-18_05.12 556_Mixed2_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-07-18_05.12 556_Mixed2_40degC_LGHG2.mat",
+      "source_sha256": "0f05b64bd8e80d46130d12cebb0ae0b37ed4b2a4890516e0849c1492f98c5001",
+      "duration_s": 7895.338999852538,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 311.7432,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 16.18271,
+      "measured_temp_rise_k": 1.5773800000000051,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.6663383613657968,
+          "shell_max_abs_k": 1.3587451865315074,
+          "shell_bias_k": 0.6079771749772079,
+          "joule_heat_j": 2126.994029154934,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.647393663821276e-10,
+          "cuda_steps": 1448,
+          "cuda_vs_3d_operator_max_k": 0.03201877187819946,
+          "wall_s": 11.802,
+          "voltage_rmse_v": 0.048067368025804524
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2575217656449947,
+          "shell_max_abs_k": 0.7835864475294443,
+          "shell_bias_k": 0.17649779443530253,
+          "joule_heat_j": 953.4289208752132,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.023971643808354648
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.3650441427636417,
+          "shell_max_abs_k": 0.8377609919200495,
+          "shell_bias_k": 0.31135507284378344,
+          "joule_heat_j": 1335.4875886220157,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.951505954726599e-10,
+          "cuda_steps": 1448,
+          "cuda_vs_3d_operator_max_k": 0.012047963929660455,
+          "wall_s": 11.845,
+          "voltage_rmse_v": 0.020061524244807658
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.2254823496897713,
+          "shell_max_abs_k": 0.6592621032868351,
+          "shell_bias_k": 0.15158531332322023,
+          "joule_heat_j": 1346.8127758083212,
+          "reversible_heat_j": -410.5955219696557,
+          "cuda_max_energy_residual_j": 6.510276762128342e-10,
+          "cuda_steps": 1451,
+          "cuda_vs_3d_operator_max_k": 0.010339100676844737,
+          "wall_s": 11.863,
+          "voltage_rmse_v": 0.02047423461651365
+        }
+      }
+    },
+    {
+      "id": "11-07-18_15.14 557_Mixed3_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-07-18_15.14 557_Mixed3_40degC_LGHG2.mat",
+      "source_sha256": "860dcb76988e65b071b803ace6382b517421cfad6fdda9bc60d703d3d2116146",
+      "duration_s": 6762.230993807316,
+      "cuda_verified_duration_s": 6762.230993807316,
+      "initial_k": 311.638,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 15.82003,
+      "measured_temp_rise_k": 1.472219999999993,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.6578739646063475,
+          "shell_max_abs_k": 1.1847896360083041,
+          "shell_bias_k": 0.6027604946238918,
+          "joule_heat_j": 2127.2051324001377,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 7.750031727482565e-10,
+          "cuda_steps": 1360,
+          "cuda_vs_3d_operator_max_k": 0.02855718248588346,
+          "wall_s": 11.3,
+          "voltage_rmse_v": 0.051491364490962144
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.1689218133016145,
+          "shell_max_abs_k": 0.5966387052087043,
+          "shell_bias_k": 0.06833676117122488,
+          "joule_heat_j": 956.5909931897413,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0,
+          "voltage_rmse_v": 0.025318300114867107
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.292455967524439,
+          "shell_max_abs_k": 0.606919255899868,
+          "shell_bias_k": 0.25360698749210103,
+          "joule_heat_j": 1345.0280216575331,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.557964424137026e-09,
+          "cuda_steps": 1361,
+          "cuda_vs_3d_operator_max_k": 0.010734171239846546,
+          "wall_s": 11.533,
+          "voltage_rmse_v": 0.019041327489583322
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.16791404992330983,
+          "shell_max_abs_k": 0.4713428606210073,
+          "shell_bias_k": 0.07455529056925951,
+          "joule_heat_j": 1356.8003184524816,
+          "reversible_heat_j": -403.0793049517856,
+          "cuda_max_energy_residual_j": 1.1586962500587106e-09,
+          "cuda_steps": 1368,
+          "cuda_vs_3d_operator_max_k": 0.007273463261810775,
+          "wall_s": 11.785,
+          "voltage_rmse_v": 0.019485063026410065
+        }
+      }
+    },
+    {
+      "id": "11-08-18_07.11 562_Mixed5_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-08-18_07.11 562_Mixed5_40degC_LGHG2.mat",
+      "source_sha256": "23b8b0e1b1dab2180f5e75ad851b2c25195cbf62232271b30bbd4a51ebe836c9",
+      "duration_s": 1308.4270007908344,
+      "cuda_verified_duration_s": 1308.4270007908344,
+      "initial_k": 297.021,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 10.08099,
+      "measured_temp_rise_k": 0.6309499999999844,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.10167082005905755,
+          "shell_max_abs_k": 0.3051805990812113,
+          "shell_bias_k": 0.02428775449317667,
+          "joule_heat_j": 206.75096871853663,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 3.3307401281490456e-10,
+          "cuda_steps": 262,
+          "cuda_vs_3d_operator_max_k": 0.023490024629609252,
+          "wall_s": 2.44
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.2339759255633412,
+          "shell_max_abs_k": 0.3952110809691476,
+          "shell_bias_k": -0.2068171611121926,
+          "joule_heat_j": 91.8674971591104,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.16312859986649517,
+          "shell_max_abs_k": 0.3165848330095855,
+          "shell_bias_k": -0.1364948728001267,
+          "joule_heat_j": 116.38396991495081,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 2.2573942715098383e-10,
+          "cuda_steps": 262,
+          "cuda_vs_3d_operator_max_k": 0.010509278384063236,
+          "wall_s": 2.457
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.19347330901197807,
+          "shell_max_abs_k": 0.36065988814328875,
+          "shell_bias_k": -0.16820151456302448,
+          "joule_heat_j": 116.74739226609093,
+          "reversible_heat_j": -18.175669149676764,
+          "cuda_max_energy_residual_j": 4.339284487286932e-10,
+          "cuda_steps": 262,
+          "cuda_vs_3d_operator_max_k": 0.008963197128082356,
+          "wall_s": 2.463
+        }
+      }
+    },
+    {
+      "id": "11-08-18_09.53 562_Mixed6_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-08-18_09.53 562_Mixed6_40degC_LGHG2.mat",
+      "source_sha256": "9791a0ef4cf43aa747f5ac710010e4af282b247ba128260b3e390848bfca9751",
+      "duration_s": 1175.816997885704,
+      "cuda_verified_duration_s": 1175.816997885704,
+      "initial_k": 296.4952,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 13.15356,
+      "measured_temp_rise_k": 1.8928599999999847,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.45187050919419575,
+          "shell_max_abs_k": 0.964820683651169,
+          "shell_bias_k": -0.3615184619091963,
+          "joule_heat_j": 263.02344358503944,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 3.85654175261152e-10,
+          "cuda_steps": 239,
+          "cuda_vs_3d_operator_max_k": 0.03112484576058705,
+          "wall_s": 2.251
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.5964578854012885,
+          "shell_max_abs_k": 1.479447210261128,
+          "shell_bias_k": -0.4606656842698646,
+          "joule_heat_j": 117.44756032229908,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.6989736227002156,
+          "shell_max_abs_k": 1.3987886951763926,
+          "shell_bias_k": -0.578972048246356,
+          "joule_heat_j": 141.18681862644567,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 3.844462526103598e-10,
+          "cuda_steps": 239,
+          "cuda_vs_3d_operator_max_k": 0.013771726821801167,
+          "wall_s": 2.147
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.7339882160069441,
+          "shell_max_abs_k": 1.4575567771012743,
+          "shell_bias_k": -0.6112751819091138,
+          "joule_heat_j": 141.6602710087724,
+          "reversible_heat_j": -18.150997790202112,
+          "cuda_max_energy_residual_j": 4.4659032027993817e-10,
+          "cuda_steps": 240,
+          "cuda_vs_3d_operator_max_k": 0.009886469638956896,
+          "wall_s": 2.149
+        }
+      }
+    },
+    {
+      "id": "11-08-18_12.33 562_Mixed7_40degC_LGHG2.mat",
+      "suite": "mcmaster_warm_chamber",
+      "split": "development_check",
+      "source": "data/experiments/hg2-mcmaster-v2/raw/40degC/11-08-18_12.33 562_Mixed7_40degC_LGHG2.mat",
+      "source_sha256": "aba6fb44852079f6db593f56fba35ae312fb5862932a01fbf1afdbfb8c78df36",
+      "duration_s": 784.50599424541,
+      "cuda_verified_duration_s": 784.50599424541,
+      "initial_k": 295.9694,
+      "initial_soc": 1.0,
+      "peak_abs_current_a": 13.07694,
+      "measured_temp_rise_k": 1.5773800000000051,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.5401210258060406,
+          "shell_max_abs_k": 0.9163194461947342,
+          "shell_bias_k": -0.501121310562006,
+          "joule_heat_j": 184.22317349987446,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.315712314768462e-10,
+          "cuda_steps": 158,
+          "cuda_vs_3d_operator_max_k": 0.028445696922631214,
+          "wall_s": 1.513
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.726459461668977,
+          "shell_max_abs_k": 1.2816438605432268,
+          "shell_bias_k": -0.6618638535680164,
+          "joule_heat_j": 82.31949175728445,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.6941748767798005,
+          "shell_max_abs_k": 1.1176301904892512,
+          "shell_bias_k": -0.65575630860685,
+          "joule_heat_j": 126.35041415906171,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 2.927720288425917e-10,
+          "cuda_steps": 158,
+          "cuda_vs_3d_operator_max_k": 0.012523310952474276,
+          "wall_s": 1.516
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.7410927350239006,
+          "shell_max_abs_k": 1.182433176743757,
+          "shell_bias_k": -0.7004035014631844,
+          "joule_heat_j": 126.79065081963927,
+          "reversible_heat_j": -18.147936017863515,
+          "cuda_max_energy_residual_j": 1.8117418676411035e-10,
+          "cuda_steps": 160,
+          "cuda_vs_3d_operator_max_k": 0.010492213700842967,
+          "wall_s": 1.498
+        }
+      }
+    },
+    {
+      "id": "KIT_P042_1_S11_C06_25C",
+      "suite": "kit_oil_bath",
+      "split": "development_check",
+      "source": "data/calibration/hg2-thermal-windows-20261119-r7/P042_1_S11_C06-input.npz",
+      "source_sha256": "cbfec62fab49e8c3d0c7199403cb15dc7c8e29e6815362f59bfb8563ab4971eb",
+      "duration_s": 21600.0,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 298.3127,
+      "initial_soc": 0.0274,
+      "peak_abs_current_a": 3.0019,
+      "measured_temp_rise_k": 4.05600000000004,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.5666903479676046,
+          "shell_max_abs_k": 2.2434881562500095,
+          "shell_bias_k": -0.5058271748448208,
+          "joule_heat_j": 2037.840665947055,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 1.0972200925607467e-09,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.004631138801414636,
+          "wall_s": 12.306
+        },
+        "r0_only": {
+          "shell_rmse_k": 0.9047821514755903,
+          "shell_max_abs_k": 3.3471831553866878,
+          "shell_bias_k": -0.7808994133428255,
+          "joule_heat_j": 910.4196451627772,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.5716368514251288,
+          "shell_max_abs_k": 2.2412400951070595,
+          "shell_bias_k": -0.5105338714790515,
+          "joule_heat_j": 2018.9304367506488,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 8.963070285972208e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.008141857027567312,
+          "wall_s": 12.315
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.6301778491164735,
+          "shell_max_abs_k": 2.6657809650753848,
+          "shell_bias_k": -0.4811101025672815,
+          "joule_heat_j": 2036.4660794922447,
+          "reversible_heat_j": 136.09257010561004,
+          "cuda_max_energy_residual_j": 8.685958619025769e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.00813976474375977,
+          "wall_s": 12.321
+        }
+      }
+    },
+    {
+      "id": "KIT_P043_3_S14_C03_25C",
+      "suite": "kit_oil_bath",
+      "split": "development_check",
+      "source": "data/calibration/hg2-thermal-windows-20261119-r7/P043_3_S14_C03-input.npz",
+      "source_sha256": "525139db25c899a7adc7d87010041669a37df4e84e1c7c6ea42420b82162b960",
+      "duration_s": 21600.0,
+      "cuda_verified_duration_s": 7200.0,
+      "initial_k": 299.5173,
+      "initial_soc": 0.1355,
+      "peak_abs_current_a": 3.0025,
+      "measured_temp_rise_k": 2.74939999999998,
+      "models": {
+        "dc_only_v3": {
+          "shell_rmse_k": 0.9064341925664939,
+          "shell_max_abs_k": 3.3894271426597697,
+          "shell_bias_k": -0.7449428304830885,
+          "joule_heat_j": 3204.224249976607,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 5.352092102839379e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.006054722469571061,
+          "wall_s": 12.3
+        },
+        "r0_only": {
+          "shell_rmse_k": 1.2695203781833615,
+          "shell_max_abs_k": 3.782342424971546,
+          "shell_bias_k": -1.147753114826785,
+          "joule_heat_j": 1437.7393750208728,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 0.0,
+          "cuda_steps": 0,
+          "cuda_vs_3d_operator_max_k": 0.0,
+          "wall_s": 0.0
+        },
+        "v4_1rc_no_peltier": {
+          "shell_rmse_k": 0.9326133960788703,
+          "shell_max_abs_k": 3.475547421703027,
+          "shell_bias_k": -0.763263259067196,
+          "joule_heat_j": 3123.4623345497735,
+          "reversible_heat_j": 0.0,
+          "cuda_max_energy_residual_j": 3.984439445048338e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.005875049188091452,
+          "wall_s": 12.349
+        },
+        "v5_1rc_peltier": {
+          "shell_rmse_k": 0.9734784533472116,
+          "shell_max_abs_k": 3.5371427724965088,
+          "shell_bias_k": -0.7578271037204588,
+          "joule_heat_j": 3121.720681101711,
+          "reversible_heat_j": 72.4135178018029,
+          "cuda_max_energy_residual_j": 3.8761527321184985e-10,
+          "cuda_steps": 1440,
+          "cuda_vs_3d_operator_max_k": 0.005865062247607966,
+          "wall_s": 12.514
+        }
+      }
+    }
+  ]
+}

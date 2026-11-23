@@ -714,5 +714,94 @@
   "constitutive_law:lg-inr18650hg2-capacity-mixture-research-v1": {
     "record": "febbd2a11fcd150f79a747ff128681e254dc052de4a162f55ee0f2aaec8b67df",
     "updated_at": "2026-11-21T19:34:25.663674+00:00"
+  },
+  "assessment:catalog-3d-cuda-final-validation-20261122": {
+    "record": "617c13897039a1b364c69dae077b02032e3e929ed9b2fe4633c80e104aa4278f",
+    "updated_at": "2026-11-22T21:20:12.878787+00:00"
+  },
+  "assessment:catalog-3d-cuda-final-validation-20261122-r2": {
+    "record": "97fdbebe57a0699ce3fef97473bd29dc739b00caeb15284f97da65ae3727496c",
+    "updated_at": "2026-11-22T22:15:37.129327+00:00"
+  },
+  "assessment:catalog-3d-cuda-final-validation-20261122-r3": {
+    "record": "bc2c9cd38c787a04b866da77b287c0f241c29e42b8c7f93a80bf7b9205200dec",
+    "updated_at": "2026-11-22T22:29:09.583544+00:00"
+  },
+  "constitutive_law:lg-inr18650hg2-runaway-chemistry-v1": {
+    "record": "c6adfd3b8003d865dd6a8057e2ee6fb85db0a6c83ea3430a28e8e6481d941764",
+    "updated_at": "2026-11-23T10:23:54.707401+00:00"
+  },
+  "geometry_prior:lg-inr18650hg2-runaway-fixture-arc-ftrc-v1": {
+    "record": "e9e6f24a605e3853896765538661a90840d0aef79d32bfb7fac115ca25871202",
+    "updated_at": "2026-11-23T10:23:54.707401+00:00"
+  },
+  "assessment:hg2-runaway-chemistry-20261123-r1": {
+    "record": "93fe60455612e57860a9e07e07f2d2a6b9db153c0076d55ba099ca1f9d04ab58",
+    "updated_at": "2026-11-23T10:23:54.707401+00:00"
+  },
+  "assessment:hg2-chemistry-fixture-transfer-20261123-r1": {
+    "record": "10c6d240b6828e32b9e6159121f021598f837694eb7ff04c91210b8ffd084320",
+    "updated_at": "2026-11-23T10:30:15.270151+00:00"
+  },
+  "assessment:hg2-chemistry-fixture-transfer-20261123-r2": {
+    "record": "8a192a4922b664bd8ca20730f8680885c183187756bc38f2822bb0aa0c80855e",
+    "updated_at": "2026-11-23T10:50:56.849417+00:00"
+  },
+  "assessment:hg2-chemistry-fixture-transfer-20261123-r2-before-truncation-correction": {
+    "record": "1270d8b868ddda19e01565c35c2ae072d30a16e5eb08b438985da841d6ec3dd9",
+    "updated_at": "2026-11-23T10:49:48.962747+00:00"
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r1": {
+    "record": "6194f58e448412fa6b5e43712bb966b79afd1ed41becb16336418f9e011953c9",
+    "updated_at": "2026-11-23T11:15:07.031260+00:00"
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r2": {
+    "record": "748cb43645faec10b94e074e066684a1cfb03ced6adcd948e7fbc6978cca4ee8",
+    "updated_at": "2026-11-23T11:23:45.523560+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r1",
+    "note": "Pressure-open ~2 MPa prior; T_mech surrogate retired. Fresh Tmax/Pmax closed."
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r3": {
+    "record": "18377b7f94e649dc6765c25e755dfd612dcb201ab1d54aec4fb9cb2958699d47",
+    "updated_at": "2026-11-23T11:40:00.000000+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r2",
+    "note": "Markers-only; NOT closed. dt vent\u2192peak ~364 vs 90 s. Post-vent kinetics open."
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r4": {
+    "record": "08141e56af25050e8b14a0b23d18ead39136f8a03dd6dd990a4408d9287fa216",
+    "updated_at": "2026-11-23T11:50:13.414889+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r3",
+    "status": "REJECTED",
+    "note": "REJECTED: postvalve_rate_scale multiplied r1 and k2 \u2014 violated R1\u2192\u03c6\u2192R2. Prefix archived."
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r5": {
+    "record": "eadd5dc1629df05db5b1647e199ba4679eb3396147232843435bb6c3c5c64007",
+    "updated_at": "2026-11-23T12:02:59.299914+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r4",
+    "note": "R1\u2192\u03c6\u2192R2 restored. Markers pass; dt open (~323 vs 90 s). No rate multipliers."
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r6": {
+    "record": "f5f4d809f7fe751b65df25b42d4d638cdfd5f3986a9c38185b564efb4a50fecd",
+    "updated_at": "2026-11-23T12:13:28.316399+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r5",
+    "note": "k1/k2 prefactor \u00d788 from t=0; Ea/\u03c6 frozen. Fresh Tmax/Pmax/Tvent/dt + B1. Aged open."
+  },
+  "assessment:kwak-canister-tr-transfer-20261123-r7": {
+    "record": "288dc276a0d300d1107bd027e013d93c756e558f77552101f2ad37275ff1d22d",
+    "updated_at": "2026-11-23T13:05:00+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r6",
+    "note": "Material aging modes (disc fatigue vs seat rust seize/clog); frozen HG2 rates. Fresh+C2+C1 primary markers pass; dt secondary open; calibration_closed=false."
+  },
+  "assessment:kwak-50e-runaway-chemistry-20261123-r8": {
+    "record": "22941c073eca2906232985540487865dc700c6076c50e02332679f3fa8e45204",
+    "updated_at": "2026-11-23T13:40:00+00:00",
+    "supersedes": "assessment:kwak-canister-tr-transfer-20261123-r7",
+    "note": "50E R1\u2192\u03c6\u2192R2; peak-artifact fixed. Fresh dt |91.4-90.5|=0.93s (\u226410). B1+C2 pass; C1 open. calibration_closed=false."
+  },
+  "assessment:kwak-50e-runaway-chemistry-20261123-r9": {
+    "record": "93b4040c649120f22a524bbe44e4f6e3f7fd749aba9875f28017cef83bdd889d",
+    "updated_at": "2026-11-23T15:20:00+00:00",
+    "supersedes": "assessment:kwak-50e-runaway-chemistry-20261123-r8",
+    "note": "Relative \u22643% closed: B2/B1/C2/C1 all primary pass (C2 dt 9.92 vs 10.0, rel 0.75%). tau1\approx1.08s R1-feed; calibration_closed=true."
   }
 }

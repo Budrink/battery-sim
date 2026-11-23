@@ -5,7 +5,7 @@
   "models": [
     {
       "id": "lg-inr18650hg2",
-      "revision": "preset-v4",
+      "revision": "preset-v6",
       "label": "LG INR18650HG2 (18650, 3.0 Ah NMC)",
       "chemistry_family": "NMC811/SiOx-C",
       "geometry_kind": "cylinder",
@@ -15,13 +15,13 @@
       ],
       "nominal_capacity_ah": 3.0,
       "nominal_voltage_v": 3.729,
-      "qualification_summary": "Candidate (unified lifecycle + 3D CUDA 1-RC): 0.33 K mean RMSE & 14.4 mV V-RMSE across 28 McMaster/KIT cases + KIT aging + HWS-ARC + NREL 64.4kJ runaway.",
+      "qualification_summary": "Candidate (unified lifecycle v4 + runaway chemistry layer + 3D CUDA 1-RC + Peltier): HWS-ARC Stage4 ~28.5 s / ~616 C + NREL 64.4 kJ + 0.30 K electro-thermal.",
       "path": "examples/contracts/batteries/lg-inr18650hg2.json",
-      "sha256": "4a92bf4a7334d1a7d3e73c56e1c79f5d8c4e86651f69d42638ee1869e55b345f"
+      "sha256": "ccb26c7af6763b1ddab2e2f6f8494389ed9dd133a91f6d50e6d8f884168e5961"
     },
     {
       "id": "panasonic-ncr18650b",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "Panasonic NCR18650B (18650, 3.25 Ah NCA)",
       "chemistry_family": "NCA/C",
       "geometry_kind": "cylinder",
@@ -31,13 +31,13 @@
       ],
       "nominal_capacity_ah": 3.25,
       "nominal_voltage_v": 3.69,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): fresh RTP25 1-RC (87.9 mOhm DC, tau=77 s, 2.69 K check RMSE) + L03/L214/L217 aging; R1/R2 abuse proxy.",
+      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC)/R(T) on 3D CUDA): 15..45 C RTP 1-RC (0.84 K fit / 0.79 K check RMSE) + L03/L214/L217 aging; abuse proxy.",
       "path": "examples/contracts/batteries/panasonic-ncr18650b.json",
-      "sha256": "210f55376e21b051d4e78e83da74559ed5afba42e62ec755b5ae3097a5416b0e"
+      "sha256": "9f935f7175830214a6a95e8fa89e8041ae3b8166674ba378bab49e509a37a435"
     },
     {
       "id": "panasonic-ncr18650pf",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "Panasonic NCR18650PF (18650, 2.9 Ah NCA)",
       "chemistry_family": "NCA/C",
       "geometry_kind": "cylinder",
@@ -47,13 +47,13 @@
       ],
       "nominal_capacity_ah": 2.9,
       "nominal_voltage_v": 3.651,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): -20..45 C 1-RC (56.3 mOhm DC, tau=30 s, 0.69 K mean 3D CUDA drive RMSE); R1/R2 abuse proxy.",
+      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): -20..45 C 1-RC (56.3 mOhm DC, tau=30 s, 0.23 K mean 3D CUDA drive RMSE); abuse proxy.",
       "path": "examples/contracts/batteries/panasonic-ncr18650pf.json",
-      "sha256": "bc4d268f59398cec83745141ca3eafbc873c5c7baf4dc59d1dbef0bceda515a9"
+      "sha256": "a753c878824166ad572c3e81073a07aec52a2407d455d6167f9a7604ffeda0e7"
     },
     {
       "id": "samsung-inr21700-30t",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "Samsung INR21700-30T (21700, 3.0 Ah High-Power)",
       "chemistry_family": "NCA-NMC/Si-C",
       "geometry_kind": "cylinder",
@@ -63,13 +63,13 @@
       ],
       "nominal_capacity_ah": 3.0,
       "nominal_voltage_v": 3.711,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): -10..40 C 1-RC (16.8 mOhm DC, tau=20.5 s, 0.56 K 3D CUDA RMSE) + validated 2.8C aging; R1/R2 abuse proxy.",
+      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): -10..40 C 1-RC (16.8 mOhm DC, tau=20.5 s, ~0.31 K 3D CUDA RMSE) + validated 2.8C aging; abuse proxy.",
       "path": "examples/contracts/batteries/samsung-inr21700-30t.json",
-      "sha256": "6779578793f319d9d66afecace041022147642626345f4b374f6570b4acbbf00"
+      "sha256": "5cd15fa99bc23c8da161e5e1a0a4c17cd502421e93b984516a82e4d0c448630b"
     },
     {
       "id": "a123-anr26650m1-b",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "A123 ANR26650M1-B (26650, 2.5 Ah LFP)",
       "chemistry_family": "LFP/C",
       "geometry_kind": "cylinder",
@@ -79,13 +79,13 @@
       ],
       "nominal_capacity_ah": 2.5,
       "nominal_voltage_v": 3.301,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): fresh 1-RC (42.5 mOhm DC, R0_eff=5.8 mOhm, tau=70.4 s, 0.36 K 3D CUDA RMSE) + WLTP aging; LFP abuse proxy.",
+      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): fresh 1-RC (42.5 mOhm DC, tau=70.4 s, ~0.13 K 3D CUDA RMSE) + WLTP aging; LFP abuse proxy.",
       "path": "examples/contracts/batteries/a123-anr26650m1-b.json",
-      "sha256": "66a4bdc049b2ede8b29654d207d6aa76680ae0066ba907245a702402894733f2"
+      "sha256": "32321fa4db6ea5b2a8c2cbf7630763f707c1203bebe8a4848978613f29d745b5"
     },
     {
       "id": "kokam-slpb533459h4",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "Kokam SLPB533459H4 (Pouch, 0.74 Ah)",
       "chemistry_family": "LCO-NMC/C",
       "geometry_kind": "prismatic",
@@ -96,13 +96,13 @@
       ],
       "nominal_capacity_ah": 0.74,
       "nominal_voltage_v": 3.783,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): 40 C 1-RC (48.8 mOhm DC, tau=300 s, 0.41 K 3D CUDA RMSE) + validated Artemis aging; pouch/abuse proxy.",
+      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): 40 C 1-RC (48.8 mOhm DC, tau=300 s, 0.21 K 3D CUDA RMSE) + validated Artemis aging; pouch/abuse proxy.",
       "path": "examples/contracts/batteries/kokam-slpb533459h4.json",
-      "sha256": "9dc9cf9f067489746b57221e624d5b32027ce30eb0da8c95c8b3f7bf7ccc9aaa"
+      "sha256": "ef00c4901e0d225a6d15d82e0f6744ea83eb03709a7c0cfdecd6316a871fde0f"
     },
     {
       "id": "turnigy-graphene-5000mah-65c",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "Turnigy Graphene 5000mAh 65C (Pouch, 5.0 Ah)",
       "chemistry_family": "LCO-NMC/Graphene-C",
       "geometry_kind": "prismatic",
@@ -113,13 +113,13 @@
       ],
       "nominal_capacity_ah": 5.0,
       "nominal_voltage_v": 3.825,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): 25/40 C 1-RC (4.29 mOhm DC, tau=4.31 s, 0.72 K 3D CUDA RMSE, 5.7-7.7 mV V-RMSE); envelope/abuse proxy.",
+      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC) on 3D CUDA): 25/40 C 1-RC (4.29 mOhm DC, tau=4.31 s, ~0.24 K 3D CUDA RMSE, 5.7-7.7 mV V-RMSE); envelope/abuse proxy.",
       "path": "examples/contracts/batteries/turnigy-graphene-5000mah-65c.json",
-      "sha256": "bb065fd7c5ebed801bb669d78bff1689b256fb9cbd480aac15e28cc923876b45"
+      "sha256": "a92416e43a2ac62ab12681701732e9e5804f8ec279477936ef2eb6484f031b77"
     },
     {
       "id": "lg-e66",
-      "revision": "preset-v2",
+      "revision": "preset-v3",
       "label": "LG E66 EV Pouch (Taycan donor, 65 Ah NMC)",
       "chemistry_family": "NMC/C",
       "geometry_kind": "prismatic",
@@ -130,9 +130,9 @@
       ],
       "nominal_capacity_ah": 65.0,
       "nominal_voltage_v": 3.673,
-      "qualification_summary": "Candidate (1-RC + 3D CUDA): -20..40 C 65 Ah 1-RC (2.83 mOhm DC, R0_eff=0.81 mOhm, tau=73.3 s, 4.8 mV vs 2-RC); geometry/C/abuse proxies.",
+      "qualification_summary": "Candidate (1-RC + R(SOC)/R(T) on 3D CUDA): -20..40 C 65 Ah 1-RC (2.83 mOhm DC, R0_eff=0.81 mOhm, tau=73.3 s, 4.8 mV vs 2-RC); geometry/C/abuse proxies.",
       "path": "examples/contracts/batteries/lg-e66.json",
-      "sha256": "de11dbaee51dcfd0f178dbc41753ca2b80a6ae4754023eb06cf3f8019daae328"
+      "sha256": "326e4a6f6095d303c22598fd1b28665a97f244e4031326329d480523ea80d3af"
     },
     {
       "id": "fsri30-18650-selfheat059",

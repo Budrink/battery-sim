@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "material_id": "cid-vent-disc-aluminum-foil-v1",
+  "role": "cid_vent_disc",
+  "catalog": "examples/battery-models/materials/cylindrical-safety-aging-materials-v1.json",
+  "qualification": "candidate",
+  "function": "Primary pressure-relief disc / CID burst element",
+  "fresh": {
+    "opening_pressure_pa": 2000000.0,
+    "p_floor_pa": 50000.0,
+    "thermal_soften_per_k": 0.03,
+    "thermal_soften_t_ref_c": 80.0,
+    "orifice_fresh": 0.45
+  },
+  "aging_modes": {
+    "fatigue_creep": {
+      "effect": "soften",
+      "alpha": 0.55,
+      "drivers": ["pressure_cycles", "sustained_overpressure", "thermal_excursions"]
+    }
+  }
+}

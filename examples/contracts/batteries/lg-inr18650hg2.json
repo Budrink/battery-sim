@@ -2,17 +2,19 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "lg-inr18650hg2",
-  "revision": "preset-v4",
+  "revision": "preset-v6",
   "provenance": {
     "status": "mixed",
-    "notes": "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate). 1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC matching symmetric KIT cycling calorimetry), verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.332 K overall shell RMSE; 0.312 K vs 0.569 K DC-only on 20 dynamic drives; 15.5 mV vs 56.2 mV mid-SOC drive voltage RMSE; <0.44 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. 2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), aged product conductivity ratio (0.05), ~0.55%/yr 25 C calendar storage fade, and temperature-gated SEI branch (inert at 25-45 C). 3) Adiabatic HWS-ARC self-heating & venting: IFPEN/INERIS (doi:10.3390/wevj10040079) Stage 3 duration (~266 min vs 267 min), 1.5 MPa safety-vent opening (~165 C), Stage 4 runaway onset (~191 C vs 190 C at 48 C/min), Stage 4 burst (~27.9 s vs 28.5 s) and ~610 C adiabatic peak. 4) Full runaway calorimetry & casing: NREL BFD v2 (doi:10.1016/j.jpowsour.2024.234106) 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel energy (+1.74% vs held-out Run104) and ~9.75 g vented gas+vapor. Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight.",
+    "notes": "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate, preset-v6). 1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation and 5-knot SOC-dependent reversible Peltier entropy: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC), dU_oc/dT(SOC) in +0.005..+0.222 mV/K from McMaster chamber shell response, verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.303 K overall 28-case RMSE, 0.244 K across 25 equilibrated fresh cases, 0.266 K across 20 dynamic drives; US06 25 C improved from 0.652 K to 0.411 K, US06 40 C from 0.476 K to 0.249 K, Cap_1C 25 C from 0.320 K to 0.192 K; <0.40 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. 2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), aged product conductivity ratio (0.05), room-temp calendar screen <2%/yr, and temperature-gated SEI branch (inert at 25-45 C). 3) Runaway chemistry layer (contents conversion, separate from fixture): IFPEN/INERIS HWS-ARC Stage 3 ~266 min, vent ~165 C, Stage 4 onset ~190 C at 48 C/min, Stage 4 burst ~28.5 s, adiabatic peak ~616 C; 50% SOC onset shifts higher (held-out direction). 4) Fixture/calorimetry: NREL BFD v2 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel (+1.74% vs held-out Run104). Valve 1.5 MPa gauge is mechanical fixture; gas routes are not universal material coefficients. Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight.",
     "sources": [
       "examples/battery-models/lg-inr18650hg2-v1.json#sha256=4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
       "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json#sha256=6aa4d8a0d2f057ef7cbf59e3bc2ed536d8fb160bcef7c21f4b80e4be35e88ab0",
       "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json#sha256=ffdb9ef46504fbb62249a31926d15f4be8a9404d8b747989a1c09943085b4461",
       "examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json#sha256=0222ef4131ac7cf4a92dd360b4076cc3c80dc0d5f4df2101f25b247ebdfa3396",
-      "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v2.json#sha256=81ddaa794679b1107eea37def964bd0dafb14d94eb1459057bd21dbd88ef8c70",
-      "data/model-registry/reports/hg2-cuda-1rc-20261122.json#sha256=6399c263e2e5af6c0cb8d5bbc15576b77ecc5ce6a825890b08be33abcf83a0d1",
+      "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v4.json#sha256=17c1965b75cb0279430b0392d1e0ddf73e36a74fa93d51a08eed7a4c68afe1af",
+      "data/model-registry/reports/hg2-cuda-1rc-peltier-20261122.json#sha256=9a5d27fda278216cf9efe0b729e8c98f6e35d2e22f0f38a97c15d0bc687c73fc",
+      "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json#sha256=c6adfd3b8003d865dd6a8057e2ee6fb85db0a6c83ea3430a28e8e6481d941764",
+      "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json#sha256=e9e6f24a605e3853896765538661a90840d0aef79d32bfb7fac115ca25871202",
       "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
     ]
   },
@@ -48,13 +50,13 @@
       "residue_cp": 800.0,
       "net_heat_j_per_kg": 540189.091037542,
       "full_charge_energy_j": 38880.0,
-      "degradation_rate_per_s": 3.7948684420525063e-06,
+      "degradation_rate_per_s": 5.831903200557795e-06,
       "degradation_reference_k": 390.15,
-      "degradation_activation_j_per_mol": 117835.979364006,
-      "degradation_access_time_s": 0.3937531089600122,
-      "reaction_rate_per_s": 0.02418626998799386,
+      "degradation_activation_j_per_mol": 101125.20521549776,
+      "degradation_access_time_s": 1.5344492136561443,
+      "reaction_rate_per_s": 0.012624311602129843,
       "reaction_reference_k": 463.15,
-      "reaction_activation_j_per_mol": 149657.9253822747,
+      "reaction_activation_j_per_mol": 149500.15465917214,
       "charge_conversion_per_nominal_charge": 1.0,
       "charge_degradation_per_nominal_charge": 0.000887841,
       "precursor_yield": 0.9,
@@ -63,8 +65,8 @@
       "gas_yield": 0.24078159722222234,
       "gas_yield_max": 0.24078159722222234,
       "gas_yield_reference_k": 455.0,
-      "gas_yield_temperature_per_k": 0.10500000000000001,
-      "gas_chemical_fraction": 0.41556042235468404,
+      "gas_yield_temperature_per_k": 0.1,
+      "gas_chemical_fraction": 0.34997974367501167,
       "residue_conductivity": [
         1.0,
         1.0,
@@ -121,7 +123,30 @@
       "min_resistance_ohm": 0.005,
       "max_resistance_ohm": 1.0,
       "nominal_capacity_coulomb": 10800.0,
-      "charge_acceptance_fraction": 1.0
+      "charge_acceptance_fraction": 1.0,
+      "entropic_soc_response": [
+        [
+          0.0,
+          5.306e-06
+        ],
+        [
+          0.25,
+          0.000116104
+        ],
+        [
+          0.5,
+          0.00017227
+        ],
+        [
+          0.75,
+          0.000221916
+        ],
+        [
+          1.0,
+          6.7691e-05
+        ]
+      ],
+      "initial_soc_fraction": 1.0
     }
   },
   "shell": {

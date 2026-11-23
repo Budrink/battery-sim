@@ -187,7 +187,9 @@ void draw_model_properties(J& model) {
             number(e, "entropic_v_per_k", "Reversible Peltier dU_oc/dT [mV/K]", 1000);
         else
             ImGui::TextWrapped("Tabulated SOC-dependent Peltier entropic response is attached and preserved.");
-        number(e, "initial_soc_fraction", "Initial SOC for Peltier entropy [0..1]");
+        if (e.contains("soc_log_response"))
+            ImGui::TextWrapped("Tabulated SOC-dependent log-impedance R(SOC) response is attached and preserved.");
+        number(e, "initial_soc_fraction", "Initial SOC for Peltier / R(SOC) [0..1]");
         number(e, "nominal_capacity_coulomb", "Nominal electrical capacity [Ah]", 1. / 3600.);
         number(e, "charge_acceptance_fraction", "Charge acceptance fraction [0..1]");
         ImGui::TextWrapped("Electrical capacity (Ah) is not heat capacity (J/K). Wiring and supplied "

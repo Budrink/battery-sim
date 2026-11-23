@@ -79,6 +79,18 @@ class Policy:
         if digest(path)!=row['sha256']:
             raise ValueError('Split source hash changed')
 
+    def allow_final_validation_read(self,path):
+        """Open a sealed final_validation file for a frozen-model evaluation only.
+
+        Looking at these scores spends the independence of this lockbox: any later
+        parameter retuning makes the same scores development evidence.
+        """
+        if self.role(path)!='final_validation':
+            raise ValueError('Not a sealed final_validation file: '+str(path))
+        row=self.rows[str(path.relative_to(self.source))]
+        if digest(path)!=row['sha256']:
+            raise ValueError('Split source hash changed')
+
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

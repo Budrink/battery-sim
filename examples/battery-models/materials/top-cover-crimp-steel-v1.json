@@ -1,0 +1,23 @@
+{
+  "format_version": 1,
+  "material_id": "top-cover-crimp-steel-v1",
+  "role": "top_cover_crimp",
+  "catalog": "examples/battery-models/materials/cylindrical-safety-aging-materials-v1.json",
+  "qualification": "candidate",
+  "function": "Remaining top cover / crimp after valve; harder structural open",
+  "fresh": {
+    "opening_pressure_pa": 2800000.0
+  },
+  "aging_modes": {
+    "fatigue_creep": {
+      "effect": "soften",
+      "alpha": 0.25,
+      "drivers": ["pressure_cycles", "mechanical_abuse"]
+    },
+    "rust_fouling": {
+      "effect": "stiffen",
+      "beta": 0.4,
+      "drivers": ["calendar_corrosion"]
+    }
+  }
+}

@@ -42,7 +42,7 @@ J compile_normalized(const J& e, const J& network = nullptr) {
         const auto& pm = n.at("simulation").at("physics_modules");
         object(pm, "numerics/simulation/physics_modules",
                {"joule_heating", "rc_relaxation", "peltier_entropy", "temperature_impedance",
-                "charge_aging", "internal_short", "solid_runaway", "gas_combustion"});
+                "soc_impedance", "charge_aging", "internal_short", "solid_runaway", "gas_combustion"});
         for (auto it = pm.begin(); it != pm.end(); ++it)
             if (!it.value().is_boolean())
                 fail("numerics/simulation/physics_modules/" + it.key(), "expected boolean");

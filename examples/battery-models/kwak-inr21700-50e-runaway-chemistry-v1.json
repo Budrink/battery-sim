@@ -1,0 +1,87 @@
+{
+  "format_version": 1,
+  "model_id": "kwak-inr21700-50e",
+  "component": "kwak-inr21700-50e-runaway-chemistry-v1",
+  "qualification": "candidate",
+  "native_installed": false,
+  "layer": "contents_conversion_chemistry",
+  "scope": "50E canister-TR R1\u2192\u03c6\u2192R2 with relative-error gates \u22643% on markers+dt. Not HG2 rates; not r4/r6 hacks.",
+  "conversion": {
+    "chemistry": "r1-r2-r3",
+    "mass_kg": 0.024,
+    "reactant_cp": 900.0,
+    "activated_cp": 900.0,
+    "residue_cp": 800.0,
+    "net_heat_j_per_kg": 822383.0822440188,
+    "full_charge_energy_j": 38880.0,
+    "degradation_rate_per_s": 0.00015123140847828984,
+    "degradation_reference_k": 390.15,
+    "degradation_activation_j_per_mol": 99889.25644063999,
+    "degradation_access_time_s": 1.0765634716981147,
+    "reaction_rate_per_s": 0.160872520855506,
+    "reaction_reference_k": 463.15,
+    "reaction_activation_j_per_mol": 151056.47770957922,
+    "charge_conversion_per_nominal_charge": 1.0,
+    "charge_degradation_per_nominal_charge": 0.000887841,
+    "precursor_yield": 0.9064835046669566,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.04064063449327659,
+    "gas_yield": 0.24078159722222234,
+    "gas_yield_max": 0.24078159722222234,
+    "gas_yield_reference_k": 455.0,
+    "gas_yield_temperature_per_k": 0.1,
+    "gas_chemical_fraction": 0.34997974367501167,
+    "residue_conductivity": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "volatile_phase": {
+      "initial_mass_kg": 0.0042,
+      "liquid_cp": 1800.0,
+      "density_kg_m3": 1200.0,
+      "latent_j_per_kg": 500000.0,
+      "boiling_temperature_k": 400.0,
+      "saturation_reference_pa": 101325.0,
+      "vapor_specific_r": 287.0,
+      "relaxation_per_s": 10.0,
+      "chemical_j_per_kg": 3500000.0
+    }
+  },
+  "all_gates_pass": true,
+  "optimizer": {
+    "cost": 0.15274366905167075,
+    "nfev": 20,
+    "status": 3,
+    "seed": "unified-lifecycle-v3 Arrhenius coefficients"
+  },
+  "cell": "Samsung INR21700-50E (NCA / SCN+Gr)",
+  "parent_structure": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json",
+  "parent_structure_sha256": "c6adfd3b8003d865dd6a8057e2ee6fb85db0a6c83ea3430a28e8e6481d941764",
+  "campaign": "kwak-50e-runaway-chemistry-20261123-r9",
+  "fitted_kinetics": {
+    "degradation_rate_per_s": 0.00015123140847828984,
+    "degradation_activation_j_per_mol": 99889.25644063999,
+    "degradation_access_time_s": 1.0765634716981147,
+    "reaction_rate_per_s": 0.160872520855506,
+    "reaction_activation_j_per_mol": 151056.47770957922,
+    "precursor_yield": 0.9064835046669566,
+    "precursor_yield_temperature_per_k": 0.04064063449327659,
+    "net_heat_scale_vs_hg2_parent": 1.5223985376388598
+  },
+  "kwak_gates": {
+    "rel_tol": 0.03,
+    "rel_target": 0.02,
+    "B2_primary_pass": true,
+    "B1_tmax_pass": true,
+    "C2_primary_pass": true,
+    "C1_primary_pass": true,
+    "calibration_closed": true
+  },
+  "rejected": [
+    "r4 postvalve_rate_scale",
+    "r6 HG2\u00d7prefactor freeze",
+    "absolute soft dt tol (60s / 10s without relative)",
+    "THERMAL_RELAX_S=90 peak pad"
+  ]
+}

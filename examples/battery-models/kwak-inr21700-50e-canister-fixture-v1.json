@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "model_id": "kwak-inr21700-50e",
+  "component": "kwak-inr21700-50e-canister-fixture-v1",
+  "qualification": "candidate",
+  "layer": "fixture",
+  "paired_chemistry": "examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json",
+  "materials_catalog": "examples/battery-models/materials/cylindrical-safety-aging-materials-v1.json",
+  "campaign_chemistry": "kwak-50e-runaway-chemistry-20261123-r9",
+  "rel_tol": 0.03,
+  "fitted": {
+    "m_scale": 1.5553260511659879,
+    "heater_efficiency": 2.2617862909467132,
+    "g_cs_scale": 5.667032853914576,
+    "canister_gas_scale": 0.6267556328153595,
+    "c_bomb_j_per_k": 9.313247892257245,
+    "cover_opening_pressure_pa": 3980431.437705315,
+    "opening_pressure_pa": 1931099.6155653358,
+    "thermal_soften_per_k": 0.045680168400073176,
+    "thermal_soften_t_ref_c": 87.08340368895946,
+    "orifice_fresh": 0.33342650612961666,
+    "campaign": "kwak-50e-runaway-chemistry-20261123-r9"
+  },
+  "aging_states": {
+    "C2": {
+      "D_disc_fatigue": 0.0,
+      "D_seat_rust": 0.31316661901725645,
+      "D_cover_fatigue": 0.0,
+      "D_cover_rust": 0.498,
+      "t_cover_after_peak_s": 0.0,
+      "f_deg": 0.09150997784674894,
+      "canister_gas_mult": 1.5499861749127517,
+      "g_cs_mult": 9.49998670954794,
+      "c_bomb_mult": 0.5498789852358357
+    },
+    "C1": {
+      "D_disc_fatigue": 9.99999999794912e-11,
+      "D_seat_rust": 0.9998352702518201,
+      "D_cover_fatigue": 0.0,
+      "D_cover_rust": 0.4,
+      "t_cover_after_peak_s": 10.0,
+      "f_deg": 0.21128824001401877,
+      "canister_gas_mult": 1.256832823823849,
+      "g_cs_mult": 1.4982174389377905,
+      "c_bomb_mult": 0.7136401134858326
+    }
+  },
+  "status": "calibration_closed=true; relative \u22643%"
+}

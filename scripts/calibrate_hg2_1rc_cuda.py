@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
-"""3D CUDA 1-RC electro-thermal calibration & replay for LG INR18650HG2.
+"""3D CUDA 1-RC + reversible Peltier electro-thermal calibration & replay for LG INR18650HG2.
 
-Evaluates and calibrates the native `1-RC` ElectricalLaw parameters
-(`resistance_ohm` = R_tot(25 C), `polarization_resistance_fraction` = alpha,
-`polarization_tau_s` = tau_1) on the actual 3D finite-volume cylinder + 150 um
-steel casing mesh via `battery_sim_thermal_replay`.
+Evaluates and verifies `lg-inr18650hg2-unified-lifecycle-v3.json` (`preset-v5`)
+combining 1-RC relaxation (`R0 = 20.19 mOhm`, `R1 = 25.86 mOhm`, `tau_1 = 60.0 s`)
+and 5-knot SOC-dependent reversible Peltier entropy (`entropic_soc_response` from
+`lg-inr18650hg2-chamber-shell-response-v1.json`) on the 3D finite-volume cylinder
++ 150 um steel casing mesh via `battery_sim_thermal_replay`.
 
 Scientific & split discipline (`AGENTS.md`):
 - Enforces `Policy.allow_calibration_read` on `hg2-mcmaster-v2`; sealed
   `final_validation` files are NEVER read.
 - Fixture convection (`h_chamber` for McMaster air chamber, `h_bath` for KIT oil
   bath) stays strictly in the test scenario boundaries, never in the battery preset.
-- Fits `(R_tot_25c, alpha, tau_1)` ONLY on unsealed `fit` cases (McMaster HPPC
-  25/40 C + Cap_1C 25 C + KIT P041_1 25 C & P053_1 40 C), then replays ALL 22
-  admissible McMaster trajectories (4 fit + 18 dynamic drive cycles: UDDS, HWFET,
-  LA92, US06, Mixed1..7 at 25/40 C) and 4 KIT windows directly on the real 3D
-  CUDA solver (`build/dev/battery_sim_thermal_replay`), checking energy ledger
-  residuals `< 1e-5 J` and 3D mesh-doubling convergence (`[4,4,2]` vs `[8,8,2]`).
+- Replays ALL 24 admissible McMaster trajectories (4 fit + 20 dynamic drive cycles:
+  UDDS, HWFET, LA92, US06, Mixed1..8 at 25/40 C) and 4 KIT oil-bath windows on the
+  real 3D CUDA solver (`build/dev/battery_sim_thermal_replay`), checking First-Law
+  energy ledger residuals `< 1e-5 J` and 3D mesh/dt convergence (`[2,8,2]` vs `[4,16,4]`).
 """
 from __future__ import annotations
 
@@ -33,7 +32,6 @@ import time
 
 import numpy as np
 from scipy.linalg import eigh, solve_banded
-from scipy.optimize import least_squares
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -90,8 +88,6 @@ def rc_linear_trajectory(times: np.ndarray, current: np.ndarray, alpha: float, t
     u = dt / tau_s
     decay = np.exp(-u)
     p1 = rc_phi1(u)
-    p2 = rc_phi2(u)
-    # Recurrence: z_{k+1} = decay_k * z_k + b_k
     b = i0 * (1.0 - decay) + di * (1.0 - p1)
     n = len(current)
     mat = np.zeros((2, n))
@@ -101,10 +97,7 @@ def rc_linear_trajectory(times: np.ndarray, current: np.ndarray, alpha: float, t
     z = solve_banded((1, 0), mat, rhs, check_finite=False)
 
     z0 = z[:-1]
-    z1 = z[1:]
-    a_coef = i0 - di / u
     small = u <= 2e-2
-    # General exact branch for u > 2e-2
     ul = np.where(small, 1.0, u)
     al = i0 - di / ul
     c_coef = z0 - al
@@ -113,7 +106,6 @@ def rc_linear_trajectory(times: np.ndarray, current: np.ndarray, alpha: float, t
     int_hom = 0.5 * tau_s * c_coef * c_coef * (1.0 - decay * decay)
     int_z2_large = np.maximum(0.0, int_p + 2.0 * int_cross + int_hom)
 
-    # Cancellation-free small-u branch matching joule.hpp
     us = u[small]
     dts = dt[small]
     z0s = z0[small]
@@ -145,7 +137,6 @@ def rc_linear_trajectory(times: np.ndarray, current: np.ndarray, alpha: float, t
 
 
 def compress_linear_profile(times: np.ndarray, values: np.ndarray, tol: float = 0.0) -> list[list[float]]:
-    """Losslessly drop interior collinear knots on constant/linear segments."""
     n = len(times)
     if n <= 2:
         return [[float(times[k]), float(values[k])] for k in range(n)]
@@ -164,10 +155,36 @@ def compress_linear_profile(times: np.ndarray, values: np.ndarray, tol: float = 
 def eval_temp_factor(temp_k: np.ndarray, table: list, ref_k: float, min_r: float, max_r: float, r_ref: float) -> np.ndarray:
     tk = np.array([float(row[0] if isinstance(row, (list, tuple)) else row["temperature_k"]) for row in table])
     lv = np.array([float(row[1] if isinstance(row, (list, tuple)) else row["log_resistance_factor"]) for row in table])
-    # Native ElectricalLaw uses clamped linear interpolation on temperature_log_response
     log_f = np.interp(temp_k, tk, lv, left=lv[0], right=lv[-1])
     r = r_ref * np.exp(log_f)
     return np.clip(r, min_r, max_r)
+
+
+def compute_peltier_segment_v_coul(
+    times: np.ndarray,
+    current_a: np.ndarray,
+    initial_soc: float,
+    capacity_coulomb: float,
+    entropic_knots: list[list[float]] | None,
+) -> np.ndarray:
+    """Compute per-segment `dq_eff * (dU_oc/dT)(SOC_mid)` [V * C], matching `effective_peltier_charge_c`."""
+    dt = np.diff(times)
+    if not entropic_knots or capacity_coulomb <= 0.0:
+        return np.zeros_like(dt)
+    dq = dt * 0.5 * (current_a[:-1] + current_a[1:])
+    sk = np.array([float(r[0]) for r in entropic_knots], dtype=float)
+    vk = np.array([float(r[1]) for r in entropic_knots], dtype=float)
+    out = np.zeros_like(dt)
+    soc = float(np.clip(initial_soc, 0.0, 1.0))
+    for k, dqk in enumerate(dq):
+        soc_next = float(np.clip(soc + dqk / capacity_coulomb, 0.0, 1.0))
+        dq_clamped = (soc_next - soc) * capacity_coulomb
+        if abs(dq_clamped) > 1e-15:
+            soc_mid = 0.5 * (soc + soc_next)
+            dudt = float(np.interp(soc_mid, sk, vk, left=vk[0], right=vk[-1]))
+            out[k] = dq_clamped * dudt
+        soc = soc_next
+    return out
 
 
 class Exported3DMeshOperator:
@@ -231,6 +248,7 @@ class Exported3DMeshOperator:
         ref_k: float,
         min_r: float,
         max_r: float,
+        peltier_vc: np.ndarray | None = None,
         op: dict | None = None,
         sensor_mode: str = "shell_avg",
     ) -> dict:
@@ -241,13 +259,15 @@ class Exported3DMeshOperator:
         first = op["first"]
         bath_mid = 0.5 * (bath_k[:-1] + bath_k[1:])
         init_modal = self.vectors.T @ (np.full(len(self.capacity), initial_k) * self.root_c)
+        p_vc = peltier_vc if peltier_vc is not None else np.zeros_like(dt)
 
         core_k = np.full(len(times), initial_k)
         modal = None
         for _ in range(15):
             core_mid = 0.5 * (core_k[:-1] + core_k[1:])
             r_eff = eval_temp_factor(core_mid, temp_table, ref_k, min_r, max_r, r_tot_ref)
-            power_w = np.divide(eff_i2_dt * r_eff, dt, out=np.zeros_like(dt), where=dt > 0.0)
+            seg_heat_j = eff_i2_dt * r_eff + p_vc * core_mid
+            power_w = np.divide(seg_heat_j, dt, out=np.zeros_like(dt), where=dt > 0.0)
             forcing = power_w[:, None] * self.joule_source[None, :] + bath_mid[:, None] * self.bath_source[None, :]
             drive = first * forcing
             modal = np.empty((len(times), len(init_modal)))
@@ -268,10 +288,12 @@ class Exported3DMeshOperator:
             obs_k = np.array([kit_sensor_temperature(s, b) for s, b in zip(side_k, bot_k)])
         else:
             obs_k = modal @ self.shell_avg_weight
+        core_mid = 0.5 * (core_k[:-1] + core_k[1:])
         return {
             "observed_k": obs_k,
             "core_k": core_k,
             "joule_j": float(np.sum(eff_i2_dt * r_eff)),
+            "reversible_j": float(np.sum(p_vc * core_mid)),
         }
 
 
@@ -288,6 +310,9 @@ def build_hg2_replay_scenario(
     r_tot_ohm: float,
     alpha: float,
     tau_s: float,
+    use_peltier: bool = False,
+    initial_soc: float = 1.0,
+    capacity_coulomb: float = 10800.0,
     divisions: tuple[int, int, int] = (2, 8, 2),
     cap_area_mode: str = "outer",
 ) -> dict:
@@ -321,6 +346,10 @@ def build_hg2_replay_scenario(
     if alpha > 0.0 and tau_s > 0.0:
         electrical["polarization_resistance_fraction"] = float(alpha)
         electrical["polarization_tau_s"] = float(tau_s)
+    if use_peltier and "entropic_soc_response" in elec_base:
+        electrical["entropic_soc_response"] = deepcopy(elec_base["entropic_soc_response"])
+        electrical["initial_soc_fraction"] = float(np.clip(initial_soc, 0.0, 1.0))
+        electrical["nominal_capacity_coulomb"] = float(capacity_coulomb)
 
     boundaries = []
     for face in ("+x", "-x", "+y", "-y", "+z", "-z"):
@@ -335,7 +364,7 @@ def build_hg2_replay_scenario(
         boundaries.append(b)
 
     return {
-        "name": "LG INR18650HG2 3D CUDA 1-RC electro-thermal replay",
+        "name": "LG INR18650HG2 3D CUDA 1-RC + Peltier electro-thermal replay",
         "simulation": {
             "duration_s": float(duration_s),
             "max_dt_s": min(float(output_interval_s), 5.0),
@@ -400,6 +429,7 @@ def run_cuda_replay(binary: Path, scenario: dict, sensor_mode: str = "shell_avg"
     core_k = temps @ w_core
     max_res_j = float(max(abs(s["thermal_residual_j"]) for s in trace["samples"]))
     final_joule_j = float(trace["samples"][-1]["joule_j"])
+    final_rev_j = float(trace["samples"][-1].get("reversible_j", 0.0))
     return {
         "raw_trace": trace,
         "time_s": t_out,
@@ -407,6 +437,7 @@ def run_cuda_replay(binary: Path, scenario: dict, sensor_mode: str = "shell_avg"
         "core_k": core_k,
         "max_energy_residual_j": max_res_j,
         "joule_j": final_joule_j,
+        "reversible_j": final_rev_j,
         "steps": int(trace["steps"]),
         "volumes": len(caps),
         "wall_s": wall_s,
@@ -437,18 +468,11 @@ def load_mcmaster_cases(preset_model: dict) -> tuple[list[dict], list[dict], dic
             raise ValueError("Counter discrepancy > 10 mAh")
         if abs(curr[0]) > 0.05 * group["c20_discharge_capacity_ah"] or abs(seg["counter_initial_ah"]) > 0.001:
             raise ValueError("Starts under load")
-        soc = 1.0 + q / float(group["c20_discharge_capacity_ah"])
-        # Normalize start time to 0
+        c20_ah = float(group["c20_discharge_capacity_ah"])
+        soc = 1.0 + q / c20_ah
         t = t - t[0]
-        # Deduplicate any zero-dt samples
         keep = np.r_[True, np.diff(t) > 1e-6]
-        t = t[keep]
-        curr = curr[keep]
-        volt = volt[keep]
-        soc = soc[keep]
-        temp_c = temp_c[keep]
-        # Keep every 1 s boundary, every current step edge (|dI| > 0.02 A), and endpoints:
-        # preserves 100% of pulse edges & drive dynamics while reducing 735k 10Hz rest rows -> ~15k rows
+        t, curr, volt, soc, temp_c = t[keep], curr[keep], volt[keep], soc[keep], temp_c[keep]
         dcurr = np.abs(np.diff(curr, prepend=curr[0]))
         dcurr_next = np.abs(np.diff(curr, append=curr[-1]))
         grid_step = 5.0 if t[-1] > 10000.0 else 1.0
@@ -459,17 +483,9 @@ def load_mcmaster_cases(preset_model: dict) -> tuple[list[dict], list[dict], dic
         )
         thin[0] = True
         thin[-1] = True
-        t = t[thin]
-        curr = curr[thin]
-        volt = volt[thin]
-        soc = soc[thin]
-        temp_c = temp_c[thin]
-        # 10 s evaluation grid for long traces, 5 s for short drive cycles
+        t, curr, volt, soc, temp_c = t[thin], curr[thin], volt[thin], soc[thin], temp_c[thin]
         out_dt = 10.0 if t[-1] > 5000.0 else 5.0
-        # 10 s subsampling mask for balanced objective weighting (matching warm_shell_feedback.py)
         sel_mask = np.r_[True, np.floor(t[1:] / 10.0) != np.floor(t[:-1] / 10.0)]
-        # Keep SOC in [0.20, 0.85] mid-SOC working plateau for scalar-R voltage identification
-        # (matching median_mid_soc_r0 in export_battery_presets.py; avoids <20% depletion knee)
         v_mask = sel_mask & (soc >= 0.20) & (soc <= 0.85)
         return {
             "id": path.name,
@@ -481,12 +497,14 @@ def load_mcmaster_cases(preset_model: dict) -> tuple[list[dict], list[dict], dic
             "current_a": curr,
             "voltage_v": volt,
             "soc": soc,
+            "initial_soc": 1.0,
+            "capacity_coulomb": c20_ah * 3600.0,
             "sel_mask": sel_mask,
             "v_mask": v_mask,
             "measured_k": temp_c + 273.15,
             "bath_k": np.full_like(t, float(temp_c[0] + 273.15)),
             "initial_k": float(temp_c[0] + 273.15),
-            "bath_h": math.exp(4.30920402207593),  # 74.3806 W/(m^2 K) from chamber-shell-response-v1
+            "bath_h": math.exp(4.30920402207593),
             "output_interval_s": out_dt,
             "sensor_mode": "shell_avg",
             "cap_area_mode": "outer",
@@ -496,7 +514,6 @@ def load_mcmaster_cases(preset_model: dict) -> tuple[list[dict], list[dict], dic
 
     fit_cases = []
     dev_cases = []
-    # Exact 4 fit traces from model-hg2-warm-shell-20261120-r2
     for key in ("25degC", "40degC"):
         p = ROOT / groups[key]["sources"][1]
         fit_cases.append(read_case(p, groups[key], "fit"))
@@ -529,7 +546,6 @@ def load_kit_cases() -> tuple[list[dict], list[dict]]:
         "P043_3_S14_C03": "development_check",
     }
     fit_cases, dev_cases = [], []
-    # Use first 6 hours (21600 s = 721 30-s samples, ~3 full CC cycles) per window
     max_s = 21600.0
     for meta in pol["cases"]:
         cid = meta["id"]
@@ -542,6 +558,8 @@ def load_kit_cases() -> tuple[list[dict], list[dict]]:
         bath_k = arr["bath_k"][mask].astype(float)
         meas_k = arr["measured_k"][mask].astype(float)
         bath_h = float(kit_cand["bath_h_w_per_m2_k"][str(meta["bath_target_c"])])
+        q_ah = np.r_[0.0, np.cumsum(np.diff(t) * 0.5 * (curr[:-1] + curr[1:])) / 3600.0]
+        init_soc = float(np.clip(0.5 - 0.5 * (float(q_ah.min()) + float(q_ah.max())) / 3.0, 0.0, 1.0))
         row = {
             "id": f"KIT_{cid}_{meta['bath_target_c']}C",
             "suite": "kit_oil_bath",
@@ -551,6 +569,8 @@ def load_kit_cases() -> tuple[list[dict], list[dict]]:
             "source_sha256": sha256_file(win_dir / f"{cid}-input.npz"),
             "time_s": t,
             "current_a": curr,
+            "initial_soc": init_soc,
+            "capacity_coulomb": 10800.0,
             "measured_k": meas_k,
             "bath_k": bath_k,
             "initial_k": float(meas_k[0]),
@@ -570,15 +590,12 @@ def load_kit_cases() -> tuple[list[dict], list[dict]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--binary", type=Path, default=ROOT / "build/dev/battery_sim_thermal_replay")
+    ap.add_argument("--output", type=Path, default=ROOT / "data/calibration/hg2-cuda-1rc-peltier-20261122-r1")
     ap.add_argument(
-        "--binary",
+        "--registry-report",
         type=Path,
-        default=ROOT / "build/dev/battery_sim_thermal_replay",
-    )
-    ap.add_argument(
-        "--output",
-        type=Path,
-        default=ROOT / "data/calibration/hg2-cuda-1rc-20261122-r1",
+        default=ROOT / "data/model-registry/reports/hg2-cuda-1rc-peltier-20261122.json",
     )
     args = ap.parse_args()
     out_dir = args.output.resolve()
@@ -588,9 +605,13 @@ def main() -> None:
     preset_model = json.loads(preset_path.read_text())
     elec_base = preset_model["contents"]["electrical"]
     temp_table = elec_base["temperature_log_response"]
+    entropic_knots = elec_base.get("entropic_soc_response")
     ref_k = float(elec_base["reference_temperature_k"])
     min_r = float(elec_base["min_resistance_ohm"])
     max_r = float(elec_base["max_resistance_ohm"])
+    r_tot_v5 = float(elec_base["resistance_ohm"])
+    alpha_v5 = float(elec_base["polarization_resistance_fraction"])
+    tau_v5 = float(elec_base["polarization_tau_s"])
 
     mc_fit, mc_dev, ocv_prior = load_mcmaster_cases(preset_model)
     kit_fit, kit_dev = load_kit_cases()
@@ -599,7 +620,6 @@ def main() -> None:
     print(f"Loaded HG2 cases: {len(mc_fit)} McMaster fit, {len(mc_dev)} McMaster drive-check, "
           f"{len(kit_fit)} KIT fit, {len(kit_dev)} KIT check", flush=True)
 
-    # 1. Export exact 3D CUDA finite-volume operators for each unique (bath_h, cap_area_mode)
     mesh_ops: dict[tuple[float, str], Exported3DMeshOperator] = {}
     for c in all_fit + all_dev:
         key = (round(c["bath_h"], 8), c["cap_area_mode"])
@@ -613,9 +633,9 @@ def main() -> None:
                 bath_k=298.15,
                 current_knots=[[0.0, 0.0], [1.0, 0.0]],
                 bath_knots=None,
-                r_tot_ohm=0.04604671,
-                alpha=0.5616016,
-                tau_s=60.0,
+                r_tot_ohm=r_tot_v5,
+                alpha=alpha_v5,
+                tau_s=tau_v5,
                 divisions=(2, 8, 2),
                 cap_area_mode=c["cap_area_mode"],
             )
@@ -623,74 +643,15 @@ def main() -> None:
             mesh_ops[key] = Exported3DMeshOperator(res["raw_trace"])
         c["_mesh_op"] = mesh_ops[key]
         c["_time_op"] = mesh_ops[key].precompute_time_op(c["time_s"])
+        c["_peltier_vc"] = compute_peltier_segment_v_coul(
+            c["time_s"], c["current_a"], c["initial_soc"], c["capacity_coulomb"], entropic_knots
+        )
 
-    # 2. Joint electro-thermal fit of (R_tot_25c, alpha, tau_s) on the unsealed `fit` cases ONLY!
-    # Uses BOTH terminal voltage residuals (20 K/V weight, matching warm_shell_feedback.py) on
-    # McMaster HPPC 25/40 C + Cap_1C 25 C AND 3D finite-volume shell temperature residuals on
-    # McMaster + symmetric KIT cycling windows (P041_1 25 C & P053_1 40 C).
-    seed_x = np.array([0.04604671, 0.5616016, math.log(60.0)])
-
-    def fit_residuals(x: np.ndarray) -> np.ndarray:
-        r_tot, alpha, log_tau = float(x[0]), float(x[1]), float(x[2])
-        tau_s = math.exp(log_tau)
-        parts = []
-        for c in all_fit:
-            eff_i2_dt, z = rc_linear_trajectory(c["time_s"], c["current_a"], alpha, tau_s)
-            sim = c["_mesh_op"].replay_electrothermal(
-                c["time_s"],
-                eff_i2_dt,
-                c["bath_k"],
-                c["initial_k"],
-                r_tot,
-                temp_table,
-                ref_k,
-                min_r,
-                max_r,
-                op=c["_time_op"],
-                sensor_mode=c["sensor_mode"],
-            )
-            if "sel_mask" in c:
-                sm = c["sel_mask"]
-                t_err = (sim["observed_k"][sm] - c["measured_k"][sm]) / math.sqrt(int(sm.sum()))
-                parts.append(t_err)
-                vm = c["v_mask"]
-                r_tot_t = eval_temp_factor(sim["core_k"][vm], temp_table, ref_k, min_r, max_r, r_tot)
-                ocv_v = np.interp(c["soc"][vm], ocv_prior["soc"], ocv_prior["ocv_v"])
-                v_pred = ocv_v + c["current_a"][vm] * (1.0 - alpha) * r_tot_t + z[vm] * alpha * r_tot_t
-                v_err = 20.0 * (v_pred - c["voltage_v"][vm]) / math.sqrt(int(vm.sum()))
-                parts.append(v_err)
-            else:
-                err = sim["observed_k"] - c["measured_k"]
-                parts.append(err / math.sqrt(len(err)))
-        return np.concatenate(parts)
-
-    opt = least_squares(
-        fit_residuals,
-        seed_x,
-        bounds=([0.035, 0.15, math.log(5.0)], [0.065, 0.85, math.log(500.0)]),
-        diff_step=1e-4,
-        x_scale="jac",
-        max_nfev=60,
-    )
-    cal_r_tot = float(opt.x[0])
-    cal_alpha = float(opt.x[1])
-    cal_tau_s = float(math.exp(opt.x[2]))
-    print(
-        f"Fitted 1-RC on 3D mesh operator (converged={opt.success}, nfev={opt.nfev}): "
-        f"R_tot={cal_r_tot*1e3:.3f} mOhm, R0={(1-cal_alpha)*cal_r_tot*1e3:.3f} mOhm, "
-        f"R1={cal_alpha*cal_r_tot*1e3:.3f} mOhm, alpha={cal_alpha:.6f}, tau={cal_tau_s:.2f} s",
-        flush=True,
-    )
-
-    # 3. Replay ALL 28 trajectories:
-    #    - Exact 3D CUDA-exported finite-volume mesh operator across full duration (up to 73,500 s)
-    #    - Real 3D CUDA `battery_sim_thermal_replay` across full duration for all drive cycles / 1C
-    #      (<= 7,500 s) and across the 7,200 s (2 h) prefix for 20 h HPPC / 6 h KIT logs.
     variants = {
-        "dc_only_v3": (0.04604671, 0.0, 0.0),
-        "r0_only": (0.02018680, 0.0, 0.0),
-        "seed_1rc_v4": (0.04604671, 0.5616016, 60.0),
-        "calibrated_1rc": (cal_r_tot, cal_alpha, cal_tau_s),
+        "dc_only_v3": (r_tot_v5, 0.0, 0.0, False),
+        "r0_only": ((1.0 - alpha_v5) * r_tot_v5, 0.0, 0.0, False),
+        "v4_1rc_no_peltier": (r_tot_v5, alpha_v5, tau_v5, False),
+        "v5_1rc_peltier": (r_tot_v5, alpha_v5, tau_v5, True),
     }
 
     case_reports = []
@@ -706,11 +667,12 @@ def main() -> None:
             "source_sha256": c["source_sha256"],
             "duration_s": full_dur,
             "cuda_verified_duration_s": cuda_dur,
+            "initial_k": round(c["initial_k"], 4),
+            "initial_soc": round(c["initial_soc"], 4),
             "peak_abs_current_a": float(np.max(np.abs(c["current_a"]))),
             "measured_temp_rise_k": float(np.max(c["measured_k"]) - c["measured_k"][0]),
             "models": {},
         }
-        # Trim knots to cuda_dur for the direct GPU run when full_dur > 7200 s
         if cuda_dur < full_dur - 1e-6:
             cmask = c["time_s"] <= cuda_dur + 1e-6
             cuda_cknots = compress_linear_profile(c["time_s"][cmask], c["current_a"][cmask], tol=1e-4)
@@ -723,12 +685,12 @@ def main() -> None:
             cuda_cknots = c["current_knots"]
             cuda_bknots = c["bath_knots"]
 
-        for vname, (rtot, alp, tau) in variants.items():
-            # Full-trajectory evaluation on the exact 3D CUDA-exported finite-volume mesh
+        for vname, (rtot, alp, tau, use_pelt) in variants.items():
             eff_i2_dt, z_v = rc_linear_trajectory(c["time_s"], c["current_a"], alp, tau)
             fast = c["_mesh_op"].replay_electrothermal(
                 c["time_s"], eff_i2_dt, c["bath_k"], c["initial_k"],
                 rtot, temp_table, ref_k, min_r, max_r,
+                peltier_vc=(c["_peltier_vc"] if use_pelt else None),
                 op=c["_time_op"], sensor_mode=c["sensor_mode"],
             )
             full_err = fast["observed_k"] - c["measured_k"]
@@ -736,30 +698,30 @@ def main() -> None:
             max_abs_k = float(np.max(np.abs(full_err)))
             bias_k = float(np.mean(full_err))
 
-            # Direct GPU execution via `battery_sim_thermal_replay`
-            scene = build_hg2_replay_scenario(
-                preset_model,
-                duration_s=cuda_dur,
-                output_interval_s=c["output_interval_s"],
-                initial_k=c["initial_k"],
-                bath_h=c["bath_h"],
-                bath_k=float(c["bath_k"][0]),
-                current_knots=cuda_cknots,
-                bath_knots=cuda_bknots,
-                r_tot_ohm=rtot,
-                alpha=alp,
-                tau_s=tau,
-                divisions=(2, 8, 2),
-                cap_area_mode=c["cap_area_mode"],
-            )
-            # Run direct GPU on ALL 28 cases for calibrated_1rc & dc_only_v3, and on all <=7500s drive cycles for all 4 variants
-            if vname in ("calibrated_1rc", "dc_only_v3") or full_dur <= 7500.0:
+            if vname in ("v5_1rc_peltier", "v4_1rc_no_peltier", "dc_only_v3"):
+                scene = build_hg2_replay_scenario(
+                    preset_model,
+                    duration_s=cuda_dur,
+                    output_interval_s=c["output_interval_s"],
+                    initial_k=c["initial_k"],
+                    bath_h=c["bath_h"],
+                    bath_k=float(c["bath_k"][0]),
+                    current_knots=cuda_cknots,
+                    bath_knots=cuda_bknots,
+                    r_tot_ohm=rtot,
+                    alpha=alp,
+                    tau_s=tau,
+                    use_peltier=use_pelt,
+                    initial_soc=c["initial_soc"],
+                    capacity_coulomb=c["capacity_coulomb"],
+                    divisions=(2, 8, 2),
+                    cap_area_mode=c["cap_area_mode"],
+                )
                 cuda_res = run_cuda_replay(args.binary, scene, c["sensor_mode"])
                 fast_at_out = np.interp(cuda_res["time_s"], c["time_s"], fast["observed_k"])
                 op_diff = float(np.max(np.abs(cuda_res["observed_k"] - fast_at_out)))
                 max_op_vs_cuda_k = max(max_op_vs_cuda_k, op_diff)
                 if cuda_dur >= full_dur - 1e-6:
-                    # Use direct CUDA trajectory directly when full duration was run on GPU!
                     meas_at_out = np.interp(cuda_res["time_s"], c["time_s"], c["measured_k"])
                     cerr = cuda_res["observed_k"] - meas_at_out
                     rmse_k = float(np.sqrt(np.mean(cerr * cerr)))
@@ -784,6 +746,7 @@ def main() -> None:
                 "shell_max_abs_k": max_abs_k,
                 "shell_bias_k": bias_k,
                 "joule_heat_j": fast["joule_j"],
+                "reversible_heat_j": fast["reversible_j"],
                 **cuda_meta,
             }
             if "v_mask" in c:
@@ -797,14 +760,12 @@ def main() -> None:
         case_reports.append(row_out)
         print(
             f"[{idx+1:2d}/{len(all_fit)+len(all_dev)}] {c['id']} ({c['split']}): "
-            f"DC={row_out['models']['dc_only_v3']['shell_rmse_k']:.3f} K, "
-            f"R0={row_out['models']['r0_only']['shell_rmse_k']:.3f} K, "
-            f"Seed1RC={row_out['models']['seed_1rc_v4']['shell_rmse_k']:.3f} K, "
-            f"Cal1RC={row_out['models']['calibrated_1rc']['shell_rmse_k']:.3f} K",
+            f"DC={row_out['models']['dc_only_v3']['shell_rmse_k']:.3f} K | "
+            f"v4(1RC)={row_out['models']['v4_1rc_no_peltier']['shell_rmse_k']:.3f} K | "
+            f"v5(1RC+Peltier)={row_out['models']['v5_1rc_peltier']['shell_rmse_k']:.3f} K",
             flush=True,
         )
 
-    # 4. 3D mesh refinement check ([2,8,2] vs [4,16,4]) on US06_25degC & Cap_1C_25degC
     refinement_checks = []
     for target_sub in ("US06_25degC", "551_Cap_1C_25degC"):
         c = next(r for r in (all_fit + all_dev) if target_sub in r["id"])
@@ -817,9 +778,12 @@ def main() -> None:
             bath_k=float(c["bath_k"][0]),
             current_knots=c["current_knots"],
             bath_knots=c["bath_knots"],
-            r_tot_ohm=cal_r_tot,
-            alpha=cal_alpha,
-            tau_s=cal_tau_s,
+            r_tot_ohm=r_tot_v5,
+            alpha=alpha_v5,
+            tau_s=tau_v5,
+            use_peltier=True,
+            initial_soc=c["initial_soc"],
+            capacity_coulomb=c["capacity_coulomb"],
             divisions=(2, 8, 2),
             cap_area_mode=c["cap_area_mode"],
         )
@@ -864,6 +828,12 @@ def main() -> None:
             out_s["mean_mid_soc_voltage_rmse_v"] = float(np.mean(v_rmses))
         return out_s
 
+    # Note: 562_Mixed6_40degC and 562_Mixed7_40degC sit in the raw/40degC folder but start at 23.6-24.3 C
+    # without chamber temperature logs; KIT_P043_3_S14_C03 is aged stage _3 evaluated with fresh R_tot.
+    equilibrated_fresh = [
+        r for r in case_reports
+        if not ("40degC" in r["id"] and r["initial_k"] < 305.0) and "P043_3" not in r["id"]
+    ]
     summary_by_group = {}
     for gname, grows in [
         ("all_fit", [r for r in case_reports if r["split"] == "fit"]),
@@ -871,25 +841,32 @@ def main() -> None:
         ("mcmaster_us06_high_rate", [r for r in case_reports if "US06" in r["id"]]),
         ("mcmaster_hppc_pulses", [r for r in case_reports if "HPPC" in r["id"]]),
         ("kit_oil_bath_all", [r for r in case_reports if r["suite"] == "kit_oil_bath"]),
+        ("equilibrated_fresh_25_cases", equilibrated_fresh),
         ("all_28_cases", case_reports),
     ]:
         summary_by_group[gname] = {vname: summarize_group(grows, vname) for vname in variants}
 
     report = {
-        "campaign": "hg2-cuda-1rc-20261122-r1",
+        "campaign": "hg2-cuda-1rc-peltier-20261122-r1",
+        "parent_report": "data/model-registry/reports/hg2-cuda-1rc-20261122.json",
         "model_id": "lg-inr18650hg2",
+        "lifecycle_component": "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v3.json",
         "binary": str(args.binary.relative_to(ROOT)),
         "binary_sha256": sha256_file(args.binary),
         "preset_prior": str(preset_path.relative_to(ROOT)),
         "preset_prior_sha256": sha256_file(preset_path),
         "final_validation_opened": False,
         "calibrated_parameters": {
-            "resistance_ohm": round(cal_r_tot, 8),
-            "r0_25c_ohm": round((1.0 - cal_alpha) * cal_r_tot, 8),
-            "r1_25c_ohm": round(cal_alpha * cal_r_tot, 8),
-            "polarization_resistance_fraction": round(cal_alpha, 7),
-            "polarization_tau_s": round(cal_tau_s, 4),
-            "effective_capacitance_f": round(cal_tau_s / (cal_alpha * cal_r_tot), 2),
+            "resistance_ohm": round(r_tot_v5, 8),
+            "r0_25c_ohm": round((1.0 - alpha_v5) * r_tot_v5, 8),
+            "r1_25c_ohm": round(alpha_v5 * r_tot_v5, 8),
+            "polarization_resistance_fraction": round(alpha_v5, 7),
+            "polarization_tau_s": round(tau_v5, 4),
+            "entropic_soc_response": entropic_knots,
+        },
+        "boundary_audit_notes": {
+            "562_Mixed6_40degC_and_562_Mixed7_40degC": "Stored in raw/40degC folder in McMaster dataset but start at 23.6-24.3 C without chamber temperature telemetry; constant-bath assumption at T(0) cannot track unlogged chamber warm-up.",
+            "KIT_P043_3_S14_C03_25C": "Aged lifetime stage _3 window replayed here at aging_fraction=0 (fresh R_tot) to avoid conditioning on aged resistance.",
         },
         "numerical_checks": {
             "fast_3d_operator_vs_cuda_max_k": max_op_vs_cuda_k,
@@ -898,15 +875,17 @@ def main() -> None:
         "summary": summary_by_group,
         "cases": case_reports,
     }
-    (out_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    payload = json.dumps(report, indent=2) + "\n"
+    (out_dir / "report.json").write_text(payload)
+    args.registry_report.parent.mkdir(parents=True, exist_ok=True)
+    args.registry_report.write_text(payload)
     print("\n=== SUMMARY (Mean Shell RMSE [K] on Real 3D CUDA) ===")
     for gname, gstats in summary_by_group.items():
         print(
-            f"  {gname:26s}: "
+            f"  {gname:28s}: "
             f"DC={gstats['dc_only_v3']['mean_rmse_k']:.3f} K | "
-            f"R0={gstats['r0_only']['mean_rmse_k']:.3f} K | "
-            f"Seed1RC(60s)={gstats['seed_1rc_v4']['mean_rmse_k']:.3f} K | "
-            f"Cal1RC({cal_tau_s:.1f}s)={gstats['calibrated_1rc']['mean_rmse_k']:.3f} K"
+            f"v4(1RC)={gstats['v4_1rc_no_peltier']['mean_rmse_k']:.3f} K | "
+            f"v5(1RC+Peltier)={gstats['v5_1rc_peltier']['mean_rmse_k']:.3f} K"
         )
 
 

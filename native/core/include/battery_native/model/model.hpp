@@ -155,6 +155,7 @@ struct ElectricalLaw {
     // dQ_rev = d_q_signed * T * (dU_oc / dT)(SOC). Zero disables Peltier entropy.
     double entropic_v_per_k = 0.;
     ScalarTable entropic_soc_response; // [SOC in 0..1, dU_oc/dT in V/K]; exclusive with scalar entropic_v_per_k
+    ScalarTable soc_log_response;      // [SOC in 0..1, log(R(SOC)/R_ref)]; optional low/high SOC impedance curve
     double initial_soc_fraction = .5;  // [0..1] initial Coulombic SOC when conversion law is absent
 };
 struct GasModel {

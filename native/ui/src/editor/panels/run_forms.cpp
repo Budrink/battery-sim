@@ -46,6 +46,7 @@ void ExperimentEditor::Impl::draw_run_settings() {
         toggle("rc_relaxation", "1-RC Thevenin polarization relaxation");
         toggle("peltier_entropy", "Reversible Peltier entropic heat (I * T * dU_oc/dT)");
         toggle("temperature_impedance", "Temperature-dependent resistance R(T)");
+        toggle("soc_impedance", "SOC-dependent resistance R(SOC)");
         toggle("charge_aging", "Charge-throughput R1 aging & Bc impedance");
         toggle("internal_short", "Internal short-circuit (ISC) discharge");
         toggle("solid_runaway", "Solid-phase R1/R2 runaway & volatile boiling");

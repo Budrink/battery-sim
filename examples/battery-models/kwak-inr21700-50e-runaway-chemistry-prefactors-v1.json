@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "model_id": "kwak-inr21700-50e",
+  "component": "kwak-inr21700-50e-runaway-chemistry-prefactors-v1",
+  "qualification": "candidate",
+  "layer": "contents_conversion_chemistry_transfer",
+  "scope": "50E canister-TR transfer of HG2 R1→φ→R2 structure. Only k1_ref and k2_ref prefactors rescaled from t=0; Ea, tau, precursor_yield φ frozen from parent. NOT a post-valve rate hack.",
+  "parent_chemistry": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json",
+  "campaign": "kwak-canister-tr-transfer-20261123-r6",
+  "structure": "R1 degradation → precursor yield φ → R2",
+  "frozen_from_parent": {
+    "degradation_activation_j_per_mol": 101125.20521549776,
+    "reaction_activation_j_per_mol": 149500.15465917214,
+    "degradation_access_time_s": 1.5344492136561443,
+    "precursor_yield": 0.9,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.045
+  },
+  "fitted_prefactors": {
+    "rate_prefactor_scale": 88.0131362889639,
+    "degradation_rate_per_s": 0.0005132840912147379,
+    "reaction_rate_per_s": 1.1111052575926021,
+    "note": "parent rates × scale; applies from t=0 for entire TR"
+  },
+  "rejected_alternative": "r4 postvalve_rate_scale multiplying r1&k2 only after valve"
+}

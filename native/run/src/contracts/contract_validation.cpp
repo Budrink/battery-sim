@@ -170,7 +170,7 @@ void model(const J& m) {
                 "reversible_voltage_floor_v", "min_resistance_ohm", "max_resistance_ohm",
                 "charge_acceptance_fraction", "nominal_capacity_coulomb", "charge_log_slope",
                 "charge_state_input", "polarization_resistance_fraction", "polarization_tau_s",
-                "entropic_v_per_k", "entropic_soc_response", "initial_soc_fraction"},
+                "entropic_v_per_k", "entropic_soc_response", "soc_log_response", "initial_soc_fraction"},
                {"resistance_ohm"});
     if (!m.at("shell").is_null())
         object(m.at("shell"), "shell",

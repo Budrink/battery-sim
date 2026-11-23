@@ -1,0 +1,51 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "component": "lg-inr18650hg2-runaway-fixture-arc-ftrc-v1",
+  "qualification": "candidate",
+  "layer": "fixture",
+  "stands": {
+    "ifpen_hws_arc": {
+      "dataset": "hg2-ifpen-ineris-arc-2019",
+      "doi": "10.3390/wevj10040079",
+      "instrument": "BTC-500 accelerating rate calorimeter (HWS mode, sensitivity 0.03 degC/min)",
+      "mode": "Heat-Wait-Seek quasi-adiabatic",
+      "sensitivity_degc_per_min": 0.03,
+      "bath_model": "adiabatic_phi=1 (no external heat loss identified)",
+      "identifies": [
+        "mechanical vent pressure threshold timing (with chemistry gas yield)",
+        "not contents Arrhenius alone without chemistry layer"
+      ],
+      "does_not_identify": [
+        "NREL cartridge-heater trigger boundary",
+        "module cascade gas routes"
+      ]
+    },
+    "nrel_sftrc": {
+      "dataset": "nrel-battery-failure-databank-v2",
+      "doi": "10.1016/j.jpowsour.2024.234106",
+      "atmosphere": "nitrogen calorimeter",
+      "trigger": "~950 W external cartridge heaters",
+      "identifies": [
+        "shell thickness 150 um",
+        "bottom vent absence",
+        "total runaway+fuel enthalpy and ejecta/gas mass split"
+      ],
+      "does_not_identify": [
+        "adiabatic HWS Arrhenius onset slope"
+      ]
+    }
+  },
+  "mechanical_valve": {
+    "opening_pressure_pa": 2500000.0,
+    "valve_pressure_factor": 0.6,
+    "valve_gauge_threshold_pa": 1500000.0,
+    "layer": "fixture_mechanical_valve",
+    "note": "1.5 MPa gauge safety-vent threshold is a mechanical fixture/can property, not R1/R2 chemistry."
+  },
+  "shell_from_ftrc": {
+    "thickness_m": 0.00015,
+    "material_id": "lg-hg2-steel-can-150um",
+    "bottom_vent_designed": false
+  }
+}

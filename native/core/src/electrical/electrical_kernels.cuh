@@ -78,7 +78,7 @@ __global__ void electrical_kernel(int count, const int* objects, const int* obje
         sigma[i] = electrical_mixture_conductivity(law, m.conversion, s.temperature_k, s.reactant_kg,
                                                    s.activated_kg, s.residue_kg,
                                                    m.conversion.mass_kg * fraction, s.healthy_charged_kg,
-                                                   modules);
+                                                   modules, committed[object].coulomb_soc);
         if (!isfinite(sigma[i]) || sigma[i] < 0.) {
             bad = 1.;
             sigma[i] = 0.;

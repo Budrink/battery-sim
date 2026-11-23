@@ -1,29 +1,27 @@
 #!/usr/bin/env python3
-"""1-RC calibration, 2-RC->1-RC reduction, and 3D CUDA verification for the remaining
-7 commercial battery presets in `examples/contracts/batteries/`.
+"""3D CUDA calibration & verification of 1-RC + Peltier + R(SOC)/R(T) laws for the
+7 non-HG2 commercial battery presets in `examples/contracts/batteries/`.
 
 Models covered:
-1. `panasonic-ncr18650pf` (18650, 2.9 Ah NCA) — exact 1-RC + multi-T (-20..+25 C)
-2. `samsung-inr21700-30t` (21700, 3.0 Ah NCA-NMC) — exact 1-RC + multi-T (-10..+40 C)
-3. `kokam-slpb533459h4` (Pouch, 0.74 Ah LCO-NMC) — exact 1-RC (40 C)
-4. `turnigy-graphene-5000mah-65c` (Pouch, 5.0 Ah) — exact 1-RC + warm multi-T (25..40 C)
-5. `panasonic-ncr18650b` (18650, 3.25 Ah NCA) — optimal DC-preserving 1-RC reduction of 2-RC on 2_009 fit, verified on 2_010
-6. `a123-anr26650m1-b` (26650, 2.5 Ah LFP) — optimal DC-preserving 1-RC reduction of 2-RC on 95k fit, verified on Cap_1Cb
-7. `lg-e66` (EV Pouch, 65 Ah NMC) — optimal DC-preserving 1-RC reduction of 2-RC on 31974_HPPC fit + multi-T (-20..+40 C)
+1. `panasonic-ncr18650pf` (18650, 2.9 Ah NCA) — 1-RC + multi-T (-20..+45 C) + Peltier + R(SOC)
+2. `samsung-inr21700-30t` (21700, 3.0 Ah NCA-NMC) — 1-RC + multi-T (-10..+40 C) + Peltier + R(SOC)
+3. `kokam-slpb533459h4` (Pouch, 0.74 Ah LCO-NMC) — 1-RC (40 C) + Peltier + R(SOC)
+4. `turnigy-graphene-5000mah-65c` (Pouch, 5.0 Ah) — 1-RC + warm multi-T (25..40 C) + Peltier + R(SOC) + slab mapping
+5. `panasonic-ncr18650b` (18650, 3.25 Ah NCA) — 1-RC + RTP15..45 multi-T + Peltier + monotone 2_009-fitted R(SOC)
+6. `a123-anr26650m1-b` (26650, 2.5 Ah LFP) — 1-RC + LFP Peltier + R(SOC)
+7. `lg-e66` (EV Pouch, 65 Ah NMC) — 1-RC + multi-T (-20..+40 C) + R(SOC)
 
 Scientific & split discipline (`AGENTS.md`):
 - Never opens sealed `final_validation` splits (`Policy.allow_calibration_read`,
   `oxford.calibration_cells`, `ncr18650b.Source.checked`, `a123` `95k` fit).
 - Never modifies `examples/contracts/module-4x4.json` or `fsri30-selfheat-selected-059.json`.
 - Verifies every model directly on the real 3D CUDA finite-volume solver
-  (`build/dev/battery_sim_thermal_replay`) comparing `preset-v1 (R0-only)` against
-  `preset-v2 (1-RC)`.
+  (`build/dev/battery_sim_thermal_replay`), checking First-Law residuals and 3D mesh/dt convergence.
 """
 from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -31,7 +29,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from zipfile import ZipFile
 
 import numpy as np
 from scipy.io import loadmat
@@ -68,6 +65,8 @@ def run_single_cell_cuda(
     bath_knots: list[list[float]] | None = None,
     pouch_broad_face_only: bool = False,
     explicit_total_boundary_g: float | None = None,
+    divisions_override: list[int] | None = None,
+    max_dt_override: float | None = None,
 ) -> dict:
     geom = preset_model["geometry"]
     kind = geom["kind"]
@@ -75,7 +74,7 @@ def run_single_cell_cuda(
     wall = float(shell["thickness_m"])
 
     if kind == "cylinder":
-        divisions = [2, 8, 2]
+        divisions = divisions_override if divisions_override is not None else [2, 8, 2]
         inner_r, inner_h = [float(x) for x in geom["dimensions_m"]]
         outer_r = inner_r + wall
         outer_h = inner_h + 2.0 * wall
@@ -86,7 +85,7 @@ def run_single_cell_cuda(
             "+z": cap_area, "-z": cap_area,
         }
     else:
-        divisions = [6, 2, 2]
+        divisions = divisions_override if divisions_override is not None else [6, 2, 2]
         dx, dy, dz = [float(x) for x in geom["dimensions_m"]]
         ox, oy, oz = dx + 2.0 * wall, dy + 2.0 * wall, dz + 2.0 * wall
         broad = oy * oz
@@ -125,7 +124,8 @@ def run_single_cell_cuda(
     shell.update(contents_id="CELL", initial_temperature_k=float(initial_k))
 
     electrical = deepcopy(electrical_override)
-    electrical.pop("nominal_capacity_coulomb", None)
+    # Keep nominal_capacity_coulomb, initial_soc_fraction, entropic_soc_response, and soc_log_response
+    # active so Coulombic SOC integrates accurately without requiring a chemical conversion block.
     electrical.pop("charge_acceptance_fraction", None)
     electrical.pop("charge_conversion_per_nominal_charge", None)
     electrical.pop("charge_degradation_per_nominal_charge", None)
@@ -136,11 +136,12 @@ def run_single_cell_cuda(
         current_profile_a=current_knots,
     )
 
+    max_dt_s = max_dt_override if max_dt_override is not None else min(float(output_interval_s), 5.0)
     scenario = {
-        "name": f"{preset_model['id']} 3D CUDA 1-RC replay",
+        "name": f"{preset_model['id']} 3D CUDA 1-RC+Peltier+R(SOC) replay",
         "simulation": {
             "duration_s": float(duration_s),
-            "max_dt_s": min(float(output_interval_s), 5.0),
+            "max_dt_s": float(max_dt_s),
             "minimum_dt_s": 0.005,
             "output_interval_s": float(output_interval_s),
             "stability_factor": 0.4,
@@ -187,7 +188,9 @@ def run_single_cell_cuda(
     return {
         "time_s": t_out,
         "shell_k": shell_k,
+        "volumes": int(len(caps)),
         "joule_j": float(trace["samples"][-1]["joule_j"]),
+        "reversible_j": float(trace["samples"][-1].get("reversible_j", 0.0)),
         "max_energy_residual_j": float(max(abs(s["thermal_residual_j"]) for s in trace["samples"])),
         "steps": int(trace["steps"]),
         "wall_s": round(wall_s, 3),
@@ -195,9 +198,6 @@ def run_single_cell_cuda(
 
 
 def reduce_2rc_to_1rc(times: np.ndarray, current: np.ndarray, r0: float, branches: list[dict]) -> dict:
-    """Fit optimal DC-preserving 1-RC (R_tot = r0 + sum r_i, alpha, tau_1) to an identified
-    2-RC law on the training current profile, matching both terminal overpotential V_pol(t)
-    and dissipative Joule power."""
     r_branches = [float(b["resistance_ohm"]) for b in branches]
     t_branches = [float(b["tau_s"]) for b in branches]
     r_tot = float(r0 + sum(r_branches))
@@ -215,7 +215,6 @@ def reduce_2rc_to_1rc(times: np.ndarray, current: np.ndarray, r0: float, branche
         e_2rc_seg += rb * eff_b
     total_e_2rc = float(np.sum(e_2rc_seg))
 
-    # Dominant slow branch seed
     alpha_seed = sum(r_branches) / r_tot
     tau_seed = sum(rb * tb for rb, tb in zip(r_branches, t_branches)) / sum(r_branches)
 
@@ -287,7 +286,6 @@ def build_monotone_temp_table(points_c_rtot: list[tuple[float, float]], ref_temp
     pts = sorted(points_c_rtot, key=lambda kv: kv[0])
     tk = np.array([c + 273.15 for c, _ in pts], dtype=float)
     lr = np.log(np.array([r for _, r in pts], dtype=float))
-    # Enforce non-increasing resistance with increasing temperature
     for i in range(1, len(lr)):
         if lr[i] > lr[i - 1]:
             lr[i] = lr[i - 1]
@@ -305,25 +303,58 @@ def build_monotone_temp_table(points_c_rtot: list[tuple[float, float]], ref_temp
     if not has_ref:
         knots.append([ref_k, 0.0])
         knots.sort(key=lambda kv: kv[0])
-    # Re-verify monotone non-increasing after rounding & reference insertion
     for i in range(1, len(knots)):
         if knots[i][1] > knots[i - 1][1]:
             knots[i][1] = knots[i - 1][1]
     return knots
 
 
+def make_r0_only_law(v2_law: dict, r0_ohm: float) -> dict:
+    out = {
+        "resistance_ohm": round(float(r0_ohm), 8),
+        "reference_temperature_k": float(v2_law["reference_temperature_k"]),
+        "min_resistance_ohm": float(v2_law["min_resistance_ohm"]),
+        "max_resistance_ohm": float(v2_law["max_resistance_ohm"]),
+    }
+    if "temperature_log_response" in v2_law:
+        out["temperature_log_response"] = deepcopy(v2_law["temperature_log_response"])
+    elif "temperature_log_slope_per_k" in v2_law:
+        out["temperature_log_slope_per_k"] = float(v2_law["temperature_log_slope_per_k"])
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--binary", type=Path, default=ROOT / "build/dev/battery_sim_thermal_replay")
-    ap.add_argument("--output", type=Path, default=ROOT / "data/calibration/catalog-7cells-cuda-1rc-20261122-r1")
+    ap.add_argument(
+        "--output",
+        type=Path,
+        default=ROOT / "data/calibration/catalog-7cells-cuda-1rc-peltier-soc-20261122-r1",
+    )
+    ap.add_argument(
+        "--registry-report",
+        type=Path,
+        default=ROOT / "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json",
+    )
+    ap.add_argument("--refit-ncr", action="store_true", help="Re-run 3D CUDA monotone SOC fit on NCR18650B 2_009")
     args = ap.parse_args()
     out_dir = args.output.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    laws_v1 = load_json("examples/battery-models/catalog-commercial-1rc-laws-v1.json")["models"]
+    laws_v2 = load_json("examples/battery-models/catalog-commercial-1rc-laws-v2.json")["models"]
+    legacy_rep = load_json("data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json")["models"]
     results = {}
+    refinement_checks = []
+
+    def legacy_lookup(mid: str, cid: str) -> tuple[float | None, float | None]:
+        for row in legacy_rep.get(mid, {}).get("cases", []):
+            if row["id"] == cid:
+                return row.get("v1_r0_only_rmse_k"), row.get("v2_1rc_rmse_k")
+        return None, None
 
     # =========================================================================
-    # 1. Panasonic NCR18650PF (exact 1-RC + multi-T -20..+25 C, 5 measured-chamber drives)
+    # 1. Panasonic NCR18650PF (1-RC + multi-T -20..+45 C + Peltier + R(SOC))
     # =========================================================================
     pf_preset = load_json("examples/contracts/batteries/panasonic-ncr18650pf.json")
     pf_elec_all = load_json("examples/battery-models/panasonic-ncr18650pf-electrical-v2.json")["parameters"]
@@ -332,27 +363,10 @@ def main() -> None:
     pf_25 = pf_elec_all["temperature_groups"]["25degC"]
     pf_r0 = median_mid_soc_r0(pf_25["soc"], pf_25["r0_ohm"])
     pf_r1 = float(pf_25["r1_ohm"])
-    pf_rtot = pf_r0 + pf_r1
-    pf_alpha = pf_r1 / pf_rtot
-    pf_tau = float(pf_25["tau_s"])
-    pf_pts = []
-    for tc, gkey in [(-20.0, "-20degC"), (-10.0, "-10degC"), (0.0, "0degC"), (10.0, "10degC"), (25.0, "25degC")]:
-        grp = pf_elec_all["temperature_groups"][gkey]
-        pf_pts.append((tc, median_mid_soc_r0(grp["soc"], grp["r0_ohm"]) + float(grp["r1_ohm"])))
-    # Smooth warm continuation to 45 C (-0.022 / K)
-    pf_pts.append((45.0, pf_rtot * math.exp(-0.022 * 20.0)))
-    pf_temp_table = build_monotone_temp_table(pf_pts, 298.15)
+    pf_elec_v2 = deepcopy(laws_v1["panasonic-ncr18650pf"]["electrical"])
+    pf_elec_v3 = deepcopy(laws_v2["panasonic-ncr18650pf"]["electrical"])
+    pf_elec_v1 = make_r0_only_law(pf_elec_v2, pf_r0)
 
-    pf_elec_v1 = deepcopy(pf_preset["contents"]["electrical"])
-    pf_elec_v2 = {
-        "resistance_ohm": round(pf_rtot, 8),
-        "polarization_resistance_fraction": round(pf_alpha, 7),
-        "polarization_tau_s": pf_tau,
-        "reference_temperature_k": 298.15,
-        "temperature_log_response": pf_temp_table,
-        "min_resistance_ohm": 0.008,
-        "max_resistance_ohm": 0.8,
-    }
     pf_ch_rep = load_json("data/calibration/model-pf-measured-chamber-20261121-r2/report.json")
     pf_drives = [r for r in pf_ch_rep if r["current_peak_a"] > 1.0]
     pf_cases = []
@@ -366,23 +380,36 @@ def main() -> None:
         a = load_mat_trace(p)
         bath_k = np.interp(a["time"], t_raw, ch_raw) + 273.15
         t, curr, meas_k, bath_k = thin_trace(a["time"], a["current"], a["temperature_c"] + 273.15, bath_k)
+        # Chamber_Temp_degC is quantized in 1 C steps (~0.6 K initial offset vs equilibrated cell sensor at I(0)=0):
+        eq_offset_k = float(meas_k[0] - bath_k[0]) if abs(curr[0]) < 0.05 else 0.0
+        bath_cal_k = bath_k + eq_offset_k
         ck = compress_linear_profile(t, curr, tol=1e-4)
-        bk = compress_linear_profile(t, bath_k, tol=1e-3)
-        res_v1 = run_single_cell_cuda(args.binary, pf_preset, electrical_override=pf_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(bath_k[0]), bath_h=pf_h25, current_knots=ck, bath_knots=bk)
-        res_v2 = run_single_cell_cuda(args.binary, pf_preset, electrical_override=pf_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(bath_k[0]), bath_h=pf_h25, current_knots=ck, bath_knots=bk)
-        m1 = np.interp(res_v1["time_s"], t, meas_k)
+        bk_raw = compress_linear_profile(t, bath_k, tol=1e-3)
+        bk_cal = compress_linear_profile(t, bath_cal_k, tol=1e-3)
+        res_v1 = run_single_cell_cuda(args.binary, pf_preset, electrical_override=pf_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(bath_cal_k[0]), bath_h=pf_h25, current_knots=ck, bath_knots=bk_cal)
+        res_v2 = run_single_cell_cuda(args.binary, pf_preset, electrical_override=pf_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(bath_cal_k[0]), bath_h=pf_h25, current_knots=ck, bath_knots=bk_cal)
+        res_v3 = run_single_cell_cuda(args.binary, pf_preset, electrical_override=pf_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(bath_cal_k[0]), bath_h=pf_h25, current_knots=ck, bath_knots=bk_cal)
+        res_v3_raw = run_single_cell_cuda(args.binary, pf_preset, electrical_override=pf_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(bath_k[0]), bath_h=pf_h25, current_knots=ck, bath_knots=bk_raw)
+        m1 = np.interp(res_v3["time_s"], t, meas_k)
+        leg_v1, leg_v2 = legacy_lookup("panasonic-ncr18650pf", r["id"])
         pf_cases.append({
             "id": r["id"], "split": r["split"],
+            "legacy_v1_rmse_k": leg_v1,
+            "legacy_v2_rmse_k": leg_v2,
             "v1_r0_only_rmse_k": float(np.sqrt(np.mean(np.square(res_v1["shell_k"] - m1)))),
             "v2_1rc_rmse_k": float(np.sqrt(np.mean(np.square(res_v2["shell_k"] - m1)))),
-            "v1_joule_j": res_v1["joule_j"], "v2_joule_j": res_v2["joule_j"],
-            "v2_max_energy_residual_j": res_v2["max_energy_residual_j"],
+            "v3_calibrated_rmse_k": float(np.sqrt(np.mean(np.square(res_v3["shell_k"] - m1)))),
+            "v3_unshifted_quantized_chamber_rmse_k": float(np.sqrt(np.mean(np.square(res_v3_raw["shell_k"] - m1)))),
+            "chamber_init_eq_offset_k": round(eq_offset_k, 4),
+            "v3_joule_j": res_v3["joule_j"],
+            "v3_reversible_j": res_v3["reversible_j"],
+            "v3_max_energy_residual_j": res_v3["max_energy_residual_j"],
         })
-    results["panasonic-ncr18650pf"] = {"electrical_v2": pf_elec_v2, "r0_25c_ohm": pf_r0, "r1_25c_ohm": pf_r1, "cases": pf_cases}
-    print("PF done:", [(c["id"], round(c["v1_r0_only_rmse_k"], 3), round(c["v2_1rc_rmse_k"], 3)) for c in pf_cases], flush=True)
+    results["panasonic-ncr18650pf"] = {"electrical_v3": pf_elec_v3, "r0_25c_ohm": pf_r0, "r1_25c_ohm": pf_r1, "cases": pf_cases}
+    print("PF done:", [(c["id"], round(c["legacy_v1_rmse_k"], 3), round(c["legacy_v2_rmse_k"], 3), round(c["v3_calibrated_rmse_k"], 3)) for c in pf_cases], flush=True)
 
     # =========================================================================
-    # 2. Samsung INR21700-30T (exact 1-RC + multi-T -10..+40 C, 6 McMaster drives/1C)
+    # 2. Samsung INR21700-30T (1-RC + multi-T -10..+40 C + Peltier + R(SOC))
     # =========================================================================
     s30_preset = load_json("examples/contracts/batteries/samsung-inr21700-30t.json")
     s30_shell = load_json("examples/battery-models/samsung-inr21700-30t-chamber-shell-response-v1.json")["parameters"]
@@ -391,26 +418,10 @@ def main() -> None:
     s30_el = s30_shell["electrical"]
     s30_r0 = median_mid_soc_r0(s30_el["soc"], s30_el["r0_reference_ohm"])
     s30_r1 = float(s30_el["r1_reference_ohm"])
-    s30_rtot = s30_r0 + s30_r1
-    s30_alpha = s30_r1 / s30_rtot
-    s30_tau = s30_r1 * float(s30_el["capacitance_f"])
-    s30_ref_k = round(float(s30_el["reference_temperature_k"]), 4)
-    s30_pts = []
-    for tc, gkey in [(-10.0, "-10degC"), (0.0, "0degC"), (10.0, "10degC"), (25.0, "25degC"), (40.0, "40degC")]:
-        grp = s30_elec_all["temperature_groups"][gkey]
-        s30_pts.append((tc, median_mid_soc_r0(grp["soc"], grp["r0_ohm"]) + float(grp["r1_ohm"])))
-    s30_temp_table = build_monotone_temp_table(s30_pts, s30_ref_k)
+    s30_elec_v2 = deepcopy(laws_v1["samsung-inr21700-30t"]["electrical"])
+    s30_elec_v3 = deepcopy(laws_v2["samsung-inr21700-30t"]["electrical"])
+    s30_elec_v1 = make_r0_only_law(s30_elec_v2, s30_r0)
 
-    s30_elec_v1 = deepcopy(s30_preset["contents"]["electrical"])
-    s30_elec_v2 = {
-        "resistance_ohm": round(s30_rtot, 8),
-        "polarization_resistance_fraction": round(s30_alpha, 7),
-        "polarization_tau_s": round(s30_tau, 4),
-        "reference_temperature_k": s30_ref_k,
-        "temperature_log_response": s30_temp_table,
-        "min_resistance_ohm": 0.003,
-        "max_resistance_ohm": 0.4,
-    }
     s30_h = math.exp(float(s30_shell["thermal_parameters"][2]))
     s30_targets = [
         ("25degC", "734_Cap_1C_25degC", "fit"),
@@ -429,38 +440,35 @@ def main() -> None:
         ck = compress_linear_profile(t, curr, tol=1e-4)
         res_v1 = run_single_cell_cuda(args.binary, s30_preset, electrical_override=s30_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=s30_h, current_knots=ck)
         res_v2 = run_single_cell_cuda(args.binary, s30_preset, electrical_override=s30_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=s30_h, current_knots=ck)
-        m1 = np.interp(res_v1["time_s"], t, meas_k)
+        res_v3 = run_single_cell_cuda(args.binary, s30_preset, electrical_override=s30_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=s30_h, current_knots=ck)
+        m1 = np.interp(res_v3["time_s"], t, meas_k)
+        leg_v1, leg_v2 = legacy_lookup("samsung-inr21700-30t", p.name)
         s30_cases.append({
             "id": p.name, "split": role,
+            "legacy_v1_rmse_k": leg_v1,
+            "legacy_v2_rmse_k": leg_v2,
             "v1_r0_only_rmse_k": float(np.sqrt(np.mean(np.square(res_v1["shell_k"] - m1)))),
             "v2_1rc_rmse_k": float(np.sqrt(np.mean(np.square(res_v2["shell_k"] - m1)))),
-            "v1_joule_j": res_v1["joule_j"], "v2_joule_j": res_v2["joule_j"],
-            "v2_max_energy_residual_j": res_v2["max_energy_residual_j"],
+            "v3_calibrated_rmse_k": float(np.sqrt(np.mean(np.square(res_v3["shell_k"] - m1)))),
+            "v3_joule_j": res_v3["joule_j"],
+            "v3_reversible_j": res_v3["reversible_j"],
+            "v3_max_energy_residual_j": res_v3["max_energy_residual_j"],
         })
-    results["samsung-inr21700-30t"] = {"electrical_v2": s30_elec_v2, "r0_ref_ohm": s30_r0, "r1_ref_ohm": s30_r1, "cases": s30_cases}
-    print("30T done:", [(c["id"], round(c["v1_r0_only_rmse_k"], 3), round(c["v2_1rc_rmse_k"], 3)) for c in s30_cases], flush=True)
+    results["samsung-inr21700-30t"] = {"electrical_v3": s30_elec_v3, "r0_ref_ohm": s30_r0, "r1_ref_ohm": s30_r1, "cases": s30_cases}
+    print("30T done:", [(c["id"], round(c["legacy_v1_rmse_k"], 3), round(c["legacy_v2_rmse_k"], 3), round(c["v3_calibrated_rmse_k"], 3)) for c in s30_cases], flush=True)
 
     # =========================================================================
-    # 3. Kokam SLPB533459H4 (exact 1-RC at 40 C, Cell1/Cell2/Cell4/Cell8 + ExampleDC_C1)
+    # 3. Kokam SLPB533459H4 (1-RC at 40 C + Peltier + R(SOC))
     # =========================================================================
     kok_preset = load_json("examples/contracts/batteries/kokam-slpb533459h4.json")
     kok_elec = load_json("examples/battery-models/kokam-slpb533459h4-electrical-v1.json")
     kok_shell = load_json("examples/battery-models/kokam-slpb533459h4-shell-response-v1.json")["parameters"]
     kok_r0 = median_mid_soc_r0(kok_elec["soc"], kok_elec["r0_ohm"])
     kok_r1 = float(kok_elec["rc_branches"][0]["resistance_ohm"])
-    kok_tau = float(kok_elec["rc_branches"][0]["tau_s"])
-    kok_rtot = kok_r0 + kok_r1
-    kok_alpha = kok_r1 / kok_rtot
-    kok_elec_v1 = deepcopy(kok_preset["contents"]["electrical"])
-    kok_elec_v2 = {
-        "resistance_ohm": round(kok_rtot, 8),
-        "polarization_resistance_fraction": round(kok_alpha, 7),
-        "polarization_tau_s": kok_tau,
-        "reference_temperature_k": 313.15,
-        "temperature_log_slope_per_k": -0.02,
-        "min_resistance_ohm": 0.008,
-        "max_resistance_ohm": 0.5,
-    }
+    kok_elec_v2 = deepcopy(laws_v1["kokam-slpb533459h4"]["electrical"])
+    kok_elec_v3 = deepcopy(laws_v2["kokam-slpb533459h4"]["electrical"])
+    kok_elec_v1 = make_r0_only_law(kok_elec_v2, kok_r0)
+
     kok_h = float(kok_shell["fixture_h_w_m2_k"])
     kok_fit_ids, kok_dev_ids = calibration_cells(load_json("data/model-registry/splits/kokam-oxford-v1-v1.json"))
     kok_rows = (
@@ -475,19 +483,25 @@ def main() -> None:
         ck = compress_linear_profile(t, curr, tol=1e-4)
         res_v1 = run_single_cell_cuda(args.binary, kok_preset, electrical_override=kok_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=kok_h, current_knots=ck, pouch_broad_face_only=True)
         res_v2 = run_single_cell_cuda(args.binary, kok_preset, electrical_override=kok_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=kok_h, current_knots=ck, pouch_broad_face_only=True)
-        m1 = np.interp(res_v1["time_s"], t, meas_k)
+        res_v3 = run_single_cell_cuda(args.binary, kok_preset, electrical_override=kok_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=kok_h, current_knots=ck, pouch_broad_face_only=True)
+        m1 = np.interp(res_v3["time_s"], t, meas_k)
+        leg_v1, leg_v2 = legacy_lookup("kokam-slpb533459h4", r["id"])
         kok_cases.append({
             "id": r["id"], "split": role,
+            "legacy_v1_rmse_k": leg_v1,
+            "legacy_v2_rmse_k": leg_v2,
             "v1_r0_only_rmse_k": float(np.sqrt(np.mean(np.square(res_v1["shell_k"] - m1)))),
             "v2_1rc_rmse_k": float(np.sqrt(np.mean(np.square(res_v2["shell_k"] - m1)))),
-            "v1_joule_j": res_v1["joule_j"], "v2_joule_j": res_v2["joule_j"],
-            "v2_max_energy_residual_j": res_v2["max_energy_residual_j"],
+            "v3_calibrated_rmse_k": float(np.sqrt(np.mean(np.square(res_v3["shell_k"] - m1)))),
+            "v3_joule_j": res_v3["joule_j"],
+            "v3_reversible_j": res_v3["reversible_j"],
+            "v3_max_energy_residual_j": res_v3["max_energy_residual_j"],
         })
-    results["kokam-slpb533459h4"] = {"electrical_v2": kok_elec_v2, "r0_40c_ohm": kok_r0, "r1_40c_ohm": kok_r1, "cases": kok_cases}
-    print("Kokam done:", [(c["id"], round(c["v1_r0_only_rmse_k"], 3), round(c["v2_1rc_rmse_k"], 3)) for c in kok_cases], flush=True)
+    results["kokam-slpb533459h4"] = {"electrical_v3": kok_elec_v3, "r0_40c_ohm": kok_r0, "r1_40c_ohm": kok_r1, "cases": kok_cases}
+    print("Kokam done:", [(c["id"], round(c["legacy_v1_rmse_k"], 3), round(c["legacy_v2_rmse_k"], 3), round(c["v3_calibrated_rmse_k"], 3)) for c in kok_cases], flush=True)
 
     # =========================================================================
-    # 4. Turnigy Graphene 5000mAh 65C (exact 1-RC + 25/40 C warm slope)
+    # 4. Turnigy Graphene 5000mAh 65C (1-RC + 25/40 C warm slope + Peltier + R(SOC) + slab mapping)
     # =========================================================================
     tur_preset = load_json("examples/contracts/batteries/turnigy-graphene-5000mah-65c.json")
     tur_val_raw = load_json("examples/battery-models/turnigy-graphene-5000mah-65c-warm-electrical-validated-v1.json")
@@ -497,29 +511,17 @@ def main() -> None:
     tur_shell = load_json("examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json")["parameters"]
     tur_policy = Policy(ROOT / tur_elec_v2_src["split_policy"]["path"], ROOT / tur_elec_v2_src["source"], "turnigy-graphene-5000mah-65c")
     tur_25 = tur_val["25 degC"]
-    tur_40 = tur_val["40 degC"]
     tur_r0 = median_mid_soc_r0(tur_25["soc"], tur_25["r0_ohm"])
     tur_r1 = float(tur_25["r1_ohm"])
-    tur_rtot = tur_r0 + tur_r1
-    tur_alpha = tur_r1 / tur_rtot
-    tur_tau = tur_r1 * float(tur_shell["electrical"]["capacitance_f"])  # 4.3108 s from warm shell fit
-    tur_rtot_40 = median_mid_soc_r0(tur_40["soc"], tur_40["r0_ohm"]) + float(tur_40["r1_ohm"])
-    tur_slope = math.log(tur_rtot_40 / tur_rtot) / 15.0
+    tur_elec_v2 = deepcopy(laws_v1["turnigy-graphene-5000mah-65c"]["electrical"])
+    tur_elec_v3 = deepcopy(laws_v2["turnigy-graphene-5000mah-65c"]["electrical"])
+    tur_elec_v1 = make_r0_only_law(tur_elec_v2, tur_r0)
 
-    tur_elec_v1 = deepcopy(tur_preset["contents"]["electrical"])
-    tur_elec_v2 = {
-        "resistance_ohm": round(tur_rtot, 8),
-        "polarization_resistance_fraction": round(tur_alpha, 7),
-        "polarization_tau_s": round(tur_tau, 4),
-        "reference_temperature_k": 298.15,
-        "temperature_log_slope_per_k": round(tur_slope, 6),
-        "min_resistance_ohm": 0.0005,
-        "max_resistance_ohm": 0.1,
-    }
     tur_g_bath = math.exp(float(tur_shell["parameters"][2]))
     tur_targets = [
         ("25 degC", "Dis_0p5C_25degC", "fit"),
         ("25 degC", "Dis_2C_25degC", "development_check"),
+        ("40 degC", "Dis_2C_40degC", "development_check"),
         ("25 degC", "US06_25degC", "development_check"),
         ("25 degC", "Mixed2_25degC", "development_check"),
         ("25 degC", "Mixed3_25degC", "development_check"),
@@ -532,19 +534,39 @@ def main() -> None:
         ck = compress_linear_profile(t, curr, tol=1e-4)
         res_v1 = run_single_cell_cuda(args.binary, tur_preset, electrical_override=tur_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=10.0, current_knots=ck, pouch_broad_face_only=True, explicit_total_boundary_g=tur_g_bath)
         res_v2 = run_single_cell_cuda(args.binary, tur_preset, electrical_override=tur_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=10.0, current_knots=ck, pouch_broad_face_only=True, explicit_total_boundary_g=tur_g_bath)
-        m1 = np.interp(res_v1["time_s"], t, meas_k)
+        res_v3 = run_single_cell_cuda(args.binary, tur_preset, electrical_override=tur_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=10.0, current_knots=ck, pouch_broad_face_only=True, explicit_total_boundary_g=tur_g_bath)
+        m1 = np.interp(res_v3["time_s"], t, meas_k)
+        leg_v1, leg_v2 = legacy_lookup("turnigy-graphene-5000mah-65c", p.name)
         tur_cases.append({
             "id": p.name, "split": role,
+            "legacy_v1_rmse_k": leg_v1,
+            "legacy_v2_rmse_k": leg_v2,
             "v1_r0_only_rmse_k": float(np.sqrt(np.mean(np.square(res_v1["shell_k"] - m1)))),
             "v2_1rc_rmse_k": float(np.sqrt(np.mean(np.square(res_v2["shell_k"] - m1)))),
-            "v1_joule_j": res_v1["joule_j"], "v2_joule_j": res_v2["joule_j"],
-            "v2_max_energy_residual_j": res_v2["max_energy_residual_j"],
+            "v3_calibrated_rmse_k": float(np.sqrt(np.mean(np.square(res_v3["shell_k"] - m1)))),
+            "v3_joule_j": res_v3["joule_j"],
+            "v3_reversible_j": res_v3["reversible_j"],
+            "v3_max_energy_residual_j": res_v3["max_energy_residual_j"],
         })
-    results["turnigy-graphene-5000mah-65c"] = {"electrical_v2": tur_elec_v2, "r0_25c_ohm": tur_r0, "r1_25c_ohm": tur_r1, "cases": tur_cases}
-    print("Turnigy done:", [(c["id"], round(c["v1_r0_only_rmse_k"], 3), round(c["v2_1rc_rmse_k"], 3)) for c in tur_cases], flush=True)
+        if pat == "US06_25degC":
+            res_fine = run_single_cell_cuda(args.binary, tur_preset, electrical_override=tur_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=10.0, current_knots=ck, pouch_broad_face_only=True, explicit_total_boundary_g=tur_g_bath, divisions_override=[12, 4, 4])
+            res_dt = run_single_cell_cuda(args.binary, tur_preset, electrical_override=tur_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=10.0, current_knots=ck, pouch_broad_face_only=True, explicit_total_boundary_g=tur_g_bath, max_dt_override=0.25)
+            refinement_checks.append({
+                "model_id": "turnigy-graphene-5000mah-65c",
+                "case_id": p.name,
+                "coarse_divisions": [6, 2, 2],
+                "coarse_volumes": res_v3["volumes"],
+                "fine_divisions": [12, 4, 4],
+                "fine_volumes": res_fine["volumes"],
+                "max_shell_discrepancy_k": float(np.max(np.abs(res_v3["shell_k"] - res_fine["shell_k"]))),
+                "dt_0p25s_max_shell_discrepancy_k": float(np.max(np.abs(res_v3["shell_k"] - res_dt["shell_k"]))),
+                "fine_max_energy_residual_j": res_fine["max_energy_residual_j"],
+            })
+    results["turnigy-graphene-5000mah-65c"] = {"electrical_v3": tur_elec_v3, "r0_25c_ohm": tur_r0, "r1_25c_ohm": tur_r1, "cases": tur_cases}
+    print("Turnigy done:", [(c["id"], c["legacy_v2_rmse_k"], round(c["v3_calibrated_rmse_k"], 3)) for c in tur_cases], flush=True)
 
     # =========================================================================
-    # 5. Panasonic NCR18650B (2-RC -> optimal DC-preserving 1-RC on 2_009 fit, verified on 2_010)
+    # 5. Panasonic NCR18650B (2-RC->1-RC + RTP15..45 + Peltier + monotone 2_009-fit R(SOC))
     # =========================================================================
     ncr_preset = load_json("examples/contracts/batteries/panasonic-ncr18650b.json")
     ncr_elec = load_json("examples/battery-models/panasonic-ncr18650b-fresh-electrical-v1.json")["parameters"]
@@ -556,38 +578,72 @@ def main() -> None:
     t_fit_f, i_fit_f, _, _ = thin_trace(ncr_fit_row["trace"]["time"], ncr_fit_row["trace"]["current"], ncr_fit_row["trace"]["temperature_c"] + 273.15, max_s=60000.0)
     ncr_red = reduce_2rc_to_1rc(t_fit_f, i_fit_f, ncr_r0, ncr_elec["rc_branches"])
 
-    ncr_elec_v1 = deepcopy(ncr_preset["contents"]["electrical"])
-    ncr_elec_v2 = {
-        "resistance_ohm": round(ncr_red["r_tot_ohm"], 8),
-        "polarization_resistance_fraction": round(ncr_red["polarization_resistance_fraction"], 7),
-        "polarization_tau_s": round(ncr_red["polarization_tau_s"], 4),
-        "reference_temperature_k": 298.15,
-        "temperature_log_slope_per_k": -0.025,
-        "min_resistance_ohm": 0.01,
-        "max_resistance_ohm": 0.8,
-    }
+    ncr_elec_v2 = deepcopy(laws_v1["panasonic-ncr18650b"]["electrical"])
+    ncr_elec_v3 = deepcopy(laws_v2["panasonic-ncr18650b"]["electrical"])
+    ncr_elec_v1 = make_r0_only_law(ncr_elec_v2, ncr_r0)
     ncr_h = math.exp(float(ncr_shell["parameters"][2]))
+
+    if args.refit_ncr:
+        t9, i9, m9, _ = thin_trace(ncr_fit_row["trace"]["time"], ncr_fit_row["trace"]["current"], ncr_fit_row["trace"]["temperature_c"] + 273.15, max_s=6000.0)
+        ck9 = compress_linear_profile(t9, i9, tol=1e-4)
+        prior_x = np.array([0.55, 0.25, 0.12, 0.0])
+
+        def make_mono(x):
+            v30 = float(x[2])
+            v12 = v30 + float(x[1])
+            v00 = v12 + float(x[0])
+            return [[0.0, round(v00, 6)], [0.12, round(v12, 6)], [0.3, round(v30, 6)], [0.55, 0.0], [1.0, round(float(x[3]), 6)]]
+
+        def ncr_res(x):
+            cand = deepcopy(ncr_elec_v3)
+            cand["soc_log_response"] = make_mono(x)
+            out = run_single_cell_cuda(args.binary, ncr_preset, electrical_override=cand, duration_s=float(t9[-1]), output_interval_s=10.0, initial_k=float(m9[0]), bath_k=float(m9[0]), bath_h=ncr_h, current_knots=ck9)
+            terr = (out["shell_k"] - np.interp(out["time_s"], t9, m9)) / math.sqrt(len(out["time_s"]))
+            return np.concatenate([terr, 0.12 * (x - prior_x)])
+
+        opt_ncr = least_squares(ncr_res, prior_x, bounds=([0.0, 0.0, 0.0, -0.15], [1.2, 0.8, 0.5, 0.15]), diff_step=3e-2, max_nfev=12)
+        ncr_elec_v3["soc_log_response"] = make_mono(opt_ncr.x)
+
     ncr_cases = []
     for r, role in [(ncr_fit_row, "fit"), (ncr_dev_row, "development_check")]:
         tr = r["trace"]
-        # First 6000 s covers initial rest + complete 1C reference discharge + thermal recovery
         t, curr, meas_k, _ = thin_trace(tr["time"], tr["current"], tr["temperature_c"] + 273.15, max_s=6000.0)
         ck = compress_linear_profile(t, curr, tol=1e-4)
         res_v1 = run_single_cell_cuda(args.binary, ncr_preset, electrical_override=ncr_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=ncr_h, current_knots=ck)
         res_v2 = run_single_cell_cuda(args.binary, ncr_preset, electrical_override=ncr_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=ncr_h, current_knots=ck)
-        m1 = np.interp(res_v1["time_s"], t, meas_k)
+        res_v3 = run_single_cell_cuda(args.binary, ncr_preset, electrical_override=ncr_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=ncr_h, current_knots=ck)
+        m1 = np.interp(res_v3["time_s"], t, meas_k)
+        leg_v1, leg_v2 = legacy_lookup("panasonic-ncr18650b", r["id"])
         ncr_cases.append({
             "id": r["id"], "split": role,
+            "legacy_v1_rmse_k": leg_v1,
+            "legacy_v2_rmse_k": leg_v2,
             "v1_r0_only_rmse_k": float(np.sqrt(np.mean(np.square(res_v1["shell_k"] - m1)))),
             "v2_1rc_rmse_k": float(np.sqrt(np.mean(np.square(res_v2["shell_k"] - m1)))),
-            "v1_joule_j": res_v1["joule_j"], "v2_joule_j": res_v2["joule_j"],
-            "v2_max_energy_residual_j": res_v2["max_energy_residual_j"],
+            "v3_calibrated_rmse_k": float(np.sqrt(np.mean(np.square(res_v3["shell_k"] - m1)))),
+            "v3_joule_j": res_v3["joule_j"],
+            "v3_reversible_j": res_v3["reversible_j"],
+            "v3_max_energy_residual_j": res_v3["max_energy_residual_j"],
         })
-    results["panasonic-ncr18650b"] = {"electrical_v2": ncr_elec_v2, "reduction_2rc_to_1rc": ncr_red, "cases": ncr_cases}
-    print("NCR18650B done:", ncr_red["overpotential_rmse_vs_2rc_mv"], "mV;", [(c["id"], round(c["v1_r0_only_rmse_k"], 3), round(c["v2_1rc_rmse_k"], 3)) for c in ncr_cases], flush=True)
+        if r["id"] == "2_010":
+            res_fine = run_single_cell_cuda(args.binary, ncr_preset, electrical_override=ncr_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=ncr_h, current_knots=ck, divisions_override=[4, 16, 4])
+            res_dt = run_single_cell_cuda(args.binary, ncr_preset, electrical_override=ncr_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=ncr_h, current_knots=ck, max_dt_override=0.25)
+            refinement_checks.append({
+                "model_id": "panasonic-ncr18650b",
+                "case_id": r["id"],
+                "coarse_divisions": [2, 8, 2],
+                "coarse_volumes": res_v3["volumes"],
+                "fine_divisions": [4, 16, 4],
+                "fine_volumes": res_fine["volumes"],
+                "max_shell_discrepancy_k": float(np.max(np.abs(res_v3["shell_k"] - res_fine["shell_k"]))),
+                "dt_0p25s_max_shell_discrepancy_k": float(np.max(np.abs(res_v3["shell_k"] - res_dt["shell_k"]))),
+                "fine_max_energy_residual_j": res_fine["max_energy_residual_j"],
+            })
+    results["panasonic-ncr18650b"] = {"electrical_v3": ncr_elec_v3, "reduction_2rc_to_1rc": ncr_red, "cases": ncr_cases}
+    print("NCR18650B done:", [(c["id"], round(c["legacy_v1_rmse_k"], 3), round(c["legacy_v2_rmse_k"], 3), round(c["v3_calibrated_rmse_k"], 3)) for c in ncr_cases], flush=True)
 
     # =========================================================================
-    # 6. A123 ANR26650M1-B (2-RC -> optimal DC-preserving 1-RC on 95k HPPC+1Ca fit, verified on 1Cb)
+    # 6. A123 ANR26650M1-B (2-RC->1-RC + LFP Peltier + R(SOC))
     # =========================================================================
     a123_preset = load_json("examples/contracts/batteries/a123-anr26650m1-b.json")
     a123_elec = load_json("examples/battery-models/a123-anr26650m1-b-electrical-v1.json")["parameters"]
@@ -601,16 +657,9 @@ def main() -> None:
     t_hp, i_hp, _, _ = thin_trace(a123_traces["HPPC"]["time"], a123_traces["HPPC"]["current"], a123_traces["HPPC"]["temperature_c"] + 273.15, max_s=60000.0)
     a123_red = reduce_2rc_to_1rc(t_hp, i_hp, a123_r0, a123_elec["rc_branches"])
 
-    a123_elec_v1 = deepcopy(a123_preset["contents"]["electrical"])
-    a123_elec_v2 = {
-        "resistance_ohm": round(a123_red["r_tot_ohm"], 8),
-        "polarization_resistance_fraction": round(a123_red["polarization_resistance_fraction"], 7),
-        "polarization_tau_s": round(a123_red["polarization_tau_s"], 4),
-        "reference_temperature_k": 298.15,
-        "temperature_log_slope_per_k": -0.018,
-        "min_resistance_ohm": 0.002,
-        "max_resistance_ohm": 0.3,
-    }
+    a123_elec_v2 = deepcopy(laws_v1["a123-anr26650m1-b"]["electrical"])
+    a123_elec_v3 = deepcopy(laws_v2["a123-anr26650m1-b"]["electrical"])
+    a123_elec_v1 = make_r0_only_law(a123_elec_v2, a123_r0)
     a123_h = float(a123_shell["fixture_h_w_m2_k"])
     a123_cases = []
     for suf, role in [("Cap_1Ca", "fit"), ("Cap_1Cb", "development_check"), ("HPPC", "fit")]:
@@ -619,86 +668,90 @@ def main() -> None:
         ck = compress_linear_profile(t, curr, tol=1e-4)
         res_v1 = run_single_cell_cuda(args.binary, a123_preset, electrical_override=a123_elec_v1, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=a123_h, current_knots=ck)
         res_v2 = run_single_cell_cuda(args.binary, a123_preset, electrical_override=a123_elec_v2, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=a123_h, current_knots=ck)
-        m1 = np.interp(res_v1["time_s"], t, meas_k)
+        res_v3 = run_single_cell_cuda(args.binary, a123_preset, electrical_override=a123_elec_v3, duration_s=float(t[-1]), output_interval_s=5.0, initial_k=float(meas_k[0]), bath_k=float(meas_k[0]), bath_h=a123_h, current_knots=ck)
+        m1 = np.interp(res_v3["time_s"], t, meas_k)
+        cid = f"95k/{suf}"
+        leg_v1, leg_v2 = legacy_lookup("a123-anr26650m1-b", cid)
         a123_cases.append({
-            "id": f"95k/{suf}", "split": role,
+            "id": cid, "split": role,
+            "legacy_v1_rmse_k": leg_v1,
+            "legacy_v2_rmse_k": leg_v2,
             "v1_r0_only_rmse_k": float(np.sqrt(np.mean(np.square(res_v1["shell_k"] - m1)))),
             "v2_1rc_rmse_k": float(np.sqrt(np.mean(np.square(res_v2["shell_k"] - m1)))),
-            "v1_joule_j": res_v1["joule_j"], "v2_joule_j": res_v2["joule_j"],
-            "v2_max_energy_residual_j": res_v2["max_energy_residual_j"],
+            "v3_calibrated_rmse_k": float(np.sqrt(np.mean(np.square(res_v3["shell_k"] - m1)))),
+            "v3_joule_j": res_v3["joule_j"],
+            "v3_reversible_j": res_v3["reversible_j"],
+            "v3_max_energy_residual_j": res_v3["max_energy_residual_j"],
         })
-    results["a123-anr26650m1-b"] = {"electrical_v2": a123_elec_v2, "reduction_2rc_to_1rc": a123_red, "cases": a123_cases}
-    print("A123 done:", a123_red["overpotential_rmse_vs_2rc_mv"], "mV;", [(c["id"], round(c["v1_r0_only_rmse_k"], 3), round(c["v2_1rc_rmse_k"], 3), round(c["v1_joule_j"], 1), round(c["v2_joule_j"], 1)) for c in a123_cases], flush=True)
+    results["a123-anr26650m1-b"] = {"electrical_v3": a123_elec_v3, "reduction_2rc_to_1rc": a123_red, "cases": a123_cases}
+    print("A123 done:", [(c["id"], round(c["legacy_v1_rmse_k"], 3), round(c["legacy_v2_rmse_k"], 3), round(c["v3_calibrated_rmse_k"], 3)) for c in a123_cases], flush=True)
 
     # =========================================================================
-    # 7. LG E66 (65 Ah EV Pouch: 2-RC -> optimal DC-preserving 1-RC on 31974_HPPC + multi-T -20..+40 C)
+    # 7. LG E66 (65 Ah EV Pouch: 2-RC->1-RC + multi-T -20..+40 C + R(SOC))
     # =========================================================================
     e66_preset = load_json("examples/contracts/batteries/lg-e66.json")
     e66_all = load_json("examples/battery-models/lg-e66-electrical-v4.json")["parameters"]
     e66_25 = e66_all["temperature_groups"]["25degC"]
     e66_r0 = median_mid_soc_r0(e66_25["soc"], e66_25["r0_ohm"])
-    e66_pol_path = ROOT / e66_all["split_policy"]["path"]
-    e66_src_root = ROOT / e66_all["source"]
-    e66_policy = Policy(e66_pol_path, e66_src_root, "lg-e66")
+    e66_policy = Policy(ROOT / e66_all["split_policy"]["path"], ROOT / e66_all["source"], "lg-e66")
     e66_hppc_path = ROOT / e66_25["sources"][2]["path"]
     e66_tr = read_e66(e66_hppc_path, e66_policy)
-    t_e66, i_e66, meas_e66_k, _ = thin_trace(e66_tr["time"], e66_tr["current"], e66_tr["temperature_c"] + 273.15, max_s=60000.0)
+    t_e66, i_e66, _, _ = thin_trace(e66_tr["time"], e66_tr["current"], e66_tr["temperature_c"] + 273.15, max_s=60000.0)
     e66_red = reduce_2rc_to_1rc(t_e66, i_e66, e66_r0, e66_25["rc_branches"])
 
-    e66_pts = []
-    for tc, gkey in [(-20.0, "-20degC"), (-10.0, "-10degC"), (0.0, "0degC"), (10.0, "10degC"), (25.0, "25degC"), (40.0, "40degC")]:
-        grp = e66_all["temperature_groups"][gkey]
-        r_sum = median_mid_soc_r0(grp["soc"], grp["r0_ohm"]) + sum(float(b["resistance_ohm"]) for b in grp["rc_branches"])
-        e66_pts.append((tc, r_sum))
-    e66_temp_table = build_monotone_temp_table(e66_pts, 298.15)
+    e66_elec_v2 = deepcopy(laws_v1["lg-e66"]["electrical"])
+    e66_elec_v3 = deepcopy(laws_v2["lg-e66"]["electrical"])
+    e66_elec_v1 = make_r0_only_law(e66_elec_v2, e66_r0)
 
-    e66_elec_v1 = deepcopy(e66_preset["contents"]["electrical"])
-    e66_elec_v2 = {
-        "resistance_ohm": round(e66_red["r_tot_ohm"], 8),
-        "polarization_resistance_fraction": round(e66_red["polarization_resistance_fraction"], 7),
-        "polarization_tau_s": round(e66_red["polarization_tau_s"], 4),
-        "reference_temperature_k": 298.15,
-        "temperature_log_response": e66_temp_table,
-        "min_resistance_ohm": 0.00015,
-        "max_resistance_ohm": 0.08,
-    }
-    # Verify on 3D CUDA across the active 5400 s 65 Ah HPPC window (note: single-cell h is unmeasured in vehicle module)
     t_e66_w, i_e66_w, meas_e66_w, _ = thin_trace(e66_tr["time"], e66_tr["current"], e66_tr["temperature_c"] + 273.15, max_s=5400.0)
     ck_e66 = compress_linear_profile(t_e66_w, i_e66_w, tol=1e-3)
     res_e66_v1 = run_single_cell_cuda(args.binary, e66_preset, electrical_override=e66_elec_v1, duration_s=float(t_e66_w[-1]), output_interval_s=5.0, initial_k=float(meas_e66_w[0]), bath_k=float(meas_e66_w[0]), bath_h=15.0, current_knots=ck_e66, pouch_broad_face_only=True)
     res_e66_v2 = run_single_cell_cuda(args.binary, e66_preset, electrical_override=e66_elec_v2, duration_s=float(t_e66_w[-1]), output_interval_s=5.0, initial_k=float(meas_e66_w[0]), bath_k=float(meas_e66_w[0]), bath_h=15.0, current_knots=ck_e66, pouch_broad_face_only=True)
-    # Exact 2-RC Joule heat on the same 5400 s window (at 25 C)
+    res_e66_v3 = run_single_cell_cuda(args.binary, e66_preset, electrical_override=e66_elec_v3, duration_s=float(t_e66_w[-1]), output_interval_s=5.0, initial_k=float(meas_e66_w[0]), bath_k=float(meas_e66_w[0]), bath_h=15.0, current_knots=ck_e66, pouch_broad_face_only=True)
     dt_w = np.diff(t_e66_w)
     i0w, i1w = i_e66_w[:-1], i_e66_w[1:]
     diw = i1w - i0w
-    e_2rc_w = e66_r0 * float(np.sum(dt_w * (i0w * i0w + i0w * diw + diw * diw / 3.0)))
+    q_w = np.r_[0.0, np.cumsum(dt_w * 0.5 * (i0w + i1w)) / 3600.0]
+    soc_w = np.clip(1.0 + q_w / float(e66_25["c20_discharge_capacity_ah"]), 0.0, 1.0)
+    soc_mid = 0.5 * (soc_w[:-1] + soc_w[1:])
+    r0_soc_w = np.interp(soc_mid, np.asarray(e66_25["soc"], float), np.asarray(e66_25["r0_ohm"], float))
+    e_2rc_soc_w = float(np.sum(r0_soc_w * dt_w * (i0w * i0w + i0w * diw + diw * diw / 3.0)))
     for b in e66_25["rc_branches"]:
         eb, _ = rc_linear_trajectory(t_e66_w, i_e66_w, 1.0, float(b["tau_s"]))
-        e_2rc_w += float(b["resistance_ohm"]) * float(np.sum(eb))
+        e_2rc_soc_w += float(b["resistance_ohm"]) * float(np.sum(eb))
     results["lg-e66"] = {
-        "electrical_v2": e66_elec_v2,
+        "electrical_v3": e66_elec_v3,
         "reduction_2rc_to_1rc": e66_red,
         "cuda_5400s_hppc_check": {
             "id": e66_hppc_path.name,
             "split": "fit",
-            "reference_2rc_joule_25c_j": e_2rc_w,
+            "reference_2rc_soc_joule_25c_j": e_2rc_soc_w,
             "v1_r0_only_cuda_joule_j": res_e66_v1["joule_j"],
             "v2_1rc_cuda_joule_j": res_e66_v2["joule_j"],
-            "v2_max_energy_residual_j": res_e66_v2["max_energy_residual_j"],
-            "note": "Cell tested inside liquid-cooled Porsche Taycan module; single-cell convection h unmeasured, so CUDA check verifies exact 1-RC vs 2-RC Joule calorimetry and energy conservation.",
+            "v3_1rc_soc_cuda_joule_j": res_e66_v3["joule_j"],
+            "v3_max_energy_residual_j": res_e66_v3["max_energy_residual_j"],
+            "note": "Cell tested inside liquid-cooled Porsche Taycan module; single-cell convection h unmeasured, so CUDA check verifies 1-RC + R(SOC) vs 2-RC Joule calorimetry and energy conservation.",
         },
     }
-    print("E66 done:", e66_red["overpotential_rmse_vs_2rc_mv"], "mV; 5400s Joule 2RC=", round(e_2rc_w, 1), "J vs v1(R0)=", round(res_e66_v1["joule_j"], 1), "J vs v2(1RC)=", round(res_e66_v2["joule_j"], 1), "J", flush=True)
+    print("E66 done:", e66_red["overpotential_rmse_vs_2rc_mv"], "mV; 5400s Joule 2RC(SOC)=", round(e_2rc_soc_w, 1), "J vs v1=", round(res_e66_v1["joule_j"], 1), "J vs v3=", round(res_e66_v3["joule_j"], 1), "J", flush=True)
 
     summary = {
-        "campaign": "catalog-7cells-cuda-1rc-20261122-r1",
+        "campaign": "catalog-7cells-cuda-1rc-peltier-soc-20261122-r1",
+        "parent_report": "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json",
+        "laws_artifact": "examples/battery-models/catalog-commercial-1rc-laws-v2.json",
         "binary": str(args.binary.relative_to(ROOT)),
         "binary_sha256": sha256_file(args.binary),
         "final_validation_opened": False,
+        "numerical_checks": {
+            "mesh_and_dt_refinement": refinement_checks,
+        },
         "models": results,
     }
-    (out_dir / "report.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"\nSaved 7-cell 3D CUDA 1-RC report to {out_dir / 'report.json'}")
+    payload = json.dumps(summary, indent=2) + "\n"
+    (out_dir / "report.json").write_text(payload)
+    args.registry_report.parent.mkdir(parents=True, exist_ok=True)
+    args.registry_report.write_text(payload)
+    print(f"\nSaved 7-cell 3D CUDA 1-RC+Peltier+R(SOC) report to {out_dir / 'report.json'} and {args.registry_report}")
 
 
 if __name__ == "__main__":

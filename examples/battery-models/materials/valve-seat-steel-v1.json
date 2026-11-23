@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "material_id": "valve-seat-steel-v1",
+  "role": "valve_seat",
+  "catalog": "examples/battery-models/materials/cylindrical-safety-aging-materials-v1.json",
+  "qualification": "candidate",
+  "function": "Seat/seal around vent path; rust/fouling can seize or clog",
+  "fresh": {
+    "orifice_factor": 1.0,
+    "p_open_factor": 1.0
+  },
+  "aging_modes": {
+    "rust_fouling": {
+      "effect": "seize_or_clog",
+      "kappa": 2.8,
+      "seize_pressure_pa": 20000000.0,
+      "gamma": 1.0,
+      "orifice_floor": 0.001,
+      "drivers": [
+        "humidity",
+        "electrolyte_residues",
+        "calendar_corrosion"
+      ]
+    }
+  }
+}

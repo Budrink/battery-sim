@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "model_id": "lg-inr18650hg2",
+  "component": "lg-inr18650hg2-runaway-observation-arc-surface-v1",
+  "qualification": "candidate",
+  "layer": "observation_operator",
+  "scope": "Maps contents runaway temperature to ARC surface-center TC via FSRI contents_contact_h prior. Ohneseit NMC811 EXO peaks are NOT usable: both cell files truncate mid-burst.",
+  "parent_chemistry": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json",
+  "parent_fixture": "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json",
+  "shell_contact_prior": {
+    "source": "examples/contracts/batteries/fsri30-18650-selfheat059.json",
+    "contents_contact_h_w_m2_k": 500.0,
+    "note": "FSRI steel k=15→45 trial was not retained; contact_h≈500 is the portable prior."
+  },
+  "arc_surface_stand_ohneseit_nmc811_18650": {
+    "dataset": "data/experiments/kit-arc-18650-ohneseit-2025",
+    "doi": "10.5281/zenodo.14956641",
+    "fit_cell": "LIB_NMC811_18650_cell1.EXO",
+    "heldout_cell": "LIB_NMC811_18650_cell2.EXO",
+    "exo_peaks_qualified": false,
+    "truncation": {
+      "cell1_T_last_c": 372.039,
+      "cell1_r_last": 4619.035,
+      "cell2_T_last_c": 296.574,
+      "cell2_r_last": 2892.668,
+      "note": "T_last is file end mid-runaway, not Tmax; ΔT_last≈75 K is cutoff difference."
+    },
+    "c_bomb_j_per_k": 31.83982634503571,
+    "c_bomb_basis": "fixed ARC phi≈1.5 prior (0.5*C_contents); NOT fitted to T_last",
+    "retracted_claim": "earlier fit of C_bomb to T_last≈372 (report-before-truncation-correction)",
+    "campaign": "hg2-chemistry-fixture-transfer-20261123-r2"
+  },
+  "qualified_markers": ["T_at_6c_min", "T_at_48c_min"],
+  "unqualified_markers": ["T_max", "stage4_s"],
+  "does_not_identify": [
+    "Arrhenius coefficients",
+    "true surface/contents peak on truncated EXO",
+    "module cascade gas routes"
+  ]
+}

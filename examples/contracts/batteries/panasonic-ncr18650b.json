@@ -2,16 +2,16 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "panasonic-ncr18650b",
-  "revision": "preset-v2",
+  "revision": "preset-v3",
   "provenance": {
     "status": "mixed",
-    "notes": "Panasonic NCR18650B 18650 preset (candidate, preset-v2 with 3D-CUDA-verified 1-RC relaxation). Fresh 25 C 2-RC impedance from VVirtual RTP25 characterization is reduced to an optimal DC-preserving 1-RC law (R_tot = 87.92 mOhm, R0_eff = 46.98 mOhm, R1_eff = 40.94 mOhm, alpha = 0.465656, tau = 77.01 s; 3.06 mV overpotential RMSE and +0.14% Joule heat error vs full 2-RC, cutting RTP25 3D CUDA shell RMSE from 4.15 K to 2.69 K on held-out cell 2_010). Fixed-protocol capacity aging validated separately on L03/L214/L217. 0.2 mm steel casing, high-temperature R1/R2 kinetics, volatile inventory and top vent rupture are disclosed engineering/FSRI proxy priors, not measured NCR18650B abuse calorimetry.",
+    "notes": "Panasonic NCR18650B 18650 preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 15..45 C RTP multi-temperature table, reversible Peltier entropy, and low-SOC impedance response). Fresh VVirtual RTP25 2-RC impedance is reduced to an optimal DC-preserving 1-RC law (R_tot = 87.92 mOhm, R0_eff = 46.98 mOhm, R1_eff = 40.94 mOhm, alpha = 0.465656, tau = 77.01 s) coupled with RTP15/25/35/45 temperature scaling, 5-knot Peltier dU_oc/dT(SOC), and monotone low-SOC impedance rise fitted strictly on unsealed cell 2_009, cutting 3D CUDA shell RMSE from 4.15 K (v1) and 2.69 K (v2) down to 0.79 K on held-out cell 2_010 (0.84 K on 2_009 fit) with physical 500 W/(m^2 K) contents-can contact and 1.0x radial conductivity. Fixed-protocol capacity aging validated separately on L03/L214/L217. 0.2 mm steel casing, high-temperature R1/R2 kinetics, volatile inventory and top vent rupture are disclosed engineering/FSRI proxy priors, not measured NCR18650B abuse calorimetry.",
     "sources": [
       "examples/battery-models/panasonic-ncr18650b-fresh-electrical-v1.json#sha256=c6f6c10c7d4780281e8f77b6ad6ec49766f0787d97dd3da9fd7c5df03a2ba950",
       "examples/battery-models/panasonic-ncr18650b-shell-response-v1.json#sha256=99432c6c53853ff17eb4fdafb3a1a7d72eb85a8ed5a9f9cdabcb650ef1c46504",
       "examples/battery-models/panasonic-ncr18650b-l214-aging-validated-v1.json#sha256=95323c63b3e6fec4304cd2ec8bb912dd8421638033d64f7b0562d28e93f239b2",
-      "examples/battery-models/catalog-commercial-1rc-laws-v1.json#sha256=f6a9c4fdfde58c239829b5fa2c3e99019dbd298fb41ac439718aa3e7cf70a098",
-      "data/model-registry/reports/catalog-7cells-cuda-1rc-20261122.json#sha256=82eab11c5ce5aa2e2cdd3d9dd9a45384e004b6a563875cea68a85ae8ed118cec",
+      "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
+      "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
       "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
     ]
   },
@@ -30,14 +30,7 @@
         0.6178318858686223,
         0.6178318858686223,
         6.1783188586862225
-      ],
-      "bulk_connectivity": {
-        "kind": "directed_geometry",
-        "background_factor": 0.01,
-        "active_factor": 1.98,
-        "destroyed_background_factor": 1.0,
-        "destroyed_active_factor": 0.0
-      }
+      ]
     },
     "conversion": {
       "chemistry": "r1-r2-r3",
@@ -79,10 +72,72 @@
       "polarization_resistance_fraction": 0.4656557,
       "polarization_tau_s": 77.0141,
       "reference_temperature_k": 298.15,
-      "temperature_log_slope_per_k": -0.025,
       "min_resistance_ohm": 0.01,
       "max_resistance_ohm": 0.8,
-      "nominal_capacity_coulomb": 11700.0,
+      "temperature_log_response": [
+        [
+          288.15,
+          0.171088
+        ],
+        [
+          298.15,
+          0.0
+        ],
+        [
+          308.15,
+          -0.095663
+        ],
+        [
+          318.15,
+          -0.162445
+        ]
+      ],
+      "entropic_soc_response": [
+        [
+          0.0,
+          -0.0005
+        ],
+        [
+          0.25,
+          -0.000403205
+        ],
+        [
+          0.5,
+          5.5862e-05
+        ],
+        [
+          0.75,
+          0.000158126
+        ],
+        [
+          1.0,
+          3.06e-06
+        ]
+      ],
+      "soc_log_response": [
+        [
+          0.0,
+          0.962356
+        ],
+        [
+          0.12,
+          0.428262
+        ],
+        [
+          0.3,
+          0.428262
+        ],
+        [
+          0.55,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 11326.41,
       "charge_acceptance_fraction": 0.0
     }
   },
@@ -125,20 +180,6 @@
         "damage_rate_per_s": 0.0,
         "damage_scale_k": 40.0
       }
-    },
-    "contents_connectivity_per_m2": {
-      "kind": "directed_geometry",
-      "background_conductance_w_per_k": 5.0,
-      "active_conductance_w_per_k": 990.0,
-      "geometry_reference_logit": -1.4008710880338169,
-      "interface_damage_log_response": 4.44539352575724,
-      "damage_onset_k": 423.15,
-      "damage_rate_at_onset_per_s": 1e-07,
-      "damage_temperature_scale_k": 5.0,
-      "endpoint_damage_weight": 0.0,
-      "destruction_damage": 1.0,
-      "destroyed_background_conductance_w_per_k": 950.0,
-      "destroyed_active_conductance_w_per_k": 0.0
     }
   },
   "vents": [
