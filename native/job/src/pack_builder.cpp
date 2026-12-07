@@ -1,0 +1,366 @@
+#include "battery_job/job.hpp"
+#include "artifacts.hpp"
+#include "battery_native/contracts/experiment_contract.hpp"
+#include "battery_native/contracts/experiment_editing.hpp"
+#include "battery_native/geometry/control_volume_geometry.hpp"
+#include "battery_native/scenario_document.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace battery::job {
+namespace {
+using nlohmann::json;
+
+std::filesystem::path locate_catalog_dir() {
+    if (const char* env = std::getenv("TUNGAR_CATALOG_DIR"); env && *env) {
+        std::filesystem::path p(env);
+        if (std::filesystem::exists(p / "catalog.json"))
+            return p;
+    }
+    for (const char* candidate : {
+             "/usr/local/share/tungar/catalog",
+             "examples/contracts/batteries",
+             "../examples/contracts/batteries",
+             "../../examples/contracts/batteries",
+         }) {
+        std::filesystem::path p(candidate);
+        if (std::filesystem::exists(p / "catalog.json"))
+            return p;
+    }
+    throw std::runtime_error("Calibrated battery catalog directory not found");
+}
+
+std::filesystem::path locate_starter_experiment() {
+    if (const char* env = std::getenv("TUNGAR_STARTER_EXPERIMENT"); env && *env) {
+        std::filesystem::path p(env);
+        if (std::filesystem::is_regular_file(p))
+            return p;
+    }
+    for (const char* candidate : {
+             "/usr/local/share/tungar/starter/laboratory-starter.json",
+             "examples/contracts/laboratory-demo.json",
+             "../examples/contracts/laboratory-demo.json",
+             "../../examples/contracts/laboratory-demo.json",
+         }) {
+        std::filesystem::path p(candidate);
+        if (std::filesystem::is_regular_file(p))
+            return p;
+    }
+    throw std::runtime_error("Starter experiment template not found");
+}
+
+json load_preset_by_id(const std::filesystem::path& catalog_dir, const std::string& model_id) {
+    const json catalog = read_json(catalog_dir / "catalog.json", 4u << 20);
+    if (!catalog.contains("models") || !catalog.at("models").is_array())
+        throw std::runtime_error("Catalog index missing models array");
+    for (const auto& entry : catalog.at("models")) {
+        if (entry.value("id", "") == model_id) {
+            const std::string rel = entry.value("path", "");
+            std::filesystem::path file = catalog_dir / std::filesystem::path(rel).filename();
+            if (!std::filesystem::is_regular_file(file))
+                throw std::runtime_error("Catalog preset file missing: " + file.string());
+            return read_json(file, 4u << 20);
+        }
+    }
+    throw std::invalid_argument("Unknown cell_model_id in catalog: " + model_id);
+}
+
+std::array<double, 3> cell_footprint_m(const json& preset) {
+    const auto& geom = preset.at("geometry");
+    const std::string kind = geom.at("kind").get<std::string>();
+    const auto dims = geom.at("dimensions_m").get<std::vector<double>>();
+    if (kind == "cylinder" && dims.size() >= 2) {
+        const double d = 2.0 * dims[0];
+        return {d, d, dims[1]};
+    }
+    if (dims.size() >= 3) {
+        return {dims[0], dims[1], dims[2]};
+    }
+    return {0.018, 0.018, 0.065};
+}
+
+std::vector<std::array<double, 3>> compute_positions(const json& layout, const std::array<double, 3>& footprint) {
+    const std::string kind = layout.value("kind", "grid");
+    const double gap_m = std::max(0.0, layout.value("gap_mm", 0.5)) * 1e-3;
+
+    std::vector<std::array<double, 3>> positions;
+    if (kind == "custom" && layout.contains("positions_mm") && layout.at("positions_mm").is_array()) {
+        for (const auto& p : layout.at("positions_mm")) {
+            if (!p.is_array() || p.size() < 2)
+                throw std::invalid_argument("custom layout positions_mm entries must be [x, y] or [x, y, z]");
+            positions.push_back({p[0].get<double>() * 1e-3,
+                                 p[1].get<double>() * 1e-3,
+                                 p.size() >= 3 ? p[2].get<double>() * 1e-3 : 0.0});
+        }
+    } else if (kind == "hex") {
+        std::vector<int> rows_per_col;
+        if (layout.contains("rows_per_column") && layout.at("rows_per_column").is_array() &&
+            !layout.at("rows_per_column").empty()) {
+            for (const auto& v : layout.at("rows_per_column"))
+                rows_per_col.push_back(std::clamp(v.get<int>(), 1, 32));
+        } else {
+            const int cols = std::clamp(layout.value("columns", 4), 1, 32);
+            const int rows = std::clamp(layout.value("rows", 4), 1, 32);
+            rows_per_col.assign(static_cast<std::size_t>(cols), rows);
+        }
+        const double pitch_y = layout.contains("pitch_y_mm")
+                                   ? layout.at("pitch_y_mm").get<double>() * 1e-3
+                                   : (footprint[1] + gap_m);
+        const double pitch_x = layout.contains("pitch_x_mm")
+                                   ? layout.at("pitch_x_mm").get<double>() * 1e-3
+                                   : (pitch_y * 0.8660254037844386);
+        const double x_center = 0.5 * static_cast<double>(rows_per_col.size() - 1) * pitch_x;
+        double min_y = 1e9, max_y = -1e9;
+        for (std::size_t col = 0; col < rows_per_col.size(); ++col) {
+            const int n = rows_per_col[col];
+            const double x = static_cast<double>(col) * pitch_x - x_center;
+            const double stagger = (col % 2 == 1) ? (0.5 * pitch_y) : 0.0;
+            for (int r = 0; r < n; ++r) {
+                const double y = static_cast<double>(r) * pitch_y + stagger;
+                min_y = std::min(min_y, y);
+                max_y = std::max(max_y, y);
+                positions.push_back({x, y, 0.0});
+            }
+        }
+        const double y_mid = 0.5 * (min_y + max_y);
+        for (auto& p : positions)
+            p[1] -= y_mid;
+    } else {
+        const int cols = std::clamp(layout.value("columns", 2), 1, 32);
+        const int rows = std::clamp(layout.value("rows", 2), 1, 32);
+        const double pitch_x = layout.contains("pitch_x_mm")
+                                   ? layout.at("pitch_x_mm").get<double>() * 1e-3
+                                   : (footprint[0] + gap_m);
+        const double pitch_y = layout.contains("pitch_y_mm")
+                                   ? layout.at("pitch_y_mm").get<double>() * 1e-3
+                                   : (footprint[1] + gap_m);
+        const double x_center = 0.5 * static_cast<double>(cols - 1) * pitch_x;
+        const double y_center = 0.5 * static_cast<double>(rows - 1) * pitch_y;
+        for (int c = 0; c < cols; ++c) {
+            for (int r = 0; r < rows; ++r) {
+                positions.push_back({static_cast<double>(c) * pitch_x - x_center,
+                                     static_cast<double>(r) * pitch_y - y_center,
+                                     0.0});
+            }
+        }
+    }
+
+    if (positions.empty() || positions.size() > 128)
+        throw std::invalid_argument("Pack must contain between 1 and 128 battery cells");
+    return positions;
+}
+
+json build_enclosure_properties(const json& enc, const std::array<double, 3>& inside_size,
+                                const std::array<double, 3>& center, double initial_temp_k) {
+    const std::string mat = enc.value("material", "ABS");
+    const double thickness_m = std::clamp(enc.value("wall_thickness_mm", 4.5), 0.5, 25.0) * 1e-3;
+    const double gas_h = std::clamp(enc.value("gas_contact_h_w_m2_k", 15.0), 1.0, 5000.0);
+    const double amb_h = std::clamp(enc.value("ambient_h_w_m2_k", 10.0), 0.0, 5000.0);
+    const double gas_cell_m = std::clamp(enc.value("gas_cell_size_mm", 20.0), 8.0, 60.0) * 1e-3;
+
+    double rho = 1050.0, cp = 1400.0, k = 0.2;
+    double dmg_onset = 420.0, dmg_rate = 0.01, dmg_scale = 30.0;
+    std::string mat_id = "ABS";
+    if (mat == "aluminum") {
+        mat_id = "aluminum";
+        rho = 2700.0; cp = 900.0; k = 167.0;
+        dmg_onset = 900.0; dmg_rate = 0.0; dmg_scale = 50.0;
+    } else if (mat == "steel") {
+        mat_id = "steel";
+        rho = 7850.0; cp = 490.0; k = 45.0;
+        dmg_onset = 1400.0; dmg_rate = 0.0; dmg_scale = 80.0;
+    }
+
+    return {
+        {"material_id", mat_id},
+        {"inside_dimensions_m", {inside_size[0], inside_size[1], inside_size[2]}},
+        {"position_m", {center[0], center[1], center[2]}},
+        {"thickness_m", thickness_m},
+        {"density_kg_m3", rho},
+        {"specific_heat_j_kg_k", cp},
+        {"conductivity_w_per_m_k", {k, k, k}},
+        {"gas_contact_h_w_m2_k", gas_h},
+        {"ambient_h_w_m2_k", amb_h},
+        {"initial_temperature_k", initial_temp_k},
+        {"ambient_temperature_k", initial_temp_k},
+        {"damage_onset_k", dmg_onset},
+        {"damage_rate_per_s", dmg_rate},
+        {"damage_scale_k", dmg_scale},
+        {"gas_cell_size_m", gas_cell_m},
+        {"solid_contact_h_w_m2_k", enc.value("solid_contact_h_w_m2_k", 15.0)},
+        {"gas_discharge_coefficient", 0.7},
+    };
+}
+} // namespace
+
+int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
+    try {
+        const json spec = read_json(pack_path, 4u << 20);
+        const std::string model_id = spec.at("cell_model_id").get<std::string>();
+        const auto catalog_dir = locate_catalog_dir();
+        const json preset = load_preset_by_id(catalog_dir, model_id);
+        const auto footprint = cell_footprint_m(preset);
+        const auto positions = compute_positions(spec.value("layout", json::object()), footprint);
+
+        const double initial_soc = std::clamp(spec.value("initial_soc", 1.0), 0.0, 1.0);
+        const double initial_temp_k = std::clamp(spec.value("initial_temperature_c", 25.0), -20.0, 120.0) + 273.15;
+
+        json e = prepare_new_laboratory(read_json(locate_starter_experiment(), 4u << 20));
+        e["name"] = spec.value("name", "Custom Pack (" + model_id + ")");
+        if (e.contains("assembly"))
+            e["assembly"]["electrical_circuit"] = {
+                {"mode", "unmapped_drives"}, {"nodes", json::array()}, {"branches", json::array()}};
+        if (e.contains("conditions") && e["conditions"].contains("source_drives"))
+            e["conditions"]["source_drives"] = json::array();
+
+        e = apply_battery_model_preset(e, preset, 0, "");
+
+        // Temporarily park cell 0 far from pack bounds so duplicate_battery's default +40mm
+        // spawn offset never collides with already-placed cells, then restore cell 0 at positions[0].
+        const std::string first_id = e.at("assembly").at("batteries").at(0).at("id").get<std::string>();
+        e["assembly"]["batteries"][0]["pose"]["position_m"] = {10.0, 0.0, 0.0};
+
+        // Duplicate and place remaining cells
+        for (std::size_t i = 1; i < positions.size(); ++i) {
+            e = duplicate_battery(e, first_id);
+            auto& b = e["assembly"]["batteries"].back();
+            b["pose"]["position_m"] = {positions[i][0], positions[i][1], positions[i][2]};
+        }
+        e["assembly"]["batteries"][0]["pose"]["position_m"] = {positions[0][0], positions[0][1], positions[0][2]};
+
+        std::vector<std::string> battery_ids;
+        for (auto& b : e["assembly"]["batteries"]) {
+            battery_ids.push_back(b.at("id").get<std::string>());
+            b["initial_state"]["charged_fraction"] = initial_soc;
+            b["initial_state"]["temperature_k"] = initial_temp_k;
+            b["initial_state"]["shell_temperature_k"] = initial_temp_k;
+        }
+
+        // Optional trigger heater (added BEFORE enclosure so enclosure wraps both cells & heater)
+        if (spec.contains("heater") && spec.at("heater").is_object() && spec.at("heater").value("enabled", true)) {
+            const auto& h = spec.at("heater");
+            const std::size_t idx = std::min(
+                static_cast<std::size_t>(std::max(0, h.value("target_cell_index", 0))),
+                battery_ids.size() - 1);
+            const std::string target_id = battery_ids[idx];
+            const std::string face = h.value("face", "+x");
+            const double power_w = std::clamp(h.value("power_w", 100.0), 1.0, 5000.0);
+            const double contact_h = std::clamp(h.value("contact_h_w_m2_k", 600.0), 10.0, 20000.0);
+            const double capacity_j_k = std::clamp(h.value("capacity_j_per_k", 1.5), 0.1, 500.0);
+            const bool temp_ctrl = h.value("temperature_control", true);
+            const double ramp_k_s = std::clamp(h.value("ramp_k_per_s", 0.1), 0.0, 20.0);
+            const double cutoff_k = std::clamp(h.value("cutoff_temp_c", 500.0), 100.0, 1200.0) + 273.15;
+            const double cutoff_rate = std::clamp(h.value("cutoff_rate_k_per_s", 10.0), 0.0, 500.0);
+            e = add_external_heater(e, target_id, face, power_w, contact_h, capacity_j_k,
+                                    temp_ctrl, ramp_k_s, cutoff_k, cutoff_rate, !temp_ctrl);
+        }
+
+        // Optional enclosure + 3D conformal gas mesh
+        if (spec.contains("enclosure") && spec.at("enclosure").is_object() &&
+            spec.at("enclosure").value("enabled", true) && spec.at("enclosure").value("material", "ABS") != "none") {
+            const auto& enc = spec.at("enclosure");
+            const auto pre_scenario = scenario_from_json(compile_experiment(e));
+            std::array<double, 3> lo{1e9, 1e9, 1e9}, hi{-1e9, -1e9, -1e9};
+            for (const auto& c : pre_scenario.cells) {
+                const std::array<double, 3> pos{c.position_m.x, c.position_m.y, c.position_m.z};
+                if (c.control_volumes) {
+                    for (const auto& v : c.control_volumes->volumes) {
+                        const std::array<double, 3> vlo{v.bounds_low.x, v.bounds_low.y, v.bounds_low.z};
+                        const std::array<double, 3> vhi{v.bounds_high.x, v.bounds_high.y, v.bounds_high.z};
+                        for (int a = 0; a < 3; ++a) {
+                            lo[a] = std::min(lo[a], pos[a] + vlo[a]);
+                            hi[a] = std::max(hi[a], pos[a] + vhi[a]);
+                        }
+                    }
+                } else {
+                    std::array<double, 3> half{};
+                    if (std::string(name(c.shape)) == "cylinder" && c.dimensions_m.size() >= 2) {
+                        half = {c.dimensions_m[0], c.dimensions_m[0], 0.5 * c.dimensions_m[1]};
+                    } else if (c.dimensions_m.size() >= 3) {
+                        half = {0.5 * c.dimensions_m[0], 0.5 * c.dimensions_m[1], 0.5 * c.dimensions_m[2]};
+                    }
+                    for (int a = 0; a < 3; ++a) {
+                        lo[a] = std::min(lo[a], pos[a] - half[a]);
+                        hi[a] = std::max(hi[a], pos[a] + half[a]);
+                    }
+                }
+            }
+            const double clearance_m = std::clamp(enc.value("clearance_mm", 8.0), 2.0, 50.0) * 1e-3;
+            std::array<double, 3> inside_size{}, center{};
+            for (int a = 0; a < 3; ++a) {
+                inside_size[a] = (hi[a] - lo[a]) + 2.0 * clearance_m;
+                center[a] = 0.5 * (lo[a] + hi[a]);
+            }
+            const std::string enc_id = enc.value("material", "ABS");
+            const json props = build_enclosure_properties(enc, inside_size, center, initial_temp_k);
+            e = set_enclosure(e, enc_id, "cavity", props);
+
+            if (enc.value("oxygen_free", false)) {
+                for (auto& g : e["assembly"]["gas_network"]["compartments"]) {
+                    if (g.value("id", "") == "cavity") {
+                        g["initial_oxidizer_mass_fraction"] = 0.0;
+                        if (g.contains("ambient_boundary") && g["ambient_boundary"].is_object())
+                            g["ambient_boundary"]["oxidizer_mass_fraction"] = 0.0;
+                    }
+                }
+                if (e["assembly"].contains("gas_meshes") && e["assembly"]["gas_meshes"].contains(enc_id)) {
+                    e["assembly"]["gas_meshes"][enc_id]["opening_ambient"] = {
+                        {"pressure_pa", 101325.0},
+                        {"temperature_k", initial_temp_k},
+                        {"oxidizer_mass_fraction", 0.0}};
+                }
+            }
+        }
+
+        // Simulation numerics
+        if (spec.contains("simulation") && spec.at("simulation").is_object()) {
+            const auto& sim = spec.at("simulation");
+            auto& num = e["numerics"]["simulation"];
+            if (sim.contains("duration_s"))
+                num["duration_s"] = std::clamp(sim.at("duration_s").get<double>(), 1.0, 86400.0);
+            if (sim.contains("max_dt_s"))
+                num["max_dt_s"] = std::clamp(sim.at("max_dt_s").get<double>(), 1e-4, 2.0);
+            if (sim.contains("minimum_dt_s"))
+                num["minimum_dt_s"] = std::clamp(sim.at("minimum_dt_s").get<double>(), 1e-7, 0.05);
+            if (sim.contains("output_interval_s"))
+                num["output_interval_s"] = std::clamp(sim.at("output_interval_s").get<double>(), 0.05, 60.0);
+        }
+
+        // Final full validation & preflight metrics
+        const auto compiled = compile_experiment(e);
+        const auto scenario = scenario_from_json(compiled);
+        std::uint64_t battery_cells = 0, voxels = scenario.gas_compartments.size();
+        for (const auto& c : scenario.cells) {
+            if (c.is_battery)
+                ++battery_cells;
+            voxels += c.control_volumes
+                          ? c.control_volumes->volumes.size()
+                          : static_cast<std::uint64_t>(std::max(1, c.thermal_divisions[0])) *
+                                static_cast<std::uint64_t>(std::max(1, c.thermal_divisions[1])) *
+                                static_cast<std::uint64_t>(std::max(1, c.thermal_divisions[2]));
+        }
+
+        out << json{{"valid", true},
+                    {"build_id", build_id()},
+                    {"battery_ids", battery_ids},
+                    {"preflight",
+                     {{"battery_cells", battery_cells},
+                      {"total_objects", scenario.cells.size()},
+                      {"grid_voxels", voxels},
+                      {"duration_s", scenario.settings.duration_s}}},
+                    {"experiment", e}}
+                   .dump()
+            << '\n';
+        return 0;
+    } catch (const std::exception& ex) {
+        out << json{{"valid", false}, {"build_id", build_id()}, {"error", ex.what()}}.dump() << '\n';
+        return 2;
+    }
+}
+} // namespace battery::job

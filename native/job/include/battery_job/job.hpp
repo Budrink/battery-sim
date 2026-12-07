@@ -57,6 +57,10 @@ int validate_only(const std::filesystem::path& request_path, std::ostream& event
 // Prints the bundled battery preset catalog with build_id to stdout.
 int dump_catalog(std::ostream& out);
 
+// Compiles a declarative `tungar-pack-v1` JSON into a validated `battery-sim.experiment`
+// document using the bundled calibrated cell presets and enclosure/heater builders.
+int build_pack(const std::filesystem::path& pack_path, std::ostream& out);
+
 // output_directory must not exist. stdout is NDJSON; diagnostics go to stderr
 // in the executable. Stop is checked BETWEEN outer intervals, never mid-step.
 // Exit: 0 completed (even if expectations differ), 1 failed, 2 invalid_request,

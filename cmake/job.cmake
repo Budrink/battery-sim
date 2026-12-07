@@ -21,7 +21,7 @@ string(SHA256 BATTERY_JOB_BUILD_ID "${BATTERY_JOB_ID_INPUT}")
 configure_file("${CMAKE_SOURCE_DIR}/native/job/build.hpp.in"
     "${CMAKE_BINARY_DIR}/generated/battery_job_build.hpp" @ONLY)
 find_package(ZLIB REQUIRED)
-add_library(battery_job STATIC native/job/src/contract.cpp native/job/src/artifacts.cpp native/job/src/runner.cpp)
+add_library(battery_job STATIC native/job/src/contract.cpp native/job/src/artifacts.cpp native/job/src/runner.cpp native/job/src/pack_builder.cpp)
 add_library(battery::job ALIAS battery_job)
 target_include_directories(battery_job PUBLIC native/job/include PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_link_libraries(battery_job PUBLIC battery_run nlohmann_json::nlohmann_json PRIVATE ZLIB::ZLIB)

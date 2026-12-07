@@ -14,12 +14,16 @@ int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--dump-catalog") {
         return battery::job::dump_catalog(std::cout);
     }
+    if (argc == 3 && std::string(argv[1]) == "--build-pack") {
+        return battery::job::build_pack(argv[2], std::cout);
+    }
     if (argc == 3 && std::string(argv[2]) == "--validate-only") {
         return battery::job::validate_only(argv[1], std::cout);
     }
     if (argc != 4 || std::string(argv[2]) != "--output") {
         std::cerr << "usage: battery_sim_worker JOB.json --output NEW_ATTEMPT_DIRECTORY\n"
                   << "       battery_sim_worker JOB.json --validate-only\n"
+                  << "       battery_sim_worker --build-pack PACK.json\n"
                   << "       battery_sim_worker --dump-catalog\n";
         return 2;
     }
