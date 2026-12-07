@@ -284,7 +284,7 @@ bool Simulation::advance(const std::function<bool()>& stop_after_substep) {
     if (end <= begin)
         throw std::runtime_error("Outer step clock collapsed");
     const auto before = step_count_;
-    while (!finished() && time_s_ < end) {
+    while (!finished() && time_s_ < end - 1e-12) {
         if (!(stop_after_substep ? step(end-time_s_) : advance_batch(64, end-time_s_)))
             break;
         if (stop_after_substep && stop_after_substep())
