@@ -18,11 +18,14 @@ Scenario configure_run(Scenario scenario, const RunConfiguration& configuration)
         gas.cuda_kawasaki_transport = true;
         gas.cuda_batched_transport = true;
         gas.cuda_deterministic_transport = false;
-        // These two legacy flags describe the shared mixture adapter, not
-        // the selected algorithm. Colored MC bypasses its network solve.
+        // Single unified gas solver: averaged network + implicit surface mixing + colored MC.
         gas.cuda_network_transport = true;
         gas.averaged_network_transport = true;
         gas.colored_kawasaki_transport = true;
+        gas.implicit_network_mixing = true;
+        gas.joint_gas_surface_mixing = gas.coupled_gas_films;
+        if (gas.coupled_transport_interval_s < 0.025)
+            gas.coupled_transport_interval_s = 0.025;
     }
     if (configuration.environment_mesh_scale != 1)
         refine_environment_mesh(scenario, configuration.environment_mesh_scale);

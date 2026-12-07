@@ -43,4 +43,28 @@ nlohmann::json set_battery_geometry(const nlohmann::json&, const std::string& ba
 // then runs full contract + scenario validation.
 nlohmann::json apply_battery_model_preset(const nlohmann::json& experiment, const nlohmann::json& preset,
                                           std::size_t model_index, const std::string& battery_id = {});
+// Clone a laboratory starter into an untitled editable experiment (clean provenance).
+nlohmann::json prepare_new_laboratory(const nlohmann::json& starter_experiment);
+// Duplicate a battery (default: first / named source), place it, then apply a catalog preset.
+// position_m empty → keep duplicate's default +40 mm X offset.
+nlohmann::json add_battery_from_preset(const nlohmann::json& experiment, const nlohmann::json& preset,
+                                       const std::string& source_battery_id = {},
+                                       const std::vector<double>& position_m = {});
+// Flatten research layers onto a battery-sim.battery preset (still one document for apply).
+nlohmann::json overlay_conversion_chemistry(const nlohmann::json& battery_preset,
+                                            const nlohmann::json& chemistry_layer);
+nlohmann::json overlay_fixture_mechanical(const nlohmann::json& battery_preset,
+                                          const nlohmann::json& fixture_layer);
+// Apply optional chemistry/fixture overlays then apply_battery_model_preset.
+// base_preset empty → start from the targeted model slot / battery's current model.
+nlohmann::json apply_law_layers(const nlohmann::json& experiment, const nlohmann::json& base_preset,
+                                const nlohmann::json& chemistry_layer, const nlohmann::json& fixture_layer,
+                                std::size_t model_index, const std::string& battery_id = {});
+// Fresh / C2 / C1 from a fixture's aging_states onto one battery instance.
+// Sets aging_fraction from f_deg and stores valve/fixture state under metadata.
+// fixture_layer may be empty: Fresh always works; C1/C2 fall back to model metadata.
+nlohmann::json apply_aging_transfer_state(const nlohmann::json& experiment, const std::string& battery_id,
+                                          const std::string& state_name);
+nlohmann::json apply_aging_transfer_state(const nlohmann::json& experiment, const std::string& battery_id,
+                                          const std::string& state_name, const nlohmann::json& fixture_layer);
 } // namespace battery

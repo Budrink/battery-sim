@@ -27,12 +27,20 @@ void CudaSolver::Impl::select_solid_step(double time, double cap, double safety,
             [](const auto& cell) { return bool(cell.control_volumes); });
         check(cudaMemcpy(&thermal_step_limit, cfl.p, sizeof(double), cudaMemcpyDeviceToHost),
               "local thermal accuracy interval");
+        if (gas_a.n > 0 && scenario.gas_model.coupled_transport_interval_s > 0.) {
+            double ext = 1e300;
+            check(cudaMemcpy(&ext, external_cfl.p, sizeof(double), cudaMemcpyDeviceToHost),
+                  "external thermal accuracy interval");
+            const double coupled_cap = std::min(ext, scenario.gas_model.coupled_transport_interval_s);
+            if (coupled_cap > thermal_step_limit)
+                external_cfl.upload({coupled_cap});
+        }
     }
-    // Solid-only subcycling is qualified in isolation. In a coupled gas case,
-    // enlarging the OUTER clock also changes pressure-history sampling and MC
-    // reaction coupling: the 100 s cylinder regression exposed early openings.
-    // Keep its existing outer bound until that coupling is independently qualified.
-    const bool independent_heat_clock = gas_a.n == 0;
+    // Coupled gas subcycling up to coupled_transport_interval_s (exact solid
+    // substeps inside heat_sweep_kernel, preserving the gas coupling window).
+    const bool coupled_heat_subcycle =
+        gas_a.n > 0 && thermal_mc && scenario.gas_model.coupled_transport_interval_s > thermal_step_limit * (1. + 1e-12);
+    const bool independent_heat_clock = gas_a.n == 0 || coupled_heat_subcycle;
     local_heat_transport = thermal_mc ||
         (independent_heat_clock && curved_heat_transport && cap > thermal_step_limit * (1. + 1e-12));
     if (local_heat_transport) initialize_heat_colors();

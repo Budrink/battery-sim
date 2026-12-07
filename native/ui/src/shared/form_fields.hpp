@@ -7,6 +7,8 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include <string_view>
+#include <map>
 #include <cstdarg>
 
 namespace battery::ui::form {
@@ -95,29 +97,55 @@ inline void integer(J& object, const char* key, const char* label) {
     }
     ImGui::PopID();
 }
+inline bool contains_ci(std::string_view haystack, std::string_view needle) {
+    if (needle.empty()) return true;
+    auto lower = [](unsigned char c) { return (c >= 'A' && c <= 'Z') ? char(c + ('a' - 'A')) : char(c); };
+    if (needle.size() > haystack.size()) return false;
+    for (std::size_t i = 0; i + needle.size() <= haystack.size(); ++i) {
+        bool match = true;
+        for (std::size_t j = 0; j < needle.size(); ++j)
+            if (lower(static_cast<unsigned char>(haystack[i + j])) != lower(static_cast<unsigned char>(needle[j]))) {
+                match = false;
+                break;
+            }
+        if (match) return true;
+    }
+    return false;
+}
 inline void vector(J& object, const char* key, const char* label, double scale = 1., bool integral = false) {
     if (!object.contains(key) || !object.at(key).is_array())
         return;
+    const auto n = object.at(key).size();
+    if (n == 0) return;
     ImGui::PushID(key);
     caption(label, key);
-    for (std::size_t i = 0; i < object.at(key).size(); ++i) {
-        ImGui::PushID(int(i));
-        ImGui::TextUnformatted(i == 0 ? "X" : i == 1 ? "Y" : i == 2 ? "Z" : "W");
-        ImGui::SetNextItemWidth(-1);
-        if (integral) {
-            int v = object[key][i].get<int>();
-            if (ImGui::InputInt("##value", &v)) {
-                changed(key);
-                object[key][i] = v;
+    const int cols = static_cast<int>(std::min<std::size_t>(n, 4));
+    if (ImGui::BeginTable("##vec", cols, ImGuiTableFlags_SizingStretchSame)) {
+        ImGui::TableNextRow();
+        static const char* axis_names[] = {"X", "Y", "Z", "W"};
+        for (std::size_t i = 0; i < n; ++i) {
+            ImGui::TableSetColumnIndex(static_cast<int>(i % cols));
+            ImGui::PushID(int(i));
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("%s", i < 4 ? axis_names[i] : "#");
+            ImGui::SameLine(0.f, 4.f);
+            ImGui::SetNextItemWidth(-1);
+            if (integral) {
+                int v = object[key][i].get<int>();
+                if (ImGui::InputInt("##value", &v, 0, 0)) {
+                    changed(key);
+                    object[key][i] = v;
+                }
+            } else {
+                double v = object[key][i].get<double>() * scale;
+                if (ImGui::InputDouble("##value", &v, 0, 0, "%.8g") && std::isfinite(v)) {
+                    changed(key);
+                    object[key][i] = v / scale;
+                }
             }
-        } else {
-            double v = object[key][i].get<double>() * scale;
-            if (ImGui::InputDouble("##value", &v, 0, 0, "%.8g") && std::isfinite(v)) {
-                changed(key);
-                object[key][i] = v / scale;
-            }
+            ImGui::PopID();
         }
-        ImGui::PopID();
+        ImGui::EndTable();
     }
     ImGui::PopID();
 }
@@ -133,16 +161,31 @@ inline J* record(const char* label, J& records, const char* id_key = "id") {
     int selected = std::clamp(storage->GetInt(id, 0), 0, int(records.size()) - 1);
     auto name = [&](int i) { return records[i].value(id_key, std::string("Item ") + std::to_string(i + 1)); };
     ImGui::TextWrapped("%s (%d)", label, int(records.size()));
+    static std::map<ImGuiID, std::string> filters;
+    std::string& filter = filters[id];
+    if (records.size() > 8) {
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint((std::string("##filter_") + label).c_str(), "Filter by name...", &filter);
+    } else if (!filter.empty()) {
+        filter.clear();
+    }
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo((std::string("##") + label).c_str(), name(selected).c_str())) {
+        int shown = 0;
         for (int i = 0; i < int(records.size()); ++i) {
+            const auto item_name = name(i);
+            if (!filter.empty() && !contains_ci(item_name, filter))
+                continue;
+            ++shown;
             ImGui::PushID(i);
-            if (ImGui::Selectable(name(i).c_str(), i == selected)) {
+            if (ImGui::Selectable(item_name.c_str(), i == selected)) {
                 selected = i;
                 storage->SetInt(id, i);
             }
             ImGui::PopID();
         }
+        if (shown == 0)
+            ImGui::TextDisabled("No matches for '%s'", filter.c_str());
         ImGui::EndCombo();
     }
     return &records[selected];

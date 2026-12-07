@@ -100,7 +100,15 @@
             "opening_pressure_pa": 10000,
             "strength_reference_k": 300,
             "strength_temperature_scale_k": 300,
-            "discharge_coefficient": 0.7
+            "discharge_coefficient": 0.7,
+            "damage_opening": {
+              "mode": "deterministic_aperture",
+              "area_rate_per_s": 5.0,
+              "pressure_exponent": 1.0,
+              "max_damage_step": 0.005,
+              "fracture_energy_j_per_m2": 500.0,
+              "whole_plate": true
+            }
           }
         }
       ]
@@ -159,7 +167,18 @@
     "gas_network": {
       "transport": "split_local_equilibrium",
       "mass_backend": "cuda_network",
+      "network_integrator": "averaged",
+      "mixing_integrator": "implicit_surfaces",
+      "coupled_transport_interval_s": 0.025,
       "coupled_gas_films": true,
+      "vapor_fuel_heat_j_kg": 3500000.0,
+      "combustion": {
+        "reaction_rate_per_s": 4.87,
+        "reaction_reference_k": 600.0,
+        "reaction_activation_j_per_mol": 108593.0,
+        "oxidizer_heat_j_per_kg": 18000000.0,
+        "ignition_temperature_k": 0.0
+      },
       "reference_temperature_k": 300,
       "cv_j_per_kg_k": 1000,
       "specific_r_j_per_kg_k": 287,
@@ -236,7 +255,7 @@
   "numerics": {
     "simulation": {
       "duration_s": 300,
-      "max_dt_s": 0.02,
+      "max_dt_s": 0.2,
       "minimum_dt_s": 0.005,
       "output_interval_s": 0.5,
       "stability_factor": 0.4

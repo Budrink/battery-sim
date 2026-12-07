@@ -39,7 +39,7 @@ Vec3 anchor(const GasVisualRegion& g) {
                 }
             }
     if (distance == 1e30)
-        throw std::runtime_error("No visible free gas support");
+        return g.center;
     return best;
 }
 float hash(unsigned n) {

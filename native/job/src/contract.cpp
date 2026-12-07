@@ -19,23 +19,57 @@ void fields(const json& value, std::initializer_list<const char*> allowed) {
     }
 }
 double number(const json& value, const char* key, double fallback, bool allow_zero) {
-    const double result = value.value(key, fallback);
+    if (!value.contains(key))
+        return fallback;
+    if (!value.at(key).is_number())
+        throw std::invalid_argument(std::string("Invalid ") + key);
+    const double result = value.at(key).get<double>();
     if (!std::isfinite(result) || result < 0. || (!allow_zero && result == 0.))
         throw std::invalid_argument(std::string("Invalid ") + key);
     return result;
 }
-std::filesystem::path path(const json& value, const char* key, const std::filesystem::path& base) {
+std::uint64_t uinteger(const json& value, const char* key, std::uint64_t fallback) {
+    if (!value.contains(key))
+        return fallback;
+    if (!value.at(key).is_number_integer() || value.at(key).get<std::int64_t>() < 0)
+        throw std::invalid_argument(std::string(key) + " must be a nonnegative integer");
+    return value.at(key).get<std::uint64_t>();
+}
+bool boolean(const json& value, const char* key, bool fallback) {
+    if (!value.contains(key))
+        return fallback;
+    if (!value.at(key).is_boolean())
+        throw std::invalid_argument(std::string(key) + " must be a boolean");
+    return value.at(key).get<bool>();
+}
+std::filesystem::path confined_path(const json& value, const char* key, const std::filesystem::path& base) {
     const auto text = value.at(key).get<std::string>();
     if (text.empty() || text.find('\0') != std::string::npos)
         throw std::invalid_argument(std::string("Invalid path: ") + key);
-    return std::filesystem::absolute(base / text).lexically_normal();
+    const std::filesystem::path rel(text);
+    if (rel.is_absolute())
+        throw std::invalid_argument(std::string("Absolute paths are forbidden: ") + key);
+    for (const auto& part : rel) {
+        if (part == "..")
+            throw std::invalid_argument(std::string("Path traversal is forbidden: ") + key);
+    }
+    const auto base_abs = std::filesystem::weakly_canonical(std::filesystem::absolute(base));
+    const auto resolved = std::filesystem::weakly_canonical(base_abs / rel);
+    auto b_it = base_abs.begin();
+    auto r_it = resolved.begin();
+    for (; b_it != base_abs.end(); ++b_it, ++r_it) {
+        if (r_it == resolved.end() || *b_it != *r_it)
+            throw std::invalid_argument(std::string("Path escapes job directory: ") + key);
+    }
+    return resolved;
 }
 } // namespace
 
 Request parse_request(const json& value, const std::filesystem::path& base) {
     fields(value,
-           {"schema_version", "job_id", "attempt_id", "scenario_path", "run_configuration", "observations",
-            "progress_interval_wall_s", "checkpoint_interval_wall_s", "limits", "restart_from"});
+           {"schema_version", "job_id", "attempt_id", "mode", "scenario_path", "run_configuration",
+            "observations", "recording", "progress_interval_wall_s", "checkpoint_interval_wall_s",
+            "save_final_checkpoint", "limits", "restart_from", "lifecycle"});
     if (!value.at("schema_version").is_number_integer() || value.at("schema_version") != schema_version)
         throw std::invalid_argument("Unsupported job schema_version");
     Request r;
@@ -44,9 +78,20 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
     const std::regex id("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}");
     if (!std::regex_match(r.job_id, id) || !std::regex_match(r.attempt_id, id))
         throw std::invalid_argument("Invalid job_id or attempt_id");
-    r.scenario_path = path(value, "scenario_path", base);
-    if (value.contains("restart_from"))
-        r.restart_from = path(value, "restart_from", base);
+    if (value.contains("mode")) {
+        if (!value.at("mode").is_string())
+            throw std::invalid_argument("mode must be a string");
+        r.mode = value.at("mode").get<std::string>();
+    }
+    if (r.mode != "full_3d" && r.mode != "mixed_lifecycle_to_3d")
+        throw std::invalid_argument("Unsupported mode: " + r.mode);
+
+    r.scenario_path = confined_path(value, "scenario_path", base);
+    if (value.contains("restart_from")) {
+        if (r.mode != "full_3d")
+            throw std::invalid_argument("restart_from is only supported in full_3d mode");
+        r.restart_from = confined_path(value, "restart_from", base);
+    }
     const auto run = value.value("run_configuration", json::object());
     fields(run, {"environment_mesh_scale", "isothermal_batteries"});
     if (run.contains("environment_mesh_scale") &&
@@ -54,20 +99,53 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
          run.at("environment_mesh_scale") > 8))
         throw std::invalid_argument("environment_mesh_scale must be an integer in 1..8");
     r.run.environment_mesh_scale = run.value("environment_mesh_scale", 1);
-    r.run.isothermal_batteries = run.value("isothermal_batteries", false);
+    r.run.isothermal_batteries = boolean(run, "isothermal_batteries", false);
     validate_run_configuration(r.run);
+
     const auto obs = value.value("observations", json::object());
     fields(obs, {"interval_s"});
     r.observation_interval_s = number(obs, "interval_s", 1., false);
+
+    const auto rec = value.value("recording", json::object());
+    fields(rec, {"enabled", "interval_s"});
+    r.recording_enabled = boolean(rec, "enabled", false);
+    r.recording_interval_s = number(rec, "interval_s", r.observation_interval_s, false);
+
     r.progress_interval_wall_s = number(value, "progress_interval_wall_s", 1., false);
     r.checkpoint_interval_wall_s = number(value, "checkpoint_interval_wall_s", 0., true);
+    r.save_final_checkpoint = boolean(value, "save_final_checkpoint", false);
+
     const auto limits = value.value("limits", json::object());
-    fields(limits, {"wall_time_s", "max_steps"});
+    fields(limits, {"wall_time_s", "max_steps", "max_cells", "max_duration_s", "max_grid_voxels"});
     r.wall_time_limit_s = number(limits, "wall_time_s", 0., true);
-    if (limits.contains("max_steps")) {
-        if (!limits.at("max_steps").is_number_integer() || limits.at("max_steps") < 0)
-            throw std::invalid_argument("max_steps must be a nonnegative integer");
-        r.step_limit = limits.at("max_steps").get<std::uint64_t>();
+    r.step_limit = uinteger(limits, "max_steps", 0);
+    r.max_cells = uinteger(limits, "max_cells", 0);
+    r.max_duration_s = number(limits, "max_duration_s", 0., true);
+    r.max_grid_voxels = uinteger(limits, "max_grid_voxels", 0);
+
+    if (r.mode == "mixed_lifecycle_to_3d") {
+        if (!value.contains("lifecycle") || !value.at("lifecycle").is_object())
+            throw std::invalid_argument("mixed_lifecycle_to_3d requires a lifecycle object");
+        const auto& lc = value.at("lifecycle");
+        fields(lc, {"max_cycles", "charge_current_a", "discharge_current_a", "cycle_duration_s",
+                    "ambient_temperature_k", "heat_transfer_w_per_k", "runaway_window_s",
+                    "max_runaway_window_s", "relaxation_hold_s"});
+        r.lifecycle.max_cycles = uinteger(lc, "max_cycles", 0);
+        if (r.lifecycle.max_cycles == 0)
+            throw std::invalid_argument("lifecycle.max_cycles must be >= 1");
+        r.lifecycle.charge_current_a = number(lc, "charge_current_a", 0., true);
+        r.lifecycle.discharge_current_a = number(lc, "discharge_current_a", 0., true);
+        r.lifecycle.cycle_duration_s = number(lc, "cycle_duration_s", 3600., false);
+        r.lifecycle.ambient_temperature_k = number(lc, "ambient_temperature_k", 0., true);
+        r.lifecycle.heat_transfer_w_per_k = number(lc, "heat_transfer_w_per_k", 0., true);
+        r.lifecycle.runaway_window_s = number(lc, "runaway_window_s", 600., false);
+        r.lifecycle.max_runaway_window_s =
+            number(lc, "max_runaway_window_s", std::max(2400., r.lifecycle.runaway_window_s), false);
+        if (r.lifecycle.max_runaway_window_s < r.lifecycle.runaway_window_s)
+            throw std::invalid_argument("lifecycle.max_runaway_window_s must be >= runaway_window_s");
+        r.lifecycle.relaxation_hold_s = number(lc, "relaxation_hold_s", 30., false);
+    } else if (value.contains("lifecycle")) {
+        throw std::invalid_argument("lifecycle is only allowed in mixed_lifecycle_to_3d mode");
     }
     return r;
 }
@@ -76,16 +154,35 @@ json effective_request(const Request& r) {
     json result = {{"schema_version", schema_version},
                    {"job_id", r.job_id},
                    {"attempt_id", r.attempt_id},
+                   {"mode", r.mode},
                    {"scenario_path", r.scenario_path.string()},
                    {"run_configuration",
                     {{"environment_mesh_scale", r.run.environment_mesh_scale},
                      {"isothermal_batteries", r.run.isothermal_batteries}}},
                    {"observations", {{"interval_s", r.observation_interval_s}}},
+                   {"recording", {{"enabled", r.recording_enabled}, {"interval_s", r.recording_interval_s}}},
                    {"progress_interval_wall_s", r.progress_interval_wall_s},
                    {"checkpoint_interval_wall_s", r.checkpoint_interval_wall_s},
-                   {"limits", {{"wall_time_s", r.wall_time_limit_s}, {"max_steps", r.step_limit}}}};
+                   {"save_final_checkpoint", r.save_final_checkpoint},
+                   {"limits",
+                    {{"wall_time_s", r.wall_time_limit_s},
+                     {"max_steps", r.step_limit},
+                     {"max_cells", r.max_cells},
+                     {"max_duration_s", r.max_duration_s},
+                     {"max_grid_voxels", r.max_grid_voxels}}}};
     if (!r.restart_from.empty())
         result["restart_from"] = r.restart_from.string();
+    if (r.mode == "mixed_lifecycle_to_3d") {
+        result["lifecycle"] = {{"max_cycles", r.lifecycle.max_cycles},
+                               {"charge_current_a", r.lifecycle.charge_current_a},
+                               {"discharge_current_a", r.lifecycle.discharge_current_a},
+                               {"cycle_duration_s", r.lifecycle.cycle_duration_s},
+                               {"ambient_temperature_k", r.lifecycle.ambient_temperature_k},
+                               {"heat_transfer_w_per_k", r.lifecycle.heat_transfer_w_per_k},
+                               {"runaway_window_s", r.lifecycle.runaway_window_s},
+                               {"max_runaway_window_s", r.lifecycle.max_runaway_window_s},
+                               {"relaxation_hold_s", r.lifecycle.relaxation_hold_s}};
+    }
     return result;
 }
 std::string build_id() {

@@ -1,5 +1,8 @@
 #include "editor/views/editor_desktop.hpp"
 #include "editor/editor_internal.hpp"
+#include "battery_ui/initial_frame.hpp"
+#include "battery_native/contracts/experiment_contract.hpp"
+#include "battery_native/scenario_document.hpp"
 #include "battery_native/contracts/enclosure_openings.hpp"
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -7,6 +10,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <chrono>
+#include <thread>
+#include <limits>
 
 namespace battery::ui {
 struct ExperimentEditorTestAccess {
@@ -35,6 +40,18 @@ int main(int argc, char** argv) {
             editor.try_load(argv[1]);
             require(p.import_error.empty(), p.import_error);
             const auto original = p.document.draft;
+            {
+                const auto scenario = battery::scenario_from_json(battery::compile_experiment(original));
+                const auto mesh = battery::build_thermal_mesh(scenario);
+                const auto initial = battery::ui::initial_preview_frame(scenario, mesh);
+                battery::Simulation solver(scenario);
+                const auto reference = battery::capture_owned_visual_frame(solver);
+                require(initial.samples.size() == reference.samples.size() && initial.cells.size() == reference.cells.size(),
+                        "CPU preview geometry differs from CUDA initial state");
+                for (std::size_t i = 0; i < initial.samples.size(); ++i)
+                    require(std::abs(initial.samples[i][0] - reference.samples[i][0]) < .01f,
+                            "CPU preview temperature differs from CUDA initial state");
+            }
             editor.show();
             auto frame = [&] {
                 main.poll_events();
@@ -112,7 +129,8 @@ int main(int argc, char** argv) {
                         const std::string name = window->Name;
                         if (!window->Active || name.find("section content") == std::string::npos)
                             continue;
-                        require(window->DC.CursorMaxPos.x <= window->WorkRect.Max.x + 2.f,
+                        require(window->DC.CursorMaxPos.x <= window->WorkRect.Max.x + 2.f ||
+                                    (window->Flags & ImGuiWindowFlags_HorizontalScrollbar),
                                 std::string("Clipped section: ") + editor_sections[section].title +
                                     " width=" + std::to_string(size.x));
                     }
@@ -120,6 +138,38 @@ int main(int argc, char** argv) {
                             std::string("Viewing changed document: ") + editor_sections[section].title);
                 }
             }
+            // Expensive structural edits must not block the UI and must update only
+            // the snapshot they were started from.
+            editor.try_load((std::filesystem::path(argv[1]).parent_path() / "laboratory-current.json").string());
+            require(p.import_error.empty(), "Could not load edit-test fixture");
+            const auto edit_original = p.document.draft;
+            p.place_catalog_battery(std::numeric_limits<std::size_t>::max(), {0.05, 0., 0.});
+            const auto edit_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+            while (p.edit_job.valid() && std::chrono::steady_clock::now() < edit_deadline) {
+                frame();
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            require(!p.edit_job.valid(), "Background add did not finish");
+            require(p.document.draft.at("assembly").at("batteries").size() ==
+                        edit_original.at("assembly").at("batteries").size() + 1,
+                    std::string("Background add failed: ") + p.message);
+            p.document.replace(edit_original, "test reset");
+            p.document.commit_changes();
+            p.place_catalog_battery(std::numeric_limits<std::size_t>::max(), {0.08, 0., 0.});
+            p.document.field_changed("test duration");
+            p.document.draft["numerics"]["simulation"]["duration_s"] = 123.;
+            p.document.commit_changes();
+            const auto stale_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+            while (p.edit_job.valid() && std::chrono::steady_clock::now() < stale_deadline) {
+                frame();
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            require(!p.edit_job.valid() && p.document.draft["numerics"]["simulation"]["duration_s"] == 123. &&
+                        p.document.draft["assembly"]["batteries"].size() == edit_original["assembly"]["batteries"].size(),
+                    "Stale background edit overwrote newer changes");
+            p.document.replace(original, "test reset");
+            p.document.commit_changes();
+            p.selected = original.at("assembly").at("batteries").at(0).at("id").get<std::string>();
             // A shell field is committed even after leaving its section; no Apply.
             p.section = EditorSection::Shell;
             frame();

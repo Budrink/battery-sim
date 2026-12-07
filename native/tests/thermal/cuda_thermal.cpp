@@ -6,13 +6,13 @@
 using namespace battery;
 void require(bool b,const char* message) {if(!b)throw std::runtime_error(message);}
 Scenario fixture(int nx=2) {
-    Scenario s;s.name="CUDA numerical fixture";s.settings={0.5,0.001,0.1,0.2};
+    Scenario s;s.name="CUDA numerical fixture";s.settings={.duration_s=0.5,.max_dt_s=0.001,.output_interval_s=0.1,.stability_factor=0.2};
     CellConfig c;c.id="solid";c.dimensions_m={2,1,1};c.thermal_divisions={nx,1,1};
     c.heat_capacity_j_per_k=2;c.conductivity_w_per_m_k={1,1,1};c.initial_temperature_k=300;
     s.cells.push_back(c);return s;
 }
 double eigenmode_error(int n) {
-    auto s=fixture(n);s.settings={0.1,1,0.1,0.2};s.cells[0].dimensions_m={1,1,1};s.cells[0].heat_capacity_j_per_k=1;
+    auto s=fixture(n);s.settings={.duration_s=0.1,.max_dt_s=1,.output_interval_s=0.1,.stability_factor=0.2};s.cells[0].dimensions_m={1,1,1};s.cells[0].heat_capacity_j_per_k=1;
     for(int i=0;i<n;++i)s.cells[0].initial_temperature_field_k.push_back(300+10*std::cos(3.141592653589793*(i+0.5)/n));
     Simulation sim(s);sim.run_to_end();double error=0;
     for(int i=0;i<n;++i) {
@@ -40,7 +40,7 @@ int main() {try {
     require(e16<e8*0.4,"Mesh refinement converges toward analytical insulated-slab solution");
     std::cout<<"Slab RMS error: "<<e8<<" -> "<<e16<<" K\n";
 
-    auto hot=fixture(4);hot.settings={1,0.01,0.1,0.2};
+    auto hot=fixture(4);hot.settings={.duration_s=1,.max_dt_s=0.01,.output_interval_s=0.1,.stability_factor=0.2};
     hot.cells[0].runaway_energy_j=100;hot.cells[0].runaway_duration_s=0.2;
     hot.primary_failures={{0,"solid",0,0}};
     Simulation ignition(hot);ignition.runtime().runaway_power_scale=2;ignition.run_to_end();
@@ -58,7 +58,7 @@ int main() {try {
     require(cool.thermal_states().front().temperature_k>cool.thermal_states().back().temperature_k,"Cooling is applied at the surface, not uniformly");
     require(cool.boundary_energy_out_j()>0 && std::abs(cool.energy_balance_residual_j())<1e-8,"Boundary energy ledger");
 
-    auto ramp=fixture(1);ramp.settings={1,0.001,0.1,0.2};
+    auto ramp=fixture(1);ramp.settings={.duration_s=1,.max_dt_s=0.001,.output_interval_s=0.1,.stability_factor=0.2};
     ramp.cells[0].heat_capacity_j_per_k=1;ramp.cells[0].isothermal=true;
     ramp.ports.push_back({"face","solid",0,"cooling","+x",1,{1,0,0},{1,0,0}});
     AmbientBoundary measured{"measured","face",0,300,1};
@@ -92,14 +92,14 @@ int main() {try {
     require(std::abs(coupled.interfaces()[0].l0_m-0.001)<1e-12,"Destruction changes local l0");
     require(std::abs(coupled.energy_balance_residual_j())<1e-8,"Contact pair conservation");
 
-    auto changing=contact;changing.settings={5,5,5,0.2};
+    auto changing=contact;changing.settings={.duration_s=5,.max_dt_s=5,.output_interval_s=5,.stability_factor=0.2};
     changing.interfaces[0].law.damage_rate_at_onset_per_s=0;
     Simulation scaled(changing);scaled.runtime().interface_conductance_scale=0.01;scaled.step();
     double slow_bound=scaled.last_dt_s();scaled.runtime().interface_conductance_scale=1000;scaled.step();
     require(scaled.last_dt_s()<slow_bound*0.7,"Changing runtime G invalidates cached CFL bound");
     require(std::abs(scaled.energy_balance_residual_j())<1e-8,"Runtime scaling keeps conservation");
 
-    auto bulk=fixture();bulk.settings={1,1,1,0.2};bulk.cells[0].initial_temperature_field_k={400,300};
+    auto bulk=fixture();bulk.settings={.duration_s=1,.max_dt_s=1,.output_interval_s=1,.stability_factor=0.2};bulk.cells[0].initial_temperature_field_k={400,300};
     bulk.cells[0].has_bulk_connectivity=true;auto& law=bulk.cells[0].bulk_connectivity;
     law.kind=TransitionKind::FirstOrder;law.transition_temperature_k=340;
     law.l0_m=0.0005;law.l_high_m=0.001;law.activation_width_m=0.00001;

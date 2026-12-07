@@ -85,13 +85,13 @@
     "residue_cp": 800.0,
     "net_heat_j_per_kg": 540189.091037542,
     "full_charge_energy_j": 38880.0,
-    "degradation_rate_per_s": 5.831903200557795e-06,
+    "degradation_rate_per_s": 3.8009836701266504e-06,
     "degradation_reference_k": 390.15,
-    "degradation_activation_j_per_mol": 101125.20521549776,
-    "degradation_access_time_s": 1.5344492136561443,
-    "reaction_rate_per_s": 0.012624311602129843,
+    "degradation_activation_j_per_mol": 117836.58824791425,
+    "degradation_access_time_s": 0.39401138180553646,
+    "reaction_rate_per_s": 0.02431769789590454,
     "reaction_reference_k": 463.15,
-    "reaction_activation_j_per_mol": 149500.15465917214,
+    "reaction_activation_j_per_mol": 149658.2910320529,
     "charge_conversion_per_nominal_charge": 1.0,
     "charge_degradation_per_nominal_charge": 0.000887841,
     "precursor_yield": 0.9,
@@ -100,8 +100,8 @@
     "gas_yield": 0.24078159722222234,
     "gas_yield_max": 0.24078159722222234,
     "gas_yield_reference_k": 455.0,
-    "gas_yield_temperature_per_k": 0.1,
-    "gas_chemical_fraction": 0.34997974367501167,
+    "gas_yield_temperature_per_k": 0.10571187287510417,
+    "gas_chemical_fraction": 0.4160145815008816,
     "residue_conductivity": [
       1.0,
       1.0,
@@ -278,5 +278,19 @@
       "chemistry_component": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json",
       "fixture_component": "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json"
     }
+  },
+  "cuda_arc_160c_verification": {
+    "wall_s": 18.631,
+    "T_vent_c": 169.624678255586,
+    "T_at_48c_min": 198.56658063010008,
+    "stage4_s": 25.0,
+    "T_max_c": 650.4840909275516,
+    "cal_1yr_pct": 0.1624181292898541,
+    "net_incell_kj": 28.176454328802798,
+    "net_total_kj": 64.44453818490074,
+    "total_gas_vapor_g": 9.761100857263578,
+    "max_thermal_residual_j": 3.8598955143243074e-09,
+    "max_chemical_residual_j": 2.3283064365386963e-10,
+    "max_mass_residual_kg": 4.6629367034256575e-15
   }
 }

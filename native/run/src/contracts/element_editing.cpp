@@ -86,12 +86,24 @@ J delete_element(const J& input, const std::string& id) {
                    [&](const auto& v) { return owns_cell(v.value("cell_id", "")); });
     auto& circuit = a["electrical_circuit"];
     erase_matching(circuit, "branches", [&](const auto& v) { return owns_cell(v.value("cell_id", "")); });
-    std::set<std::string> used_nodes;
-    for (const auto& branch : circuit.at("branches")) {
-        used_nodes.insert(branch.at("from"));
-        used_nodes.insert(branch.at("to"));
+    const bool has_battery_branch = std::any_of(
+        circuit.at("branches").begin(), circuit.at("branches").end(),
+        [](const auto& b) { return b.value("kind", "") == "battery"; });
+    if (circuit.value("mode", "") == "solved_dc" && !has_battery_branch) {
+        // The deleted battery was the last wired cell in the DC network; clear orphaned sources.
+        circuit["mode"] = "unmapped_drives";
+        circuit["nodes"] = J::array();
+        circuit["branches"] = J::array();
+        circuit.erase("reference_node");
+        conditions["source_drives"] = J::array();
+    } else {
+        std::set<std::string> used_nodes;
+        for (const auto& branch : circuit.at("branches")) {
+            used_nodes.insert(branch.at("from"));
+            used_nodes.insert(branch.at("to"));
+        }
+        erase_matching(circuit, "nodes", [&](const auto& node) { return !used_nodes.contains(node); });
     }
-    erase_matching(circuit, "nodes", [&](const auto& node) { return !used_nodes.contains(node); });
     // Keep experimental data, but invalidate an observation's deleted object mapping.
     for (auto& m : e["measurements"])
         if (owns_cell(m.at("mapping").value("cell_id", ""))) {

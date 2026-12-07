@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
     try {
         if (argc < 3)throw std::runtime_error("SCENARIO END_S [--heat-paths] [--global-endpoint SYMBOLIC MAX_STAGES STRATA] [--global-accuracy FACTOR]");
         bool heat_paths=false;std::string snapshot_directory,checkpoint_directory,resume_checkpoint,contract_bytes;
-        unsigned cold_batch_steps=16;
+        unsigned cold_batch_steps=64;
         std::vector<double> snapshot_times{0.,100.,1650.,1755.,1765.,1775.,1790.,1830.,1950.,2100.,2140.,2200.};
         std::size_t next_snapshot=0;
         auto s = load_run(argv[1], {}); // same physical configuration as the GUI

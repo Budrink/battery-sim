@@ -25,6 +25,8 @@ class EditorDocument {
     const std::set<std::string>& changed_fields() const { return changed_fields_; }
     void undo();
     void redo();
+    bool can_undo() const { return !undo_.empty(); }
+    bool can_redo() const { return !redo_.empty(); }
     // Immutable revision reused by idle frames; clone only after a real edit.
     std::shared_ptr<const nlohmann::json> snapshot();
     std::uint64_t revision() const { return revision_; }

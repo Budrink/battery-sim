@@ -27,4 +27,5 @@ add_library(battery::core ALIAS battery_native_core)
 target_link_libraries(battery_native_core PUBLIC CUDA::cudart PRIVATE nlohmann_json::nlohmann_json)
 target_compile_options(battery_native_core PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>)
 target_compile_options(battery_native_core PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--default-stream=per-thread>)
+battery_sim_limit_cuda_sources(battery_native_core)
 

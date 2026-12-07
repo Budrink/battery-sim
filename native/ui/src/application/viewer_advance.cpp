@@ -61,6 +61,11 @@ void ViewerSession::advance_replay(double elapsed_wall_s) {
         playback.paused = true;
 }
 void ViewerSession::advance_live(double elapsed_wall_s, double wall_budget_ms) {
+    const double budget_ms =
+        wall_budget_ms >= 0. ? wall_budget_ms
+        : playback.compute_priority == ComputePriority::MaxSpeed ? 80.
+        : playback.compute_priority == ComputePriority::Fast     ? 32.
+                                                                 : 12.;
     const auto begin = Clock::now();
     const auto steps = simulation_->step_count();
     const auto event_count = simulation_->events().size();
@@ -70,9 +75,9 @@ void ViewerSession::advance_live(double elapsed_wall_s, double wall_budget_ms) {
         do {
             // Exact per-event pause keeps the single-step diagnostic path.
             // Normal playback publishes a small GPU batch, not every substep.
-            const double ms_per_step = timing_.steps ? 1000.*timing_.solver_s/timing_.steps : wall_budget_ms;
+            const double ms_per_step = timing_.steps ? 1000.*timing_.solver_s/timing_.steps : budget_ms;
             const unsigned batch_steps = static_cast<unsigned>(std::clamp(
-                wall_budget_ms/std::max(.1, ms_per_step), 1., 8.));
+                budget_ms/std::max(.1, ms_per_step), 1., 32.));
             const bool progressed = playback.auto_pause == AutoPause::Never
                 ? simulation_->advance_batch(batch_steps) : simulation_->step();
             if (!progressed) {
@@ -90,7 +95,7 @@ void ViewerSession::advance_live(double elapsed_wall_s, double wall_budget_ms) {
                 all_spent_paused_ = true;
             }
         } while (!playback.paused &&
-                 std::chrono::duration<double, std::milli>(Clock::now() - begin).count() < wall_budget_ms);
+                 std::chrono::duration<double, std::milli>(Clock::now() - begin).count() < budget_ms);
     } catch (const std::exception& e) {
         error_ = e.what();
         playback.paused = true;

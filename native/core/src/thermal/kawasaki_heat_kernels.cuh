@@ -122,16 +122,17 @@ struct HeatSweep {
     double speed;
     int substeps, substep;
     bool stochastic;
+    double thermal_step_limit;
 };
-__device__ void heat_sweep_pair(const HeatSweep& s, int j, int pass) {
+__device__ void heat_sweep_pair(const HeatSweep& s, int j, int pass, int substeps, int substep) {
     heat_pair(s.ids[j], s.links, s.endpoints, s.node_ids, s.volumes, s.materials, s.state, s.edges, s.step,
-              s.time, s.profile_offsets, s.profile_points, s.seed, s.sequence, pass, s.speed, s.substeps,
-              s.substep, s.stochastic);
+              s.time, s.profile_offsets, s.profile_points, s.seed, s.sequence, pass, s.speed, substeps,
+              substep, s.stochastic);
 }
 __global__ void heat_color_kernel(HeatSweep s, int begin, int end, int pass) {
     const int j = begin + blockIdx.x * blockDim.x + threadIdx.x;
     if (j < end)
-        heat_sweep_pair(s, j, pass);
+        heat_sweep_pair(s, j, pass, s.substeps, s.substep);
 }
 __device__ void refresh_heat_nodes(const HeatSweep& s, int tid, int stride) {
     for (int n = tid; n < s.node_count; n += stride)
@@ -145,34 +146,41 @@ __global__ void heat_sweep_kernel(const __grid_constant__ HeatSweep s) {
     const auto grid = cooperative_groups::this_grid();
     const int tid = blockIdx.x * blockDim.x + threadIdx.x;
     const int stride = blockDim.x * gridDim.x;
-    for (int pass = 0; pass < 2; ++pass)
-        for (int k = 0; k < s.colors;) {
-            const int color = pass ? s.colors - 1 - k : k;
-            // Small consecutive matchings need only one block. Preserve the
-            // exact color/pair order, but don't wake the entire grid at every
-            // mostly-empty matching (case/heater hubs create long tails).
-            if (s.offsets[color + 1] - s.offsets[color] <= int(blockDim.x)) {
-                int end = k + 1;
-                while (end < s.colors) {
-                    const int c = pass ? s.colors - 1 - end : end;
-                    if (s.offsets[c + 1] - s.offsets[c] > int(blockDim.x)) break;
-                    ++end;
-                }
-                if (blockIdx.x == 0)
-                    for (int at = k; at < end; ++at) {
-                        const int c = pass ? s.colors - 1 - at : at;
-                        const int j = s.offsets[c] + threadIdx.x;
-                        if (j < s.offsets[c + 1]) heat_sweep_pair(s, j, pass);
-                        __syncthreads();
+    const int total_substeps = s.thermal_step_limit > 0.
+        ? max(1, int(ceil(*s.step / s.thermal_step_limit)))
+        : s.substeps;
+    const int start_substep = s.thermal_step_limit > 0. ? 0 : s.substep;
+    const int end_substep = s.thermal_step_limit > 0. ? total_substeps : s.substep + 1;
+    for (int sub = start_substep; sub < end_substep; ++sub) {
+        for (int pass = 0; pass < 2; ++pass)
+            for (int k = 0; k < s.colors;) {
+                const int color = pass ? s.colors - 1 - k : k;
+                // Small consecutive matchings need only one block. Preserve the
+                // exact color/pair order, but don't wake the entire grid at every
+                // mostly-empty matching (case/heater hubs create long tails).
+                if (s.offsets[color + 1] - s.offsets[color] <= int(blockDim.x)) {
+                    int end = k + 1;
+                    while (end < s.colors) {
+                        const int c = pass ? s.colors - 1 - end : end;
+                        if (s.offsets[c + 1] - s.offsets[c] > int(blockDim.x)) break;
+                        ++end;
                     }
+                    if (blockIdx.x == 0)
+                        for (int at = k; at < end; ++at) {
+                            const int c = pass ? s.colors - 1 - at : at;
+                            const int j = s.offsets[c] + threadIdx.x;
+                            if (j < s.offsets[c + 1]) heat_sweep_pair(s, j, pass, total_substeps, sub);
+                            __syncthreads();
+                        }
+                    grid.sync();
+                    k = end;
+                    continue;
+                }
+                for (int j = s.offsets[color] + tid; j < s.offsets[color + 1]; j += stride)
+                    heat_sweep_pair(s, j, pass, total_substeps, sub);
                 grid.sync();
-                k = end;
-                continue;
+                ++k;
             }
-            for (int j = s.offsets[color] + tid; j < s.offsets[color + 1]; j += stride)
-                heat_sweep_pair(s, j, pass);
-            grid.sync();
-            ++k;
-        }
+    }
     refresh_heat_nodes(s, tid, stride);
 }

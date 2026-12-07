@@ -329,32 +329,34 @@ def build_presets() -> list[dict]:
     ncr_q_nom_coul = 3.25 * 3600.0
     ncr_elec_v3 = copy.deepcopy(cat7_laws["panasonic-ncr18650b"]["electrical"])
     ncr_elec_v3["charge_acceptance_fraction"] = 0.0
+    ncr_runaway_rel = "examples/battery-models/panasonic-ncr18650b-runaway-chemistry-v1.json"
+    ncr_runaway = load_json(ncr_runaway_rel)
     entries.append({
         "label": "Panasonic NCR18650B (18650, 3.25 Ah NCA)",
         "chemistry_family": "NCA/C",
         "nominal_capacity_ah": 3.25,
         "nominal_voltage_v": round(ncr_ocv, 3),
-        "qualification_summary": "Candidate (1-RC + Peltier + R(SOC)/R(T) on 3D CUDA): 15..45 C RTP 1-RC (0.84 K fit / 0.79 K check RMSE) + L03/L214/L217 aging; abuse proxy.",
+        "qualification_summary": (
+            "Candidate (unified 3D CUDA 1-RC+Peltier+R(SOC)/R(T) + single-cell CUDA runaway): "
+            "0.79 K electro-thermal RMSE + NREL 62.1 kJ / UL FSRI T_vent 135 C, T_runaway 203.5 C, T_max 765 C."
+        ),
         "model": {
             "format": "battery-sim.battery",
             "version": 1,
             "id": "panasonic-ncr18650b",
-            "revision": "preset-v3",
+            "revision": "preset-v4",
             "provenance": {
                 "status": "mixed",
                 "notes": (
-                    "Panasonic NCR18650B 18650 preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, "
-                    "15..45 C RTP multi-temperature table, reversible Peltier entropy, and low-SOC impedance response). "
-                    "Fresh VVirtual RTP25 2-RC impedance is reduced to an optimal DC-preserving 1-RC law "
-                    "(R_tot = 87.92 mOhm, R0_eff = 46.98 mOhm, R1_eff = 40.94 mOhm, alpha = 0.465656, tau = 77.01 s) "
-                    "coupled with RTP15/25/35/45 temperature scaling, 5-knot Peltier dU_oc/dT(SOC), and monotone low-SOC "
-                    "impedance rise fitted strictly on unsealed cell 2_009, cutting 3D CUDA shell RMSE from 4.15 K (v1) "
-                    "and 2.69 K (v2) down to 0.79 K on held-out cell 2_010 (0.84 K on 2_009 fit) with physical 500 W/(m^2 K) "
-                    "contents-can contact and 1.0x radial conductivity. Fixed-protocol capacity aging validated separately on L03/L214/L217. "
-                    "0.2 mm steel casing, high-temperature R1/R2 kinetics, volatile inventory and top vent rupture are "
-                    "disclosed engineering/FSRI proxy priors, not measured NCR18650B abuse calorimetry."
+                    "Panasonic NCR18650B 18650 unified preset (candidate, preset-v4: 3D-CUDA-verified 1-RC relaxation, "
+                    "15..45 C RTP multi-temperature table, reversible Peltier entropy, low-SOC impedance response, AND "
+                    "single-cell native CUDA runaway chemistry). Electro-thermal: 0.79 K held-out RMSE (2_010) with "
+                    "C = 59.08 J/K, 500 W/(m^2 K) shell contact, 0.2 mm steel can. Runaway chemistry calibrated directly "
+                    "on native CUDA against NREL BFD v2 Panasonic 18650-BE (Run050 fit 62.13 vs 62.36 kJ; Run051 holdout "
+                    "58.41 kJ, 6.4%) and UL FSRI Table 2 (T_vent 135.4 vs 130 C, T_runaway 203.5 vs 204 C, T_shell_max "
+                    "765.4 C, gas+vapor 8.08 g, cal fade 1.06%/yr). Fixed-protocol aging validated on L03/L214/L217."
                 ),
-                "sources": cat7_sources(ncr_elec_rel, ncr_shell_rel, ncr_aging_rel),
+                "sources": cat7_sources(ncr_elec_rel, ncr_shell_rel, ncr_aging_rel, ncr_runaway_rel),
             },
             "geometry": {"kind": "cylinder", "dimensions_m": ncr_dims},
             "contents": {
@@ -363,11 +365,11 @@ def build_presets() -> list[dict]:
                     "heat_capacity_j_per_k": ncr_c_jk,
                     "conductivity_w_per_m_k": [ncr_k, ncr_k, 10.0 * ncr_k],
                 },
-                "conversion": proxy_abuse_conversion(fsri_preset, ncr_vol, ncr_c_jk, ncr_q_nom_coul * ncr_ocv),
+                "conversion": copy.deepcopy(ncr_runaway["conversion"]),
                 "electrical": ncr_elec_v3,
             },
             "shell": steel_cylinder_shell(fsri_preset, 0.0002, 7850.0, 500.0, 15.0, 500.0),
-            "vents": top_vent_law(fsri_preset, math.pi * ncr_dims[0] ** 2, 1200000.0, 0.001),
+            "vents": [copy.deepcopy(ncr_runaway["vent"])],
         },
     })
 
@@ -755,6 +757,65 @@ def build_presets() -> list[dict]:
         "nominal_voltage_v": 3.65,
         "qualification_summary": "User-selected 30-cell self-heating runaway reference (059) with ISC + R1/R2 kinetics.",
         "model": fsri059,
+    })
+
+    # 10. Kwak INR21700-50E (21700 NCA canister-TR r9 candidate, 30T electro-thermal scaffold)
+    kwak_chem_rel = "examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json"
+    kwak_fix_rel = "examples/battery-models/kwak-inr21700-50e-canister-fixture-v1.json"
+    kwak_chem = load_json(kwak_chem_rel)
+    kwak_fix = load_json(kwak_fix_rel)
+    s30t_entry = next(e for e in entries if e["model"]["id"] == "samsung-inr21700-30t")["model"]
+    kwak_geom = copy.deepcopy(s30t_entry["geometry"])
+    kwak_r = float(kwak_geom["dimensions_m"][0])
+    kwak_shell = copy.deepcopy(s30t_entry["shell"])
+    kwak_shell["material_id"] = "kwak-50e-steel-can"
+    kwak_shell["thickness_m"] = 0.0002
+    kwak_shell["density_kg_m3"] = 7850.0
+    kwak_shell["specific_heat_j_kg_k"] = 500.0
+    kwak_shell["contents_contact_h"] = 550.0
+    kwak_p_open = float(kwak_fix["fitted"]["opening_pressure_pa"])
+    kwak_vents = top_vent_law(fsri_preset, math.pi * kwak_r * kwak_r, kwak_p_open, 0.0012)
+    kwak_vents[0]["channel"]["damage_opening"]["valve"]["pressure_factor"] = 1.0
+    s30t_rel = "examples/contracts/batteries/samsung-inr21700-30t.json"
+    s30t_sha = hashlib.sha256((json.dumps(s30t_entry, indent=2, allow_nan=False) + "\n").encode()).hexdigest()
+    entries.append({
+        "label": "Kwak INR21700-50E (21700, NCA canister-TR r9)",
+        "chemistry_family": "NCA/SCN+Gr",
+        "nominal_capacity_ah": 5.0,
+        "nominal_voltage_v": 3.6,
+        "qualification_summary": (
+            "Candidate (native CUDA 21700 canister-TR): Fresh B1 Tmax 1.6%, B2 dt 0.6% on CUDA; "
+            "B2 Tmax/Pmax/Tvent & aged C1/C2 valve mechanics open; 30T electro-thermal scaffold."
+        ),
+        "model": {
+            "format": "battery-sim.battery",
+            "version": 1,
+            "id": "kwak-inr21700-50e",
+            "revision": "preset-v1-r9",
+            "provenance": {
+                "status": "mixed",
+                "notes": (
+                    "Samsung INR21700-50E canister-TR candidate: electro-thermal scaffold from 30T preset; "
+                    "R1\u2192\u03c6\u2192R2 conversion from kwak-50e-runaway-chemistry-20261123-r9 "
+                    "(relative \u22643% B2/B1/C2/C1); valve opening from canister fixture. "
+                    "Fixture aging Fresh/C2/C1 is instance state, not material."
+                ),
+                "sources": [
+                    f"{s30t_rel}#sha256={s30t_sha}",
+                    f"{kwak_chem_rel}#sha256={sha256(kwak_chem_rel)}",
+                    f"{kwak_fix_rel}#sha256={sha256(kwak_fix_rel)}",
+                ],
+            },
+            "geometry": kwak_geom,
+            "contents": {
+                "material_id": "kwak-inr21700-50e-nca",
+                "thermal": copy.deepcopy(s30t_entry["contents"]["thermal"]),
+                "conversion": copy.deepcopy(kwak_chem["conversion"]),
+                "electrical": copy.deepcopy(s30t_entry["contents"]["electrical"]),
+            },
+            "shell": kwak_shell,
+            "vents": kwak_vents,
+        },
     })
 
     return entries

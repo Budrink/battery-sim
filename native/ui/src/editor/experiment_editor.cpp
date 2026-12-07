@@ -26,6 +26,8 @@ ExperimentEditor::ExperimentEditor() : impl_(std::make_unique<Impl>()) {
     impl_->visual.show_gas = false;
     impl_->visual.show_combustion = false; // initial-state editor, not a running reactor
     impl_->visual.battery_surface_opacity = .65f;
+    impl_->visual.show_gas = false;
+    impl_->visual.show_enclosure = true;
 }
 ExperimentEditor::~ExperimentEditor() = default;
 void ExperimentEditor::select_object(const std::string& id) {

@@ -43,13 +43,24 @@ __device__ double batch_select_step(DeviceBatchState* s, double* dt, const doubl
 }
 __global__ void batch_select_before(DeviceBatchState* s, double* dt, const double* hard,
                                      double floor, const int* active, bool leading,
+                                     double heat_limit,
                                      cudaGraphConditionalHandle valid, cudaGraphConditionalHandle retry) {
     s->before = batch_select_step(s, dt, hard, floor);
-    s->fracture_steps = leading && active && *active ? max(1, int(ceil(s->before/.005))) : 1;
+    const int flags = active ? *active : 3;
+    const bool fracture_due = leading && (flags & 1);
+    const bool leading_needed = leading && (flags != 0);
+    s->fracture_steps = fracture_due ? max(1, int(ceil(s->before/.005))) : 1;
     s->interval = s->before/s->fracture_steps;
-    *dt = leading ? s->interval : s->before;
+    *dt = leading_needed ? s->interval : s->before;
     // The second limit proposal has the accepted first cap, as in the host path.
     s->cap = s->before;
+    if (!s->error && !leading_needed) {
+        s->duration = s->before;
+        if (s->before > heat_limit*(1.+1e-12)) s->error = 7;
+        cudaGraphSetConditional(valid, 0);
+        cudaGraphSetConditional(retry, 0);
+        return;
+    }
     cudaGraphSetConditional(valid, !s->error);
     if (s->error) cudaGraphSetConditional(retry, 0);
 }

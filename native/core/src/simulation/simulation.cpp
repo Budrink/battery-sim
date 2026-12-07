@@ -3,12 +3,64 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <array>
+#include <cstdlib>
+#include <mutex>
+#include <string>
+#include <vector>
+#include <cuda_runtime_api.h>
 
 namespace battery {
+namespace {
+// The CUDA adapter currently exposes its regional policy through environment
+// variables. Apply the selected policy uniformly at solver construction, then
+// restore the environment immediately. Explicit research overrides remain
+// untouched. Serialize our constructors while this compatibility bridge exists.
+std::unique_ptr<CudaSolver> make_gas_solver(const Scenario& s, const ThermalMesh& mesh) {
+    static std::mutex environment_mutex;
+    std::lock_guard lock(environment_mutex);
+    const std::array<std::pair<const char*, const char*>, 10> defaults{{
+        {"BATTERY_GAS_REGION_SIZE", "2"}, {"BATTERY_GAS_REGION_MECHANICAL_ONLY", "1"},
+        {"BATTERY_GAS_REGION_FINITE_STAGES", "1"}, {"BATTERY_GAS_REGION_MIXING", "deferred"},
+        {"BATTERY_GAS_REGION_ACCESS", "centre_paths"}, {"BATTERY_GAS_REGION_ADAPTIVE", "1"},
+        {"BATTERY_GAS_FREE_METHOD", "parcel"}, {"BATTERY_GAS_FREE_SWEEPS", "1"},
+        {"BATTERY_GAS_FREE_EXPOSURE_S", "0.0005"}, {"BATTERY_GAS_FREE_QUIET", "1"}
+    }};
+    const bool research_override = std::any_of(defaults.begin(), defaults.end(),
+        [](const auto& entry) { return std::getenv(entry.first) != nullptr; });
+    const auto& g = s.gas_model;
+    const bool common = !s.gas_compartments.empty() && g.cuda_network_transport &&
+        g.colored_kawasaki_transport && g.kawasaki_max_transport_sweeps == 1 &&
+        !g.directional_inertia && !g.global_endpoint_max_stages && !research_override;
+    struct Restore {
+        std::vector<const char*> added;
+        ~Restore() { for (const char* key : added) unsetenv(key); }
+        void set(const char* key, const char* value) {
+            if (!std::getenv(key)) {
+                if (setenv(key, value, 0) != 0) throw std::runtime_error("Cannot configure common gas policy");
+                added.push_back(key);
+            }
+        }
+    } restore;
+    if (common) {
+        for (const auto& [key, value] : defaults) restore.set(key, value);
+        if (!std::getenv("BATTERY_GAS_CUDA_BLOCKS") && !std::getenv("BATTERY_GAS_CUDA_THREADS")) {
+            int device = 0, multiprocessors = 0;
+            if (cudaGetDevice(&device) != cudaSuccess ||
+                cudaDeviceGetAttribute(&multiprocessors, cudaDevAttrMultiProcessorCount, device) != cudaSuccess)
+                throw std::runtime_error("Cannot determine CUDA launch capacity");
+            const auto blocks = std::to_string(std::max(1, std::min(32, multiprocessors)));
+            restore.set("BATTERY_GAS_CUDA_BLOCKS", blocks.c_str());
+            restore.set("BATTERY_GAS_CUDA_THREADS", "64");
+        }
+    }
+    return std::make_unique<CudaSolver>(s, mesh);
+}
+} // namespace
 // Host orchestration only. Thermal evolution and macro reductions are CUDA kernels.
 Simulation::Simulation(Scenario scenario)
     : scenario_(std::move(scenario)), mesh_(build_thermal_mesh(scenario_)),
-      gpu_(std::make_unique<CudaSolver>(scenario_, mesh_)) {
+      gpu_(make_gas_solver(scenario_, mesh_)) {
     runtime_.max_dt_s = scenario_.settings.max_dt_s;
     runtime_.modules = scenario_.settings.modules;
     reset();

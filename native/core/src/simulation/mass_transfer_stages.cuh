@@ -19,11 +19,13 @@ bool CudaSolver::Impl::prepare_fracture_candidate(double time, double& cap, doub
     apply_step_floor(cap);
     fracture_substeps = 1;
     if (prefix_solid) {
+        if (fracture_active && cuda_gas && selected_step.fracture_active == 0)
+            return true;
         const double before = selected_step.duration;
         if (fracture_active && cuda_gas) {
             // Subcycle feedback only if an actual rupture event is due, not
             // for mere overpressure while the stochastic clocks are waiting.
-            if (selected_step.fracture_active) fracture_substeps = std::max(1, int(std::ceil(before / .005)));
+            if (selected_step.fracture_active & 1) fracture_substeps = std::max(1, int(std::ceil(before / .005)));
         }
         const double mechanics_dt = before / fracture_substeps;
         if (fracture_substeps > 1) set_step_controls<<<1, 1>>>(dt.p, nullptr, mechanics_dt);

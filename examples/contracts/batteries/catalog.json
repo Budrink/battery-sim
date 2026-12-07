@@ -17,11 +17,11 @@
       "nominal_voltage_v": 3.729,
       "qualification_summary": "Candidate (unified lifecycle v4 + runaway chemistry layer + 3D CUDA 1-RC + Peltier): HWS-ARC Stage4 ~28.5 s / ~616 C + NREL 64.4 kJ + 0.30 K electro-thermal.",
       "path": "examples/contracts/batteries/lg-inr18650hg2.json",
-      "sha256": "ccb26c7af6763b1ddab2e2f6f8494389ed9dd133a91f6d50e6d8f884168e5961"
+      "sha256": "5ac44f8ef2ee0e0134631de8383521bbd2b5a1b4e77cb29249128eb632ca1a3f"
     },
     {
       "id": "panasonic-ncr18650b",
-      "revision": "preset-v3",
+      "revision": "preset-v4",
       "label": "Panasonic NCR18650B (18650, 3.25 Ah NCA)",
       "chemistry_family": "NCA/C",
       "geometry_kind": "cylinder",
@@ -31,9 +31,9 @@
       ],
       "nominal_capacity_ah": 3.25,
       "nominal_voltage_v": 3.69,
-      "qualification_summary": "Candidate (1-RC + Peltier + R(SOC)/R(T) on 3D CUDA): 15..45 C RTP 1-RC (0.84 K fit / 0.79 K check RMSE) + L03/L214/L217 aging; abuse proxy.",
+      "qualification_summary": "Candidate (unified 3D CUDA 1-RC+Peltier+R(SOC)/R(T) + single-cell CUDA runaway): 0.79 K electro-thermal RMSE + NREL 62.1 kJ / UL FSRI T_vent 135 C, T_runaway 203.5 C, T_max 765 C.",
       "path": "examples/contracts/batteries/panasonic-ncr18650b.json",
-      "sha256": "9f935f7175830214a6a95e8fa89e8041ae3b8166674ba378bab49e509a37a435"
+      "sha256": "f8be7c6b983ea31f064bae1a88f035c1ffdf0962d2606c2009d9960d541c8a5f"
     },
     {
       "id": "panasonic-ncr18650pf",
@@ -149,6 +149,22 @@
       "qualification_summary": "User-selected 30-cell self-heating runaway reference (059) with ISC + R1/R2 kinetics.",
       "path": "examples/contracts/batteries/fsri30-18650-selfheat059.json",
       "sha256": "75e1ea047dfefe3a09df6ffef3948b883f20d7418585585c7c62ba76b11145fb"
+    },
+    {
+      "id": "kwak-inr21700-50e",
+      "revision": "preset-v1-r9",
+      "label": "Kwak INR21700-50E (21700, NCA canister-TR r9)",
+      "chemistry_family": "NCA/SCN+Gr",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.0103,
+        0.06960000000000001
+      ],
+      "nominal_capacity_ah": 5.0,
+      "nominal_voltage_v": 3.6,
+      "qualification_summary": "Candidate (native CUDA 21700 canister-TR): Fresh B1 Tmax 1.6%, B2 dt 0.6% on CUDA; B2 Tmax/Pmax/Tvent & aged C1/C2 valve mechanics open; 30T electro-thermal scaffold.",
+      "path": "examples/contracts/batteries/kwak-inr21700-50e.json",
+      "sha256": "e06f2b6cc799c2007c52dc772b1d2f44a002c763fa89a925a81b6bf27a3b1caa"
     }
   ]
 }

@@ -62,6 +62,8 @@ class SceneRenderer {
     // Wall-only picking returns a world-space point on the actual hit surface.
     int pick_case_surface(float x_px, float y_px, int width, int height, const Scenario&, const OrbitCamera&,
                           const VisualGeometry&, Vec3& world_point) const;
+    bool pick_horizontal_plane(float x_px, float y_px, int width, int height, const Scenario&,
+                               const OrbitCamera&, double z_m, Vec3& world_point) const;
     unsigned int render(int width, int height, const Scenario&, const ThermalMesh&, const VisualFrame&,
                         const VisualGeometry&, const OrbitCamera&, const VisualSettings&, int selected_cell,
                         const std::vector<int>& probes = {}, double animation_time_s = -1);

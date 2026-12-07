@@ -69,13 +69,18 @@ void ExperimentEditor::Impl::commit_panel_edits() {
            J{shape_owner, shape_kind, shape_dimensions_mm[0], shape_dimensions_mm[1], shape_dimensions_mm[2]},
            [&] {
                std::vector<double> dimensions;
-               if (shape_kind)
+               const char* kind = "prismatic";
+               if (shape_kind == 1) {
+                   kind = "cylinder";
                    dimensions = {shape_dimensions_mm[0] * .0005, shape_dimensions_mm[1] * .001};
-               else
+               } else {
+                   if (shape_kind == 2)
+                       kind = "pouch";
                    dimensions = {shape_dimensions_mm[0] * .001, shape_dimensions_mm[1] * .001,
                                  shape_dimensions_mm[2] * .001};
-               document.replace(set_battery_geometry(document.draft, shape_owner,
-                                                     shape_kind ? "cylinder" : "prismatic", dimensions), "geometry");
+               }
+               document.replace(set_battery_geometry(document.draft, shape_owner, kind, dimensions),
+                                "geometry");
                message = "Dimensions updated. Review external contacts after resizing.";
            });
     commit("Shell", shell_dirty,

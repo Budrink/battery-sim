@@ -20,6 +20,17 @@ int main(int argc, char** argv) {
         require(argc == 2, "Expected scenario");
         viewer::Options options;
         options.scenario_path = argv[1];
+        {
+            auto editor_options = options;
+            editor_options.editor = true;
+            ViewerSession editor_session(editor_options);
+            require(!editor_session.has_session(), "Editor startup allocated a live solver");
+            require(!editor_session.frame().cells.empty() && editor_session.frame().device_samples == nullptr,
+                    "Editor startup did not produce a CPU-only initial scene");
+            const auto editor_document = load_scenario_document(argv[1]);
+            require(editor_session.start_snapshot(editor_document) && editor_session.has_session(),
+                    "Run did not create a solver from editor-only startup");
+        }
         ViewerSession session(options);
         const auto document = load_scenario_document(argv[1]);
         Simulation reference(configure_run(scenario_from_json(document), {}));

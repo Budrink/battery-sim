@@ -1,0 +1,37 @@
+{
+  "format": "battery-sim.layer-catalog",
+  "version": 1,
+  "description": "Optional runaway chemistry and fixture layers for Experiment Editor law stack. Apply onto a flat battery preset; do not treat fixture coefficients as universal material.",
+  "chemistry": [
+    {
+      "id": "lg-inr18650hg2-runaway-chemistry-v1",
+      "label": "HG2 runaway chemistry (ARC Stage4)",
+      "model_id": "lg-inr18650hg2",
+      "path": "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json",
+      "summary": "R1\u2192\u03c6\u2192R2 IFPEN/INERIS HWS-ARC contents conversion."
+    },
+    {
+      "id": "kwak-inr21700-50e-runaway-chemistry-v1",
+      "label": "50E runaway chemistry (Kwak r9)",
+      "model_id": "kwak-inr21700-50e",
+      "path": "examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json",
+      "summary": "Closed relative \u22643% canister-TR conversion; not HG2 rates."
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "lg-inr18650hg2-runaway-fixture-arc-ftrc-v1",
+      "label": "HG2 ARC/FTRC fixture (150 \u00b5m, 1.5 MPa)",
+      "model_id": "lg-inr18650hg2",
+      "path": "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json",
+      "summary": "Shell thickness + mechanical valve; not Arrhenius coefficients."
+    },
+    {
+      "id": "kwak-inr21700-50e-canister-fixture-v1",
+      "label": "50E canister fixture + Fresh/C2/C1",
+      "model_id": "kwak-inr21700-50e",
+      "path": "examples/battery-models/kwak-inr21700-50e-canister-fixture-v1.json",
+      "summary": "Canister valve soften/orifice and aged transfer states C2/C1."
+    }
+  ]
+}

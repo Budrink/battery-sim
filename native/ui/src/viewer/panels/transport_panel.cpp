@@ -30,9 +30,18 @@ void ViewerWindow::draw_transport() {
         ImGui::SameLine();
         ImGui::SetNextItemWidth(170);
         ImGui::SliderFloat("Speed", &rate, .25f, 120, "%.1fx", ImGuiSliderFlags_Logarithmic);
+    } else {
+        ImGui::SetNextItemWidth(155);
+        int priority = int(session.playback.compute_priority);
+        if (ImGui::Combo("##compute_priority", &priority,
+                         "UI: Balanced\0UI: Fast solve\0UI: Max speed\0"))
+            session.playback.compute_priority = ComputePriority(priority);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("GPU time per UI frame (12 / 32 / 80 ms). Physics and dt are unchanged.\n"
+                              "Use Max speed or Stop tracking for fastest calculation.");
     }
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(210);
+    ImGui::SetNextItemWidth(175);
     int auto_pause = int(session.playback.auto_pause);
     ImGui::Combo("Auto pause", &auto_pause, "Never\0Each rupture\0Each spent cell\0All cells spent\0");
     session.playback.auto_pause = AutoPause(auto_pause);

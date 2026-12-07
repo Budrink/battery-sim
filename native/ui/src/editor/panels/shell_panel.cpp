@@ -42,83 +42,91 @@ void ExperimentEditor::Impl::draw_shell() {
         ImGui::TextWrapped("Select a battery with a physical casing.");
         return;
     }
-    J explicit_channels = J::array();
-    for (const auto& ch : a.at("gas_network").at("channels"))
-        if (ch.value("port_id", "") == selected + ":case:" + f + ":outer" && ch.contains("damage_opening"))
-            explicit_channels.push_back(ch);
-    const J source = {*model, f, a.at("vent_connections"), explicit_channels};
-    if (shell_owner != selected || source != shell_source) {
-        if (shell_dirty) {
-            commit_panel_edits();
-            if (shell_dirty)
-                ImGui::TextWrapped("Correct or discard the pending shell input before changing face.");
-            return;
-        }
-        shell_owner = selected;
-        shell_source = source;
-        const auto& sh = model->at("shell");
-        face_material = {{"material_id", sh.at("material_id")},
-                         {"thickness_m", sh.at("thickness_m")},
-                         {"density_kg_m3", sh.at("density_kg_m3")},
-                         {"specific_heat_j_kg_k", sh.at("specific_heat_j_kg_k")},
-                         {"conductivity_w_per_m_k", sh.at("conductivity_w_per_m_k")},
-                         {"damage_onset_k", sh.value("damage_onset_k", 500.)},
-                         {"damage_rate_per_s", sh.value("damage_rate_per_s", 0.)},
-                         {"damage_scale_k", sh.value("damage_scale_k", 25.)},
-                         {"destroyed_conductance_factor", sh.value("destroyed_conductance_factor", .01)}};
-        if (sh.contains("face_materials") && sh.at("face_materials").contains(f))
-            face_material.update(sh.at("face_materials").at(f));
-        face_channel = {{"kind", "rupture"},
-                        {"opening_pressure_pa", 80000},
-                        {"strength_reference_k", 300},
-                        {"strength_temperature_scale_k", 300},
-                        {"discharge_coefficient", .7}};
-        gas_destination.clear();
-        opening_kind = 0;
-        for (const auto& v : model->at("vents"))
-            if (v.at("port_suffix") == "case:" + f + ":outer") {
-                face_channel = v.at("channel");
-                opening_kind = 1;
-                for (const auto& r : a.at("vent_connections"))
-                    if (r.at("battery_id") == selected && r.at("vent_id") == v.at("id"))
-                        gas_destination = r.at("to");
+    const std::uint64_t rev = document.revision();
+    const bool needs_reload = shell_owner != selected || shell_cache_face != shell_face ||
+                              shell_cache_revision != rev || shell_source.is_null();
+    if (needs_reload) {
+        J explicit_channels = J::array();
+        for (const auto& ch : a.at("gas_network").at("channels"))
+            if (ch.value("port_id", "") == selected + ":case:" + f + ":outer" && ch.contains("damage_opening"))
+                explicit_channels.push_back(ch);
+        const J source = {*model, f, a.at("vent_connections"), explicit_channels};
+        if (shell_owner != selected || source != shell_source) {
+            if (shell_dirty) {
+                commit_panel_edits();
+                if (shell_dirty)
+                    ImGui::TextWrapped("Correct or discard the pending shell input before changing face.");
+                return;
             }
-        shell_explicit_routes = !explicit_channels.empty();
-        if (shell_explicit_routes) { face_channel = explicit_channels.front(); opening_kind = 1; }
-        const auto o = face_channel.value("damage_opening", J::object());
-        stochastic_shell = o.value("mode", "stochastic_plate") == "stochastic_plate";
-        shell_neighbor_weakening = o.value("neighbor_weakening", .5);
-        shell_fragment_percent = 100. * o.value("front_fragment_fraction", .005);
-        shell_seed = o.value("seed", std::uint64_t{1});
-        opening_pressure_kpa = face_channel.value("opening_pressure_pa", 80000.) / 1000;
-        area_rate = o.value("area_rate_per_s", 1.);
-        fracture_energy = o.value("fracture_energy_j_per_m2", 200.);
-        weak_factor = .4;
-        weak_size_mm = 1;
-        valve_center_mm[0] = valve_center_mm[1] = 0;
-        if (o.contains("valve")) {
-            opening_kind = 2;
-            const auto& v = o.at("valve");
-            weak_factor = v.at("pressure_factor");
-            weak_size_mm = v.at("radius_m").get<double>() * 1000;
-            for (int k = 0; k < 2; ++k)
-                valve_center_mm[k] = v.at("center_m")[k].get<double>() * 1000;
-        } else if (o.value("seam_width_m", 0.) > 0) {
-            opening_kind = 3;
-            weak_factor = o.value("seam_strength_factor", .4);
-            weak_size_mm = o.at("seam_width_m").get<double>() * 1000;
-        }
-        if (gas_destination.empty())
-            for (const auto& g : a.at("gas_network").at("compartments"))
-                if (!g.contains("contents_id")) {
-                    gas_destination = g.at("id");
-                    break;
+            shell_owner = selected;
+            shell_source = source;
+            const auto& sh = model->at("shell");
+            face_material = {{"material_id", sh.at("material_id")},
+                             {"thickness_m", sh.at("thickness_m")},
+                             {"density_kg_m3", sh.at("density_kg_m3")},
+                             {"specific_heat_j_kg_k", sh.at("specific_heat_j_kg_k")},
+                             {"conductivity_w_per_m_k", sh.at("conductivity_w_per_m_k")},
+                             {"damage_onset_k", sh.value("damage_onset_k", 500.)},
+                             {"damage_rate_per_s", sh.value("damage_rate_per_s", 0.)},
+                             {"damage_scale_k", sh.value("damage_scale_k", 25.)},
+                             {"destroyed_conductance_factor", sh.value("destroyed_conductance_factor", .01)}};
+            if (sh.contains("face_materials") && sh.at("face_materials").contains(f))
+                face_material.update(sh.at("face_materials").at(f));
+            face_channel = {{"kind", "rupture"},
+                            {"opening_pressure_pa", 80000},
+                            {"strength_reference_k", 300},
+                            {"strength_temperature_scale_k", 300},
+                            {"discharge_coefficient", .7}};
+            gas_destination.clear();
+            opening_kind = 0;
+            for (const auto& v : model->at("vents"))
+                if (v.at("port_suffix") == "case:" + f + ":outer") {
+                    face_channel = v.at("channel");
+                    opening_kind = 1;
+                    for (const auto& r : a.at("vent_connections"))
+                        if (r.at("battery_id") == selected && r.at("vent_id") == v.at("id"))
+                            gas_destination = r.at("to");
                 }
+            shell_explicit_routes = !explicit_channels.empty();
+            if (shell_explicit_routes) { face_channel = explicit_channels.front(); opening_kind = 1; }
+            const auto o = face_channel.value("damage_opening", J::object());
+            stochastic_shell = o.value("mode", "stochastic_plate") == "stochastic_plate";
+            shell_neighbor_weakening = o.value("neighbor_weakening", .5);
+            shell_fragment_percent = 100. * o.value("front_fragment_fraction", .005);
+            shell_seed = o.value("seed", std::uint64_t{1});
+            opening_pressure_kpa = face_channel.value("opening_pressure_pa", 80000.) / 1000;
+            area_rate = o.value("area_rate_per_s", 1.);
+            fracture_energy = o.value("fracture_energy_j_per_m2", 200.);
+            weak_factor = .4;
+            weak_size_mm = 1;
+            valve_center_mm[0] = valve_center_mm[1] = 0;
+            if (o.contains("valve")) {
+                opening_kind = 2;
+                const auto& v = o.at("valve");
+                weak_factor = v.at("pressure_factor");
+                weak_size_mm = v.at("radius_m").get<double>() * 1000;
+                for (int k = 0; k < 2; ++k)
+                    valve_center_mm[k] = v.at("center_m")[k].get<double>() * 1000;
+            } else if (o.value("seam_width_m", 0.) > 0) {
+                opening_kind = 3;
+                weak_factor = o.value("seam_strength_factor", .4);
+                weak_size_mm = o.at("seam_width_m").get<double>() * 1000;
+            }
+            if (gas_destination.empty())
+                for (const auto& g : a.at("gas_network").at("compartments"))
+                    if (!g.contains("contents_id")) {
+                        gas_destination = g.at("id");
+                        break;
+                    }
+        }
+        shell_cache_revision = rev;
+        shell_cache_face = shell_face;
+        shell_cache_owner = selected;
     }
     form::FieldChanges fields([&](std::string_view) { shell_dirty = true; });
     if (shell_explicit_routes) {
-        ImGui::TextWrapped("Imported face: %d local gas routes. Editing randomness preserves each "
-                           "route, pressure threshold and weak valve/seam.", int(explicit_channels.size()));
+        ImGui::TextWrapped("Imported face: local gas routes. Editing randomness preserves each "
+                           "route, pressure threshold and weak valve/seam.");
         draw_shell_randomness();
         ImGui::TextWrapped("Valid changes apply when you leave the field. Run a new snapshot to use them.");
         return;

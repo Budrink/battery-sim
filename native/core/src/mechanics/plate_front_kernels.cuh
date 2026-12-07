@@ -100,9 +100,18 @@ __global__ void stochastic_fracture_activity_kernel(int count, const DeviceShell
     if (k >= count || patches[k].channel < 0 || damage[k].bulk >= 1.) return;
     const auto& c = channels[patches[k].channel];
     // Pixel-driven faces must not also use the coarse thermal-patch clock.
-    if (!c.opening.stochastic_front || c.fracture_pixels) return;
+    if (c.fracture_pixels) return;
     const auto& p = patches[k];
     if (!(c.opening.area_rate_per_s > 0.)) return;
+    if (!c.opening.stochastic_front) {
+        if (c.opening.deterministic_aperture) {
+            const double dp = shell_pressure_difference(c, gas, pressure);
+            const double strength = c.threshold * shell_remaining_barrier(damage[k].thermal) *
+                                    (damage[k].bulk < p.weak_fraction ? p.weak_factor : 1.);
+            if (dp > strength) atomicOr(active, 3);
+        }
+        return;
+    }
     double adjacent = 0.;
     for (int n : p.neighbors)
         if (n >= 0) adjacent = fmax(adjacent, damage[n].bulk);
@@ -112,6 +121,7 @@ __global__ void stochastic_fracture_activity_kernel(int count, const DeviceShell
     const double load = fmin(shell_pressure_difference(c, gas, pressure),
                              shell_pressure_difference(c, gas, nullptr)) / strength;
     if (!(load > 1.)) return;
+    atomicOr(active, 2);
     const double opened = damage[k].bulk;
     const double fragment = fmin(c.opening.front_fragment_fraction,
                                 (opened < p.weak_fraction ? p.weak_fraction : 1.) - opened);
@@ -120,7 +130,7 @@ __global__ void stochastic_fracture_activity_kernel(int count, const DeviceShell
     if (fracture_event_due(rate, damage[k].failure_hazard,
                           area_event_exponential(p.random_key, damage[k].rupture_events, 0),
                           lookahead.duration()))
-        atomicExch(active, 1);
+        atomicOr(active, 1);
 }
 
 __global__ void interval_mass_flow_kernel(int count, const GasChannelState* initial,

@@ -66,6 +66,7 @@ target_compile_definitions(battery_sim_calibration_monitor PRIVATE
     BATTERY_MONITOR_EXPERIMENT="${CMAKE_SOURCE_DIR}/data/visualization/fsri30-plots-3000/experimental-temperatures-c.csv")
 target_link_libraries(battery_sim_calibration_monitor PRIVATE implot_lib OpenGL::GL nlohmann_json::nlohmann_json)
 add_library(battery_cuda_visual STATIC native/visualization/src/render/cuda_gl_field.cu)
+battery_sim_limit_cuda_sources(battery_cuda_visual)
 target_link_libraries(battery_cuda_visual PUBLIC battery_visual_data OpenGL::GL)
 add_library(battery_renderer STATIC native/visualization/src/render/renderer.cpp)
 target_include_directories(battery_renderer PRIVATE ${glm_SOURCE_DIR})

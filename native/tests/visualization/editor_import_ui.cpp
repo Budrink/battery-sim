@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
             const auto first = p.document.draft.at("id");
             p.refresh_preview();
             p.browser = true;
-            p.browse_path = std::filesystem::path(argv[2]).parent_path();
+            p.files.refresh(std::filesystem::path(argv[2]).parent_path());
             auto browser_frame = [&] {
                 ImGui::NewFrame();
                 p.draw_browser();
@@ -54,12 +54,10 @@ int main(int argc, char** argv) {
             browser_frame();
             browser_frame();
             std::vector<std::filesystem::path> files;
-            for (const auto& e : std::filesystem::directory_iterator(p.browse_path))
-                if (e.is_directory() || (e.path().extension() == ".json" &&
-                                         !e.path().filename().string().ends_with(".editor.json")))
-                    files.push_back(e.path());
-            std::sort(files.begin(), files.end());
-            auto found = std::find(files.begin(), files.end(), std::filesystem::path(argv[2]));
+            for (const auto& e : p.files.entries())
+                files.push_back(e.path);
+            auto found = std::find(files.begin(), files.end(),
+                                   std::filesystem::absolute(argv[2]).lexically_normal());
             require(found != files.end(), "Target file not listed");
             auto* browser = ImGui::FindWindowByName("Import experiment JSON");
             ImGuiWindow* list = nullptr;

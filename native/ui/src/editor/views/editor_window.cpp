@@ -8,10 +8,15 @@ void ExperimentEditor::draw() {
     if (!open)
         return;
     auto& p = *impl_;
+    p.poll_edit();
     form::FieldChanges fields([&](std::string_view field) { p.document.field_changed(field); });
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && p.place_case_opening) {
-        p.place_case_opening = false;
-        p.case_opening_error.clear();
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        if (p.place_case_opening) {
+            p.place_case_opening = false;
+            p.case_opening_error.clear();
+        }
+        if (p.placement_tool != 0)
+            p.placement_tool = 0;
     }
     // This fills its OWN native editor window, never floats over the simulation.
     const auto* viewport = ImGui::GetMainViewport();
@@ -41,10 +46,8 @@ void ExperimentEditor::draw() {
     };
     ImGui::BeginChild("editor toolbar", {0, 0}, ImGuiChildFlags_AutoResizeY,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    ImGui::TextUnformatted("EXPERIMENT EDITOR");
+    ImGui::TextUnformatted("EXPERIMENT");
     ImGui::SameLine();
-    form::hint("Independent window / Alt+Tab to simulation");
-    form::caption("Experiment file (Import reads it; Save writes it)");
     ImGui::SetNextItemWidth(std::max(140.f, ImGui::GetContentRegionAvail().x - 175));
     ImGui::InputText("##path", &p.file_path); // typing a path never imports it implicitly
     ImGui::SameLine();
@@ -74,18 +77,30 @@ void ExperimentEditor::draw() {
         ImGui::EndPopup();
     }
     if (p.document.draft.is_null()) {
-        if (ImGui::Button("Open 4x4 example"))
-            try_load("examples/contracts/module-4x4.json");
+        ImGui::TextWrapped("Start a laboratory experiment, then place cells and heaters. No hand-written JSON "
+                           "required for a live demo.");
+        if (ImGui::Button("New lab cell"))
+            p.begin_new_laboratory(false);
+        ImGui::SameLine();
+        if (ImGui::Button("Demo: cell + heater"))
+            p.begin_new_laboratory(true);
         ImGui::TextWrapped("%s", p.message.c_str());
         ImGui::EndChild();
         ImGui::End();
         p.draw_browser();
         return;
     }
-    p.document.sidecar["layout"]["preview_orbit"] = {
-        {"yaw_rad", p.camera.yaw}, {"pitch_rad", p.camera.pitch}, {"distance_scale", p.camera.distance}};
-    p.document.sidecar["layout"]["selected_object"] = p.selected;
-    if (toolbar_button("Save"))
+    if (p.sidecar_saved_yaw != p.camera.yaw || p.sidecar_saved_pitch != p.camera.pitch ||
+        p.sidecar_saved_dist != p.camera.distance || p.sidecar_saved_selected != p.selected) {
+        p.document.sidecar["layout"]["preview_orbit"] = {
+            {"yaw_rad", p.camera.yaw}, {"pitch_rad", p.camera.pitch}, {"distance_scale", p.camera.distance}};
+        p.document.sidecar["layout"]["selected_object"] = p.selected;
+        p.sidecar_saved_yaw = p.camera.yaw;
+        p.sidecar_saved_pitch = p.camera.pitch;
+        p.sidecar_saved_dist = p.camera.distance;
+        p.sidecar_saved_selected = p.selected;
+    }
+    auto do_save = [&] {
         action([&] {
             finish_input();
             (void)p.document.compile();
@@ -96,6 +111,66 @@ void ExperimentEditor::draw() {
                 p.message = "Experiment and editor view saved.";
             }
         });
+    };
+    const auto& io = ImGui::GetIO();
+    const bool shortcuts_ok = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+                              !io.WantTextInput && !ImGui::IsAnyItemActive() &&
+                              !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+    if (shortcuts_ok && io.KeyCtrl) {
+        if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
+            if (io.KeyShift) p.document.redo();
+            else p.document.undo();
+        } else if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
+            p.document.redo();
+        } else if (ImGui::IsKeyPressed(ImGuiKey_S, false) && !p.edit_job.valid()) {
+            do_save();
+        }
+    }
+    ImGui::BeginDisabled(p.edit_job.valid());
+    if (toolbar_button("Save"))
+        do_save();
+    if (toolbar_button("Save As...")) {
+        p.save_as_path = p.file_path;
+        p.save_as_popup = true;
+    }
+    ImGui::EndDisabled();
+    if (p.save_as_popup) {
+        p.save_as_popup = false;
+        ImGui::OpenPopup("Save experiment as...");
+    }
+    if (ImGui::BeginPopupModal("Save experiment as...", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted("Destination JSON path:");
+        ImGui::SetNextItemWidth(460);
+        ImGui::InputText("##save_as_path", &p.save_as_path);
+        if (ImGui::Button("Save file")) {
+            p.file_path = p.save_as_path;
+            action([&] {
+                finish_input();
+                (void)p.document.compile();
+                p.document.save(p.file_path);
+                p.message = "Saved as " + p.file_path;
+            });
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    if (toolbar_button("New lab")) {
+        if (p.document.dirty || pending()) ImGui::OpenPopup("Create new laboratory?");
+        else p.begin_new_laboratory(false);
+    }
+    if (ImGui::BeginPopupModal("Create new laboratory?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextWrapped("Replace the unsaved editor draft with a new laboratory?");
+        if (ImGui::Button("Create")) {
+            p.begin_new_laboratory(false);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
     if (ImGui::BeginPopupModal("Overwrite file?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextWrapped("%s already exists.", p.file_path.c_str());
         if (ImGui::Button("Overwrite")) {
@@ -110,12 +185,16 @@ void ExperimentEditor::draw() {
             ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
+    ImGui::BeginDisabled(!p.document.can_undo());
     if (toolbar_button("Undo"))
         p.document.undo();
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!p.document.can_redo());
     if (toolbar_button("Redo"))
         p.document.redo();
+    ImGui::EndDisabled();
     ImGui::BeginDisabled(p.selected.empty() && p.case_opening_selection.id.empty());
-    if (toolbar_button("Delete selected")) {
+    if (toolbar_button_accent("Delete selected", {.38f, .14f, .14f, 1}, {.55f, .18f, .18f, 1}, {.68f, .20f, .20f, 1})) {
         p.delete_selected();
         p.commit_editor_changes();
     }
@@ -126,18 +205,20 @@ void ExperimentEditor::draw() {
             (void)p.document.compile();
             p.message = "Contract valid. Preview also validates the computational mesh.";
         });
-    if (toolbar_button("Run simulation"))
+    ImGui::BeginDisabled(p.edit_job.valid() || p.preview_job.valid());
+    if (toolbar_button_accent("Run simulation", {.10f, .42f, .34f, 1}, {.14f, .54f, .44f, 1}, {.12f, .64f, .50f, 1}))
         request_run();
+    ImGui::EndDisabled();
     if (toolbar_button("Simulation window")) {
         open = false;
         viewer_focus_requested = true;
     }
-    ImGui::NewLine();
-    ImGui::TextColored({.3f, .9f, .8f, 1}, "%s", p.document.dirty ? "Unsaved changes" : "Saved");
-    ImGui::SameLine();
-    ImGui::TextWrapped(
-        "Edit, then Tab or click elsewhere. Preview updates automatically; no Apply / Enter required.");
-    form::hint("Draft stays in memory until Save. Simulation paused; its last frame is retained.");
+    ImGui::TextColored(p.document.dirty ? ImVec4{1.f, .76f, .28f, 1} : ImVec4{.3f, .9f, .8f, 1},
+                       "%s", p.document.dirty ? "Modified" : "Saved");
+    if (p.edit_job.valid()) {
+        ImGui::SameLine();
+        ImGui::TextColored({1.f, .7f, .25f, 1.f}, "Applying: %s...", p.edit_job_label.c_str());
+    }
     if (!p.message.empty())
         ImGui::TextWrapped("%s", p.message.c_str());
     if (!p.import_error.empty()) {
@@ -180,26 +261,47 @@ void ExperimentEditor::draw() {
         return; // let the application release the old solver before any preview rebuild
     }
     ImGui::Separator();
-    ImGui::BeginChild("section navigation", {190, 0}, true);
-    form::hint("EXPERIMENT");
-    for (int i = 0; i < int(std::size(editor_sections)); ++i) {
+    ImGui::BeginChild("section navigation", {205, 0}, true);
+    const auto& assembly_ref = p.document.draft.at("assembly");
+    const int n_cells = int(assembly_ref.at("batteries").size());
+    const int n_models = int(p.document.draft.at("battery_models").size());
+    const int n_heaters = int(p.document.draft.at("conditions").at("heating_protocols").size());
+    const int n_contacts = int(assembly_ref.at("interfaces").size());
+    auto nav_item = [&](EditorSection sec, int badge = -1) {
+        const int i = int(sec);
         ImGui::PushID(i);
-        if (ImGui::Selectable(editor_sections[i].title, int(p.section) == i, 0, {0, 30})) {
+        std::string label = editor_sections[i].title;
+        if (badge >= 0) label += " (" + std::to_string(badge) + ")";
+        if (ImGui::Selectable(label.c_str(), p.section == sec, 0, {0, 28})) {
             p.commit_editor_changes();
-            p.section = EditorSection(i);
+            p.section = sec;
         }
         ImGui::PopID();
-    }
+    };
+    form::hint("SCENE");
+    nav_item(EditorSection::Assembly, n_cells);
+    nav_item(EditorSection::Heating, n_heaters);
+    nav_item(EditorSection::Circuit);
+    nav_item(EditorSection::Contacts, n_contacts);
+    ImGui::Spacing();
+    form::hint("PHYSICS & MATERIALS");
+    nav_item(EditorSection::Models, n_models);
+    nav_item(EditorSection::GasModel);
+    nav_item(EditorSection::Shell);
+    nav_item(EditorSection::Case);
+    ImGui::Spacing();
+    form::hint("RUN & TOOLS");
+    nav_item(EditorSection::Run);
+    nav_item(EditorSection::Preview);
+    nav_item(EditorSection::Reference);
     ImGui::Separator();
     ImGui::Checkbox("Side preview", &p.show_preview);
-    ImGui::TextWrapped("Hover field labels for help. Full descriptions are in Parameter reference.");
     ImGui::EndChild();
     ImGui::SameLine();
     const float width = ImGui::GetContentRegionAvail().x;
     const bool preview_page = p.section == EditorSection::Preview;
-    const bool split =
-        p.show_preview && width >= 950 && !preview_page && p.section != EditorSection::Reference;
-    ImGui::BeginChild("section content", {split ? width * .54f : 0.f, 0}, true);
+    const bool split = p.show_preview && width >= 950 && !preview_page && p.section != EditorSection::Reference;
+    ImGui::BeginChild("section content", {split ? width * .52f : 0.f, 0}, true);
     const auto& info = editor_sections[int(p.section)];
     ImGui::TextWrapped("%s", info.title);
     ImGui::TextWrapped("%s", info.description);

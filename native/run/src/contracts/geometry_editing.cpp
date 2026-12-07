@@ -10,10 +10,11 @@ nlohmann::json set_battery_geometry(const nlohmann::json& input, const std::stri
                                     const std::string& kind, const std::vector<double>& dimensions) {
     using J = nlohmann::json;
     const bool cylinder = kind == "cylinder";
-    if ((!cylinder && kind != "prismatic") || dimensions.size() != (cylinder ? 2u : 3u) ||
+    const bool prism_or_pouch = kind == "prismatic" || kind == "pouch";
+    if ((!cylinder && !prism_or_pouch) || dimensions.size() != (cylinder ? 2u : 3u) ||
         std::any_of(dimensions.begin(), dimensions.end(),
                     [](double d) { return !std::isfinite(d) || d <= 0; }))
-        throw std::invalid_argument("Geometry requires positive finite dimensions");
+        throw std::invalid_argument("Geometry requires positive finite dimensions (prism/pouch XYZ or cylinder R/H)");
     auto e = upgrade_experiment(input);
     auto& batteries = e["assembly"]["batteries"];
     auto selected =
@@ -104,7 +105,7 @@ nlohmann::json set_battery_geometry(const nlohmann::json& input, const std::stri
         if (mount.at("battery_id") == bid) {
             if (!cylinder)
                 throw std::invalid_argument(
-                    "Remove cylindrical heaters before changing this battery to a prism");
+                    "Remove cylindrical heaters before changing this battery to a prism/pouch");
             e = set_heater_mount(e, hid, bid, mount.at("face"));
         }
     return e;

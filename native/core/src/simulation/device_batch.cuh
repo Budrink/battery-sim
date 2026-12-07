@@ -46,8 +46,13 @@ void CudaSolver::Impl::build_device_batch(double time, double safety, const Runt
                     pixel_activity_kernel<<<work_blocks(fracture_pixels->n),work_threads>>>(
                         pixel_view(),gas_a.p,mechanical_pressure(),lookahead,fracture_active->p);
             }
+            const double batch_heat_limit = (thermal_mc && heat_sweep_blocks &&
+                scenario.gas_model.coupled_transport_interval_s > thermal_step_limit)
+                ? scenario.gas_model.coupled_transport_interval_s
+                : thermal_step_limit;
             batch_select_before<<<1, 1>>>(s, dt.p, hard_dt.p, scenario.settings.minimum_dt_s,
-                fracture_active ? fracture_active->p : nullptr, bool(prefix_solid), b.first_valid, b.retry);
+                fracture_active ? fracture_active->p : nullptr, bool(prefix_solid), batch_heat_limit,
+                b.first_valid, b.retry);
         });
         auto leading = proposal.conditional(b.first_valid, cudaGraphCondTypeIf);
         leading.capture([&] {
@@ -57,8 +62,12 @@ void CudaSolver::Impl::build_device_batch(double time, double safety, const Runt
                 select_solid_step(time, runtime.max_dt_s, safety, runtime);
                 select_gas_step(time, safety, runtime);
             }
+            const double batch_heat_limit = (thermal_mc && heat_sweep_blocks &&
+                scenario.gas_model.coupled_transport_interval_s > thermal_step_limit)
+                ? scenario.gas_model.coupled_transport_interval_s
+                : thermal_step_limit;
             batch_select_after<<<1, 1>>>(s, dt.p, hard_dt.p, scenario.settings.minimum_dt_s,
-                                         thermal_step_limit, b.retry);
+                                         batch_heat_limit, b.retry);
         });
         loop.capture([&] { batch_proposal_ready<<<1, 1>>>(s, b.proposal_valid); });
         auto candidate = loop.conditional(b.proposal_valid, cudaGraphCondTypeIf);
@@ -90,15 +99,17 @@ void CudaSolver::Impl::build_device_batch(double time, double safety, const Runt
             batch_mass_next<<<1, 1>>>(s, dt.p, b.mass);
         });
         candidate.capture([&] {
-            interval_mass_flow_kernel<<<work_blocks(channels.n), work_threads>>>(
-                channels.n, channel_state.p, channel_next.p, duration);
+            if (channels.n)
+                interval_mass_flow_kernel<<<work_blocks(channels.n), work_threads>>>(
+                    channels.n, channel_state.p, channel_next.p, duration);
             equilibrate(state_b.p, gas_b.p, runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
-            if (film_aging_ids->n)
+            if (film_aging_ids && film_aging_ids->n)
                 finalize_film_aging_kernel<<<work_blocks(film_aging_ids->n), work_threads>>>(
                     film_aging_ids->n, film_aging_ids->p, volumes.p, materials.p, state_a.p, state_b.p,
                     runtime, device_time(time), dt.p);
-            mixture_aging_kernel<<<work_blocks(gas_a.n), work_threads>>>(gas_a.n, mass_bindings->p,
-                volumes.p, materials.p, state_a.p, state_b.p, runtime, device_time(time), dt.p);
+            if (gas_a.n && mass_bindings)
+                mixture_aging_kernel<<<work_blocks(gas_a.n), work_threads>>>(gas_a.n, mass_bindings->p,
+                    volumes.p, materials.p, state_a.p, state_b.p, runtime, device_time(time), dt.p);
             close_and_validate_candidate(time, runtime);
             batch_check<<<1, 1>>>(s, result.p, scenario.settings.minimum_dt_s, b.commit);
         });

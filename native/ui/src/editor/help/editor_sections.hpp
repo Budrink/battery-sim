@@ -18,8 +18,8 @@ struct EditorSectionInfo {
     const char* description;
 };
 inline constexpr EditorSectionInfo editor_sections[] = {
-    {"Assembly", "Select a battery, pad or heater. Change its position, size and initial state. Changes here "
-                 "affect only that instance; material models may be shared."},
+    {"Assembly", "Add catalog batteries, hang a heater, set Fresh/C2/C1 aging transfer, then edit pose and "
+                 "initial state. Shared materials stay under Battery materials."},
     {"Electrical circuit", "Connect battery terminals and power supplies. The wiring wizard REPLACES the "
                            "network only after confirmation. Existing branch fields update automatically."},
     {"Thermal / gas links",
@@ -29,8 +29,8 @@ inline constexpr EditorSectionInfo editor_sections[] = {
      "Place external heaters, set their individual controllers and cutoff, and configure coolant boundaries. "
      "The ramp is a target; actual heating depends on available power and losses."},
     {"Battery materials",
-     "Shared battery properties and R1/R2 chemistry. Check which batteries use the model before editing. "
-     "Thermal capacity, electrical capacity and chemical energy are different properties."},
+     "Catalog presets, optional chemistry/fixture law stack, then shared R1/R2 properties. Check which "
+     "batteries use the model before editing. Capacity, heat capacity and chemical energy differ."},
     {"Gas model / R3", "One global combustion law for all gas volumes, including generated volumes. Fuel and "
                        "oxygen remain local inventories; this section does not create extra gas or oxygen."},
     {"Shell / valves", "Edit ONE face of the selected battery: plate material, irreversible damage, pressure "

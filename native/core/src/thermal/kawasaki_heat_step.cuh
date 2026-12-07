@@ -63,7 +63,7 @@ void CudaSolver::Impl::initialize_heat_colors() {
         check(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device), "heat SM count");
         check(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident, heat_sweep_kernel, 128, 0),
               "heat sweep occupancy");
-        heat_sweep_blocks = std::min(8, resident * sms);
+        heat_sweep_blocks = std::min(sms, resident * sms);
     }
 }
 void CudaSolver::Impl::apply_local_heat(double time, const RuntimeParameters& runtime) {
@@ -103,7 +103,8 @@ void CudaSolver::Impl::apply_local_heat(double time, const RuntimeParameters& ru
                         runtime.runaway_power_scale,
                         substeps,
                         substep,
-                        thermal_mc};
+                        thermal_mc,
+                        capturing_batch ? thermal_step_limit : 0.};
         if (heat_sweep_blocks) {
             void* arguments[]{&sweep};
             check(cudaLaunchCooperativeKernel(reinterpret_cast<void*>(heat_sweep_kernel), heat_sweep_blocks,

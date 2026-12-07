@@ -25,7 +25,7 @@ void ExperimentEditor::Impl::select_case_opening(const J& hole) {
 }
 void ExperimentEditor::Impl::draw_case_openings() {
     form::FieldChanges fields({}); // opening draft has its own changed/validation flag
-    const auto meshes = editable_enclosures(document.draft);
+    const auto& meshes = cached_enclosures();
     if (!meshes.contains(enclosure_id)) {
         form::hint("Create the case first to place openings.");
         return;

@@ -27,14 +27,19 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
         gm.cpu_local_transport = backend == "cpu_local";
         gm.cuda_deterministic_transport = backend == "cuda_deterministic";
         gm.cuda_network_transport = backend == "cuda_network";
-        const auto network_integrator = net.value("network_integrator", std::string("pairwise"));
+        gm.coupled_gas_films = net.value("coupled_gas_films", false);
+        const auto network_integrator = net.value("network_integrator",
+            gm.cuda_network_transport ? std::string("averaged") : std::string("pairwise"));
         if (network_integrator != "pairwise" && network_integrator != "averaged")
             throw std::runtime_error("Unknown network gas integrator");
         gm.averaged_network_transport = network_integrator == "averaged";
         gm.reactive_transit = net.value("reactive_transit", false);
         if (gm.reactive_transit && !gm.averaged_network_transport)
             throw std::runtime_error("Reactive transit requires the averaged network integrator");
-        const auto mixing_integrator = net.value("mixing_integrator", std::string("pairwise"));
+        const auto default_mixing = !gm.averaged_network_transport ? std::string("pairwise")
+                                  : gm.coupled_gas_films           ? std::string("implicit_surfaces")
+                                                                   : std::string("implicit");
+        const auto mixing_integrator = net.value("mixing_integrator", default_mixing);
         if (mixing_integrator != "pairwise" && mixing_integrator != "implicit" &&
             mixing_integrator != "implicit_surfaces")
             throw std::runtime_error("Unknown gas mixing integrator");
@@ -53,13 +58,12 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
             gm.averaged_pressure_iterations > GasModel::maximum_pressure_iterations ||
             gm.averaged_payload_iterations < 4 || gm.averaged_payload_iterations > 128)
             throw std::runtime_error("Invalid averaged CUDA network controls");
-        gm.coupled_gas_films = net.value("coupled_gas_films", false);
         if (gm.reactive_transit && gm.coupled_gas_films && !gm.joint_gas_surface_mixing)
             throw std::runtime_error(
                 "Reactive transit needs joint surface mixing when gas films are enabled");
         if (gm.joint_gas_surface_mixing && !gm.coupled_gas_films)
             throw std::runtime_error("Joint surface mixing needs coupled gas films");
-        gm.coupled_transport_interval_s = net.value("coupled_transport_interval_s", .01);
+        gm.coupled_transport_interval_s = net.value("coupled_transport_interval_s", .025);
         if (!std::isfinite(gm.coupled_transport_interval_s) || gm.coupled_transport_interval_s <= 0.)
             throw std::runtime_error("Invalid coupled gas transport interval");
         if (gm.coupled_gas_films && !(gm.cuda_network_transport && gm.split_transport))

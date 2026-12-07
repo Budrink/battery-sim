@@ -1410,6 +1410,24 @@ int SceneRenderer::pick_cell(float x_px, float y_px, int width, int height, cons
     return best_cell;
 }
 
+bool SceneRenderer::pick_horizontal_plane(float x, float y, int width, int height, const Scenario& scenario,
+                                          const OrbitCamera& camera, double z, Vec3& point) const {
+    if (width <= 0 || height <= 0 || !std::isfinite(z)) return false;
+    const auto frame = make_scene_frame(scenario, camera, width, height);
+    const auto inverse = glm::inverse(frame.view_projection);
+    auto near = inverse * glm::vec4(2*x/width-1, 1-2*y/height, -1, 1);
+    auto far = inverse * glm::vec4(2*x/width-1, 1-2*y/height, 1, 1);
+    if (near.w == 0 || far.w == 0) return false;
+    near /= near.w; far /= far.w;
+    const auto origin = glm::vec3(near), direction = glm::normalize(glm::vec3(far-near));
+    if (std::abs(direction.z) < 1e-6f) return false;
+    const auto t = (float(z) - origin.z) / direction.z;
+    if (t < 0 || !std::isfinite(t)) return false;
+    const auto hit = origin + direction*t;
+    point = {hit.x, hit.y, z};
+    return std::isfinite(hit.x) && std::isfinite(hit.y);
+}
+
 int SceneRenderer::pick_case_surface(float x, float y, int width, int height, const Scenario& scenario,
                                      const OrbitCamera& camera, const VisualGeometry& geometry, Vec3& point) const {
     if (width <= 0 || height <= 0) return -1;

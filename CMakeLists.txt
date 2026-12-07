@@ -10,6 +10,7 @@ find_package(CUDAToolkit REQUIRED)
 
 include(FetchContent)
 include(CTest)
+include(cmake/build_limits.cmake)
 
 option(BATTERY_SIM_BUILD_RUNTIME "Build scenario/job adapters and headless applications" ON)
 option(BATTERY_SIM_BUILD_VIEWER "Build the optional desktop ImGui UI" ON)

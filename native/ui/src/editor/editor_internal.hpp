@@ -5,10 +5,13 @@
 #include "battery_ui/opening_selection.hpp"
 #include "battery_ui/experiment_files.hpp"
 #include "battery_ui/battery_catalog.hpp"
+#include "battery_ui/layer_catalog.hpp"
 #include "editor/forms/heater_controller_panel.hpp"
 #include "editor/state/model_edits.hpp"
 #include "editor/help/editor_sections.hpp"
 #include <optional>
+#include <future>
+#include <functional>
 
 namespace battery::ui {
 struct ExperimentEditor::Impl {
@@ -30,11 +33,57 @@ struct ExperimentEditor::Impl {
     bool stop_requested = false;
     // File browser and import flow (views/ and commands/import.cpp).
     bool browser = false, import_requested = false;
+    bool save_as_popup = false;
+    std::string save_as_path;
     std::string import_error;
     ExperimentFiles files;
     BatteryCatalog battery_catalog;
+    LayerCatalog layer_catalog;
     std::size_t catalog_preset_index = 0;
+    bool tool_use_existing_model = true;
+    int placement_tool = 0; // 0 select/orbit, 1 battery, 2 heater
+    bool add_grid_popup = false;
+    int grid_rows = 2, grid_cols = 2;
+    double grid_gap_mm = 2.0;
+    std::string element_filter;
+    std::string hovered_cell_id;
+    std::string scene_drag_cell;
+    bool scene_drag_moved = false;
+    std::array<double, 3> scene_drag_start_pos{};
+    std::array<double, 3> scene_drag_current_pos{};
+    std::array<double, 3> scene_drag_applied_delta{};
+    std::array<double, 2> scene_drag_grab_offset{};
+    float scene_drag_start_mouse_y = 0.f;
+    std::string scene_drag_blocked_by;
+    std::size_t law_chemistry_index = 0; // 0 = none
+    std::size_t law_fixture_index = 0;   // 0 = none
+    int aging_state_index = 0;          // 0 Fresh, 1 C2, 2 C1
     std::string catalog_apply_error;
+    struct PreviewResult {
+        nlohmann::json compiled;
+        Scenario scenario;
+        ThermalMesh mesh;
+        VisualFrame frame;
+        VisualGeometry geometry;
+    };
+    struct EditResult {
+        nlohmann::json draft;
+        std::string selected, message;
+        std::optional<PreviewResult> preview;
+    };
+    std::future<EditResult> edit_job;
+    std::uint64_t edit_job_revision = 0;
+    std::shared_ptr<const nlohmann::json> edit_source;
+    std::string edit_job_label;
+    std::string law_apply_error;
+    // Per-revision caches to avoid 60 Hz JSON deep copies/comparisons.
+    std::optional<std::uint64_t> enclosure_cache_revision;
+    nlohmann::json enclosure_cache;
+    std::optional<std::uint64_t> shell_cache_revision;
+    int shell_cache_face = -1;
+    std::string shell_cache_owner;
+    float sidecar_saved_yaw = 1e9f, sidecar_saved_pitch = 1e9f, sidecar_saved_dist = 1e9f;
+    std::string sidecar_saved_selected;
     // Panel drafts: editing a field must not change the compiled scenario yet.
     bool parallel = true, voltage_source = true;
     float source_value = 4.2f, emf = 3.65f;
@@ -63,6 +112,9 @@ struct ExperimentEditor::Impl {
     SceneRenderer preview_renderer;
     bool renderer_ready = false;
     PreviewUpdates preview_updates;
+    std::future<PreviewResult> preview_job;
+    std::shared_ptr<const nlohmann::json> preview_job_source;
+    std::uint64_t preview_job_revision = 0;
     std::string preview_error;
     unsigned preview_texture = 0;
     int preview_width = 0, preview_height = 0, preview_selected = -2;
@@ -78,14 +130,27 @@ struct ExperimentEditor::Impl {
     VisualSettings rendered_visual;
     nlohmann::json preview_source, preview_compiled;
     // Implementations are grouped by responsibility, not one large draw method.
+    static PreviewResult build_preview_from_draft(const nlohmann::json& draft);
     void refresh_preview();
     void update_preview();
+    void install_preview_result(PreviewResult result, std::uint64_t revision);
+    const nlohmann::json& cached_enclosures();
     void draw_preview();
     void draw_browser();
     void draw_reference();
     void commit_panel_edits();
     void commit_editor_changes(bool force_validation = false);
     void draw_assembly();
+    void draw_toolbox();
+    void start_edit(std::string label, std::function<EditResult(const nlohmann::json&)> operation);
+    void poll_edit();
+    void begin_new_laboratory(bool with_demo_heater);
+    void reset_after_load(const std::string& message);
+    void place_catalog_battery(std::size_t index, const std::vector<double>& position);
+    void add_cell_next_to_selected();
+    void add_battery_grid(int rows, int cols, double gap_mm);
+    void apply_catalog_battery(std::size_t index, const std::string& battery_id);
+    void place_heater(const std::string& battery_id);
     void delete_selected();
     bool draw_battery_shape();
     void draw_circuit();
@@ -99,6 +164,8 @@ struct ExperimentEditor::Impl {
     void draw_shell();
     void draw_shell_randomness();
     void draw_enclosure();
+    void fit_enclosure_to_assembly(nlohmann::json& properties, double margin_m = 0.015);
+    void create_auto_fit_case();
     void draw_case_openings();
     void place_opening_at(int wall, Vec3 point);
     void select_case_opening(const nlohmann::json&);

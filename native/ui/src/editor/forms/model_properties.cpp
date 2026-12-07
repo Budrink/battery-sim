@@ -22,7 +22,7 @@ bool section(const char* name) {
 void draw_model_properties(J& model) {
     auto& contents = model.at("contents");
     auto& thermal = contents.at("thermal");
-    ImGui::SeparatorText("Heat capacity");
+    if (ImGui::CollapsingHeader("Heat capacity", ImGuiTreeNodeFlags_DefaultOpen)) {
     number(thermal, "heat_capacity_j_per_k", "Initial contents heat capacity [J/K]");
     ImGui::TextWrapped("Energy needed to heat the entire contents by 1 degree. Not specific heat per kg. "
                        "The metal shell is additional and has its own heat capacity.");
@@ -72,6 +72,7 @@ void draw_model_properties(J& model) {
         ImGui::TextWrapped("These two values determine heat capacity as the composition changes. "
                            "Changing component properties does not automatically change the total above.");
         ImGui::PopID();
+    }
     }
     if (section("Internal conduction")) {
         vector(thermal, "conductivity_w_per_m_k", "Contents thermal conductivity [W/(m K)]");

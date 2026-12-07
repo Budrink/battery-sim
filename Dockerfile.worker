@@ -1,0 +1,60 @@
+# syntax=docker/dockerfile:1
+# Minimal isolated CUDA worker image for Tungar SaaS (`job-v1`).
+# Contains ONLY the headless solver worker and contract compiler —
+# zero UI, zero calibration tools, zero source code, zero network access at runtime.
+#
+# Build:
+#   docker build -f Dockerfile.worker -t tungar-core:latest .
+#
+# Run (ephemeral, zero-network, read-only rootfs):
+#   docker run --rm --gpus all --network=none --read-only \
+#     --pids-limit=64 --memory=8g \
+#     -v /path/to/job_in:/job/in:ro \
+#     -v /path/to/job_out:/job/out:rw \
+#     tungar-core:latest /job/in/job.json --output /job/out/attempt
+
+ARG CUDA_DEVEL_IMAGE=nvidia/cuda:12.6.3-devel-ubuntu22.04
+ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:12.6.3-runtime-ubuntu22.04
+ARG CUDA_ARCHITECTURES="75;80;86;89"
+
+FROM ${CUDA_DEVEL_IMAGE} AS builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake ninja-build git ca-certificates zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+COPY CMakeLists.txt CMakePresets.json ./
+COPY cmake ./cmake
+COPY native/core ./native/core
+COPY native/run ./native/run
+COPY native/job ./native/job
+COPY native/apps/worker ./native/apps/worker
+COPY native/apps/headless ./native/apps/headless
+COPY native/tools/contracts ./native/tools/contracts
+
+ARG CUDA_ARCHITECTURES
+RUN cmake -S . -B /build/server -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}" \
+        -DBATTERY_SIM_BUILD_RUNTIME=ON \
+        -DBATTERY_SIM_BUILD_VIEWER=OFF \
+        -DBATTERY_SIM_BUILD_TOOLS=OFF \
+        -DBUILD_TESTING=OFF \
+    && ninja -C /build/server -j1 battery_sim_worker battery_sim_compile_experiment
+
+FROM ${CUDA_RUNTIME_IMAGE} AS runtime
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        zlib1g libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 --shell /usr/sbin/nologin tungar
+
+COPY --from=builder /build/server/battery_sim_worker /usr/local/bin/battery_sim_worker
+COPY --from=builder /build/server/battery_sim_compile_experiment /usr/local/bin/battery_sim_compile_experiment
+
+USER 10001:10001
+WORKDIR /job
+ENTRYPOINT ["/usr/local/bin/battery_sim_worker"]

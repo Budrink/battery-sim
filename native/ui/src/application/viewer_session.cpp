@@ -1,5 +1,6 @@
 #include "battery_ui/viewer_session.hpp"
 #include "battery_native/scenario_document.hpp"
+#include "battery_ui/initial_frame.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <filesystem>
@@ -31,6 +32,14 @@ ViewerSession::ViewerSession(const viewer::Options& options)
     scenario_ = configure_run(scenario_from_json(document), run_);
     batteries_ = battery_indices(scenario_);
     geometry_ = visual_geometry_from_json(document, scenario_);
+    if (options.editor && !replay_) {
+        mesh_ = build_thermal_mesh(scenario_);
+        frame_ = initial_preview_frame(scenario_, mesh_);
+        duration_ = scenario_.settings.duration_s;
+        time_ = 0.;
+        playback.paused = true;
+        return; // editor-only startup: no CUDA solver before Run
+    }
     if (replay_)
         mesh_ = build_thermal_mesh(scenario_);
     else {

@@ -4,12 +4,127 @@
 #include "battery_native/contracts/enclosure_openings.hpp"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
 
 namespace battery::ui {
+const nlohmann::json& ExperimentEditor::Impl::cached_enclosures() {
+    const auto rev = document.revision();
+    if (!enclosure_cache_revision || *enclosure_cache_revision != rev) {
+        enclosure_cache = editable_enclosures(document.draft);
+        enclosure_cache_revision = rev;
+    }
+    return enclosure_cache;
+}
+void ExperimentEditor::Impl::fit_enclosure_to_assembly(nlohmann::json& properties, double margin_m) {
+    using J = nlohmann::json;
+    std::array<double, 3> lo{1e9, 1e9, 1e9}, hi{-1e9, -1e9, -1e9};
+    bool any = false;
+    auto expand = [&](const std::array<double, 3>& c, const std::array<double, 3>& h) {
+        for (int k = 0; k < 3; ++k) {
+            lo[k] = std::min(lo[k], c[k] - h[k]);
+            hi[k] = std::max(hi[k], c[k] + h[k]);
+        }
+        any = true;
+    };
+    const auto& a = document.draft.at("assembly");
+    const auto& models = document.draft.at("battery_models");
+    for (const auto& b : a.at("batteries")) {
+        const auto& p = b.at("pose").at("position_m");
+        const std::array<double, 3> c{p[0].get<double>(), p[1].get<double>(), p[2].get<double>()};
+        std::array<double, 3> h{0.015, 0.015, 0.035};
+        for (const auto& m : models) {
+            if (m.at("id") == b.at("model_id") && m.at("revision") == b.at("model_revision")) {
+                const auto& g = m.at("geometry");
+                const auto& d = g.at("dimensions_m");
+                const double t = (m.contains("shell") && m.at("shell").is_object())
+                                     ? m.at("shell").value("thickness_m", 0.)
+                                     : 0.;
+                if (g.value("kind", "") == "cylinder") {
+                    const double r = d[0].get<double>() + t;
+                    h = {r, r, 0.5 * d[1].get<double>() + t};
+                } else {
+                    h = {0.5 * d[0].get<double>() + t, 0.5 * d[1].get<double>() + t, 0.5 * d[2].get<double>() + t};
+                }
+                break;
+            }
+        }
+        expand(c, h);
+    }
+    if (a.contains("passive_cells")) {
+        const auto styles = document.draft.value("metadata", J::object()).value("visual_materials", J::object());
+        for (const auto& obj : a.at("passive_cells")) {
+            const auto mat = obj.value("material_id", "");
+            if (styles.value(mat, "") == "enclosure") continue;
+            if (!obj.contains("pose") || !obj.contains("geometry") || !obj.at("geometry").contains("dimensions_m"))
+                continue;
+            const auto& p = obj.at("pose").at("position_m");
+            const auto& d = obj.at("geometry").at("dimensions_m");
+            if (d.size() < 3) continue;
+            expand({p[0].get<double>(), p[1].get<double>(), p[2].get<double>()},
+                   {0.5 * d[0].get<double>(), 0.5 * d[1].get<double>(), 0.5 * d[2].get<double>()});
+        }
+    }
+    if (!any) {
+        properties["inside_dimensions_m"] = {0.12, 0.12, 0.08};
+        properties["position_m"] = {0.0, 0.0, 0.0};
+        return;
+    }
+    std::array<double, 3> size{}, center{};
+    for (int k = 0; k < 3; ++k) {
+        size[k] = std::max(0.04, (hi[k] - lo[k]) + 2. * margin_m);
+        center[k] = 0.5 * (lo[k] + hi[k]);
+    }
+    properties["inside_dimensions_m"] = {size[0], size[1], size[2]};
+    properties["position_m"] = {center[0], center[1], center[2]};
+}
+void ExperimentEditor::Impl::create_auto_fit_case() {
+    using J = nlohmann::json;
+    if (enclosure_id.empty()) enclosure_id = "case";
+    std::string gas_id;
+    for (const auto& g : document.draft.at("assembly").at("gas_network").at("compartments")) {
+        if (g.contains("contents_id") || g.contains("local_equilibrium")) continue;
+        gas_id = g.at("id").get<std::string>();
+        break;
+    }
+    if (gas_id.empty())
+        throw std::runtime_error("No free cavity gas compartment available for the case");
+    J props = {{"inside_dimensions_m", {.12, .12, .08}},
+               {"position_m", {0, 0, 0}},
+               {"thickness_m", .002},
+               {"material_id", "demo-case"},
+               {"density_kg_m3", 1200},
+               {"specific_heat_j_kg_k", 1200},
+               {"conductivity_w_per_m_k", {.2, .2, .2}},
+               {"initial_temperature_k", 298.15},
+               {"ambient_temperature_k", 298.15},
+               {"gas_contact_h_w_m2_k", 10},
+               {"ambient_h_w_m2_k", 0},
+               {"damage_onset_k", 500},
+               {"damage_rate_per_s", 0},
+               {"damage_scale_k", 40},
+               {"gas_cell_size_m", .02},
+               {"solid_contact_h_w_m2_k", 10},
+               {"gas_discharge_coefficient", .7}};
+    fit_enclosure_to_assembly(props, 0.015);
+    enclosure_gas = gas_id;
+    const std::string cid = enclosure_id;
+    const std::string sel = selected;
+    visual.show_enclosure = true;
+    start_edit("add case", [cid, gas_id, props, sel](const J& draft) {
+        auto updated = set_enclosure(draft, cid, gas_id, props);
+        auto preview = build_preview_from_draft(updated);
+        return EditResult{std::move(updated), sel,
+                          "Case '" + cid + "' created and fitted around assembly. Edit walls/openings in Case / openings.",
+                          std::move(preview)};
+    });
+}
 void ExperimentEditor::Impl::draw_enclosure() {
     using J = nlohmann::json;
     form::FieldChanges selection({});
-    const auto cases = editable_enclosures(document.draft);
+    const auto& cases = cached_enclosures();
     if (!cases.empty()) {
         ImGui::SetNextItemWidth(-1);
         if (form::begin_combo("##case-selection", enclosure_id.c_str())) {
@@ -76,18 +191,42 @@ void ExperimentEditor::Impl::draw_enclosure() {
     }
     auto& p = enclosure_properties;
     const bool existing = registry.contains(enclosure_id);
+    if (!existing) {
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{.10f, .42f, .34f, 1.f});
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{.14f, .54f, .44f, 1.f});
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{.12f, .64f, .50f, 1.f});
+        if (ImGui::Button("+ Create case (auto-fit to batteries)")) {
+            fit_enclosure_to_assembly(p, 0.015);
+            if (enclosure_gas.empty())
+                for (const auto& g : document.draft.at("assembly").at("gas_network").at("compartments"))
+                    if (!g.contains("contents_id") && !g.contains("local_equilibrium")) {
+                        enclosure_gas = g.at("id").get<std::string>();
+                        break;
+                    }
+            visual.show_enclosure = true;
+            enclosure_dirty = true;
+        }
+        ImGui::PopStyleColor(3);
+        ImGui::SameLine();
+        if (ImGui::Button("Create with values below")) {
+            visual.show_enclosure = true;
+            enclosure_dirty = true;
+        }
+        ImGui::Spacing();
+    } else if (!explicit_case) {
+        if (ImGui::Button("Auto-fit case to batteries (+15 mm)")) {
+            fit_enclosure_to_assembly(p, 0.015);
+            enclosure_dirty = true;
+        }
+        ImGui::Spacing();
+    }
     form::FieldChanges case_fields([&](std::string_view) { if (existing) enclosure_dirty = true; });
     const J fields_before = {p, enclosure_gas};
     auto number = [&](const char* label, const char* key, double scale = 1., double offset = 0.) {
         form::number(p, key, label, scale, offset);
     };
     auto vector = [&](const char* label, const char* key, double scale) {
-        for (int k = 0; k < 3; ++k) {
-            const auto title = std::string(label) + " " + "XYZ"[k];
-            double x = p.at(key)[k].get<double>() * scale;
-            if (form::input(title.c_str(), &x, "%.8g", key))
-                p[key][k] = x / scale;
-        }
+        form::vector(p, key, label, scale);
     };
     ImGui::TextWrapped("Six finite-capacity walls. Gas contact and heat loss use the common connectivity "
                        "law. Dimensions are INTERNAL.");

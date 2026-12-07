@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <set>
 #include <map>
+#include <vector>
 
 namespace battery {
 using J = nlohmann::json;
@@ -192,6 +193,69 @@ J set_heater_cutoff(const J& input, const std::string& hid, double temperature, 
         e["provenance"]["status"] = "mixed";
     (void)compile_experiment(e);
     return e;
+}
+
+J prepare_new_laboratory(const J& starter_experiment) {
+    auto e = upgrade_experiment(starter_experiment);
+    e["id"] = "untitled-laboratory";
+    e["name"] = "Untitled laboratory";
+    e["provenance"] = {{"status", "synthetic"},
+                       {"notes", "Created in Experiment Editor for interactive construction"}};
+    if (!e.contains("metadata") || !e["metadata"].is_object())
+        e["metadata"] = J::object();
+    e["metadata"]["editor_changes"] = J::array();
+    (void)compile_experiment(e);
+    return e;
+}
+
+J add_battery_from_preset(const J& experiment, const J& preset, const std::string& source_battery_id,
+                          const std::vector<double>& position_m) {
+    auto e = upgrade_experiment(experiment);
+    const auto& batteries = e.at("assembly").at("batteries");
+    if (batteries.empty())
+        throw std::invalid_argument("Add a laboratory starter cell before placing more batteries");
+    std::string source = source_battery_id;
+    if (source.empty())
+        source = batteries.front().at("id").get<std::string>();
+    e = duplicate_battery(e, source);
+    const auto new_id = e.at("assembly").at("batteries").back().at("id").get<std::string>();
+    if (position_m.size() == 3) {
+        for (auto& b : e.at("assembly").at("batteries"))
+            if (b.at("id") == new_id) {
+                b["pose"]["position_m"] = {position_m[0], position_m[1], position_m[2]};
+                break;
+            }
+    }
+    // Never mix leading deterministic_aperture/stochastic_plate presets with legacy trailing rupture vents.
+    bool preset_uses_leading = false;
+    if (preset.contains("vents") && preset.at("vents").is_array()) {
+        for (const auto& v : preset.at("vents")) {
+            if (v.contains("channel") && v.at("channel").contains("damage_opening")) {
+                const auto mode = v.at("channel").at("damage_opening").value("mode", "");
+                if (mode == "deterministic_aperture" || mode == "stochastic_plate")
+                    preset_uses_leading = true;
+            }
+        }
+    }
+    if (preset_uses_leading && e.contains("battery_models") && e.at("battery_models").is_array()) {
+        for (auto& m : e.at("battery_models")) {
+            if (!m.contains("vents") || !m.at("vents").is_array()) continue;
+            for (auto& v : m.at("vents")) {
+                if (!v.contains("channel") || !v.at("channel").is_object()) continue;
+                auto& ch = v.at("channel");
+                if (ch.value("kind", "") == "rupture" && !ch.contains("damage_opening")) {
+                    ch["damage_opening"] = {
+                        {"mode", "deterministic_aperture"},
+                        {"area_rate_per_s", 5.0},
+                        {"pressure_exponent", 1.0},
+                        {"max_damage_step", 0.005},
+                        {"fracture_energy_j_per_m2", 500.0},
+                        {"whole_plate", true}};
+                }
+            }
+        }
+    }
+    return apply_battery_model_preset(e, preset, 0, new_id);
 }
 
 J duplicate_battery(const J& input, const std::string& bid) {

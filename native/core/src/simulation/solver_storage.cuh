@@ -500,7 +500,7 @@ struct CudaSolver::Impl {
                 fracture_group_offsets->upload(groups);
                 fracture_pressure_snapshot = std::make_unique<Buffer<GasState>>(gas_a.n);
                 if (std::any_of(s.gas_channels.begin(), s.gas_channels.end(),
-                                [](const auto& c) { return c.opening.stochastic_front; }))
+                                [](const auto& c) { return c.opening.stochastic_front || c.opening.deterministic_aperture; }))
                 fracture_active = std::make_unique<Buffer<int>>(1);
                 if (fracture_active) fracture_active->upload({0});
                 plate_delta = std::make_unique<Buffer<double>>(patches.size());

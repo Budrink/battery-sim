@@ -41,6 +41,7 @@ class BatteryCatalogTests(unittest.TestCase):
             "turnigy-graphene-5000mah-65c",
             "lg-e66",
             "fsri30-18650-selfheat059",
+            "kwak-inr21700-50e",
         }
         ids = {row["id"] for row in catalog["models"]}
         self.assertTrue(expected.issubset(ids))
@@ -83,6 +84,19 @@ class BatteryCatalogTests(unittest.TestCase):
                 self.assertIn("polarization_tau_s", elec)
                 self.assertIn("entropic_soc_response", elec)
                 self.assertEqual(len(elec["entropic_soc_response"]), 5)
+            elif row["id"] == "panasonic-ncr18650b":
+                self.assertEqual(model["revision"], "preset-v4")
+                self.assertIn("polarization_resistance_fraction", elec)
+                self.assertIn("polarization_tau_s", elec)
+                self.assertIn("entropic_soc_response", elec)
+                self.assertIn("soc_log_response", elec)
+            elif row["id"] == "kwak-inr21700-50e":
+                self.assertEqual(model["revision"], "preset-v1-r9")
+                self.assertIn("polarization_resistance_fraction", elec)
+                self.assertIn("polarization_tau_s", elec)
+                self.assertGreater(elec["polarization_resistance_fraction"], 0.0)
+                self.assertLess(elec["polarization_resistance_fraction"], 1.0)
+                self.assertGreater(elec["polarization_tau_s"], 0.0)
             else:
                 self.assertEqual(model["revision"], "preset-v3")
                 self.assertIn("polarization_resistance_fraction", elec)

@@ -1,0 +1,235 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "kwak-inr21700-50e",
+  "revision": "preset-v1-r9",
+  "provenance": {
+    "status": "mixed",
+    "notes": "Samsung INR21700-50E canister-TR candidate: electro-thermal scaffold from 30T preset; R1\u2192\u03c6\u2192R2 conversion from kwak-50e-runaway-chemistry-20261123-r9 (relative \u22643% B2/B1/C2/C1); valve opening from canister fixture. Fixture aging Fresh/C2/C1 is instance state, not material.",
+    "sources": [
+      "examples/contracts/batteries/samsung-inr21700-30t.json#sha256=5cd15fa99bc23c8da161e5e1a0a4c17cd502421e93b984516a82e4d0c448630b",
+      "examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json#sha256=ea79b6ef6146a687e67e56dd47a389c06240b49c38a3466f350b218d0111bde2",
+      "examples/battery-models/kwak-inr21700-50e-canister-fixture-v1.json#sha256=280e086f56f67c198684f80cbcb87392f485bd99ccc8874a22a370cc91072823"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.0103,
+      0.06960000000000001
+    ]
+  },
+  "contents": {
+    "material_id": "kwak-inr21700-50e-nca",
+    "thermal": {
+      "heat_capacity_j_per_k": 92.78837159002441,
+      "conductivity_w_per_m_k": [
+        0.6485884949638098,
+        0.6485884949638098,
+        7.783061939565718
+      ]
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.03733,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 758223.5334144876,
+      "full_charge_energy_j": 64800.0,
+      "degradation_rate_per_s": 0.00014301681902698657,
+      "degradation_reference_k": 390.15,
+      "degradation_activation_j_per_mol": 99831.62547610656,
+      "degradation_access_time_s": 1.0765634716981147,
+      "reaction_rate_per_s": 0.14908004758924862,
+      "reaction_reference_k": 463.15,
+      "reaction_activation_j_per_mol": 151056.47770957922,
+      "charge_conversion_per_nominal_charge": 1.0,
+      "charge_degradation_per_nominal_charge": 0.000887841,
+      "precursor_yield": 0.9064835046669566,
+      "precursor_temperature_ref_k": 392.0,
+      "precursor_yield_temperature_per_k": 0.04064063449327659,
+      "gas_yield": 0.24839779484922314,
+      "gas_yield_max": 0.24839779484922314,
+      "gas_yield_reference_k": 455.0,
+      "gas_yield_temperature_per_k": 0.1,
+      "gas_chemical_fraction": 0.34997974367501167,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.00653,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      }
+    },
+    "electrical": {
+      "resistance_ohm": 0.01676817,
+      "polarization_resistance_fraction": 0.4494116,
+      "polarization_tau_s": 20.5263,
+      "reference_temperature_k": 297.2313,
+      "temperature_log_response": [
+        [
+          263.15,
+          1.963776
+        ],
+        [
+          273.15,
+          1.557948
+        ],
+        [
+          283.15,
+          0.160118
+        ],
+        [
+          297.2313,
+          0.0
+        ],
+        [
+          298.15,
+          -0.010446
+        ],
+        [
+          313.15,
+          -0.21767
+        ]
+      ],
+      "min_resistance_ohm": 0.003,
+      "max_resistance_ohm": 0.4,
+      "entropic_soc_response": [
+        [
+          0.0,
+          -0.000273186
+        ],
+        [
+          0.25,
+          -0.000278387
+        ],
+        [
+          0.5,
+          0.000111265
+        ],
+        [
+          0.75,
+          -0.000138526
+        ],
+        [
+          1.0,
+          7.5413e-05
+        ]
+      ],
+      "soc_log_response": [
+        [
+          0.0,
+          0.454177
+        ],
+        [
+          0.05,
+          0.400519
+        ],
+        [
+          0.1,
+          0.31556
+        ],
+        [
+          0.2,
+          0.132508
+        ],
+        [
+          0.5,
+          -0.010464
+        ],
+        [
+          0.8,
+          0.0
+        ],
+        [
+          1.0,
+          0.036892
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 10920.38,
+      "charge_acceptance_fraction": 0.0
+    }
+  },
+  "shell": {
+    "material_id": "kwak-50e-steel-can",
+    "thickness_m": 0.0002,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1931099.6155653358,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "deterministic_aperture",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.0012,
+            "pressure_factor": 1.0
+          }
+        },
+        "area_m2": 0.0003332915646193412
+      }
+    }
+  ]
+}

@@ -23,8 +23,9 @@ void sync_battery_instance_to_model(nlohmann::json& e, const std::string& bid,
                                     const nlohmann::json& old_model, const nlohmann::json& new_model) {
     using J = nlohmann::json;
     auto& mesh = e["numerics"]["batteries"][bid];
-    if (old_model.at("geometry").at("kind") == "cylinder" && !mesh.contains("geometry_approximation") &&
-        old_model.at("geometry") != new_model.at("geometry"))
+    const bool physical_cylinder = old_model.at("geometry").at("kind") == "cylinder" &&
+                                   !mesh.contains("geometry_approximation");
+    if (physical_cylinder && old_model.at("geometry") != new_model.at("geometry"))
         throw std::invalid_argument(
             "Replacing a physical cylinder mesh with different dimensions requires conservative remeshing.");
 
@@ -33,12 +34,12 @@ void sync_battery_instance_to_model(nlohmann::json& e, const std::string& bid,
                              : thermal_box(old_model.at("geometry"));
     const bool cylinder = new_model.at("geometry").at("kind") == "cylinder";
     const auto box = thermal_box(new_model.at("geometry"));
-    if (cylinder) {
+    if (cylinder && !physical_cylinder) {
         if (!(old_model.at("geometry") == new_model.at("geometry") && !mesh.contains("geometry_approximation")))
             mesh["geometry_approximation"] = {
                 {"geometry", {{"kind", "prismatic"}, {"dimensions_m", box}}},
                 {"reason", "Preset editor: equal-volume thermal prism; render uses true cylinder geometry."}};
-    } else {
+    } else if (!cylinder) {
         mesh.erase("geometry_approximation");
     }
 
@@ -97,7 +98,10 @@ void sync_battery_instance_to_model(nlohmann::json& e, const std::string& bid,
             const auto& le = g.at("local_equilibrium");
             const double rd = le.value("reactant_density_kg_m3", 2300.0);
             const double eff_rd = rd > 0.0 ? rd : 2300.0;
-            const double pore_v = (v_contents - mass_kg / eff_rd - (liq_kg > 0.0 ? liq_kg / liq_rho : 0.0)) / n_vols;
+            const int local = le.at("thermal_volume").get<int>();
+            if (local < 0 || local >= n_vols) throw std::invalid_argument("Invalid local pore index for " + bid);
+            const double fraction = 1.0 / n_vols;
+            const double pore_v = (v_contents - mass_kg / eff_rd - (liq_kg > 0.0 ? liq_kg / liq_rho : 0.0)) * fraction;
             if (!(pore_v > 0.0))
                 throw std::invalid_argument("Preset reactive + volatile inventory exceeds battery contents volume for " + bid);
             const double old_v = g.at("volume_m3").get<double>();
@@ -357,5 +361,225 @@ nlohmann::json apply_battery_model_preset(const nlohmann::json& experiment, cons
 
     (void)scenario_from_json(compile_experiment(next));
     return next;
+}
+
+namespace {
+void bump_revision(nlohmann::json& preset, const std::string& tag) {
+    // Revision IDs must stay within the contract id alphabet (no '+').
+    auto rev = preset.value("revision", std::string("editor"));
+    const auto mark = std::string("-") + tag;
+    if (rev.find(mark) == std::string::npos)
+        rev += mark;
+    // Keep within id length / charset by stripping unsafe chars.
+    std::string cleaned;
+    for (char c : rev) {
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ||
+            c == '-')
+            cleaned.push_back(c);
+    }
+    if (cleaned.empty())
+        cleaned = std::string("editor-") + tag;
+    if (cleaned.size() > 128)
+        cleaned.resize(128);
+    preset["revision"] = cleaned;
+}
+void note_layer(nlohmann::json& preset, const nlohmann::json& layer, const char* kind) {
+    if (!preset.contains("provenance") || !preset["provenance"].is_object())
+        preset["provenance"] = nlohmann::json::object(
+            {{"status", "mixed"}, {"notes", ""}, {"sources", nlohmann::json::array()}});
+    preset["provenance"]["status"] = "mixed";
+    auto note = preset["provenance"].value("notes", std::string{});
+    const auto component = layer.value("component", layer.value("id", std::string{"layer"}));
+    note += std::string(note.empty() ? "" : " ") + "Applied " + kind + " layer " + component + ".";
+    preset["provenance"]["notes"] = note;
+    if (!preset["provenance"].contains("sources") || !preset["provenance"]["sources"].is_array())
+        preset["provenance"]["sources"] = nlohmann::json::array();
+    preset["provenance"]["sources"].push_back(component);
+    // battery-sim.battery forbids a metadata object — keep layer bookkeeping on the experiment.
+}
+} // namespace
+
+nlohmann::json overlay_conversion_chemistry(const nlohmann::json& battery_preset,
+                                            const nlohmann::json& chemistry_layer) {
+    if (battery_preset.value("format", "") != "battery-sim.battery")
+        throw std::invalid_argument("Chemistry overlay requires a battery-sim.battery preset");
+    if (chemistry_layer.value("layer", "") != "contents_conversion_chemistry")
+        throw std::invalid_argument("Expected layer=contents_conversion_chemistry");
+    if (!chemistry_layer.contains("conversion") || !chemistry_layer.at("conversion").is_object())
+        throw std::invalid_argument("Chemistry layer missing conversion object");
+    auto preset = battery_preset;
+    // Catalog files may carry research-only keys; strip before model validation.
+    preset.erase("metadata");
+    if (!preset.contains("contents") || !preset["contents"].is_object())
+        throw std::invalid_argument("Battery preset missing contents");
+    // Replace Arrhenius/inventory conversion only; keep electrical/thermal scaffold.
+    preset["contents"]["conversion"] = chemistry_layer.at("conversion");
+    bump_revision(preset, "chem");
+    note_layer(preset, chemistry_layer, "chemistry");
+    contract_detail::model(preset);
+    return preset;
+}
+
+nlohmann::json overlay_fixture_mechanical(const nlohmann::json& battery_preset,
+                                          const nlohmann::json& fixture_layer) {
+    if (battery_preset.value("format", "") != "battery-sim.battery")
+        throw std::invalid_argument("Fixture overlay requires a battery-sim.battery preset");
+    if (fixture_layer.value("layer", "") != "fixture")
+        throw std::invalid_argument("Expected layer=fixture");
+    auto preset = battery_preset;
+    preset.erase("metadata");
+    double opening = 0.0;
+    double pressure_factor = 0.0;
+    bool have_opening = false;
+    if (fixture_layer.contains("mechanical_valve") && fixture_layer["mechanical_valve"].is_object()) {
+        const auto& mv = fixture_layer["mechanical_valve"];
+        if (mv.contains("opening_pressure_pa")) {
+            opening = mv.at("opening_pressure_pa").get<double>();
+            have_opening = true;
+        }
+        if (mv.contains("valve_pressure_factor"))
+            pressure_factor = mv.at("valve_pressure_factor").get<double>();
+    }
+    if (fixture_layer.contains("fitted") && fixture_layer["fitted"].is_object()) {
+        const auto& fitted = fixture_layer["fitted"];
+        if (fitted.contains("opening_pressure_pa")) {
+            opening = fitted.at("opening_pressure_pa").get<double>();
+            have_opening = true;
+        }
+    }
+    if (have_opening) {
+        if (!preset.contains("vents") || !preset["vents"].is_array() || preset["vents"].empty())
+            throw std::invalid_argument("Fixture overlay needs at least one vent on the battery preset");
+        for (auto& vent : preset["vents"]) {
+            auto& channel = vent["channel"];
+            channel["opening_pressure_pa"] = opening;
+            if (pressure_factor > 0.0 && channel.contains("damage_opening") &&
+                channel["damage_opening"].contains("valve"))
+                channel["damage_opening"]["valve"]["pressure_factor"] = pressure_factor;
+        }
+    }
+    if (fixture_layer.contains("shell_from_ftrc") && fixture_layer["shell_from_ftrc"].is_object()) {
+        const auto& shell_fx = fixture_layer["shell_from_ftrc"];
+        if (!preset.contains("shell") || !preset["shell"].is_object())
+            throw std::invalid_argument("Fixture overlay needs shell on the battery preset");
+        if (shell_fx.contains("thickness_m"))
+            preset["shell"]["thickness_m"] = shell_fx.at("thickness_m");
+        if (shell_fx.contains("material_id"))
+            preset["shell"]["material_id"] = shell_fx.at("material_id");
+    }
+    bump_revision(preset, "fixture");
+    note_layer(preset, fixture_layer, "fixture");
+    contract_detail::model(preset);
+    return preset;
+}
+
+nlohmann::json apply_law_layers(const nlohmann::json& experiment, const nlohmann::json& base_preset,
+                                const nlohmann::json& chemistry_layer, const nlohmann::json& fixture_layer,
+                                std::size_t model_index, const std::string& battery_id) {
+    using J = nlohmann::json;
+    auto e = upgrade_experiment(experiment);
+    J preset = base_preset;
+    if (preset.is_null() || preset.empty()) {
+        auto& models = e.at("battery_models");
+        if (!battery_id.empty()) {
+            auto b_it = std::find_if(e.at("assembly").at("batteries").begin(),
+                                     e.at("assembly").at("batteries").end(),
+                                     [&](const J& b) { return b.at("id") == battery_id; });
+            if (b_it == e.at("assembly").at("batteries").end())
+                throw std::invalid_argument("Battery instance not found: " + battery_id);
+            auto m_it = std::find_if(models.begin(), models.end(), [&](const J& m) {
+                return m.at("id") == b_it->at("model_id") && m.at("revision") == b_it->at("model_revision");
+            });
+            if (m_it == models.end())
+                throw std::invalid_argument("Battery model missing for " + battery_id);
+            preset = *m_it;
+        } else {
+            if (model_index >= models.size())
+                throw std::invalid_argument("Invalid battery model index");
+            preset = models.at(model_index);
+        }
+        if (!preset.contains("format"))
+            preset["format"] = "battery-sim.battery";
+        if (!preset.contains("version"))
+            preset["version"] = 1;
+    }
+    preset.erase("metadata");
+    if (!chemistry_layer.is_null() && !chemistry_layer.empty())
+        preset = overlay_conversion_chemistry(preset, chemistry_layer);
+    if (!fixture_layer.is_null() && !fixture_layer.empty())
+        preset = overlay_fixture_mechanical(preset, fixture_layer);
+    auto next = apply_battery_model_preset(e, preset, model_index, battery_id);
+    if (!fixture_layer.is_null() && fixture_layer.contains("aging_states")) {
+        if (!next.contains("metadata") || !next["metadata"].is_object())
+            next["metadata"] = J::object();
+        const auto key = battery_id.empty() ? preset.at("id").get<std::string>() : battery_id;
+        next["metadata"]["fixture_aging_states"][key] = fixture_layer.at("aging_states");
+        next["metadata"]["fixture_component"][key] =
+            fixture_layer.value("component", fixture_layer.value("id", ""));
+        next["metadata"]["editor_changes"].push_back(
+            {{"kind", "law_layers"},
+             {"battery_id", battery_id.empty() ? J() : J(battery_id)},
+             {"chemistry", chemistry_layer.value("component", chemistry_layer.value("id", ""))},
+             {"fixture", fixture_layer.value("component", fixture_layer.value("id", ""))}});
+    } else if (!chemistry_layer.is_null() && !chemistry_layer.empty()) {
+        if (!next.contains("metadata") || !next["metadata"].is_object())
+            next["metadata"] = J::object();
+        next["metadata"]["editor_changes"].push_back(
+            {{"kind", "law_layers"},
+             {"battery_id", battery_id.empty() ? J() : J(battery_id)},
+             {"chemistry", chemistry_layer.value("component", chemistry_layer.value("id", ""))}});
+    }
+    return next;
+}
+
+nlohmann::json apply_aging_transfer_state(const nlohmann::json& experiment, const std::string& battery_id,
+                                          const std::string& state_name) {
+    return apply_aging_transfer_state(experiment, battery_id, state_name, nlohmann::json());
+}
+
+nlohmann::json apply_aging_transfer_state(const nlohmann::json& experiment, const std::string& battery_id,
+                                          const std::string& state_name, const nlohmann::json& fixture_layer) {
+    using J = nlohmann::json;
+    auto e = upgrade_experiment(experiment);
+    auto& batteries = e.at("assembly").at("batteries");
+    auto b_it = std::find_if(batteries.begin(), batteries.end(),
+                             [&](const J& b) { return b.at("id") == battery_id; });
+    if (b_it == batteries.end())
+        throw std::invalid_argument("Battery instance not found: " + battery_id);
+    auto& initial = b_it->at("initial_state");
+    J state = J::object({{"name", state_name}, {"f_deg", 0.0}});
+    if (state_name == "Fresh" || state_name == "fresh") {
+        initial["aging_fraction"] = 0.0;
+        if (initial.contains("precursor_fraction"))
+            initial["precursor_fraction"] = 0.0;
+        state["name"] = "Fresh";
+    } else {
+        J states = fixture_layer.value("aging_states", J::object());
+        if (states.empty() && e.contains("metadata")) {
+            const auto& meta = e.at("metadata");
+            if (meta.contains("fixture_aging_states")) {
+                const auto& bag = meta.at("fixture_aging_states");
+                if (bag.contains(battery_id))
+                    states = bag.at(battery_id);
+                else if (bag.contains(b_it->at("model_id").get<std::string>()))
+                    states = bag.at(b_it->at("model_id").get<std::string>());
+            }
+        }
+        if (!states.contains(state_name))
+            throw std::invalid_argument("Aging state '" + state_name +
+                                        "' not found on fixture (expected C1/C2 or Fresh)");
+        state = states.at(state_name);
+        state["name"] = state_name;
+        initial["aging_fraction"] = state.value("f_deg", 0.0);
+    }
+    if (!e.contains("metadata") || !e["metadata"].is_object())
+        e["metadata"] = J::object();
+    e["metadata"]["battery_aging_transfer"][battery_id] = state;
+    e["metadata"]["editor_changes"].push_back(
+        {{"kind", "aging_transfer_state"}, {"battery_id", battery_id}, {"state", state["name"]}});
+    if (e["provenance"]["status"] != "synthetic")
+        e["provenance"]["status"] = "mixed";
+    (void)compile_experiment(e);
+    return e;
 }
 } // namespace battery

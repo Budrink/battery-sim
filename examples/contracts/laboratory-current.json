@@ -1,0 +1,1452 @@
+{
+  "assembly": {
+    "batteries": [
+      {
+        "gas_compartment": "inside-B",
+        "id": "B",
+        "initial_state": {
+          "aging_fraction": 0,
+          "charged_fraction": 0,
+          "damage_fraction": 0,
+          "precursor_fraction": 0,
+          "shell_temperature_k": 298.15,
+          "temperature_k": 298.15
+        },
+        "model_id": "lg-inr18650hg2",
+        "model_revision": "preset-v6",
+        "pose": {
+          "orientation_xyzw": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "position_m": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "electrical_circuit": {
+      "branches": [
+        {
+          "cell_id": "B",
+          "emf_v": 3.65,
+          "from": "positive",
+          "id": "battery-B",
+          "kind": "battery",
+          "to": "negative"
+        },
+        {
+          "from": "negative",
+          "id": "charger",
+          "kind": "current_source",
+          "to": "positive"
+        }
+      ],
+      "mode": "solved_dc",
+      "nodes": [
+        "positive",
+        "negative"
+      ],
+      "reference_node": "negative"
+    },
+    "gas_network": {
+      "channels": [
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B",
+          "id": "pore-B-0-1",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-1"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B",
+          "id": "pore-B-0-3",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-3"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B",
+          "id": "pore-B-0-9",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-9"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-1",
+          "id": "pore-B-1-2",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-2"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-1",
+          "id": "pore-B-1-4",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-4"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-1",
+          "id": "pore-B-1-10",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-10"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-2",
+          "id": "pore-B-2-5",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-5"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-2",
+          "id": "pore-B-2-11",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-11"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-3",
+          "id": "pore-B-3-4",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-4"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-3",
+          "id": "pore-B-3-6",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-6"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-3",
+          "id": "pore-B-3-12",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-12"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-4",
+          "id": "pore-B-4-5",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-5"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-4",
+          "id": "pore-B-4-7",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-7"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-4",
+          "id": "pore-B-4-13",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-13"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-5",
+          "id": "pore-B-5-8",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-8"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-5",
+          "id": "pore-B-5-14",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-14"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-6",
+          "id": "pore-B-6-7",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-7"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-6",
+          "id": "pore-B-6-15",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-15"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-7",
+          "id": "pore-B-7-8",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-8"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-7",
+          "id": "pore-B-7-16",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-16"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-8",
+          "id": "pore-B-8-17",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-17"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-9",
+          "id": "pore-B-9-10",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-10"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-9",
+          "id": "pore-B-9-12",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-12"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-9",
+          "id": "pore-B-9-18",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-18"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-10",
+          "id": "pore-B-10-11",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-11"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-10",
+          "id": "pore-B-10-13",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-13"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-10",
+          "id": "pore-B-10-19",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-19"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-11",
+          "id": "pore-B-11-14",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-14"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-11",
+          "id": "pore-B-11-20",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-20"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-12",
+          "id": "pore-B-12-13",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-13"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-12",
+          "id": "pore-B-12-15",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-15"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-12",
+          "id": "pore-B-12-21",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-21"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-13",
+          "id": "pore-B-13-14",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-14"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-13",
+          "id": "pore-B-13-16",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-16"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-13",
+          "id": "pore-B-13-22",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-22"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-14",
+          "id": "pore-B-14-17",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-17"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-14",
+          "id": "pore-B-14-23",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-23"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-15",
+          "id": "pore-B-15-16",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-16"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-15",
+          "id": "pore-B-15-24",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-24"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-16",
+          "id": "pore-B-16-17",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-17"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-16",
+          "id": "pore-B-16-25",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-25"
+        },
+        {
+          "area_m2": 2.7339710067865163e-05,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-17",
+          "id": "pore-B-17-26",
+          "kind": "internal",
+          "mixing_axis": 2,
+          "mixing_length_m": 0.021566666666666668,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-26"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-18",
+          "id": "pore-B-18-19",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-19"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-18",
+          "id": "pore-B-18-21",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-21"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-19",
+          "id": "pore-B-19-20",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-20"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-19",
+          "id": "pore-B-19-22",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-22"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-20",
+          "id": "pore-B-20-23",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-23"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-21",
+          "id": "pore-B-21-22",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-22"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-21",
+          "id": "pore-B-21-24",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-24"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-22",
+          "id": "pore-B-22-23",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-23"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-22",
+          "id": "pore-B-22-25",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-25"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-23",
+          "id": "pore-B-23-26",
+          "kind": "internal",
+          "mixing_axis": 1,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-26"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-24",
+          "id": "pore-B-24-25",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-25"
+        },
+        {
+          "area_m2": 0.00011276646808436043,
+          "discharge_coefficient": 0.7,
+          "from": "inside-B-25",
+          "id": "pore-B-25-26",
+          "kind": "internal",
+          "mixing_axis": 0,
+          "mixing_length_m": 0.005228738860171271,
+          "opening_pressure_pa": 0.0,
+          "to": "inside-B-26"
+        }
+      ],
+      "compartments": [
+        {
+          "id": "cavity",
+          "initial_mass_kg": 0.0011841314120000165,
+          "initial_oxidizer_mass_fraction": 0.232,
+          "initial_temperature_k": 298.15,
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 0.001
+        },
+        {
+          "contents_id": "B",
+          "id": "inside-B",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 0
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-1",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 1
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-2",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 2
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-3",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 3
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-4",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 4
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-5",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 5
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-6",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 6
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-7",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 7
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-8",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 8
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-9",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 9
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-10",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 10
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-11",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 11
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-12",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 12
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-13",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 13
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-14",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 14
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-15",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 15
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-16",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 16
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-17",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 17
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-18",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 18
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-19",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 19
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-20",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 20
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-21",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 21
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-22",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 22
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-23",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 23
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-24",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 24
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-25",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 25
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        },
+        {
+          "id": "inside-B-26",
+          "initial_mass_kg": 8.706131324234125e-08,
+          "initial_oxidizer_mass_fraction": 0,
+          "initial_temperature_k": 298.15,
+          "local_equilibrium": {
+            "cell_id": "B",
+            "reactant_density_kg_m3": 2300.0,
+            "residue_density_kg_m3": 2000.0,
+            "thermal_volume": 26
+          },
+          "reaction_activation_j_per_mol": 80000,
+          "reaction_rate_per_s": 5,
+          "reaction_reference_k": 600,
+          "volume_m3": 7.352335421563838e-08
+        }
+      ],
+      "coupled_gas_films": true,
+      "cv_j_per_kg_k": 1000,
+      "mass_backend": "cuda_network",
+      "reference_temperature_k": 300,
+      "specific_r_j_per_kg_k": 287,
+      "thermal_contacts": [],
+      "transport": "split_local_equilibrium",
+      "vapor_fuel_heat_j_kg": 3500000.0
+    },
+    "interfaces": [],
+    "passive_cells": [],
+    "ports": [
+      {
+        "area_m2": 0.00025372455318981095,
+        "cell_id": "B",
+        "centroid_m": [
+          0.007843108290256907,
+          0.0,
+          0.0
+        ],
+        "frame": "local",
+        "id": "B-probe",
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "vent_connections": [
+      {
+        "battery_id": "B",
+        "id": "vent-B-top",
+        "to": "cavity",
+        "vent_id": "top"
+      }
+    ]
+  },
+  "battery_models": [
+    {
+      "contents": {
+        "conversion": {
+          "activated_cp": 900.0,
+          "charge_conversion_per_nominal_charge": 1.0,
+          "charge_degradation_per_nominal_charge": 0.000887841,
+          "chemistry": "r1-r2-r3",
+          "degradation_access_time_s": 1.5344492136561443,
+          "degradation_activation_j_per_mol": 101125.20521549776,
+          "degradation_rate_per_s": 5.831903200557795e-06,
+          "degradation_reference_k": 390.15,
+          "full_charge_energy_j": 38880.0,
+          "gas_chemical_fraction": 0.34997974367501167,
+          "gas_yield": 0.24078159722222234,
+          "gas_yield_max": 0.24078159722222234,
+          "gas_yield_reference_k": 455.0,
+          "gas_yield_temperature_per_k": 0.1,
+          "mass_kg": 0.024,
+          "net_heat_j_per_kg": 540189.091037542,
+          "precursor_temperature_ref_k": 392.0,
+          "precursor_yield": 0.9,
+          "precursor_yield_temperature_per_k": 0.045,
+          "reactant_cp": 900.0,
+          "reaction_activation_j_per_mol": 149500.15465917214,
+          "reaction_rate_per_s": 0.012624311602129843,
+          "reaction_reference_k": 463.15,
+          "residue_conductivity": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "residue_cp": 800.0,
+          "volatile_phase": {
+            "boiling_temperature_k": 400.0,
+            "chemical_j_per_kg": 3500000.0,
+            "density_kg_m3": 1200.0,
+            "initial_mass_kg": 0.0042,
+            "latent_j_per_kg": 500000.0,
+            "liquid_cp": 1800.0,
+            "relaxation_per_s": 10.0,
+            "saturation_reference_pa": 101325.0,
+            "vapor_specific_r": 287.0
+          }
+        },
+        "electrical": {
+          "charge_acceptance_fraction": 1.0,
+          "entropic_soc_response": [
+            [
+              0.0,
+              5.306e-06
+            ],
+            [
+              0.25,
+              0.000116104
+            ],
+            [
+              0.5,
+              0.00017227
+            ],
+            [
+              0.75,
+              0.000221916
+            ],
+            [
+              1.0,
+              6.7691e-05
+            ]
+          ],
+          "initial_soc_fraction": 1.0,
+          "max_resistance_ohm": 1.0,
+          "min_resistance_ohm": 0.005,
+          "nominal_capacity_coulomb": 10800.0,
+          "polarization_resistance_fraction": 0.5616015957962357,
+          "polarization_tau_s": 60.0,
+          "product_conductivity_ratio": 0.05,
+          "reference_temperature_k": 298.15,
+          "resistance_ohm": 0.04604670999406393,
+          "temperature_log_response": [
+            [
+              253.15,
+              1.8125930794449572
+            ],
+            [
+              263.15,
+              1.1642325818483117
+            ],
+            [
+              273.15,
+              0.7038960005422037
+            ],
+            [
+              283.15,
+              0.40070490868755676
+            ],
+            [
+              298.15,
+              0.0
+            ],
+            [
+              313.15,
+              -0.17754826864210876
+            ],
+            [
+              333.15,
+              -0.41427929349825376
+            ]
+          ]
+        },
+        "material_id": "lg-inr18650hg2-nmc",
+        "thermal": {
+          "bulk_connectivity": {
+            "active_factor": 1.98,
+            "background_factor": 0.01,
+            "destroyed_active_factor": 0,
+            "destroyed_background_factor": 1,
+            "kind": "directed_geometry"
+          },
+          "conductivity_w_per_m_k": [
+            8.0,
+            8.0,
+            80.0
+          ],
+          "heat_capacity_j_per_k": 63.67965269007142
+        }
+      },
+      "format": "battery-sim.battery",
+      "geometry": {
+        "dimensions_m": [
+          0.008849999999999998,
+          0.06470000000000001
+        ],
+        "kind": "cylinder"
+      },
+      "id": "lg-inr18650hg2",
+      "provenance": {
+        "notes": "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate, preset-v6). 1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation and 5-knot SOC-dependent reversible Peltier entropy: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC), dU_oc/dT(SOC) in +0.005..+0.222 mV/K from McMaster chamber shell response, verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.303 K overall 28-case RMSE, 0.244 K across 25 equilibrated fresh cases, 0.266 K across 20 dynamic drives; US06 25 C improved from 0.652 K to 0.411 K, US06 40 C from 0.476 K to 0.249 K, Cap_1C 25 C from 0.320 K to 0.192 K; <0.40 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. 2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), aged product conductivity ratio (0.05), room-temp calendar screen <2%/yr, and temperature-gated SEI branch (inert at 25-45 C). 3) Runaway chemistry layer (contents conversion, separate from fixture): IFPEN/INERIS HWS-ARC Stage 3 ~266 min, vent ~165 C, Stage 4 onset ~190 C at 48 C/min, Stage 4 burst ~28.5 s, adiabatic peak ~616 C; 50% SOC onset shifts higher (held-out direction). 4) Fixture/calorimetry: NREL BFD v2 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel (+1.74% vs held-out Run104). Valve 1.5 MPa gauge is mechanical fixture; gas routes are not universal material coefficients. Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight.",
+        "sources": [
+          "examples/battery-models/lg-inr18650hg2-v1.json#sha256=4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
+          "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json#sha256=6aa4d8a0d2f057ef7cbf59e3bc2ed536d8fb160bcef7c21f4b80e4be35e88ab0",
+          "examples/battery-models/lg-inr18650hg2-25c-charge-validated-v2.json#sha256=ffdb9ef46504fbb62249a31926d15f4be8a9404d8b747989a1c09943085b4461",
+          "examples/battery-models/lg-inr18650hg2-ftrc-runaway-v1.json#sha256=0222ef4131ac7cf4a92dd360b4076cc3c80dc0d5f4df2101f25b247ebdfa3396",
+          "examples/battery-models/lg-inr18650hg2-unified-lifecycle-v4.json#sha256=17c1965b75cb0279430b0392d1e0ddf73e36a74fa93d51a08eed7a4c68afe1af",
+          "data/model-registry/reports/hg2-cuda-1rc-peltier-20261122.json#sha256=9a5d27fda278216cf9efe0b729e8c98f6e35d2e22f0f38a97c15d0bc687c73fc",
+          "examples/battery-models/lg-inr18650hg2-runaway-chemistry-v1.json#sha256=c6adfd3b8003d865dd6a8057e2ee6fb85db0a6c83ea3430a28e8e6481d941764",
+          "examples/battery-models/lg-inr18650hg2-runaway-fixture-arc-ftrc-v1.json#sha256=e9e6f24a605e3853896765538661a90840d0aef79d32bfb7fac115ca25871202",
+          "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+        ],
+        "status": "mixed"
+      },
+      "revision": "preset-v6",
+      "shell": {
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "contents_connectivity_per_m2": {
+          "active_conductance_w_per_k": 8092.373382980898,
+          "background_conductance_w_per_k": 1.9462177448246507,
+          "damage_onset_k": 423.15,
+          "damage_rate_at_onset_per_s": 0.00010090290607050965,
+          "damage_temperature_scale_k": 100.0,
+          "destroyed_active_conductance_w_per_k": 0.0,
+          "destroyed_background_conductance_w_per_k": 58.90552374335943,
+          "destruction_damage": 1,
+          "endpoint_damage_weight": 0,
+          "geometry_reference_logit": -5.609052105851911,
+          "interface_damage_log_response": 21.16448001028808,
+          "kind": "directed_geometry"
+        },
+        "contents_contact_h": 648.7392482748834,
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0,
+        "density_kg_m3": 7800.0,
+        "destroyed_conductance_factor": 0.1,
+        "face_materials": {
+          "+z": {
+            "conductivity_w_per_m_k": [
+              15.0,
+              15.0,
+              15.0
+            ],
+            "damage_onset_k": 450.0,
+            "damage_rate_per_s": 0.001,
+            "damage_scale_k": 40.0,
+            "material_id": "cylinder-top-cap-proxy"
+          },
+          "-z": {
+            "conductivity_w_per_m_k": [
+              15.0,
+              15.0,
+              15.0
+            ],
+            "damage_onset_k": 900.0,
+            "damage_rate_per_s": 0.0,
+            "damage_scale_k": 40.0,
+            "material_id": "cylinder-bottom-can-proxy"
+          }
+        },
+        "material_id": "lg-hg2-steel-can-150um",
+        "seam_contact_h": 1000.0,
+        "specific_heat_j_kg_k": 500.0,
+        "thickness_m": 0.00015
+      },
+      "vents": [
+        {
+          "channel": {
+            "area_m2": 0.0002460573906107865,
+            "damage_opening": {
+              "area_rate_per_s": 5.0,
+              "fracture_energy_j_per_m2": 500.0,
+              "max_damage_step": 0.005,
+              "mode": "deterministic_aperture",
+              "pressure_exponent": 1.0,
+              "valve": {
+                "center_m": [
+                  0.0,
+                  0.0
+                ],
+                "pressure_factor": 0.6,
+                "radius_m": 0.001
+              },
+              "whole_plate": true
+            },
+            "discharge_coefficient": 0.7,
+            "kind": "rupture",
+            "opening_pressure_pa": 2500000.0,
+            "strength_reference_k": 298.15,
+            "strength_temperature_scale_k": 1000.0
+          },
+          "id": "top",
+          "port_suffix": "case:+z:outer"
+        }
+      ],
+      "version": 1
+    }
+  ],
+  "conditions": {
+    "boundaries": [],
+    "electrical_drives": [],
+    "heating_protocols": [],
+    "source_drives": [
+      {
+        "current_a": 1,
+        "source_id": "charger"
+      }
+    ]
+  },
+  "format": "battery-sim.experiment",
+  "id": "untitled-laboratory",
+  "measurements": [
+    {
+      "id": "T-example",
+      "mapping": {
+        "notes": "Example only. No measured record or inferred TC-to-cell assignment.",
+        "status": "unknown"
+      },
+      "quantity": "temperature",
+      "unit": "degC"
+    }
+  ],
+  "metadata": {
+    "assumptions": [
+      "No independent material l or lcrit",
+      "Zero initial oxygen inside; oxygen available in the outer cavity",
+      "One effective gas includes evaporation products"
+    ],
+    "calibration_status": "Synthetic starter: NOT calibrated; edit or import your experiment.",
+    "editor_changes": [
+      {
+        "kind": "battery_model_preset",
+        "preset_id": "lg-inr18650hg2",
+        "preset_revision": "preset-v6",
+        "scope": "single_battery",
+        "target": "B"
+      }
+    ]
+  },
+  "name": "Untitled laboratory",
+  "numerics": {
+    "batteries": {
+      "B": {
+        "divisions": [
+          3,
+          3,
+          3
+        ],
+        "geometry_approximation": {
+          "geometry": {
+            "dimensions_m": [
+              0.015686216580513813,
+              0.015686216580513813,
+              0.06470000000000001
+            ],
+            "kind": "prismatic"
+          },
+          "reason": "Preset editor: equal-volume thermal prism; render uses true cylinder geometry."
+        },
+        "internal_heat_transfer": "finite_volume"
+      }
+    },
+    "simulation": {
+      "duration_s": 300,
+      "max_dt_s": 0.02,
+      "minimum_dt_s": 0.005,
+      "output_interval_s": 0.5,
+      "stability_factor": 0.4
+    }
+  },
+  "provenance": {
+    "notes": "Created in Experiment Editor for interactive construction",
+    "status": "synthetic"
+  },
+  "version": 2
+}

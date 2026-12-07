@@ -20,7 +20,8 @@ void ExperimentEditor::Impl::delete_selected() {
         }
         const auto id = selected;
         document.replace(delete_element(document.draft, id), "delete element");
-        selected.clear();
+        const auto& bats = document.draft.at("assembly").at("batteries");
+        selected = bats.empty() ? std::string{} : bats.front().at("id").get<std::string>();
         message = "Deleted " + id +
                   " and dependent contacts/routes. Undo restores the edit. "
                   "Running simulation unchanged; review wiring and heater controls before Run simulation.";

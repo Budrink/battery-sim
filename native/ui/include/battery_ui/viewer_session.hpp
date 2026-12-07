@@ -6,10 +6,12 @@
 
 namespace battery::ui {
 enum class AutoPause { Never, EachRupture, EachSpentCell, AllSpent };
+enum class ComputePriority { Balanced, Fast, MaxSpeed };
 struct PlaybackControls {
     bool paused = true;
     float rate = 5;
     AutoPause auto_pause = AutoPause::Never;
+    ComputePriority compute_priority = ComputePriority::Balanced;
 };
 struct SessionTiming {
     double solver_ms = 0, simulated_s = 0, solver_s = 0, wall_s = 0;
@@ -45,7 +47,7 @@ class ViewerSession {
     const std::string& recording_path() const { return recording_path_; }
     const std::string& recording_error() const { return recording_error_; }
     double start_time() const { return replay_ ? replay_->times().front() : 0.; }
-    void advance(double elapsed_wall_s, double wall_budget_ms = 8);
+    void advance(double elapsed_wall_s, double wall_budget_ms = -1);
     bool start_snapshot(const nlohmann::json&); // stop old solver before validating/allocating new one
     void stop(); // release CUDA state; retain only the last CPU display snapshot
     void pause_for_editor();

@@ -11,21 +11,48 @@
 namespace battery::job {
 // This protocol belongs to the process adapter, never to the numerical solver.
 inline constexpr int schema_version = 1;
+
+struct LifecycleConfig {
+    std::uint64_t max_cycles = 0;
+    double charge_current_a = 0.; // 0 = infer from scenario or 1C
+    double discharge_current_a = 0.;
+    double cycle_duration_s = 3600.;
+    double ambient_temperature_k = 0.; // 0 = infer from scenario
+    double heat_transfer_w_per_k = 0.; // 0 = infer from scenario boundaries
+    double runaway_window_s = 600.;
+    double max_runaway_window_s = 2400.;
+    double relaxation_hold_s = 30.;
+};
+
 struct Request {
     std::string job_id, attempt_id;
+    std::string mode = "full_3d";
     std::filesystem::path scenario_path, restart_from;
     RunConfiguration run;
     double observation_interval_s = 1.;
+    bool recording_enabled = false;
+    double recording_interval_s = 0.; // 0 = inherit observation_interval_s
     double progress_interval_wall_s = 1.;
     double checkpoint_interval_wall_s = 0.; // zero: final/cancel/limit only
+    bool save_final_checkpoint = false;
     double wall_time_limit_s = 0.;
     std::uint64_t step_limit = 0; // additional accepted substeps in this attempt
+    // Preflight resource limits checked BEFORE CUDA allocation (0 = unlimited).
+    std::uint64_t max_cells = 0;
+    double max_duration_s = 0.;
+    std::uint64_t max_grid_voxels = 0;
+    LifecycleConfig lifecycle;
 };
 
 Request parse_request(const nlohmann::json&, const std::filesystem::path& base);
 nlohmann::json effective_request(const Request&);
 std::string build_id();
 std::string physics_contract(const Request&, const nlohmann::json& scenario);
+
+// Preflight validation only: validates request envelope, path confinement,
+// scenario loading, and resource limits WITHOUT allocating CUDA memory.
+// Exit: 0 valid, 2 invalid_request, 1 I/O or internal error.
+int validate_only(const std::filesystem::path& request_path, std::ostream& events);
 
 // output_directory must not exist. stdout is NDJSON; diagnostics go to stderr
 // in the executable. Stop is checked BETWEEN outer intervals, never mid-step.

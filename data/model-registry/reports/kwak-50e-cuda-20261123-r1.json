@@ -1,0 +1,95 @@
+{
+  "campaign": "kwak-50e-cuda-20261123-r1",
+  "timestamp_utc": "2026-11-23T21:11:48.801125+00:00",
+  "solver": "native CUDA (battery_sim_compile_experiment + battery_sim_chemistry_calibration_probe)",
+  "scope": "Fresh B2 fit + B1 holdout on native CUDA. Aged C2/C1 valve-rust/cover mechanics not yet in native/core.",
+  "fitted_conversion": {
+    "chemistry": "r1-r2-r3",
+    "mass_kg": 0.03733,
+    "reactant_cp": 900.0,
+    "activated_cp": 900.0,
+    "residue_cp": 800.0,
+    "net_heat_j_per_kg": 758223.5334144876,
+    "full_charge_energy_j": 64800.0,
+    "degradation_rate_per_s": 0.00014301681902698657,
+    "degradation_reference_k": 390.15,
+    "degradation_activation_j_per_mol": 99831.62547610656,
+    "degradation_access_time_s": 1.0765634716981147,
+    "reaction_rate_per_s": 0.14908004758924862,
+    "reaction_reference_k": 463.15,
+    "reaction_activation_j_per_mol": 151056.47770957922,
+    "charge_conversion_per_nominal_charge": 1.0,
+    "charge_degradation_per_nominal_charge": 0.000887841,
+    "precursor_yield": 0.9064835046669566,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.04064063449327659,
+    "gas_yield": 0.24839779484922314,
+    "gas_yield_max": 0.24839779484922314,
+    "gas_yield_reference_k": 455.0,
+    "gas_yield_temperature_per_k": 0.1,
+    "gas_chemical_fraction": 0.34997974367501167,
+    "residue_conductivity": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "volatile_phase": {
+      "initial_mass_kg": 0.00653,
+      "liquid_cp": 1800.0,
+      "density_kg_m3": 1200.0,
+      "latent_j_per_kg": 500000.0,
+      "boiling_temperature_k": 400.0,
+      "saturation_reference_pa": 101325.0,
+      "vapor_specific_r": 287.0,
+      "relaxation_per_s": 10.0,
+      "chemical_j_per_kg": 3500000.0
+    }
+  },
+  "fitted_vent_channel": {
+    "kind": "rupture",
+    "opening_pressure_pa": 1931100.0,
+    "strength_reference_k": 360.0,
+    "strength_temperature_scale_k": 25.0,
+    "discharge_coefficient": 0.7,
+    "damage_opening": {
+      "mode": "deterministic_aperture",
+      "area_rate_per_s": 5.0,
+      "pressure_exponent": 1.0,
+      "max_damage_step": 0.005,
+      "fracture_energy_j_per_m2": 500.0,
+      "whole_plate": true,
+      "valve": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "radius_m": 0.0012,
+        "pressure_factor": 1.0
+      }
+    },
+    "area_m2": 0.0003332915646193412
+  },
+  "final_cuda_verification": {
+    "wall_s": 19.355,
+    "T_shell_max_c": 718.7951091283677,
+    "T_core_max_c": 792.621397454176,
+    "T_vent_c": 158.07281212413682,
+    "t_vent_s": 1185.0,
+    "t_peak_s": 1275.0,
+    "dt_vent_to_Tpeak_s": 90.0,
+    "P_max_gauge_pa": 1376730.6753566333,
+    "max_thermal_residual_j": 2.6047928258776665e-09,
+    "max_chemical_residual_j": 7.130438461899757e-10,
+    "max_mass_residual_kg": 7.28583859910259e-16
+  },
+  "b2_relative_errors": {
+    "T_max_c": 0.07387033559179454,
+    "P_max_pa": 0.4154721480487269,
+    "T_vent_c": 0.13120849106282342,
+    "dt_vent_to_Tpeak_s": 0.0055248618784530384
+  },
+  "b1_holdout_tmax_relative_error": 0.015763819354993658,
+  "fresh_b2_pass_3pct": false,
+  "fresh_b1_pass_3pct": true,
+  "aged_c1_c2_cuda_qualified": false
+}

@@ -76,6 +76,7 @@ __global__ void pixel_activity_kernel(PixelView v,const GasState* gas,const doub
     const double weak=v.state[v.state_offset+k].bulk<p.weak_fraction?p.weak_factor:1.;
     load/=weak*neighbor_barrier(adjacent,law.neighbor_weakening);
     if(!(load>1.))return;
+    atomicOr(active,2);
     const auto& d=v.state[v.state_offset+k];
     const double fragment=fmin(law.front_fragment_fraction,
                               (d.bulk<p.weak_fraction?p.weak_fraction:1.)-d.bulk);
@@ -83,7 +84,7 @@ __global__ void pixel_activity_kernel(PixelView v,const GasState* gas,const doub
                       (1.-d.bulk)/fragment;
     if(fracture_event_due(rate,d.failure_hazard,
                          area_event_exponential(p.key,d.rupture_events,0),lookahead.duration()))
-        atomicExch(active,1);
+        atomicOr(active,1);
 }
 __global__ void pixel_sample_kernel(PixelView v,const GasState* gas,const double* pressure) {
     const int k=blockIdx.x*blockDim.x+threadIdx.x;

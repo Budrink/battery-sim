@@ -1,11 +1,84 @@
 #include "battery_native/contracts/experiment_contract.hpp"
 #include "battery_native/scenario_document.hpp"
 #include "contract_internal.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
 
 namespace battery {
 using namespace contract_detail;
 
 namespace {
+struct BatteryEnvelope {
+    std::string id;
+    bool cylinder = false;
+    std::array<double, 3> center{};
+    double radius = 0.;
+    std::array<double, 3> half{}; // half-extents (for cylinder: radius, radius, height/2)
+};
+
+void validate_no_battery_overlaps(const J& batteries, const ModelCatalog& models) {
+    std::vector<BatteryEnvelope> envs;
+    envs.reserve(batteries.size());
+    for (const auto& b : batteries) {
+        const auto key = std::make_pair(b.at("model_id").get<std::string>(), b.at("model_revision").get<std::string>());
+        const auto it = models.find(key);
+        if (it == models.end()) continue;
+        const auto& m = it->second;
+        const auto& g = m.at("geometry");
+        const auto& d = g.at("dimensions_m");
+        const double shell_t = (m.contains("shell") && m.at("shell").is_object())
+                                   ? m.at("shell").value("thickness_m", 0.)
+                                   : 0.;
+        BatteryEnvelope env;
+        env.id = b.at("id").get<std::string>();
+        const auto& p = b.at("pose").at("position_m");
+        env.center = {p.at(0).get<double>(), p.at(1).get<double>(), p.at(2).get<double>()};
+        env.cylinder = g.at("kind").get<std::string>() == "cylinder";
+        if (env.cylinder) {
+            env.radius = d.at(0).get<double>() + shell_t;
+            env.half = {env.radius, env.radius, 0.5 * d.at(1).get<double>() + shell_t};
+        } else {
+            env.half = {0.5 * d.at(0).get<double>() + shell_t,
+                        0.5 * d.at(1).get<double>() + shell_t,
+                        0.5 * d.at(2).get<double>() + shell_t};
+        }
+        envs.push_back(std::move(env));
+    }
+    constexpr double kTolM = 1e-4; // 0.1 mm tolerance: touching allowed, interpenetration rejected
+    for (std::size_t i = 0; i < envs.size(); ++i) {
+        for (std::size_t j = i + 1; j < envs.size(); ++j) {
+            const auto& a = envs[i];
+            const auto& b = envs[j];
+            const double dz_gap = std::abs(a.center[2] - b.center[2]) - (a.half[2] + b.half[2]);
+            if (dz_gap >= -kTolM) continue;
+            double xy_gap = 0.;
+            if (a.cylinder && b.cylinder) {
+                xy_gap = std::hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]) - (a.radius + b.radius);
+            } else if (!a.cylinder && !b.cylinder) {
+                const double dx_gap = std::abs(a.center[0] - b.center[0]) - (a.half[0] + b.half[0]);
+                const double dy_gap = std::abs(a.center[1] - b.center[1]) - (a.half[1] + b.half[1]);
+                xy_gap = std::max(dx_gap, dy_gap);
+            } else {
+                const auto& cyl = a.cylinder ? a : b;
+                const auto& box = a.cylinder ? b : a;
+                const double cx = std::clamp(cyl.center[0], box.center[0] - box.half[0], box.center[0] + box.half[0]);
+                const double cy = std::clamp(cyl.center[1], box.center[1] - box.half[1], box.center[1] + box.half[1]);
+                xy_gap = std::hypot(cyl.center[0] - cx, cyl.center[1] - cy) - cyl.radius;
+            }
+            const double penetration = -std::max(xy_gap, dz_gap);
+            if (penetration > kTolM) {
+                char buf[160];
+                std::snprintf(buf, sizeof(buf),
+                              "Batteries %s and %s intersect by %.2f mm; battery surfaces cannot overlap",
+                              a.id.c_str(), b.id.c_str(), penetration * 1000.0);
+                fail("assembly/batteries", buf);
+            }
+        }
+    }
+}
+
 J compile_normalized(const J& e, const J& network = nullptr) {
     object(e, "document",
            {"format", "version", "id", "name", "provenance", "battery_models", "assembly", "conditions",
@@ -74,6 +147,7 @@ J compile_normalized(const J& e, const J& network = nullptr) {
     std::set<std::string> cells;
     Instances instances;
     append_instances(a, n, models, out, cells, instances);
+    validate_no_battery_overlaps(a.at("batteries"), models);
     apply_electrical_drives(c, cells, out);
     connect_vents(a, instances, out);
     resolve_vent_patches(out);

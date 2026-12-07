@@ -30,6 +30,30 @@ Scenario regional_fixture(){
  return s;
 }
 int main(int argc,char**argv){try{
+ {
+  const char* keys[]={"BATTERY_GAS_REGION_SIZE","BATTERY_GAS_REGION_MECHANICAL_ONLY",
+   "BATTERY_GAS_REGION_FINITE_STAGES","BATTERY_GAS_REGION_MIXING","BATTERY_GAS_REGION_ACCESS",
+   "BATTERY_GAS_REGION_ADAPTIVE","BATTERY_GAS_FREE_METHOD","BATTERY_GAS_FREE_SWEEPS",
+   "BATTERY_GAS_FREE_EXPOSURE_S","BATTERY_GAS_FREE_QUIET","BATTERY_GAS_CUDA_BLOCKS","BATTERY_GAS_CUDA_THREADS"};
+  for(auto key:keys)unsetenv(key);
+  auto s=regional_fixture();Simulation common(s);
+  const char* values[]={"2","1","1","deferred","centre_paths","1","parcel","1","0.0005","1","32","64"};
+  for(std::size_t i=0;i<std::size(keys);++i)setenv(keys[i],values[i],1);
+  Simulation selected(s);
+  for(int i=0;i<20;++i){require(common.step(.005)&&selected.step(.005),"Policy test stopped early");
+   const auto& a=common.thermal_states();const auto& b=selected.thermal_states();
+   require(a.size()==b.size() && common.time_s()==selected.time_s(),"Policy topology or time differs");
+   for(std::size_t j=0;j<a.size();++j)
+    require(a[j].temperature_k==b[j].temperature_k && a[j].stored_energy_j==b[j].stored_energy_j,
+            "Common policy changes solid state");
+   const auto x=common.process_diagnostics(),y=selected.process_diagnostics();
+   for(std::size_t j=0;j<x.gas.size();++j)
+    require(x.gas[j].mass_kg==y.gas[j].mass_kg && x.gas[j].energy_j==y.gas[j].energy_j &&
+            x.gas[j].chemical_j==y.gas[j].chemical_j && x.gas[j].oxidizer_kg==y.gas[j].oxidizer_kg,
+            "Common policy differs from selected 059 policy");}
+  for(auto key:keys)unsetenv(key);
+  std::cout<<"Common gas policy reproduces selected 059 controls\n";
+ }
  unsetenv("BATTERY_GAS_FREE_EXPOSURE_S");setenv("BATTERY_GAS_FREE_QUIET","1",1);
  const bool finite=true; setenv("BATTERY_GAS_REGION_MECHANICAL_ONLY","1",1);
  setenv("BATTERY_GAS_REGION_FINITE_STAGES",finite?"2":"0",1);

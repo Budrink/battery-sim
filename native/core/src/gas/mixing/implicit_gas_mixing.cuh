@@ -81,12 +81,13 @@ __device__ inline double mix_payload(const kg::Node& n, const kg::Settings& s, i
            (n.mass * mix_scale(f));
 }
 // The same SPD operator evaluates residuals and search directions.
-template <bool direction>
+template <bool direction, bool thermal_only = false>
 __device__ inline void mix_products(int i, int gas_count, const MixSolveState* work, const int* offsets,
                                     const int* incidence, const kg::Edge* edges, const Proposal* flux,
                                     const GasFilmView& films, double film_weight, double result[5]) {
     const auto& own = direction ? work[i].d : work[i].x;
-    for (int f = 0; f < 5; ++f)
+    constexpr int nf = thermal_only ? 1 : 5;
+    for (int f = 0; f < nf; ++f)
         result[f] = mix_capacity(work[i], f) * own[f];
     if (i < gas_count) {
         for (int j = offsets[i]; j < offsets[i + 1]; ++j) {
@@ -95,7 +96,7 @@ __device__ inline void mix_products(int i, int gas_count, const MixSolveState* w
             const int other = edge.a == i ? edge.b : edge.a;
             const auto& neighbour = direction ? work[other].d : work[other].x;
             const double m = flux[e].mixing.mass_each_way;
-            for (int f = 0; f < 5; ++f)
+            for (int f = 0; f < nf; ++f)
                 result[f] += m * (own[f] - neighbour[f]);
         }
         if (direction && film_weight > 0. && films.schur.offsets) {
@@ -121,19 +122,20 @@ __device__ inline void mix_products(int i, int gas_count, const MixSolveState* w
 // Long contact rows appear when one gas volume touches many small shell
 // sectors. Give those rows a warp instead of making an entire grid wait for
 // one thread to visit hundreds of faces. Short rows retain the scalar path.
-template <bool direction>
+template <bool direction, bool thermal_only = false>
 __device__ inline void mix_products_batch(cooperative_groups::grid_group grid, int tid, int stride,
                                           int gas_count, MixSolveState* work, const int* offsets,
                                           const int* incidence, const kg::Edge* edges, const Proposal* flux,
                                           const GasFilmView& films, double weight) {
+    constexpr int nf = thermal_only ? 1 : 5;
     const auto degree = [&](int i) {
         const auto* rows = direction && films.schur.offsets ? films.schur.offsets : films.offsets;
         return offsets[i + 1] - offsets[i] + (weight > 0 ? rows[i + 1] - rows[i] : 0);
     };
     for (int i = tid; i < gas_count; i += stride)
         if (degree(i) <= 32)
-            mix_products<direction>(i, gas_count, work, offsets, incidence, edges, flux, films, weight,
-                                    work[i].ad);
+            mix_products<direction, thermal_only>(i, gas_count, work, offsets, incidence, edges, flux, films, weight,
+                                                  work[i].ad);
     const int lane = threadIdx.x % 32;
     for (int i = tid / 32; i < gas_count; i += stride / 32) {
         if (degree(i) <= 32)
@@ -143,7 +145,7 @@ __device__ inline void mix_products_batch(cooperative_groups::grid_group grid, i
         for (int j = offsets[i] + lane; j < offsets[i + 1]; j += 32) {
             const int e = incidence[j], other = edges[e].a == i ? edges[e].b : edges[e].a;
             const auto& neighbour = direction ? work[other].d : work[other].x;
-            for (int f = 0; f < 5; ++f)
+            for (int f = 0; f < nf; ++f)
                 result[f] += flux[e].mixing.mass_each_way * (own[f] - neighbour[f]);
         }
         if (direction && weight > 0. && films.schur.offsets) {
@@ -156,7 +158,7 @@ __device__ inline void mix_products_batch(cooperative_groups::grid_group grid, i
                 result[0] += weight * films.conductance[p] *
                              (own[0] - (direction ? work[other].d[0] : work[other].x[0]));
             }
-        for (int f = 0; f < 5; ++f) {
+        for (int f = 0; f < nf; ++f) {
             for (int shift = 16; shift; shift /= 2)
                 result[f] += __shfl_down_sync(0xffffffff, result[f], shift);
             if (lane == 0)
@@ -283,15 +285,19 @@ implicit_mix_snapshot(cooperative_groups::grid_group grid, int tid, int stride, 
     }
     mix_products_batch<false>(grid, tid, stride, gas_count, work, offsets, incidence, edges, flux, films,
                               film_weight);
+    double species_max = 0.;
     for (int i = tid; i < gas_count; i += stride) {
         auto& v = work[i];
         for (int f = 0; f < 5; ++f) {
             v.r[f] = mix_capacity(v, f) * v.origin[f] - v.ad[f];
             v.d[f] = mix_precondition(v, f, v.r[f]);
             dot += v.r[f] * v.d[f];
+            if (f > 0) species_max = fmax(species_max, fabs(v.r[f]));
         }
     }
-    double rho = average_reduce_sum(grid, dot, shared, control), residual = 1e300;
+    const auto init_norm = mix_reduce_norm(grid, dot, species_max, shared, control);
+    double rho = init_norm.dot, residual = 1e300;
+    const bool thermal_only = (init_norm.maximum == 0.);
     const double initial_rho = rho;
     unsigned used = 0;
     double accuracy = 1.;
@@ -299,13 +305,22 @@ implicit_mix_snapshot(cooperative_groups::grid_group grid, int tid, int stride, 
     for (int iteration = 0; iteration < 1024 && rho > 1e-290; ++iteration) {
         if (!(joint && films.schur.offsets))
             mix_condense_solids<true>(grid, tid, stride, gas_count, count, work, films, film_weight);
-        mix_products_batch<true>(grid, tid, stride, gas_count, work, offsets, incidence, edges, flux, films,
-                                 film_weight);
+        if (thermal_only)
+            mix_products_batch<true, true>(grid, tid, stride, gas_count, work, offsets, incidence, edges, flux, films,
+                                           film_weight);
+        else
+            mix_products_batch<true, false>(grid, tid, stride, gas_count, work, offsets, incidence, edges, flux, films,
+                                            film_weight);
         dot = 0.;
-        for (int i = tid; i < gas_count; i += stride) {
-            auto& v = work[i];
-            for (int f = 0; f < 5; ++f)
-                dot += v.d[f] * v.ad[f];
+        if (thermal_only) {
+            for (int i = tid; i < gas_count; i += stride)
+                dot += work[i].d[0] * work[i].ad[0];
+        } else {
+            for (int i = tid; i < gas_count; i += stride) {
+                auto& v = work[i];
+                for (int f = 0; f < 5; ++f)
+                    dot += v.d[f] * v.ad[f];
+            }
         }
         const double divisor = average_reduce_sum(grid, dot, shared, control);
         if (!(divisor > 0.))
@@ -313,21 +328,37 @@ implicit_mix_snapshot(cooperative_groups::grid_group grid, int tid, int stride, 
         const double alpha = rho / divisor;
         dot = 0.;
         double maximum = 0.;
-        for (int i = tid; i < gas_count; i += stride) {
-            auto& v = work[i];
-            for (int f = 0; f < 5; ++f) {
-                v.x[f] += alpha * v.d[f];
-                v.r[f] -= alpha * v.ad[f];
-                dot += v.r[f] * mix_precondition(v, f, v.r[f]);
-                const double r = mix_scaled_residual(v, f, v.r[f], model);
+        if (thermal_only) {
+            for (int i = tid; i < gas_count; i += stride) {
+                auto& v = work[i];
+                v.x[0] += alpha * v.d[0];
+                v.r[0] -= alpha * v.ad[0];
+                dot += v.r[0] * mix_precondition(v, 0, v.r[0]);
+                const double r = mix_scaled_residual(v, 0, v.r[0], model);
                 maximum = isfinite(r) ? fmax(maximum, r) : INFINITY;
+            }
+        } else {
+            for (int i = tid; i < gas_count; i += stride) {
+                auto& v = work[i];
+                for (int f = 0; f < 5; ++f) {
+                    v.x[f] += alpha * v.d[f];
+                    v.r[f] -= alpha * v.ad[f];
+                    dot += v.r[f] * mix_precondition(v, f, v.r[f]);
+                    const double r = mix_scaled_residual(v, f, v.r[f], model);
+                    maximum = isfinite(r) ? fmax(maximum, r) : INFINITY;
+                }
             }
         }
         const auto norm = mix_reduce_norm(grid, dot, maximum, shared, control);
         const double next_rho = norm.dot, beta = next_rho / rho;
-        for (int i = tid; i < gas_count; i += stride)
-            for (int f = 0; f < 5; ++f)
-                work[i].d[f] = mix_precondition(work[i], f, work[i].r[f]) + beta * work[i].d[f];
+        if (thermal_only) {
+            for (int i = tid; i < gas_count; i += stride)
+                work[i].d[0] = mix_precondition(work[i], 0, work[i].r[0]) + beta * work[i].d[0];
+        } else {
+            for (int i = tid; i < gas_count; i += stride)
+                for (int f = 0; f < 5; ++f)
+                    work[i].d[f] = mix_precondition(work[i], f, work[i].r[f]) + beta * work[i].d[f];
+        }
         grid.sync();
         rho = next_rho;
         used = iteration + 1;

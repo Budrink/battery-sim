@@ -1,0 +1,95 @@
+{
+  "format_version": 1,
+  "model_id": "panasonic-ncr18650b",
+  "component": "panasonic-ncr18650b-runaway-chemistry-v1",
+  "qualification": "candidate",
+  "layer": "contents_conversion_chemistry",
+  "campaign": "ncr18650b-runaway-cuda-20261123-r1",
+  "scope": "Single-cell Panasonic NCR18650B runaway chemistry calibrated directly on native CUDA against NREL BFD v2 Panasonic 18650-BE (Run050 fit / Run051 holdout) and UL FSRI Table 2 (T_vent=130 C, T_runaway=204 C) while keeping 3D CUDA 1-RC+Peltier+R(SOC)/R(T) frozen.",
+  "conversion": {
+    "chemistry": "r1-r2-r3",
+    "mass_kg": 0.022,
+    "reactant_cp": 900.0,
+    "activated_cp": 900.0,
+    "residue_cp": 800.0,
+    "net_heat_j_per_kg": 2480047.7523585027,
+    "degradation_rate_per_s": 2.2902953478391336e-05,
+    "degradation_reference_k": 400.0,
+    "degradation_activation_j_per_mol": 108831.96245912017,
+    "reaction_rate_per_s": 0.04894201810017043,
+    "reaction_reference_k": 463.15,
+    "reaction_activation_j_per_mol": 175002.84597783594,
+    "precursor_yield": 0.9,
+    "gas_yield": 0.18,
+    "gas_yield_max": 0.18,
+    "gas_chemical_fraction": 0.34761884107961666,
+    "residue_conductivity": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "volatile_phase": {
+      "initial_mass_kg": 0.0042,
+      "liquid_cp": 1800.0,
+      "density_kg_m3": 1200.0,
+      "latent_j_per_kg": 500000.0,
+      "boiling_temperature_k": 400.0,
+      "saturation_reference_pa": 101325.0,
+      "vapor_specific_r": 287.0,
+      "relaxation_per_s": 10.0,
+      "chemical_j_per_kg": 3500000.0
+    },
+    "full_charge_energy_j": 43170.15747215521,
+    "degradation_access_time_s": 1.5,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.045,
+    "gas_yield_reference_k": 455.0,
+    "gas_yield_temperature_per_k": 0.08
+  },
+  "vent": {
+    "id": "top",
+    "port_suffix": "case:+z:outer",
+    "channel": {
+      "kind": "rupture",
+      "opening_pressure_pa": 349998.76451154076,
+      "strength_reference_k": 298.15,
+      "strength_temperature_scale_k": 1000.0,
+      "discharge_coefficient": 0.7,
+      "damage_opening": {
+        "mode": "deterministic_aperture",
+        "area_rate_per_s": 5.0,
+        "pressure_exponent": 1.0,
+        "max_damage_step": 0.005,
+        "fracture_energy_j_per_m2": 500.0,
+        "whole_plate": true,
+        "valve": {
+          "center_m": [
+            0.0,
+            0.0
+          ],
+          "radius_m": 0.001,
+          "pressure_factor": 0.4
+        }
+      },
+      "area_m2": 0.0002432849350939935
+    }
+  },
+  "cuda_verification": {
+    "wall_s": 31.016,
+    "T_vent_c": 130.6653109862565,
+    "T_runaway_c": 183.01230829632084,
+    "T_shell_max_c": 1208.7105021710922,
+    "T_core_max_c": 1277.6627428634492,
+    "burst_10_90_s": 30.0,
+    "cal_1yr_pct": 1.3901550707427712,
+    "net_incell_kj": 21.004408148909985,
+    "gas_chem_kj": 42.96310882798593,
+    "net_total_in_air_kj": 63.96751697689591,
+    "total_gas_vapor_g": 8.355903949512165,
+    "max_thermal_residual_j": 6.136542651802301e-08,
+    "max_chemical_residual_j": 1.0040821507573128e-09,
+    "max_mass_residual_kg": 1.0103029524088925e-14
+  },
+  "holdout_nrel_run051_rel_error_pct": 64.03677247178662,
+  "report": "data/model-registry/reports/ncr18650b-runaway-cuda-20261123-r1.json"
+}

@@ -1,0 +1,109 @@
+{
+  "campaign": "ncr18650b-runaway-cuda-20261123-r1",
+  "timestamp_utc": "2026-11-24T06:57:29.188368+00:00",
+  "solver": "native CUDA (battery_sim_compile_experiment + battery_sim_chemistry_calibration_probe)",
+  "targets": {
+    "T_vent_c": 130.0,
+    "T_runaway_c": 204.0,
+    "net_incell_kj_run050_fit": 62.3564758640447,
+    "net_incell_kj_run051_holdout": 58.405236661342165,
+    "gas_chem_kj_air_r3": 37.0,
+    "burst_10_90_s": 5.0,
+    "total_gas_vapor_g": 8.0
+  },
+  "frozen_electrothermal_source": "examples/contracts/batteries/panasonic-ncr18650b.json",
+  "fitted_conversion": {
+    "chemistry": "r1-r2-r3",
+    "mass_kg": 0.022,
+    "reactant_cp": 900.0,
+    "activated_cp": 900.0,
+    "residue_cp": 800.0,
+    "net_heat_j_per_kg": 2230000.0,
+    "degradation_rate_per_s": 0.0001,
+    "degradation_reference_k": 400.0,
+    "degradation_activation_j_per_mol": 120000.0,
+    "reaction_rate_per_s": 0.0200293692299351,
+    "reaction_reference_k": 463.15,
+    "reaction_activation_j_per_mol": 119999.57911704505,
+    "precursor_yield": 0.9,
+    "gas_yield": 0.16,
+    "gas_yield_max": 0.16,
+    "gas_chemical_fraction": 0.52,
+    "residue_conductivity": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "volatile_phase": {
+      "initial_mass_kg": 0.005,
+      "liquid_cp": 1800.0,
+      "density_kg_m3": 1200.0,
+      "latent_j_per_kg": 500000.0,
+      "boiling_temperature_k": 400.0,
+      "saturation_reference_pa": 101325.0,
+      "vapor_specific_r": 287.0,
+      "relaxation_per_s": 10.0,
+      "chemical_j_per_kg": 3500000.0
+    },
+    "full_charge_energy_j": 41472.0,
+    "degradation_access_time_s": 1.5,
+    "precursor_temperature_ref_k": 392.0,
+    "precursor_yield_temperature_per_k": 0.045,
+    "gas_yield_reference_k": 455.0,
+    "gas_yield_temperature_per_k": 0.08,
+    "internal_short": {
+      "enabled": true,
+      "onset_degradation": 0.3,
+      "full_degradation": 0.3005,
+      "discharge_time_s": 0.05,
+      "shared_cell_reservoir": true,
+      "degradation_limited": true,
+      "seed": 20261116
+    }
+  },
+  "fitted_vent": {
+    "id": "top",
+    "port_suffix": "case:+z:outer",
+    "channel": {
+      "kind": "rupture",
+      "opening_pressure_pa": 349998.76451154076,
+      "strength_reference_k": 298.15,
+      "strength_temperature_scale_k": 1000.0,
+      "discharge_coefficient": 0.7,
+      "damage_opening": {
+        "mode": "deterministic_aperture",
+        "area_rate_per_s": 5.0,
+        "pressure_exponent": 1.0,
+        "max_damage_step": 0.005,
+        "fracture_energy_j_per_m2": 500.0,
+        "whole_plate": true,
+        "valve": {
+          "center_m": [
+            0.0,
+            0.0
+          ],
+          "radius_m": 0.001,
+          "pressure_factor": 0.4
+        }
+      },
+      "area_m2": 0.0002432849350939935
+    }
+  },
+  "final_cuda_verification": {
+    "wall_s": 31.016,
+    "T_vent_c": 130.6653109862565,
+    "T_runaway_c": 183.01230829632084,
+    "T_shell_max_c": 1208.7105021710922,
+    "T_core_max_c": 1277.6627428634492,
+    "burst_10_90_s": 30.0,
+    "cal_1yr_pct": 1.3901550707427712,
+    "net_incell_kj": 21.004408148909985,
+    "gas_chem_kj": 42.96310882798593,
+    "net_total_in_air_kj": 63.96751697689591,
+    "total_gas_vapor_g": 8.355903949512165,
+    "max_thermal_residual_j": 6.136542651802301e-08,
+    "max_chemical_residual_j": 1.0040821507573128e-09,
+    "max_mass_residual_kg": 1.0103029524088925e-14
+  },
+  "holdout_nrel_run051_rel_error_pct": 64.03677247178662
+}
