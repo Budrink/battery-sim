@@ -12,6 +12,9 @@ battery_sim_worker /job/in/job.json --output /job/out
 
 # Preflight validation only (no CUDA allocation, no output directory required)
 battery_sim_worker /job/in/job.json --validate-only
+
+# Export bundled battery preset catalog (with build_id)
+battery_sim_worker --dump-catalog
 ```
 
 - **Isolation**: `battery_sim_worker` is launched inside an ephemeral container (`--rm --gpus all --network=none --read-only`) with `/job/in` mounted read-only and `/job/out` writable.
@@ -119,7 +122,7 @@ Every line includes `schema_version`, `job_id`, `attempt_id`, `sequence` (monoto
 |---|---|---|
 | `result.json` | Yes | Authoritative terminal summary: `status`, `exit_code`, `build_id`, `time_s`, `steps`, `wall_s`, `runaway_order`, `max_temperature_k`, conservation residuals (`energy_balance_residual_j`, `chemical_balance_residual_j`), and `artifacts` map. |
 | `provenance.json` | Yes | `build_id` (SHA-256 of core/run/job sources + flags), scenario checksum, physics contract. |
-| `scene.json` | Yes | Static 3D geometry descriptor (`cells`, `gas_compartments`, `gas_channels`) for WebGL/Three.js rendering without re-compiling the scenario. |
+| `scene.json` | Yes | Static 3D geometry descriptor (`cells` with explicit `role`: `battery` \| `shell` \| `heater` \| `solid`, `gas_compartments`, `gas_channels`) for WebGL/Three.js rendering without re-compiling the scenario. |
 | `observations.ndjson` | Yes | Per-interval summary snapshots for fast charts (`cells`, `gas_temperature_observations`). |
 | `events.ndjson` | Yes | Physical events (`vent_opened`, `thermal_runaway`, etc.). |
 | `trajectory.cbor.z` | If `recording.enabled` | Lossless zlib-compressed CBOR frame stream (per-cell thermal/electrical state, gas state, channel opening/flow). |

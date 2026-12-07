@@ -54,6 +54,9 @@ std::string physics_contract(const Request&, const nlohmann::json& scenario);
 // Exit: 0 valid, 2 invalid_request, 1 I/O or internal error.
 int validate_only(const std::filesystem::path& request_path, std::ostream& events);
 
+// Prints the bundled battery preset catalog with build_id to stdout.
+int dump_catalog(std::ostream& out);
+
 // output_directory must not exist. stdout is NDJSON; diagnostics go to stderr
 // in the executable. Stop is checked BETWEEN outer intervals, never mid-step.
 // Exit: 0 completed (even if expectations differ), 1 failed, 2 invalid_request,

@@ -62,9 +62,28 @@ void enforce_preflight_limits(const Request& request, const Scenario& scenario, 
 }
 
 json build_scene_json(const Scenario& scenario) {
+    std::vector<bool> is_heater(scenario.cells.size(), false);
+    for (const auto& hp : scenario.heating_protocols) {
+        if (hp.heater_object >= 0 && static_cast<std::size_t>(hp.heater_object) < is_heater.size())
+            is_heater[static_cast<std::size_t>(hp.heater_object)] = true;
+    }
+    for (const auto& iface : scenario.interfaces) {
+        if (iface.lumped_heater) {
+            if (iface.cell_a < is_heater.size() && !scenario.cells[iface.cell_a].is_battery)
+                is_heater[iface.cell_a] = true;
+            if (iface.cell_b < is_heater.size() && !scenario.cells[iface.cell_b].is_battery)
+                is_heater[iface.cell_b] = true;
+        }
+    }
     json cells = json::array();
-    for (const auto& c : scenario.cells) {
+    for (std::size_t i = 0; i < scenario.cells.size(); ++i) {
+        const auto& c = scenario.cells[i];
+        const char* role = c.is_battery                   ? "battery"
+                           : !c.shell_contents_id.empty() ? "shell"
+                           : is_heater[i]                 ? "heater"
+                                                          : "solid";
         cells.push_back({{"id", c.id},
+                         {"role", role},
                          {"is_battery", c.is_battery},
                          {"material_id", c.material_id},
                          {"shape", name(c.shape)},
@@ -357,49 +376,53 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const LifecycleConfig& l
             const double q_joule = i_rms_sq * r_eff;
             const double t_ss = st.ambient_k + q_joule / std::max(1e-6, st.h_loss_w_k);
             const double tau = std::max(1., c.heat_capacity_j_per_k / std::max(1e-6, st.h_loss_w_k));
-            st.temp_k = t_ss + (st.temp_k - t_ss) * std::exp(-dt / tau);
-            cycle_max_t = std::max(cycle_max_t, st.temp_k);
+            const int substeps = (t_ss > 350. || st.temp_k > 350.) ? std::clamp(static_cast<int>(std::ceil(dt / 30.)), 1, 120) : 1;
+            const double sub_dt = dt / static_cast<double>(substeps);
+            for (int sub = 0; sub < substeps; ++sub) {
+                st.temp_k = t_ss + (st.temp_k - t_ss) * std::exp(-sub_dt / tau);
+                cycle_max_t = std::max(cycle_max_t, st.temp_k);
 
-            const double d_prev = st.d1;
-            const double h_prev = st.h;
-            double r_total = 0.;
-            if (conv.enabled) {
-                const double r_th = degradation_rate(conv, st.temp_k);
-                const double r_chg = charge_degradation_rate(conv, elec, 0.5 * i_chg);
-                r_total = r_th + r_chg;
-                const double h_next = h_prev * std::exp(-r_total * dt);
-                st.d1 = std::min(1., d_prev + (h_prev - h_next));
-                st.h = h_next;
-                if (conv.internal_short_enabled) {
-                    st.hazard += internal_short_exposure(conv, d_prev, h_prev, r_total, dt);
-                    max_hazard_ratio = std::max(max_hazard_ratio, st.hazard / std::max(1e-12, st.threshold));
+                const double d_prev = st.d1;
+                const double h_prev = st.h;
+                double r_total = 0.;
+                if (conv.enabled) {
+                    const double r_th = degradation_rate(conv, st.temp_k);
+                    const double r_chg = charge_degradation_rate(conv, elec, 0.5 * i_chg);
+                    r_total = r_th + r_chg;
+                    const double h_next = h_prev * std::exp(-r_total * sub_dt);
+                    st.d1 = std::min(1., d_prev + (h_prev - h_next));
+                    st.h = h_next;
+                    if (conv.internal_short_enabled) {
+                        st.hazard += internal_short_exposure(conv, d_prev, h_prev, r_total, sub_dt);
+                        max_hazard_ratio = std::max(max_hazard_ratio, st.hazard / std::max(1e-12, st.threshold));
+                    }
                 }
-            }
-            min_soh = std::min(min_soh, st.h);
-
-            // Check escalation triggers (internal short breakdown or chemical self-heating instability).
-            if (conv.enabled && conv.internal_short_enabled && st.hazard >= st.threshold) {
-                res.triggered = true;
-                res.triggered_at_cycle = cycle;
-                res.trigger_cell_index = st.index;
-                res.trigger_cell_id = c.id;
-                res.trigger_reason = "internal_short";
-                break;
-            }
-            if (conv.enabled && conv.mass_kg > 0. && conv.net_heat_j_per_kg > 0.) {
-                const double k2 = completion_rate(conv, st.temp_k);
-                const double reactive_mass = conv.mass_kg * std::max(st.d1, conv.initial_precursor_fraction);
-                const double q_chem = k2 * reactive_mass * conv.net_heat_j_per_kg;
-                const double q_cool_margin = st.h_loss_w_k * std::max(10., st.temp_k - st.ambient_k);
-                if (q_chem > q_cool_margin) {
+                if (conv.enabled && conv.internal_short_enabled && st.hazard >= st.threshold) {
                     res.triggered = true;
                     res.triggered_at_cycle = cycle;
                     res.trigger_cell_index = st.index;
                     res.trigger_cell_id = c.id;
-                    res.trigger_reason = "thermal_self_heat";
+                    res.trigger_reason = "internal_short";
                     break;
                 }
+                if (conv.enabled && conv.mass_kg > 0. && conv.net_heat_j_per_kg > 0.) {
+                    const double k2 = completion_rate(conv, st.temp_k);
+                    const double reactive_mass = conv.mass_kg * std::max(st.d1, conv.initial_precursor_fraction);
+                    const double q_chem = k2 * reactive_mass * conv.net_heat_j_per_kg;
+                    const double q_cool_margin = st.h_loss_w_k * std::max(10., st.temp_k - st.ambient_k);
+                    if (q_chem > q_cool_margin) {
+                        res.triggered = true;
+                        res.triggered_at_cycle = cycle;
+                        res.trigger_cell_index = st.index;
+                        res.trigger_cell_id = c.id;
+                        res.trigger_reason = "thermal_self_heat";
+                        break;
+                    }
+                }
             }
+            min_soh = std::min(min_soh, st.h);
+            if (res.triggered)
+                break;
         }
         res.cycles_completed = cycle;
         res.peak_cycle_temperature_k = std::max(res.peak_cycle_temperature_k, cycle_max_t);
@@ -419,26 +442,65 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const LifecycleConfig& l
         for (const auto& st : states) {
             auto& c = scenario.cells[st.index];
             c.initial_temperature_k = std::max(c.initial_temperature_k, st.temp_k);
+            c.initial_temperature_field_k.clear();
+            for (auto& panel : scenario.cells) {
+                if (!panel.is_battery && panel.shell_contents_id == c.id) {
+                    panel.initial_temperature_k = std::max(panel.initial_temperature_k, c.initial_temperature_k);
+                    panel.initial_temperature_field_k.clear();
+                }
+            }
+            for (auto& g : scenario.gas_compartments) {
+                if (g.owner_cell == static_cast<int>(st.index) || g.thermal_cell == static_cast<int>(st.index))
+                    g.initial_temperature_k = c.initial_temperature_k;
+            }
             if (c.conversion.enabled) {
                 const double max_precursor = std::max(0., 1. - c.conversion.initial_charged_fraction);
                 c.conversion.initial_precursor_fraction =
                     std::min(max_precursor, std::max(c.conversion.initial_precursor_fraction, st.d1));
-            } else {
-                c.initial_damage = std::max(c.initial_damage, st.d1);
-                c.aging_fraction = std::max(c.aging_fraction, st.d1);
             }
-        }
-        if (res.trigger_reason == "internal_short") {
-            FailureEvent ev;
-            ev.cell_index = res.trigger_cell_index;
-            ev.cell_id = res.trigger_cell_id;
-            ev.time_s = 0.0;
-            scenario.primary_failures.push_back(ev);
         }
     }
     return res;
 }
 } // namespace
+
+int dump_catalog(std::ostream& out) {
+    try {
+        std::vector<std::filesystem::path> candidates;
+        if (const char* env_dir = std::getenv("TUNGAR_CATALOG_DIR"); env_dir && *env_dir)
+            candidates.emplace_back(std::filesystem::path(env_dir) / "catalog.json");
+        candidates.emplace_back("/usr/local/share/tungar/catalog/catalog.json");
+        candidates.emplace_back("examples/contracts/batteries/catalog.json");
+        for (const auto& p : candidates) {
+            if (std::filesystem::is_regular_file(p)) {
+                auto catalog = read_json(p, 4 * 1024 * 1024);
+                catalog["build_id"] = build_id();
+                catalog["schema_version"] = schema_version;
+                out << catalog.dump(2) << '\n' << std::flush;
+                return 0;
+            }
+        }
+        out << json({{"schema_version", schema_version},
+                     {"status", "failed"},
+                     {"error", "Battery catalog not found"},
+                     {"build_id", build_id()},
+                     {"exit_code", 1}})
+                   .dump()
+            << '\n'
+            << std::flush;
+        return 1;
+    } catch (const std::exception& e) {
+        out << json({{"schema_version", schema_version},
+                     {"status", "failed"},
+                     {"error", e.what()},
+                     {"build_id", build_id()},
+                     {"exit_code", 1}})
+                   .dump()
+            << '\n'
+            << std::flush;
+        return 1;
+    }
+}
 
 int validate_only(const std::filesystem::path& request_path, std::ostream& events) {
     const auto started = Clock::now();

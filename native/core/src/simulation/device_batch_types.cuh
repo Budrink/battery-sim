@@ -37,7 +37,11 @@ class GraphSequence {
         leaves_.clear();
         for (auto n : nodes) {
             std::size_t dependents = 0;
+#if CUDART_VERSION >= 13000
             check(cudaGraphNodeGetDependentNodes(n, nullptr, nullptr, &dependents), "batch graph dependencies");
+#else
+            check(cudaGraphNodeGetDependentNodes(n, nullptr, &dependents), "batch graph dependencies");
+#endif
             if (!dependents) leaves_.push_back(n);
         }
     }
@@ -48,7 +52,11 @@ class GraphSequence {
         p.conditional.type = kind;
         p.conditional.size = 1;
         cudaGraphNode_t node{};
+#if CUDART_VERSION >= 13000
         check(cudaGraphAddNode(&node, graph_, leaves_.data(), nullptr, leaves_.size(), &p), "batch conditional");
+#else
+        check(cudaGraphAddNode(&node, graph_, leaves_.data(), leaves_.size(), &p), "batch conditional");
+#endif
         leaves_ = {node};
         return GraphSequence(p.conditional.phGraph_out[0]);
     }

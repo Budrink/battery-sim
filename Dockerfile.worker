@@ -21,7 +21,8 @@ FROM ${CUDA_DEVEL_IMAGE} AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential cmake ninja-build git ca-certificates zlib1g-dev \
+        build-essential ninja-build git ca-certificates zlib1g-dev python3-pip \
+    && pip3 install --no-cache-dir "cmake>=3.28" \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
@@ -54,7 +55,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=builder /build/server/battery_sim_worker /usr/local/bin/battery_sim_worker
 COPY --from=builder /build/server/battery_sim_compile_experiment /usr/local/bin/battery_sim_compile_experiment
+COPY examples/contracts/batteries /usr/local/share/tungar/catalog
 
+ENV TUNGAR_CATALOG_DIR=/usr/local/share/tungar/catalog
 USER 10001:10001
 WORKDIR /job
 ENTRYPOINT ["/usr/local/bin/battery_sim_worker"]
