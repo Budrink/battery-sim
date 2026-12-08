@@ -19,7 +19,7 @@ inline constexpr const char* volume_fragment_shader = R"glsl(
 in vec3 vLocal;
 out vec4 fragColor;
 uniform samplerBuffer uSamples;
-uniform sampler1D uPalette;
+uniform sampler2D uPalette;
 uniform ivec3 uGrid;
 uniform vec3 uFirstCenter, uSecondCenter, uLastCenter, uPenultimateCenter;
 uniform vec3 uFirstCut, uGridSpacing;
@@ -99,7 +99,7 @@ void main() {
         if(opening(point))continue;
         vec4 s=field(point);
         float t=uLayer==0?(s.x-uRange.x)/max(uRange.y-uRange.x,1.0):s.y;
-        vec3 rgb=texture(uPalette,(clamp(t,0.0,1.0)*255.0+0.5)/256.0).rgb;
+        vec3 rgb=texture(uPalette,vec2((clamp(t,0.0,1.0)*255.0+0.5)/256.0,0.5)).rgb;
         if(uMaterialTint.a>0.5) {
             // Cold pads retain their material identity; heating overlays the scalar palette.
             float mask=uLayer==0?smoothstep(0.0,0.25,max(t,0.0)):clamp(s.y,0.0,1.0);

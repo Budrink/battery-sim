@@ -2,7 +2,11 @@
 
 #include "battery_native/model/model.hpp"
 #include "battery_native/render/palette.hpp"
+#ifndef __EMSCRIPTEN__
 #include "battery_native/simulation/simulation.hpp"
+#else
+#include "battery_native/thermal/thermal_mesh.hpp"
+#endif
 #include "battery_native/data/visual_frame.hpp"
 
 #include <memory>
@@ -53,9 +57,11 @@ class SceneRenderer {
     SceneRenderer& operator=(const SceneRenderer&) = delete;
 
     bool init();
+#ifndef __EMSCRIPTEN__
     unsigned int render(int width, int height, const Scenario& scenario, const Simulation& simulation,
                         const OrbitCamera& camera, const VisualSettings& settings, int selected_cell,
                         const std::vector<int>& probed_cells);
+#endif
     int pick_cell(float x_px, float y_px, int width, int height, const Scenario& scenario,
                   const OrbitCamera& camera, const VisualGeometry* geometry = nullptr,
                   const VisualSettings* settings = nullptr, bool pick_enclosure = false) const;

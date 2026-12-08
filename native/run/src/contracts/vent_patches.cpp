@@ -92,7 +92,7 @@ void resolve_vent_patches(J& out) {
             continue;
         }
         const auto port = std::find_if(scene.ports.begin(), scene.ports.end(),
-                                       [&](const auto& p) { return p.id == ch.at("port_id"); });
+                                       [&](const auto& p) { return p.id == ch.at("port_id").get<std::string>(); });
         if (port == scene.ports.end())
             fail("aperture", "Missing shell port");
         const auto& cell = scene.cells[port->cell_index];

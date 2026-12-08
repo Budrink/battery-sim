@@ -19,7 +19,7 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
     for (const auto& h : meta.value("case_openings", nlohmann::json::array())) {
         CaseOpeningVisual hole;
         const auto wall = std::find_if(scenario.cells.begin(), scenario.cells.end(),
-                                       [&](const auto& c) { return c.id == h.at("wall_id"); });
+                                       [&](const auto& c) { return c.id == h.at("wall_id").get<std::string>(); });
         if (wall == scenario.cells.end())
             throw std::runtime_error("Unknown opening wall");
         hole.wall = int(wall - scenario.cells.begin());
@@ -78,7 +78,7 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
                     model.at("revision") == instance.at("model_revision") &&
                     model.at("geometry").at("kind") == "cylinder")
                     for (auto& cell : result.solid_proxies)
-                        if (cell.id == instance.at("id")) {
+                        if (cell.id == instance.at("id").get<std::string>()) {
                             cell.shape = ShapeKind::Cylinder;
                             cell.dimensions_m =
                                 model.at("geometry").at("dimensions_m").get<std::vector<double>>();
@@ -113,7 +113,7 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
         const auto heater = std::find_if(result.solid_proxies.begin(), result.solid_proxies.end(),
                                          [&](const auto& c) { return c.id == id; });
         const auto body = std::find_if(result.solid_proxies.begin(), result.solid_proxies.end(),
-                                       [&](const auto& c) { return c.id == mount.at("battery_id"); });
+                                       [&](const auto& c) { return c.id == mount.at("battery_id").get<std::string>(); });
         if (heater == result.solid_proxies.end() || body == result.solid_proxies.end())
             continue;
         const bool wrap = mount.at("kind") == "wrap";

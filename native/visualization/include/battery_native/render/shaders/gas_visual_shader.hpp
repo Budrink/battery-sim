@@ -20,7 +20,7 @@ uniform float uBurnIntensity,uFlameOpacity,uFlameTime;
 uniform float uFlameCorners[8];
 uniform int uFlameOpenFaces;
 uniform bool uHotOnly;
-uniform sampler1D uPalette;
+uniform sampler2D uPalette;
 uniform sampler2D uSceneDepth;
 uniform mat4 uInverseVP;
 bool occupied(vec3 p) {
@@ -93,7 +93,7 @@ void main() {
         // Low-density gaps keep the batteries readable through the plume.
         float cloud=.04+2.8*smoothstep(.30,.78,.72*noise(q)+.28*noise(q*2.1+7.));
         float alpha=1.-exp(-uDensity*worldDs*hot*cloud);
-        vec3 rgb=texture(uPalette,(clamp((t-uRange.x)/(uRange.y-uRange.x),0.,1.)*255.+.5)/256.).rgb;
+        vec3 rgb=texture(uPalette,vec2((clamp((t-uRange.x)/(uRange.y-uRange.x),0.,1.)*255.+.5)/256.,0.5)).rgb;
         // Sparse luminous folds inside the SAME fluid mask/depth bounds.
         // They indicate measured local R3 activity, not a CFD flame front.
         // No additional ray march, particles, or opaque screen over batteries.

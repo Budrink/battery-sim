@@ -107,7 +107,7 @@ void route_outlets(J& net, const Scenario& scene, const std::vector<Box>& grid, 
         if (!ch.contains("port_id"))
             fail("gas_mesh", "Cannot place a channel without a physical port");
         const auto p = std::find_if(scene.ports.begin(), scene.ports.end(),
-                                    [&](const auto& port) { return port.id == ch.at("port_id"); });
+                                    [&](const auto& port) { return port.id == ch.at("port_id").get<std::string>(); });
         if (p == scene.ports.end())
             fail("gas_mesh", "Missing discharge port");
         const auto& owner = scene.cells[p->cell_index];

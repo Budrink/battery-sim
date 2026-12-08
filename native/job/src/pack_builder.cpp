@@ -332,7 +332,6 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                  {{298.15, 0.0}, {600.0, 1.0986122886681098}, {1200.0, 2.302585092994046}}}};
             gn["thermal_stirring_coefficient"] = 0.0;
             gn["thermal_stirring_length_m"] = 0.02;
-            gn["vapor_fuel_heat_j_kg"] = 6786460.6;
 
             if (enc.value("oxygen_free", false)) {
                 for (auto& g : e["assembly"]["gas_network"]["compartments"]) {

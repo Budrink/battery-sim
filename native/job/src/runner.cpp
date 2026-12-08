@@ -184,10 +184,47 @@ json recording_frame(const Simulation& sim) {
         channels.push_back({{"id", sim.scenario().gas_channels[i].id},
                             {"open", ch.open},
                             {"opening_fraction", ch.opening_fraction},
+                            {"effective_area_m2", ch.effective_area_m2},
+                            {"max_thermal_damage", ch.max_thermal_damage},
                             {"mass_flow_kg_s", ch.mass_flow_kg_s},
                             {"transferred_kg", ch.transferred_kg}});
     }
-    return {{"time_s", sim.time_s()}, {"cells", cells}, {"gas", gas}, {"channels", channels}};
+    // Lossless per-voxel thermal/damage field packed as binary float32[4] (T, deg, spent, 0)
+    const auto& field = sim.thermal_states();
+    const auto& mesh = sim.thermal_mesh();
+    const auto& sc = sim.scenario();
+    std::vector<std::uint8_t> samples_bytes(field.size() * 4 * sizeof(float));
+    auto* sample_floats = reinterpret_cast<float*>(samples_bytes.data());
+    for (std::size_t i = 0; i < field.size(); ++i) {
+        const auto& v = field[i];
+        const double aging = sc.cells[mesh.volumes[i].object].aging_fraction;
+        sample_floats[i * 4 + 0] = static_cast<float>(v.temperature_k);
+        sample_floats[i * 4 + 1] = static_cast<float>(1.0 - (1.0 - aging) * (1.0 - v.damage));
+        sample_floats[i * 4 + 2] = v.mode == CellMode::Spent ? 1.0f : 0.0f;
+        sample_floats[i * 4 + 3] = 0.0f;
+    }
+    // Sparse fracture pixel observations (shell cracks & rupture openings)
+    json fracture_pixels = json::array();
+    for (const auto& px : diag.fracture_pixels) {
+        if (px.opening_fraction > 0.) {
+            fracture_pixels.push_back(json::array({px.object, px.local, px.opening_fraction}));
+        }
+    }
+    // Committed heater controller states
+    json heaters = json::array();
+    for (const auto& h : sim.heating_protocol_states()) {
+        heaters.push_back({{"stopped", h.stopped},
+                           {"commanded_power_w", h.commanded_power_w},
+                           {"previous_temperature_k", h.previous_temperature_k},
+                           {"cutoff_time_s", h.cutoff_time_s}});
+    }
+    return {{"time_s", sim.time_s()},
+            {"cells", cells},
+            {"gas", gas},
+            {"channels", channels},
+            {"samples_f32", json::binary(std::move(samples_bytes))},
+            {"fracture_pixels", fracture_pixels},
+            {"heaters", heaters}};
 }
 
 class TrajectoryWriter {

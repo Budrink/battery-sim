@@ -1,13 +1,24 @@
 #include "battery_native/render/renderer.hpp"
+#ifndef __EMSCRIPTEN__
 #include "battery_native/render/cuda_gl_field.hpp"
+#include <GLFW/glfw3.h>
+#else
+#include <GLES3/gl3.h>
+namespace battery {
+class CudaGlField {
+  public:
+    void attach(unsigned int, const std::vector<int>&, const std::vector<float>&) {}
+    void update_samples(const ThermalState*) {}
+    void detach() {}
+};
+} // namespace battery
+#endif
 #include "battery_native/render/shaders/volume_shader.hpp"
 #include "battery_native/render/shaders/gas_visual_shader.hpp"
 #include "battery_native/fields/gas_display.hpp"
 #include "rupture_ink.hpp"
 #include "battery_native/geometry/control_volume_geometry.hpp"
 #include "curved_rupture.hpp"
-
-#include <GLFW/glfw3.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -84,7 +95,30 @@ struct Mesh {
 
 GLuint compile_shader(GLenum type, const char* source) {
     const GLuint shader = glCreateShader(type);
+#ifdef __EMSCRIPTEN__
+    std::string src(source);
+    const auto first_non_ws = src.find_first_not_of(" \t\r\n");
+    if (first_non_ws != std::string::npos)
+        src.erase(0, first_non_ws);
+    auto replace_all = [&](const std::string& from, const std::string& to) {
+        std::size_t pos = 0;
+        while ((pos = src.find(from, pos)) != std::string::npos) {
+            src.replace(pos, from.size(), to);
+            pos += to.size();
+        }
+    };
+    replace_all("#version 330 core",
+                "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+                "precision highp sampler2D;\nprecision highp sampler3D;\n"
+                "vec4 tungarFetch2D(sampler2D s, int idx) { return texelFetch(s, ivec2(idx & 1023, idx >> 10), 0); }\n");
+    replace_all("uniform samplerBuffer ", "uniform sampler2D ");
+    replace_all("texelFetch(uSamples,", "tungarFetch2D(uSamples,");
+    replace_all("texelFetch(uSurfaceSamples,", "tungarFetch2D(uSurfaceSamples,");
+    const char* ptr = src.c_str();
+    glShaderSource(shader, 1, &ptr, nullptr);
+#else
     glShaderSource(shader, 1, &source, nullptr);
+#endif
     glCompileShader(shader);
     GLint ok = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
@@ -141,7 +175,7 @@ uniform float uEmissive;
 uniform float uFresnel;
 uniform bool uFieldSurface;
 uniform samplerBuffer uSurfaceSamples;
-uniform sampler1D uSurfacePalette;
+uniform sampler2D uSurfacePalette;
 uniform ivec3 uSurfaceGrid;
 uniform bool uSurfaceCylindricalGrid;
 uniform int uSurfaceOffset,uSurfaceLayer;
@@ -168,7 +202,7 @@ vec3 fieldColor() {
     vec4 s=mix(a,b,f.z);
     if(uSurfaceLayer!=0 && surfaceSample(ivec3(floor(q+.5))).z>.5)return uSurfaceDestroyed;
     float value=uSurfaceLayer==0?(s.x-uSurfaceRange.x)/max(1.,uSurfaceRange.y-uSurfaceRange.x):s.y;
-    vec3 rgb=texture(uSurfacePalette,(clamp(value,0.,1.)*255.+.5)/256.).rgb;
+    vec3 rgb=texture(uSurfacePalette,vec2((clamp(value,0.,1.)*255.+.5)/256.,0.5)).rgb;
     if(uSurfaceMaterialTint.a>.5) {
         float mask=uSurfaceLayer==0?smoothstep(0.,.25,max(value,0.)):clamp(s.y,0.,1.);
         rgb=mix(uSurfaceMaterialTint.rgb,rgb,mask);
@@ -659,16 +693,21 @@ bool SceneRenderer::init() {
     glGenTextures(1, &impl_->sample_texture);
     glGenTextures(2, impl_->palettes);
     for (int layer = 0; layer < 2; ++layer) {
-        std::vector<float> colors;
+        std::vector<unsigned char> colors;
+        colors.reserve(256 * 4);
         for (int i = 0; i < 256; ++i) {
             auto c = field_rgb(static_cast<FieldLayer>(layer), i / 255.f, false);
-            colors.insert(colors.end(), c.begin(), c.end());
+            colors.push_back(static_cast<unsigned char>(std::clamp(c[0] * 255.f, 0.f, 255.f)));
+            colors.push_back(static_cast<unsigned char>(std::clamp(c[1] * 255.f, 0.f, 255.f)));
+            colors.push_back(static_cast<unsigned char>(std::clamp(c[2] * 255.f, 0.f, 255.f)));
+            colors.push_back(255);
         }
-        glBindTexture(GL_TEXTURE_1D, impl_->palettes[layer]);
-        glTexImage1D(GL_TEXTURE_1D, 0, GL_RGB32F, 256, 0, GL_RGB, GL_FLOAT, colors.data());
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, impl_->palettes[layer]);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, colors.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
     impl_->u_mvp = glGetUniformLocation(impl_->program, "uMVP");
     impl_->u_model = glGetUniformLocation(impl_->program, "uModel");
@@ -687,6 +726,7 @@ bool SceneRenderer::init() {
     return true;
 }
 
+#ifndef __EMSCRIPTEN__
 unsigned int SceneRenderer::render(int width, int height, const Scenario& scenario,
                                    const Simulation& simulation, const OrbitCamera& camera,
                                    const VisualSettings& settings, int selected_cell,
@@ -694,6 +734,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     return render(width, height, scenario, simulation.thermal_mesh(), capture_visual_frame(simulation), {},
                   camera, settings, selected_cell, probed_cells);
 }
+#endif
 
 unsigned int SceneRenderer::render(int width, int height, const Scenario& scenario, const ThermalMesh& mesh,
                                    const VisualFrame& state, const VisualGeometry& geometry,
@@ -786,12 +827,16 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glm::mat4 outline_model = glm::translate(glm::mat4(1), 0.5f * (a + b));
             outline_model *= glm::toMat4(rotation);
             outline_model = glm::scale(outline_model, {patch_side, patch_side, length});
+#ifndef __EMSCRIPTEN__
             glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+#endif
             glLineWidth(edge_state.phase == EdgePhase::Destroyed ? 2.6f : 1.4f);
             impl_->draw(impl_->box_outline, outline_model, view_projection,
                         {edge_color, edge_state.phase == EdgePhase::Destroyed ? 0.96f : 0.50f}, eye, 0.80f,
                         0.12f);
+#ifndef __EMSCRIPTEN__
             glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+#endif
             glDepthMask(GL_TRUE);
         }
     }
@@ -812,8 +857,18 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                      GL_DYNAMIC_DRAW);
         if (device)
             impl_->gpu_colors->attach(impl_->color_buffer, ids, aging);
+#ifndef __EMSCRIPTEN__
         glBindTexture(GL_TEXTURE_BUFFER, impl_->sample_texture);
         glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, impl_->color_buffer);
+#else
+        const int rows = std::max(1, static_cast<int>((ids.size() + 1023) / 1024));
+        glBindTexture(GL_TEXTURE_2D, impl_->sample_texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1024, rows, 0, GL_RGBA, GL_FLOAT, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+#endif
         impl_->cached_mesh = &mesh;
         impl_->cached_volume_count = mesh.volumes.size();
         impl_->cached_device = device;
@@ -826,9 +881,17 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     else if (upload_samples) {
         if (state.samples.size() != mesh.volumes.size())
             throw std::runtime_error("Visual sample count mismatch");
+#ifndef __EMSCRIPTEN__
         glBindBuffer(GL_ARRAY_BUFFER, impl_->color_buffer);
         glBufferSubData(GL_ARRAY_BUFFER, 0, state.samples.size() * sizeof(state.samples[0]),
                         state.samples.data());
+#else
+        const int rows = std::max(1, static_cast<int>((state.samples.size() + 1023) / 1024));
+        std::vector<std::array<float, 4>> padded(static_cast<std::size_t>(rows) * 1024, {0.f, 0.f, 0.f, 0.f});
+        std::copy(state.samples.begin(), state.samples.end(), padded.begin());
+        glBindTexture(GL_TEXTURE_2D, impl_->sample_texture);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, rows, GL_RGBA, GL_FLOAT, padded.data());
+#endif
     }
     impl_->cached_sample_frame=&state;
     impl_->cached_sample_time=state.time_s;
@@ -836,10 +899,14 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     glUseProgram(vp);
     auto uniform = [&](const char* name) { return glGetUniformLocation(vp, name); };
     glActiveTexture(GL_TEXTURE0);
+#ifndef __EMSCRIPTEN__
     glBindTexture(GL_TEXTURE_BUFFER, impl_->sample_texture);
+#else
+    glBindTexture(GL_TEXTURE_2D, impl_->sample_texture);
+#endif
     glUniform1i(uniform("uSamples"), 0);
     glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_1D, impl_->palettes[settings.field_layer == FieldLayer::Temperature ? 0 : 1]);
+    glBindTexture(GL_TEXTURE_2D, impl_->palettes[settings.field_layer == FieldLayer::Temperature ? 0 : 1]);
     glUniform1i(uniform("uPalette"), 1);
     glUniform1i(uniform("uLayer"), static_cast<int>(settings.field_layer));
     glUniform2f(uniform("uRange"), settings.temperature_min_k, settings.temperature_max_k);
@@ -876,7 +943,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         const bool shell = !cell.shell_contents_id.empty();
         const auto layer = shell ? settings.field_layer : FieldLayer::Temperature;
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_1D, impl_->palettes[layer == FieldLayer::Temperature ? 0 : 1]);
+        glBindTexture(GL_TEXTURE_2D, impl_->palettes[layer == FieldLayer::Temperature ? 0 : 1]);
         glUniform1i(uniform("uLayer"), int(layer));
         glUniform1i(uniform("uMaterialDamage"), settings.show_damage && shell);
         glUniform1i(uniform("uPlateAxis"), cell.shell_contents_id.empty() ? -1 : cell.id.back() - 'x');
@@ -981,7 +1048,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                           float((cell_state.temperature_k - settings.temperature_min_k) /
                                 std::max(1.f, settings.temperature_max_k - settings.temperature_min_k)), false);
             glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_1D, impl_->palettes[0]);
+            glBindTexture(GL_TEXTURE_2D, impl_->palettes[0]);
             glActiveTexture(GL_TEXTURE0);
             // A readable macro silhouette, not another set of numerical
             // voxel surfaces. Back faces must not wash out the front face.
@@ -1009,7 +1076,9 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glDepthMask(GL_FALSE);
             glDisable(GL_CULL_FACE);
         }
+#ifndef __EMSCRIPTEN__
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+#endif
         glLineWidth(probed ? 2.8f : (selected > 0.0f ? 2.3f : 1.0f));
         // Physical can panels do not need six extra nested wire boxes around
         // every battery. Keep one continuous battery silhouette.
@@ -1019,7 +1088,9 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                         {outline, enclosure ? 0.13f
                                             : (probed ? 0.96f : 0.30f + selected * 0.48f)},
                         eye, probed ? 0.9f : 0.42f, 0.20f);
+#ifndef __EMSCRIPTEN__
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+#endif
     }
 
     if (profile) stage(0);
@@ -1051,7 +1122,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         glBindTexture(GL_TEXTURE_2D, impl_->depth_buffer);
         glUniform1i(gu("uSceneDepth"), 2);
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_1D, impl_->palettes[0]);
+        glBindTexture(GL_TEXTURE_2D, impl_->palettes[0]);
         glUniform1i(gu("uPalette"), 1);
         const auto inverse_vp = glm::inverse(view_projection);
         glUniformMatrix4fv(gu("uInverseVP"), 1, GL_FALSE, glm::value_ptr(inverse_vp));
@@ -1146,6 +1217,8 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                 glDrawElements(GL_TRIANGLES, impl_->cube.index_count, GL_UNSIGNED_INT, nullptr);
             }
         }
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, 0);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, impl_->depth_buffer, 0);
         glActiveTexture(GL_TEXTURE0);
         glDisable(GL_CULL_FACE);
@@ -1356,6 +1429,12 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     glBindVertexArray(0);
     glUseProgram(0);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#ifdef __EMSCRIPTEN__
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, impl_->fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#endif
     if (profile) {
         stage(3);
         if (++measured % 60 == 0) {

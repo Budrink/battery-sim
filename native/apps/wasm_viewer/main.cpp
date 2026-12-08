@@ -1,0 +1,318 @@
+#include "battery_native/contracts/experiment_contract.hpp"
+#include "battery_native/data/visual_frame.hpp"
+#include "battery_native/render/renderer.hpp"
+#include "battery_native/scenario_document.hpp"
+#include "battery_native/thermal/thermal_mesh.hpp"
+#include <emscripten/bind.h>
+#include <emscripten/html5.h>
+#include <nlohmann/json.hpp>
+#include <zlib.h>
+#include <algorithm>
+#include <cstring>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+using nlohmann::json;
+
+std::vector<std::uint8_t> zlib_decompress(const std::uint8_t* data, std::size_t size, std::size_t max_bytes) {
+    z_stream zs{};
+    if (inflateInit(&zs) != Z_OK)
+        throw std::runtime_error("zlib inflateInit failed");
+    zs.next_in = const_cast<Bytef*>(data);
+    zs.avail_in = static_cast<uInt>(size);
+    std::vector<std::uint8_t> out;
+    std::uint8_t chunk[32768];
+    int rc = Z_OK;
+    while (rc == Z_OK) {
+        zs.next_out = chunk;
+        zs.avail_out = sizeof(chunk);
+        rc = inflate(&zs, Z_NO_FLUSH);
+        if (rc != Z_OK && rc != Z_STREAM_END) {
+            inflateEnd(&zs);
+            throw std::runtime_error("zlib decompression failed");
+        }
+        const std::size_t produced = sizeof(chunk) - zs.avail_out;
+        if (out.size() + produced > max_bytes) {
+            inflateEnd(&zs);
+            throw std::runtime_error("decompressed frame exceeds size limit");
+        }
+        out.insert(out.end(), chunk, chunk + produced);
+    }
+    inflateEnd(&zs);
+    return out;
+}
+
+battery::CellMode parse_mode(const std::string& m) {
+    if (m == "runaway") return battery::CellMode::Runaway;
+    if (m == "spent" || m == "destroyed") return battery::CellMode::Spent;
+    return battery::CellMode::Healthy;
+}
+
+class WasmViewer {
+  public:
+    bool init(const std::string& canvas_selector) {
+        EmscriptenWebGLContextAttributes attrs;
+        emscripten_webgl_init_context_attributes(&attrs);
+        attrs.majorVersion = 2;
+        attrs.minorVersion = 0;
+        attrs.alpha = false;
+        attrs.depth = true;
+        attrs.antialias = false;
+        attrs.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
+        ctx_ = emscripten_webgl_create_context(canvas_selector.c_str(), &attrs);
+        if (ctx_ <= 0)
+            return false;
+        if (emscripten_webgl_make_context_current(ctx_) != EMSCRIPTEN_RESULT_SUCCESS)
+            return false;
+        return renderer_.init();
+    }
+
+    std::string loadScenario(const std::string& scenario_json_str) {
+        try {
+            const json doc = json::parse(scenario_json_str);
+            const json compiled = doc.value("format", "") == "battery-sim.experiment"
+                                      ? battery::compile_experiment(doc)
+                                      : doc;
+            scenario_ = battery::scenario_from_json(compiled);
+            mesh_ = battery::build_thermal_mesh(scenario_);
+            geometry_ = battery::visual_geometry_from_json(doc, scenario_);
+            has_scenario_ = true;
+
+            // Initialize default frame from initial temperatures
+            frame_ = battery::VisualFrame{};
+            frame_.time_s = 0.0;
+            frame_.cells.resize(scenario_.cells.size());
+            for (std::size_t i = 0; i < scenario_.cells.size(); ++i) {
+                frame_.cells[i].temperature_k = scenario_.cells[i].initial_temperature_k;
+                frame_.cells[i].min_temperature_k = scenario_.cells[i].initial_temperature_k;
+                frame_.cells[i].max_temperature_k = scenario_.cells[i].initial_temperature_k;
+            }
+            frame_.interfaces.resize(scenario_.interfaces.size());
+            frame_.process.gas.resize(scenario_.gas_compartments.size());
+            for (std::size_t i = 0; i < scenario_.gas_compartments.size(); ++i) {
+                frame_.process.gas[i].temperature_k = scenario_.gas_compartments[i].initial_temperature_k;
+                frame_.process.gas[i].mass_kg = scenario_.gas_compartments[i].initial_mass_kg;
+            }
+            frame_.process.channels.resize(scenario_.gas_channels.size());
+            frame_.samples.resize(mesh_.volumes.size());
+            for (std::size_t i = 0; i < mesh_.volumes.size(); ++i) {
+                const auto obj = mesh_.volumes[i].object;
+                frame_.samples[i] = {static_cast<float>(scenario_.cells[obj].initial_temperature_k), 0.f, 0.f, 0.f};
+            }
+            return "";
+        } catch (const std::exception& e) {
+            return e.what();
+        }
+    }
+
+    std::string loadFrameCborZ(const emscripten::val& uint8_array) {
+        if (!has_scenario_)
+            return "Scenario not loaded";
+        try {
+            const auto len = uint8_array["byteLength"].as<std::size_t>();
+            std::vector<std::uint8_t> compressed(len);
+            if (len > 0) {
+                emscripten::val mem_view{emscripten::typed_memory_view(len, compressed.data())};
+                mem_view.call<void>("set", uint8_array);
+            }
+            const auto raw = zlib_decompress(compressed.data(), compressed.size(), 64u << 20);
+            const json jf = json::from_cbor(raw);
+
+            frame_.time_s = jf.value("time_s", 0.0);
+            frame_.temperature_window_s = 1.0;
+            frame_.temperature_coverage_s = 1.0;
+
+            if (jf.contains("cells") && jf["cells"].is_array()) {
+                const auto& jc = jf["cells"];
+                const std::size_t n = std::min(jc.size(), frame_.cells.size());
+                for (std::size_t i = 0; i < n; ++i) {
+                    auto& c = frame_.cells[i];
+                    c.temperature_k = jc[i].value("temperature_k", c.temperature_k);
+                    c.min_temperature_k = jc[i].value("min_temperature_k", c.temperature_k);
+                    c.max_temperature_k = jc[i].value("max_temperature_k", c.temperature_k);
+                    c.damage = jc[i].value("damage", 0.0);
+                    c.mode = parse_mode(jc[i].value("mode", "healthy"));
+                    c.stored_energy_j = jc[i].value("stored_energy_j", 0.0);
+                    c.chemical_energy_remaining_j = jc[i].value("chemical_energy_remaining_j", 0.0);
+                }
+            }
+
+            if (jf.contains("gas") && jf["gas"].is_array()) {
+                const auto& jg = jf["gas"];
+                const std::size_t n = std::min(jg.size(), frame_.process.gas.size());
+                for (std::size_t i = 0; i < n; ++i) {
+                    auto& g = frame_.process.gas[i];
+                    g.temperature_k = jg[i].value("temperature_k", g.temperature_k);
+                    g.pressure_pa = jg[i].value("pressure_pa", 101325.0);
+                    g.mass_kg = jg[i].value("mass_kg", g.mass_kg);
+                    g.vapor_kg = jg[i].value("vapor_kg", 0.0);
+                    g.oxidizer_kg = jg[i].value("oxidizer_kg", 0.0);
+                    g.released_energy_j = jg[i].value("released_energy_j", 0.0);
+                }
+            }
+
+            if (jf.contains("channels") && jf["channels"].is_array()) {
+                const auto& jch = jf["channels"];
+                const std::size_t n = std::min(jch.size(), frame_.process.channels.size());
+                for (std::size_t i = 0; i < n; ++i) {
+                    auto& ch = frame_.process.channels[i];
+                    ch.open = jch[i].value("open", false);
+                    ch.opening_fraction = jch[i].value("opening_fraction", ch.open ? 1.0 : 0.0);
+                    ch.effective_area_m2 = jch[i].value("effective_area_m2", 0.0);
+                    ch.max_thermal_damage = jch[i].value("max_thermal_damage", 0.0);
+                    ch.mass_flow_kg_s = jch[i].value("mass_flow_kg_s", 0.0);
+                    ch.transferred_kg = jch[i].value("transferred_kg", 0.0);
+                }
+            }
+
+            // Lossless per-voxel thermal/damage samples (or fallback from cell states for older recordings)
+            if (jf.contains("samples_f32") && jf["samples_f32"].is_binary()) {
+                const auto& bin = jf["samples_f32"].get_binary();
+                const std::size_t expected = mesh_.volumes.size() * 4 * sizeof(float);
+                if (bin.size() == expected) {
+                    frame_.samples.resize(mesh_.volumes.size());
+                    std::memcpy(frame_.samples.data(), bin.data(), expected);
+                }
+            } else {
+                frame_.samples.resize(mesh_.volumes.size());
+                for (std::size_t i = 0; i < mesh_.volumes.size(); ++i) {
+                    const auto obj = mesh_.volumes[i].object;
+                    const auto& c = frame_.cells[obj];
+                    frame_.samples[i] = {static_cast<float>(c.temperature_k),
+                                         static_cast<float>(c.damage),
+                                         c.mode == battery::CellMode::Spent ? 1.f : 0.f,
+                                         0.f};
+                }
+            }
+
+            frame_.process.fracture_pixels.clear();
+            if (jf.contains("fracture_pixels") && jf["fracture_pixels"].is_array()) {
+                for (const auto& px : jf["fracture_pixels"]) {
+                    if (px.is_array() && px.size() >= 3) {
+                        battery::FracturePixelObservation obs{};
+                        obs.object = px[0].get<int>();
+                        obs.local = px[1].get<int>();
+                        obs.opening_fraction = px[2].get<double>();
+                        frame_.process.fracture_pixels.push_back(obs);
+                    }
+                }
+            }
+
+            frame_.heaters.clear();
+            if (jf.contains("heaters") && jf["heaters"].is_array()) {
+                for (const auto& h : jf["heaters"]) {
+                    battery::HeatingProtocolState st{};
+                    st.stopped = h.value("stopped", false);
+                    st.commanded_power_w = h.value("commanded_power_w", 0.0);
+                    st.previous_temperature_k = h.value("previous_temperature_k", 298.15);
+                    st.cutoff_time_s = h.value("cutoff_time_s", 0.0);
+                    frame_.heaters.push_back(st);
+                }
+            }
+
+            return "";
+        } catch (const std::exception& e) {
+            return e.what();
+        }
+    }
+
+    void setCamera(float yaw, float pitch, float distance) {
+        camera_.yaw = yaw;
+        camera_.pitch = pitch;
+        camera_.distance = distance;
+    }
+
+    void setVisualSettings(int field_layer, bool show_gas, bool show_combustion, bool show_ruptures,
+                           bool show_enclosure, bool show_heaters, bool hot_gas_only, bool show_far_gas,
+                           float gas_opacity, float enclosure_opacity, float temp_max_k, float cutaway_fraction) {
+        settings_.field_layer = field_layer == 1 ? battery::FieldLayer::Degradation : battery::FieldLayer::Temperature;
+        settings_.show_gas = show_gas;
+        settings_.show_combustion = show_combustion;
+        settings_.show_ruptures = show_ruptures;
+        settings_.show_enclosure = show_enclosure;
+        settings_.show_heaters = show_heaters;
+        settings_.hot_gas_only = hot_gas_only;
+        settings_.show_far_gas = show_far_gas;
+        settings_.gas_opacity = gas_opacity;
+        settings_.enclosure_opacity = enclosure_opacity;
+        settings_.temperature_max_k = temp_max_k;
+        settings_.cutaway_fraction = cutaway_fraction;
+    }
+
+    void setSelectedCell(int idx) { selected_cell_ = idx; }
+
+    void setSelectedCellById(const std::string& id) {
+        selected_cell_ = -1;
+        for (std::size_t i = 0; i < scenario_.cells.size(); ++i) {
+            if (scenario_.cells[i].id == id) {
+                selected_cell_ = static_cast<int>(i);
+                return;
+            }
+        }
+    }
+
+    int pickCell(float x_px, float y_px, int width, int height) const {
+        if (!has_scenario_)
+            return -1;
+        return renderer_.pick_cell(x_px, y_px, width, height, scenario_, camera_, &geometry_, &settings_, false);
+    }
+
+    std::string pickCellId(float x_px, float y_px, int width, int height) const {
+        const int idx = pickCell(x_px, y_px, width, height);
+        if (idx < 0 || idx >= static_cast<int>(scenario_.cells.size()))
+            return "";
+        const auto& c = scenario_.cells[idx];
+        if (!c.shell_contents_id.empty())
+            return c.shell_contents_id;
+        return c.id;
+    }
+
+    void render(int width, int height, double animation_time_s) {
+        if (!has_scenario_ || ctx_ <= 0 || width <= 0 || height <= 0)
+            return;
+        emscripten_webgl_make_context_current(ctx_);
+        renderer_.render(width, height, scenario_, mesh_, frame_, geometry_, camera_, settings_,
+                         selected_cell_, {}, animation_time_s);
+    }
+
+    void destroy() {
+        if (ctx_ > 0) {
+            emscripten_webgl_make_context_current(ctx_);
+            renderer_.destroy();
+            emscripten_webgl_destroy_context(ctx_);
+            ctx_ = 0;
+        }
+    }
+
+  private:
+    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx_ = 0;
+    battery::SceneRenderer renderer_;
+    battery::Scenario scenario_;
+    battery::ThermalMesh mesh_;
+    battery::VisualGeometry geometry_;
+    battery::VisualFrame frame_;
+    battery::OrbitCamera camera_;
+    battery::VisualSettings settings_;
+    int selected_cell_ = 0;
+    bool has_scenario_ = false;
+};
+} // namespace
+
+EMSCRIPTEN_BINDINGS(tungar_renderer) {
+    emscripten::class_<WasmViewer>("WasmViewer")
+        .constructor<>()
+        .function("init", &WasmViewer::init)
+        .function("loadScenario", &WasmViewer::loadScenario)
+        .function("loadFrameCborZ", &WasmViewer::loadFrameCborZ)
+        .function("setCamera", &WasmViewer::setCamera)
+        .function("setVisualSettings", &WasmViewer::setVisualSettings)
+        .function("setSelectedCell", &WasmViewer::setSelectedCell)
+        .function("setSelectedCellById", &WasmViewer::setSelectedCellById)
+        .function("pickCell", &WasmViewer::pickCell)
+        .function("pickCellId", &WasmViewer::pickCellId)
+        .function("render", &WasmViewer::render)
+        .function("destroy", &WasmViewer::destroy);
+}

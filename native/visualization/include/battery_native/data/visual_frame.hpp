@@ -1,5 +1,11 @@
 #pragma once
+#ifndef __EMSCRIPTEN__
 #include "battery_native/simulation/simulation.hpp"
+#else
+#include "battery_native/model/model.hpp"
+#include "battery_native/simulation/state.hpp"
+#include "battery_native/thermal/thermal_mesh.hpp"
+#endif
 #include <nlohmann/json_fwd.hpp>
 #include <array>
 #include <memory>
@@ -27,6 +33,7 @@ struct VisualFrame {
     // Empty in archives made before this diagnostic was recorded.
     std::vector<double> charge_energy_j;
 };
+#ifndef __EMSCRIPTEN__
 inline VisualFrame capture_visual_frame(const Simulation& simulation) {
     VisualFrame frame;
     frame.time_s = simulation.time_s();
@@ -62,6 +69,7 @@ inline VisualFrame capture_owned_visual_frame(const Simulation& simulation) {
     frame.device_samples = nullptr;
     return frame;
 }
+#endif
 struct VisualCylinder {
     Vec3 center;
     double radius_m = 0, height_m = 0;
