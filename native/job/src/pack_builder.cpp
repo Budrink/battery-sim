@@ -301,6 +301,39 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
             const json props = build_enclosure_properties(enc, inside_size, center, initial_temp_k);
             e = set_enclosure(e, enc_id, "cavity", props);
 
+            // Apply validated multi-cell gas-mesh solver & transport settings so 3D conformal
+            // enclosure meshes step stably through high-flux venting and thermal runaway cascades.
+            auto& gn = e["assembly"]["gas_network"];
+            gn["averaged_payload_iterations"] = 64;
+            gn["averaged_pressure_iterations"] = 8192;
+            gn["coupled_gas_films"] = true;
+            gn["coupled_transport_interval_s"] = 0.025;
+            gn["free_gas_response_only"] = true;
+            gn["max_fraction_per_step"] = 0.02;
+            gn["max_temperature_step_k"] = 2.0;
+            gn["mixing_diffusivity_m2_s"] = 0.00018;
+            gn["mixing_flow_fraction"] = 0.72;
+            gn["mixing_length_cap_m"] = 0.05;
+            gn["mixing_connectivity"] = {
+                {"kind", "directed_geometry"},
+                {"active_conductance_w_per_k", 1.98},
+                {"background_conductance_w_per_k", 0.01},
+                {"destroyed_active_conductance_w_per_k", 0.0},
+                {"destroyed_background_conductance_w_per_k", 1.0},
+                {"endpoint_damage_weight", 0.0},
+                {"geometry_reference_logit", 0.0}};
+            gn["pressure_pattern_predictor"] = false;
+            gn["reactive_transit"] = true;
+            gn["reference_temperature_k"] = initial_temp_k;
+            gn["shell_pressure_average_s"] = 5.0;
+            gn["surface_connectivity"] = {
+                {"reference_temperature_k", 298.15},
+                {"temperature_log_response",
+                 {{298.15, 0.0}, {600.0, 1.0986122886681098}, {1200.0, 2.302585092994046}}}};
+            gn["thermal_stirring_coefficient"] = 0.0;
+            gn["thermal_stirring_length_m"] = 0.02;
+            gn["vapor_fuel_heat_j_kg"] = 6786460.6;
+
             if (enc.value("oxygen_free", false)) {
                 for (auto& g : e["assembly"]["gas_network"]["compartments"]) {
                     if (g.value("id", "") == "cavity") {
@@ -326,8 +359,11 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                 num["duration_s"] = std::clamp(sim.at("duration_s").get<double>(), 1.0, 86400.0);
             if (sim.contains("max_dt_s"))
                 num["max_dt_s"] = std::clamp(sim.at("max_dt_s").get<double>(), 1e-4, 2.0);
-            if (sim.contains("minimum_dt_s"))
-                num["minimum_dt_s"] = std::clamp(sim.at("minimum_dt_s").get<double>(), 1e-7, 0.05);
+            if (sim.contains("minimum_dt_s")) {
+                const double raw_min = sim.at("minimum_dt_s").get<double>();
+                const double max_dt = num.value("max_dt_s", 0.2);
+                num["minimum_dt_s"] = raw_min <= 0.0 ? 0.0 : std::clamp(raw_min, 0.005, max_dt);
+            }
             if (sim.contains("output_interval_s"))
                 num["output_interval_s"] = std::clamp(sim.at("output_interval_s").get<double>(), 0.05, 60.0);
         }
