@@ -56,7 +56,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /build/server/battery_sim_worker /usr/local/bin/battery_sim_worker
 COPY --from=builder /build/server/battery_sim_compile_experiment /usr/local/bin/battery_sim_compile_experiment
 COPY examples/contracts/batteries /usr/local/share/tungar/catalog
-COPY examples/contracts/laboratory-demo.json /usr/local/share/tungar/starter/laboratory-starter.json
+COPY examples/contracts/laboratory-current.json /usr/local/share/tungar/starter/laboratory-starter.json
 
 ENV TUNGAR_CATALOG_DIR=/usr/local/share/tungar/catalog
 ENV TUNGAR_STARTER_EXPERIMENT=/usr/local/share/tungar/starter/laboratory-starter.json

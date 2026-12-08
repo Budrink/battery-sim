@@ -44,9 +44,9 @@ std::filesystem::path locate_starter_experiment() {
     }
     for (const char* candidate : {
              "/usr/local/share/tungar/starter/laboratory-starter.json",
-             "examples/contracts/laboratory-demo.json",
-             "../examples/contracts/laboratory-demo.json",
-             "../../examples/contracts/laboratory-demo.json",
+             "examples/contracts/laboratory-current.json",
+             "../examples/contracts/laboratory-current.json",
+             "../../examples/contracts/laboratory-current.json",
          }) {
         std::filesystem::path p(candidate);
         if (std::filesystem::is_regular_file(p))
