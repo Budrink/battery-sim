@@ -1,4 +1,6 @@
+#include "battery_native/contracts/enclosure_openings.hpp"
 #include "battery_native/contracts/experiment_contract.hpp"
+#include "battery_native/contracts/experiment_editing.hpp"
 #include "battery_native/data/visual_frame.hpp"
 #include "battery_native/render/renderer.hpp"
 #include "battery_native/scenario_document.hpp"
@@ -333,6 +335,58 @@ class WasmViewer {
         }
     }
 
+    emscripten::val pickCaseSurface(float x_px, float y_px, int width, int height) const {
+        emscripten::val res = emscripten::val::object();
+        if (!has_scenario_) {
+            res.set("ok", false);
+            return res;
+        }
+        battery::Vec3 pt{};
+        const int idx = renderer_.pick_case_surface(x_px, y_px, width, height, scenario_, camera_, geometry_, pt);
+        if (idx < 0 || idx >= static_cast<int>(scenario_.cells.size())) {
+            res.set("ok", false);
+            return res;
+        }
+        res.set("ok", true);
+        res.set("wallId", scenario_.cells[idx].id);
+        res.set("x", pt.x);
+        res.set("y", pt.y);
+        res.set("z", pt.z);
+        return res;
+    }
+
+    emscripten::val setEnclosureJson(const std::string& doc_json, const std::string& case_id,
+                                     const std::string& gas_id, const std::string& props_json) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json props = json::parse(props_json);
+            const json updated = battery::set_enclosure(doc, case_id, gas_id, props);
+            res.set("ok", true);
+            res.set("json", updated.dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
+    emscripten::val setEnclosureOpeningsJson(const std::string& doc_json, const std::string& case_id,
+                                             const std::string& openings_json) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json openings = json::parse(openings_json);
+            const json updated = battery::set_enclosure_openings(doc, case_id, openings);
+            res.set("ok", true);
+            res.set("json", updated.dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
     std::string render(int width, int height, double animation_time_s) {
         if (!has_scenario_ || ctx_ <= 0 || width <= 0 || height <= 0)
             return "";
@@ -387,6 +441,9 @@ EMSCRIPTEN_BINDINGS(tungar_renderer) {
         .function("pickCell", &WasmViewer::pickCell)
         .function("pickCellId", &WasmViewer::pickCellId)
         .function("pickHorizontalPlane", &WasmViewer::pickHorizontalPlane)
+        .function("pickCaseSurface", &WasmViewer::pickCaseSurface)
+        .function("setEnclosureJson", &WasmViewer::setEnclosureJson)
+        .function("setEnclosureOpeningsJson", &WasmViewer::setEnclosureOpeningsJson)
         .function("previewTranslateElement", &WasmViewer::previewTranslateElement)
         .function("render", &WasmViewer::render)
         .function("destroy", &WasmViewer::destroy);

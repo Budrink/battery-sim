@@ -44,6 +44,8 @@ set(RUN_SOURCES
     ${REPO_ROOT}/native/run/src/contracts/vent_patches.cpp
     ${REPO_ROOT}/native/run/src/contracts/enclosure_gas_mesh.cpp
     ${REPO_ROOT}/native/run/src/contracts/enclosure_openings.cpp
+    ${REPO_ROOT}/native/run/src/contracts/enclosure_editing.cpp
+    ${REPO_ROOT}/native/run/src/contracts/element_editing.cpp
     ${REPO_ROOT}/native/run/src/contracts/explicit_enclosure.cpp
     ${REPO_ROOT}/native/run/src/contracts/imported_enclosures.cpp
 )
