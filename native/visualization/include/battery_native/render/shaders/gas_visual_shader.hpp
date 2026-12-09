@@ -112,6 +112,7 @@ void main() {
         }
         sum.rgb+=(1.-sum.a)*alpha*rgb;
         sum.a+=(1.-sum.a)*alpha;
+        if(sum.a>.94)break;
     }
     if(sum.a<.002)discard;
     fragColor=vec4(sum.rgb/max(sum.a,1e-6),sum.a);

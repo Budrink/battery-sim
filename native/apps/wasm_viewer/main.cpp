@@ -12,6 +12,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -80,6 +81,8 @@ class WasmViewer {
             mesh_ = battery::build_thermal_mesh(scenario_);
             geometry_ = battery::visual_geometry_from_json(compiled, scenario_);
             has_scenario_ = true;
+            frame_cache_.clear();
+            active_frame_ = &frame_;
 
             // Initialize default frame from initial temperatures
             frame_ = battery::VisualFrame{};
@@ -106,6 +109,28 @@ class WasmViewer {
         } catch (const std::exception& e) {
             return e.what();
         }
+    }
+
+    bool setFrameFromCache(int frame_idx) {
+        auto it = frame_cache_.find(frame_idx);
+        if (it == frame_cache_.end())
+            return false;
+        active_frame_ = &it->second;
+        return true;
+    }
+
+    std::string loadFrameCborZAt(int frame_idx, const emscripten::val& uint8_array) {
+        if (setFrameFromCache(frame_idx))
+            return "";
+        const std::string err = loadFrameCborZ(uint8_array);
+        if (!err.empty())
+            return err;
+        // Cap parsed VisualFrame cache at 256 frames to keep WASM heap bounded
+        if (frame_cache_.size() >= 256)
+            frame_cache_.erase(frame_cache_.begin());
+        auto [it, _] = frame_cache_.insert_or_assign(frame_idx, frame_);
+        active_frame_ = &it->second;
+        return "";
     }
 
     std::string loadFrameCborZ(const emscripten::val& uint8_array) {
@@ -276,7 +301,8 @@ class WasmViewer {
         if (!has_scenario_ || ctx_ <= 0 || width <= 0 || height <= 0)
             return;
         emscripten_webgl_make_context_current(ctx_);
-        renderer_.render(width, height, scenario_, mesh_, frame_, geometry_, camera_, settings_,
+        const battery::VisualFrame& f = active_frame_ ? *active_frame_ : frame_;
+        renderer_.render(width, height, scenario_, mesh_, f, geometry_, camera_, settings_,
                          selected_cell_, {}, animation_time_s);
     }
 
@@ -296,6 +322,8 @@ class WasmViewer {
     battery::ThermalMesh mesh_;
     battery::VisualGeometry geometry_;
     battery::VisualFrame frame_;
+    std::unordered_map<int, battery::VisualFrame> frame_cache_;
+    const battery::VisualFrame* active_frame_ = nullptr;
     battery::OrbitCamera camera_;
     battery::VisualSettings settings_;
     int selected_cell_ = 0;
@@ -308,6 +336,8 @@ EMSCRIPTEN_BINDINGS(tungar_renderer) {
         .constructor<>()
         .function("init", &WasmViewer::init)
         .function("loadScenario", &WasmViewer::loadScenario)
+        .function("setFrameFromCache", &WasmViewer::setFrameFromCache)
+        .function("loadFrameCborZAt", &WasmViewer::loadFrameCborZAt)
         .function("loadFrameCborZ", &WasmViewer::loadFrameCborZ)
         .function("setCamera", &WasmViewer::setCamera)
         .function("setVisualSettings", &WasmViewer::setVisualSettings)

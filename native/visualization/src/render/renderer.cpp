@@ -576,6 +576,8 @@ struct SceneRenderer::Impl {
     GLuint volume_program = 0, sample_texture = 0;
     GLuint gas_program = 0;
     std::unordered_map<std::string, GLint> gas_uniforms;
+    std::unordered_map<std::string, GLint> volume_uniforms;
+    std::unordered_map<std::string, GLint> surface_uniforms;
     const VisualGeometry* cached_gas_geometry = nullptr;
     std::unique_ptr<GasDisplayModel> gas_display;
     GasDisplaySmoother gas_smoother;
@@ -898,7 +900,12 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     impl_->cached_sample_time=state.time_s;
     const GLuint vp = impl_->volume_program;
     glUseProgram(vp);
-    auto uniform = [&](const char* name) { return glGetUniformLocation(vp, name); };
+    auto uniform = [&](const char* name) {
+        auto [it, inserted] = impl_->volume_uniforms.try_emplace(name, -1);
+        if (inserted)
+            it->second = glGetUniformLocation(vp, name);
+        return it->second;
+    };
     glActiveTexture(GL_TEXTURE0);
 #ifndef __EMSCRIPTEN__
     glBindTexture(GL_TEXTURE_BUFFER, impl_->sample_texture);
@@ -1058,7 +1065,12 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glEnable(GL_CULL_FACE);
             glCullFace(GL_BACK);
             glDepthMask(pad ? GL_FALSE : GL_TRUE);
-            auto su = [&](const char* name) { return glGetUniformLocation(impl_->program, name); };
+            auto su = [&](const char* name) {
+                auto [it, inserted] = impl_->surface_uniforms.try_emplace(name, -1);
+                if (inserted)
+                    it->second = glGetUniformLocation(impl_->program, name);
+                return it->second;
+            };
             glUniform1i(su("uFieldSurface"), 1);
             glUniform1i(su("uSurfaceCylindricalGrid"), scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
             glUniform1i(su("uSurfaceSamples"), 0);
@@ -1541,6 +1553,8 @@ void SceneRenderer::destroy() {
     if (!impl_)
         return;
     impl_->gas_uniforms.clear();
+    impl_->volume_uniforms.clear();
+    impl_->surface_uniforms.clear();
     impl_->gpu_colors.reset();
     impl_->cached_mesh = nullptr;
     impl_->cached_volume_count = 0;
