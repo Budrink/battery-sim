@@ -35,8 +35,20 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
     }
     result.solid_proxies = scenario.cells;
     result.hidden_planar_shells.resize(scenario.cells.size(), false);
-    for(std::size_t i=0;i<scenario.cells.size();++i)
-        result.hidden_planar_shells[i]=bool(scenario.cells[i].control_volumes) && !scenario.cells[i].shell_contents_id.empty();
+    for (std::size_t i = 0; i < scenario.cells.size(); ++i) {
+        if (scenario.cells[i].shell_contents_id.empty())
+            continue;
+        if (bool(scenario.cells[i].control_volumes)) {
+            result.hidden_planar_shells[i] = true;
+            continue;
+        }
+        for (const auto& parent : scenario.cells) {
+            if (parent.id == scenario.cells[i].shell_contents_id && parent.shape == ShapeKind::Cylinder) {
+                result.hidden_planar_shells[i] = true;
+                break;
+            }
+        }
+    }
     result.solid_materials.resize(scenario.cells.size(), VisualMaterialKind::Unspecified);
     result.heater_shapes.resize(scenario.cells.size(), 0);
     const auto materials = meta.value("visual_materials", nlohmann::json::object());

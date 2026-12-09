@@ -1034,8 +1034,6 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             continue;
         if (enclosure && !settings.show_enclosure)
             continue;
-        if (cell.is_battery && settings.battery_surface_opacity >= 0.85f && settings.cutaway_fraction > .999f)
-            continue;
         const Mesh& body_mesh = cell.shape == ShapeKind::Cylinder ? impl_->cylinder : impl_->cube;
         const float selected = static_cast<int>(index) == selected_cell ? 1.0f : 0.0f;
         auto probe_it = std::find(probed_cells.begin(), probed_cells.end(), static_cast<int>(index));
