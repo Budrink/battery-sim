@@ -78,7 +78,7 @@ void resolve_vent_patches(J& out) {
     const auto needs_patch = [](const J& ch) {
         const auto mode = ch.value("damage_opening", J::object()).value("mode", "");
         return ch.value("shell_thermal_volume", -1) < 0 && ch.contains("damage_opening") &&
-               (mode == "deterministic_aperture" || mode == "stochastic_plate");
+               mode == "stochastic_plate";
     };
     if (std::none_of(channels.begin(), channels.end(), needs_patch)) {
         connect_complete_faces(out);

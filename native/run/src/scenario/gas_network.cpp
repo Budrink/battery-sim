@@ -283,90 +283,53 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 if (!o.is_object())
                     throw std::runtime_error("damage_opening must be an object");
                 for (const auto& item : o.items())
-                    if (item.key() != "damage_onset" && item.key() != "exponent" &&
-                        item.key() != "pressure_damage_rate_per_s" && item.key() != "max_damage_step" &&
+                    if (item.key() != "max_damage_step" &&
                         item.key() != "seam_width_m" && item.key() != "seam_strength_factor" &&
                         item.key() != "fracture_energy_j_per_m2" &&
                         item.key() != "initial_mechanical_damage" && item.key() != "mode" &&
-                        item.key() != "pixel_rate_per_s" && item.key() != "pixel_pressure_exponent" &&
-                        item.key() != "seed" && item.key() != "fragment_mean_area_m2" &&
-                        item.key() != "fixed_area_fraction" && item.key() != "area_rate_per_s" &&
+                        item.key() != "seed" && item.key() != "area_rate_per_s" &&
                         item.key() != "pressure_exponent" && item.key() != "valve" &&
                         item.key() != "whole_plate" && item.key() != "neighbor_weakening" &&
                         item.key() != "front_fragment_fraction")
-                        throw std::runtime_error("Unknown damage_opening property: " + item.key());
+                        throw std::runtime_error("Unknown or legacy damage_opening property: " + item.key());
                 ch.opening.enabled = true;
-                const auto mode = o.value("mode", std::string("progressive"));
-                if (mode != "progressive" && mode != "binary_pixels" && mode != "stochastic_pixels" &&
-                    mode != "stochastic_area" && mode != "stochastic_fraction" &&
-                    mode != "deterministic_aperture" && mode != "stochastic_plate")
-                    throw std::runtime_error("Unknown shell opening mode");
-                ch.opening.stochastic_front = mode == "stochastic_plate";
-                ch.opening.deterministic_aperture = mode == "deterministic_aperture" || ch.opening.stochastic_front;
-                ch.opening.whole_plate = o.value("whole_plate", ch.opening.stochastic_front);
-                if (ch.opening.stochastic_front && !ch.opening.whole_plate)
-                    throw std::runtime_error("stochastic_plate requires whole_plate");
-                if (!ch.opening.stochastic_front &&
-                    (o.contains("neighbor_weakening") || o.contains("front_fragment_fraction")))
-                    throw std::runtime_error("Neighbour weakening and fragment size require stochastic_plate");
+                const auto mode = o.value("mode", std::string("stochastic_plate"));
+                if (mode != "stochastic_plate")
+                    throw std::runtime_error("Unsupported legacy damage_opening mode '" + mode +
+                                             "'; only 'stochastic_plate' is supported");
+                ch.opening.stochastic_front = true;
+                ch.opening.deterministic_aperture = true;
+                ch.opening.whole_plate = o.value("whole_plate", true);
+                if (!ch.opening.whole_plate)
+                    throw std::runtime_error("stochastic_plate requires whole_plate=true");
                 ch.opening.neighbor_weakening = o.value("neighbor_weakening", .5);
                 ch.opening.front_fragment_fraction = o.value("front_fragment_fraction", .005);
-                if (ch.opening.whole_plate && !ch.opening.deterministic_aperture)
-                    throw std::runtime_error("Whole-plate mechanics requires deterministic_aperture");
-                if (!ch.opening.deterministic_aperture &&
-                    (o.contains("area_rate_per_s") || o.contains("pressure_exponent") || o.contains("valve")))
-                    throw std::runtime_error("Aperture parameters require deterministic_aperture");
-                if (ch.opening.deterministic_aperture) {
-                    for (const auto* key :
-                        {"pixel_rate_per_s", "pixel_pressure_exponent", "fragment_mean_area_m2",
-                          "fixed_area_fraction", "damage_onset", "exponent", "pressure_damage_rate_per_s"})
-                        if (o.contains(key))
-                            throw std::runtime_error("Inapplicable deterministic aperture property: " +
-                                                     std::string(key));
-                    if (o.contains("seed") && !ch.opening.stochastic_front)
-                        throw std::runtime_error("Seed requires stochastic opening");
-                    ch.opening.area_rate_per_s = o.value("area_rate_per_s", 1.);
-                    ch.opening.pressure_exponent = o.value("pressure_exponent", 1.);
-                    if (o.contains("valve")) {
-                        const auto& valve = o.at("valve");
-                        if (!valve.is_object())
-                            throw std::runtime_error("Valve must be an object");
-                        for (const auto& item : valve.items())
-                            if (item.key() != "radius_m" && item.key() != "center_m" &&
-                                item.key() != "pressure_factor")
-                                throw std::runtime_error("Unknown valve property");
-                        const auto xy = valve.at("center_m").get<std::array<double, 2>>();
-                        ch.opening.valve_u_m = xy[0];
-                        ch.opening.valve_v_m = xy[1];
-                        ch.opening.valve_radius_m = valve.at("radius_m");
-                        ch.opening.valve_pressure_factor = valve.at("pressure_factor");
-                        if (ch.opening.valve_radius_m <= 0)
-                            throw std::runtime_error("Valve radius must be positive");
-                    }
+                ch.opening.area_rate_per_s = o.value("area_rate_per_s", 1.);
+                ch.opening.pressure_exponent = o.value("pressure_exponent", 1.);
+                if (o.contains("valve")) {
+                    const auto& valve = o.at("valve");
+                    if (!valve.is_object())
+                        throw std::runtime_error("Valve must be an object");
+                    for (const auto& item : valve.items())
+                        if (item.key() != "radius_m" && item.key() != "center_m" &&
+                            item.key() != "pressure_factor")
+                            throw std::runtime_error("Unknown valve property");
+                    const auto xy = valve.at("center_m").get<std::array<double, 2>>();
+                    ch.opening.valve_u_m = xy[0];
+                    ch.opening.valve_v_m = xy[1];
+                    ch.opening.valve_radius_m = valve.at("radius_m");
+                    ch.opening.valve_pressure_factor = valve.at("pressure_factor");
+                    if (ch.opening.valve_radius_m <= 0)
+                        throw std::runtime_error("Valve radius must be positive");
                 }
-                ch.opening.binary_pixels = mode == "binary_pixels" || mode == "stochastic_pixels";
-                ch.opening.stochastic_pixels = mode == "stochastic_pixels";
-                ch.opening.stochastic_area = mode == "stochastic_area" || mode == "stochastic_fraction";
-                if (o.contains("fixed_area_fraction") && mode != "stochastic_fraction")
-                    throw std::runtime_error("fixed_area_fraction requires stochastic_fraction mode");
-                if (mode == "stochastic_fraction" && o.contains("fragment_mean_area_m2"))
-                    throw std::runtime_error("Fixed-fraction mode has no random fragment area");
-                ch.opening.fixed_area_fraction =
-                    mode == "stochastic_fraction" ? o.value("fixed_area_fraction", .02) : 0.;
-                if (mode == "stochastic_fraction" &&
-                    (!std::isfinite(ch.opening.fixed_area_fraction) || ch.opening.fixed_area_fraction <= 0 ||
-                     ch.opening.fixed_area_fraction > 1))
-                    throw std::runtime_error("Invalid fixed area fraction");
-                ch.opening.fragment_mean_area_m2 = o.value("fragment_mean_area_m2", 1e-5);
-                ch.opening.pixel_rate_per_s = o.value("pixel_rate_per_s", 1.);
-                ch.opening.pixel_pressure_exponent = o.value("pixel_pressure_exponent", 1.);
+                ch.opening.binary_pixels = false;
+                ch.opening.stochastic_pixels = false;
+                ch.opening.stochastic_area = false;
+                ch.opening.fixed_area_fraction = 0.;
                 if (o.contains("seed") && !o.at("seed").is_number_unsigned())
                     throw std::runtime_error("Shell seed must be an unsigned integer");
                 ch.opening.rupture_seed = o.value("seed", std::uint64_t{1});
                 ch.opening.initial_mechanical_damage = o.value("initial_mechanical_damage", 0.);
-                ch.opening.damage_onset = o.value("damage_onset", .2);
-                ch.opening.exponent = o.value("exponent", 2.);
-                ch.opening.pressure_damage_rate_per_s = o.value("pressure_damage_rate_per_s", 1.);
                 ch.opening.max_damage_step = o.value("max_damage_step", .02);
                 ch.opening.seam_width_m = o.value("seam_width_m", 0.);
                 ch.opening.seam_strength_factor = o.value("seam_strength_factor", 1.);

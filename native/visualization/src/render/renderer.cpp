@@ -111,6 +111,8 @@ GLuint compile_shader(GLenum type, const char* source) {
                 "#version 300 es\nprecision highp float;\nprecision highp int;\n"
                 "precision highp sampler2D;\nprecision highp sampler3D;\n"
                 "vec4 tungarFetch2D(sampler2D s, int idx) { return texelFetch(s, ivec2(idx & 1023, idx >> 10), 0); }\n");
+    replace_all("float ds=(end-start)/24.,", "float ds=(end-start)/12.,");
+    replace_all("for(int k=0;k<24;++k)", "for(int k=0;k<12;++k)");
     replace_all("uniform samplerBuffer ", "uniform sampler2D ");
     replace_all("texelFetch(uSamples,", "tungarFetch2D(uSamples,");
     replace_all("texelFetch(uSurfaceSamples,", "tungarFetch2D(uSurfaceSamples,");
@@ -631,6 +633,7 @@ struct SceneRenderer::Impl {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth_buffer, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
@@ -951,6 +954,8 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             continue;
         if (enclosure && !settings.show_enclosure)
             continue;
+        if (cell.is_battery && settings.battery_surface_opacity >= 0.85f && settings.cutaway_fraction > .999f)
+            continue;
         glUniform1f(uniform("uOpacity"), pad         ? settings.pad_opacity
                                          : enclosure ? settings.enclosure_opacity
                                                      : settings.field_opacity);
@@ -1029,6 +1034,8 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             continue;
         if (enclosure && !settings.show_enclosure)
             continue;
+        if (cell.is_battery && settings.battery_surface_opacity >= 0.85f && settings.cutaway_fraction > .999f)
+            continue;
         const Mesh& body_mesh = cell.shape == ShapeKind::Cylinder ? impl_->cylinder : impl_->cube;
         const float selected = static_cast<int>(index) == selected_cell ? 1.0f : 0.0f;
         auto probe_it = std::find(probed_cells.begin(), probed_cells.end(), static_cast<int>(index));
@@ -1071,7 +1078,8 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glUniform1f(su("uDamage"), 0.f);
             glUniform1f(su("uSpent"), 0.f);
             impl_->draw(body_mesh, cell_transform(cell, .998f), view_projection,
-                        {to_glm_rgb(surface_color), pad ? settings.pad_opacity * .65f : settings.battery_surface_opacity}, eye, .65f, .12f);
+                        {to_glm_rgb(surface_color), pad ? settings.pad_opacity * .65f : settings.battery_surface_opacity},
+                        eye, pad ? .65f : .22f, pad ? .12f : .35f);
             glUniform1i(su("uFieldSurface"), 0);
             glDepthMask(GL_FALSE);
             glDisable(GL_CULL_FACE);
@@ -1329,7 +1337,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             if(shell.shell_contents_id.empty() || (open_channels[object].empty() && open_pixels[object].empty()))continue;
             if(shell.control_volumes) {
                 append_curved_rupture<Vertex>(scenario,state,int(object),extent*.0006f,
-                                             open_channels[object],open_pixels[object],rupture_vertices,rupture_indices);
+                                             open_pixels[object],rupture_vertices,rupture_indices);
                 continue;
             }
             const int axis=shell.id.back()-'x',u=(axis+1)%3,v=(axis+2)%3;

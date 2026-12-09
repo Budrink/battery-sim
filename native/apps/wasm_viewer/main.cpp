@@ -78,7 +78,7 @@ class WasmViewer {
                                       : doc;
             scenario_ = battery::scenario_from_json(compiled);
             mesh_ = battery::build_thermal_mesh(scenario_);
-            geometry_ = battery::visual_geometry_from_json(doc, scenario_);
+            geometry_ = battery::visual_geometry_from_json(compiled, scenario_);
             has_scenario_ = true;
 
             // Initialize default frame from initial temperatures
@@ -240,6 +240,7 @@ class WasmViewer {
         settings_.enclosure_opacity = enclosure_opacity;
         settings_.temperature_max_k = temp_max_k;
         settings_.cutaway_fraction = cutaway_fraction;
+        settings_.battery_surface_opacity = 0.94f;
     }
 
     void setSelectedCell(int idx) { selected_cell_ = idx; }

@@ -7,14 +7,14 @@ namespace battery {
 // a disk/arc chart must never change their hydraulic area or fracture work.
 template <class Vertex, class Frame>
 void append_curved_rupture(const Scenario& scene, const Frame& frame, int object, float offset,
-                           const std::vector<std::size_t>& open_channels,
                            const std::vector<std::size_t>& open_pixels,
                            std::vector<Vertex>& vertices, std::vector<unsigned>& indices) {
     const auto& shell = scene.cells[object];
+    if (!shell.fracture_volumes || open_pixels.empty())
+        return;
     const bool cap = shell.id.back() == 'z';
     std::vector<const geometry::Face*> faces;
-    const bool pixel_field = shell.fracture_volumes && !open_pixels.empty();
-    const auto& geometry = pixel_field ? shell.fracture_volumes : shell.control_volumes;
+    const auto& geometry = shell.fracture_volumes;
     for (const auto& f : geometry->faces)
         if (f.b < 0 && f.boundary == shell.id.substr(shell.id.size() - 2))
             faces.push_back(&f);
@@ -43,15 +43,9 @@ void append_curved_rupture(const Scenario& scene, const Frame& frame, int object
                 ? glm::vec2((f->rectangle[1]-f->rectangle[0])/2,(f->rectangle[3]-f->rectangle[2])/2):glm::vec2(half);
             sites.push_back({centre,size,fraction});
         };
-        if (pixel_field) {
-            for (auto k : open_pixels) {
-                const auto& pixel=frame.process.fracture_pixels[k];
-                if (pixel.local==f->a) add_site(float(pixel.opening_fraction));
-            }
-        } else for (const auto k : open_channels) {
-            const auto& ch = scene.gas_channels[k];
-            if (ch.shell_object == object && ch.shell_thermal_volume == f->a)
-                add_site(float(frame.process.channels[k].opening_fraction));
+        for (auto k : open_pixels) {
+            const auto& pixel=frame.process.fracture_pixels[k];
+            if (pixel.local==f->a) add_site(float(pixel.opening_fraction));
         }
     }
     if (sites.empty())
