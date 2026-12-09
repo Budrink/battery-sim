@@ -301,6 +301,38 @@ class WasmViewer {
         return c.id;
     }
 
+    emscripten::val pickHorizontalPlane(float x_px, float y_px, int width, int height, double z_m) const {
+        emscripten::val res = emscripten::val::object();
+        if (!has_scenario_) {
+            res.set("ok", false);
+            return res;
+        }
+        battery::Vec3 pt{};
+        const bool ok = renderer_.pick_horizontal_plane(x_px, y_px, width, height, scenario_, camera_, z_m, pt);
+        res.set("ok", ok);
+        res.set("x", pt.x);
+        res.set("y", pt.y);
+        res.set("z", pt.z);
+        return res;
+    }
+
+    void previewTranslateElement(const std::string& id, double dx, double dy, double dz) {
+        if (!has_scenario_)
+            return;
+        for (std::size_t i = 0; i < scenario_.cells.size(); ++i) {
+            if (scenario_.cells[i].id == id || scenario_.cells[i].shell_contents_id == id) {
+                scenario_.cells[i].position_m.x += dx;
+                scenario_.cells[i].position_m.y += dy;
+                scenario_.cells[i].position_m.z += dz;
+                if (i < geometry_.solid_proxies.size()) {
+                    geometry_.solid_proxies[i].position_m.x += dx;
+                    geometry_.solid_proxies[i].position_m.y += dy;
+                    geometry_.solid_proxies[i].position_m.z += dz;
+                }
+            }
+        }
+    }
+
     std::string render(int width, int height, double animation_time_s) {
         if (!has_scenario_ || ctx_ <= 0 || width <= 0 || height <= 0)
             return "";
@@ -354,6 +386,8 @@ EMSCRIPTEN_BINDINGS(tungar_renderer) {
         .function("setSelectedCellById", &WasmViewer::setSelectedCellById)
         .function("pickCell", &WasmViewer::pickCell)
         .function("pickCellId", &WasmViewer::pickCellId)
+        .function("pickHorizontalPlane", &WasmViewer::pickHorizontalPlane)
+        .function("previewTranslateElement", &WasmViewer::previewTranslateElement)
         .function("render", &WasmViewer::render)
         .function("destroy", &WasmViewer::destroy);
 }
