@@ -241,6 +241,7 @@ class WasmViewer {
         settings_.temperature_max_k = temp_max_k;
         settings_.cutaway_fraction = cutaway_fraction;
         settings_.battery_surface_opacity = 0.94f;
+        settings_.show_interfaces = false;
     }
 
     void setSelectedCell(int idx) { selected_cell_ = idx; }
