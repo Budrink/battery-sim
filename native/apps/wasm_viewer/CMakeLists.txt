@@ -74,7 +74,7 @@ target_include_directories(tungar_renderer PRIVATE
 
 target_compile_definitions(tungar_renderer PRIVATE GLM_ENABLE_EXPERIMENTAL)
 
-target_compile_options(tungar_renderer PRIVATE -O3 -sUSE_ZLIB=1)
+target_compile_options(tungar_renderer PRIVATE -O3 -sUSE_ZLIB=1 -sDISABLE_EXCEPTION_CATCHING=0)
 
 target_link_options(tungar_renderer PRIVATE
     -O3

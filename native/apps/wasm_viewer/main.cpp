@@ -77,34 +77,38 @@ class WasmViewer {
             const json compiled = doc.value("format", "") == "battery-sim.experiment"
                                       ? battery::compile_experiment(doc)
                                       : doc;
-            scenario_ = battery::scenario_from_json(compiled);
-            mesh_ = battery::build_thermal_mesh(scenario_);
-            geometry_ = battery::visual_geometry_from_json(compiled, scenario_);
-            has_scenario_ = true;
+            auto next_scenario = battery::scenario_from_json(compiled);
+            auto next_mesh = battery::build_thermal_mesh(next_scenario);
+            auto next_geometry = battery::visual_geometry_from_json(compiled, next_scenario);
+
+            battery::VisualFrame next_frame{};
+            next_frame.time_s = 0.0;
+            next_frame.cells.resize(next_scenario.cells.size());
+            for (std::size_t i = 0; i < next_scenario.cells.size(); ++i) {
+                next_frame.cells[i].temperature_k = next_scenario.cells[i].initial_temperature_k;
+                next_frame.cells[i].min_temperature_k = next_scenario.cells[i].initial_temperature_k;
+                next_frame.cells[i].max_temperature_k = next_scenario.cells[i].initial_temperature_k;
+            }
+            next_frame.interfaces.resize(next_scenario.interfaces.size());
+            next_frame.process.gas.resize(next_scenario.gas_compartments.size());
+            for (std::size_t i = 0; i < next_scenario.gas_compartments.size(); ++i) {
+                next_frame.process.gas[i].temperature_k = next_scenario.gas_compartments[i].initial_temperature_k;
+                next_frame.process.gas[i].mass_kg = next_scenario.gas_compartments[i].initial_mass_kg;
+            }
+            next_frame.process.channels.resize(next_scenario.gas_channels.size());
+            next_frame.samples.resize(next_mesh.volumes.size());
+            for (std::size_t i = 0; i < next_mesh.volumes.size(); ++i) {
+                const auto obj = next_mesh.volumes[i].object;
+                next_frame.samples[i] = {static_cast<float>(next_scenario.cells[obj].initial_temperature_k), 0.f, 0.f, 0.f};
+            }
+
+            scenario_ = std::move(next_scenario);
+            mesh_ = std::move(next_mesh);
+            geometry_ = std::move(next_geometry);
+            frame_ = std::move(next_frame);
             frame_cache_.clear();
             active_frame_ = &frame_;
-
-            // Initialize default frame from initial temperatures
-            frame_ = battery::VisualFrame{};
-            frame_.time_s = 0.0;
-            frame_.cells.resize(scenario_.cells.size());
-            for (std::size_t i = 0; i < scenario_.cells.size(); ++i) {
-                frame_.cells[i].temperature_k = scenario_.cells[i].initial_temperature_k;
-                frame_.cells[i].min_temperature_k = scenario_.cells[i].initial_temperature_k;
-                frame_.cells[i].max_temperature_k = scenario_.cells[i].initial_temperature_k;
-            }
-            frame_.interfaces.resize(scenario_.interfaces.size());
-            frame_.process.gas.resize(scenario_.gas_compartments.size());
-            for (std::size_t i = 0; i < scenario_.gas_compartments.size(); ++i) {
-                frame_.process.gas[i].temperature_k = scenario_.gas_compartments[i].initial_temperature_k;
-                frame_.process.gas[i].mass_kg = scenario_.gas_compartments[i].initial_mass_kg;
-            }
-            frame_.process.channels.resize(scenario_.gas_channels.size());
-            frame_.samples.resize(mesh_.volumes.size());
-            for (std::size_t i = 0; i < mesh_.volumes.size(); ++i) {
-                const auto obj = mesh_.volumes[i].object;
-                frame_.samples[i] = {static_cast<float>(scenario_.cells[obj].initial_temperature_k), 0.f, 0.f, 0.f};
-            }
+            has_scenario_ = true;
             return "";
         } catch (const std::exception& e) {
             return e.what();
@@ -297,13 +301,18 @@ class WasmViewer {
         return c.id;
     }
 
-    void render(int width, int height, double animation_time_s) {
+    std::string render(int width, int height, double animation_time_s) {
         if (!has_scenario_ || ctx_ <= 0 || width <= 0 || height <= 0)
-            return;
-        emscripten_webgl_make_context_current(ctx_);
-        const battery::VisualFrame& f = active_frame_ ? *active_frame_ : frame_;
-        renderer_.render(width, height, scenario_, mesh_, f, geometry_, camera_, settings_,
-                         selected_cell_, {}, animation_time_s);
+            return "";
+        try {
+            emscripten_webgl_make_context_current(ctx_);
+            const battery::VisualFrame& f = active_frame_ ? *active_frame_ : frame_;
+            renderer_.render(width, height, scenario_, mesh_, f, geometry_, camera_, settings_,
+                             selected_cell_, {}, animation_time_s);
+            return "";
+        } catch (const std::exception& e) {
+            return e.what();
+        }
     }
 
     void destroy() {
