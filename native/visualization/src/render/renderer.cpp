@@ -111,8 +111,6 @@ GLuint compile_shader(GLenum type, const char* source) {
                 "#version 300 es\nprecision highp float;\nprecision highp int;\n"
                 "precision highp sampler2D;\nprecision highp sampler3D;\n"
                 "vec4 tungarFetch2D(sampler2D s, int idx) { return texelFetch(s, ivec2(idx & 1023, idx >> 10), 0); }\n");
-    replace_all("float ds=(end-start)/24.,", "float ds=(end-start)/12.,");
-    replace_all("for(int k=0;k<24;++k)", "for(int k=0;k<12;++k)");
     replace_all("uniform samplerBuffer ", "uniform sampler2D ");
     replace_all("texelFetch(uSamples,", "tungarFetch2D(uSamples,");
     replace_all("texelFetch(uSurfaceSamples,", "tungarFetch2D(uSurfaceSamples,");
