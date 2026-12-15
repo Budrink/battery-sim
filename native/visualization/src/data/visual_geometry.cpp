@@ -316,6 +316,11 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
             if(valid)interiors.push_back(box);
         }
     }
+    if (!interiors.empty()) {
+        result.enclosure_flow.has_interior_box = true;
+        result.enclosure_flow.interior_low_m = {interiors[0].low[0], interiors[0].low[1], interiors[0].low[2]};
+        result.enclosure_flow.interior_high_m = {interiors[0].high[0], interiors[0].high[1], interiors[0].high[2]};
+    }
     for (auto& gas : result.gas) clip_gas_to_cases(gas, interiors);
     return result;
 }

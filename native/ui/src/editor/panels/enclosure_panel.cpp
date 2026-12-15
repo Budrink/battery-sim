@@ -145,10 +145,19 @@ void ExperimentEditor::Impl::draw_enclosure_medium_and_flow() {
             try {
                 auto next_med = cavity_medium_preset(target_preset);
                 next_med.initial_temperature_k = med.initial_temperature_k;
-                document.replace(set_enclosure_medium(document.draft, enclosure_id, cavity_medium_to_json(next_med)),
-                                 "cavity medium");
+                auto updated = set_enclosure_medium(document.draft, enclosure_id, cavity_medium_to_json(next_med));
+                if (next_med.is_liquid()) {
+                    const auto next_flow = analyze_enclosure_flow(updated, enclosure_id);
+                    if (!next_flow.has_inlet || !next_flow.has_outlet) {
+                        const char* axis_codes[] = {"x", "y", "z"};
+                        updated = add_enclosure_flow_pair(updated, enclosure_id, axis_codes[flow_pair_axis], 0., true);
+                    }
+                }
+                document.replace(std::move(updated), "cavity medium");
                 flow_panel_error.clear();
-                message = "Cavity medium switched to " + next_med.name + ".";
+                message = next_med.is_liquid()
+                              ? "Cavity medium switched to " + next_med.name + " with active IN/OUT flow ports."
+                              : "Cavity medium switched to " + next_med.name + ".";
             } catch (const std::exception& e) {
                 flow_panel_error = e.what();
             }
@@ -229,14 +238,22 @@ void ExperimentEditor::Impl::draw_enclosure_medium_and_flow() {
         if (ImGui::Button(label, {btn_w, 0.f}) && !active) {
             try {
                 circ.mode = target_mode;
-                if (circ.is_forced() && circ.flow_rate_l_min <= 0. && circ.delta_p_pa <= 0. &&
-                    circ.pump_power_w <= 0.) {
-                    circ.drive_mode = "flow_rate";
-                    circ.flow_rate_l_min = is_liq ? 12.0 : 180.0;
+                if (circ.is_forced() && (!flow.has_inlet || !flow.has_outlet)) {
+                    const char* axis_codes[] = {"x", "y", "z"};
+                    document.replace(
+                        add_enclosure_flow_pair(document.draft, enclosure_id, axis_codes[flow_pair_axis], 0., true),
+                        "enable forced circulation");
+                    message = "Added Inlet + Outlet port pair and enabled active circulation.";
+                } else {
+                    if (circ.is_forced() && circ.flow_rate_l_min <= 0. && circ.delta_p_pa <= 0. &&
+                        circ.pump_power_w <= 0.) {
+                        circ.drive_mode = "flow_rate";
+                        circ.flow_rate_l_min = is_liq ? 12.0 : 180.0;
+                    }
+                    document.replace(
+                        set_enclosure_circulation(document.draft, enclosure_id, circulation_to_json(circ)),
+                        "circulation mode");
                 }
-                document.replace(
-                    set_enclosure_circulation(document.draft, enclosure_id, circulation_to_json(circ)),
-                    "circulation mode");
                 flow_panel_error.clear();
             } catch (const std::exception& e) {
                 flow_panel_error = e.what();

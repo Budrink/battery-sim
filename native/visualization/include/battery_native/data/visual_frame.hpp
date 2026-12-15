@@ -110,6 +110,9 @@ struct EnclosureFlowVisual {
     Vec3 outlet_centroid{0., 0., 0.};
     Vec3 flow_dir{1., 0., 0.};
     std::array<float, 3> tint_rgb{0.16f, 0.72f, 0.88f};
+    bool has_interior_box = false;
+    Vec3 interior_low_m{0., 0., 0.};
+    Vec3 interior_high_m{0., 0., 0.};
 };
 struct VisualGeometry {
     // Per-solid mounting: 0 = plate/legacy, 1 = lateral sleeve, 2 = end disk.

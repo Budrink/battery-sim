@@ -1303,16 +1303,26 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glEnable(GL_DEPTH_TEST);
             glDepthMask(GL_FALSE);
 
-            // Subtle translucent dielectric liquid bath fill (only when cavity medium is liquid)
+            // Translucent dielectric liquid bath fill fitted strictly to the enclosure interior cavity
             if (is_liquid) {
-                const float pad_xy = std::max(0.012f, 0.03f * std::max(b_hi.x - b_lo.x, b_hi.y - b_lo.y));
-                const glm::vec3 bath_center{0.5f * (b_lo.x + b_hi.x), 0.5f * (b_lo.y + b_hi.y),
-                                            b_lo.z + 0.47f * span_z};
-                const glm::vec3 bath_size{(b_hi.x - b_lo.x) + 2.f * pad_xy, (b_hi.y - b_lo.y) + 2.f * pad_xy,
-                                          span_z * 0.94f};
+                glm::vec3 bath_lo, bath_hi;
+                if (geometry.enclosure_flow.has_interior_box) {
+                    const glm::vec3 ilo = to_glm(geometry.enclosure_flow.interior_low_m);
+                    const glm::vec3 ihi = to_glm(geometry.enclosure_flow.interior_high_m);
+                    const glm::vec3 ispan = glm::max(ihi - ilo, glm::vec3(0.004f));
+                    const glm::vec3 inset = glm::min(glm::vec3(0.0008f), ispan * 0.02f);
+                    bath_lo = ilo + inset;
+                    bath_hi = {ihi.x - inset.x, ihi.y - inset.y, ilo.z + ispan.z * 0.965f};
+                } else {
+                    const float pad_xy = std::max(0.012f, 0.03f * std::max(b_hi.x - b_lo.x, b_hi.y - b_lo.y));
+                    bath_lo = {b_lo.x - pad_xy, b_lo.y - pad_xy, b_lo.z};
+                    bath_hi = {b_hi.x + pad_xy, b_hi.y + pad_xy, b_lo.z + span_z * 0.965f};
+                }
+                const glm::vec3 bath_center = 0.5f * (bath_lo + bath_hi);
+                const glm::vec3 bath_size = glm::max(bath_hi - bath_lo, glm::vec3(0.002f));
                 impl_->draw(impl_->cube,
                             glm::scale(glm::translate(glm::mat4(1), bath_center), bath_size),
-                            view_projection, {fluid_color_at(0.35f), 0.070f}, eye, 0.65f, 0.30f);
+                            view_projection, {fluid_color_at(0.35f), 0.085f}, eye, 0.65f, 0.30f);
             }
 
             // Animated streamline arrows gliding along real IN -> OUT direction (suppressed when flow == 0)

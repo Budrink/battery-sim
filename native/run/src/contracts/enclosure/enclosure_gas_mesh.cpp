@@ -202,7 +202,8 @@ int connect_passages(J& net, const UniformGasGrid& lattice, const std::string& i
 std::pair<int, double> connect_solids(J& out, const Scenario& scene, const std::vector<Box>& grid,
                                       const Box& enclosure, const std::string& id, const std::string& seed_id,
                                       double h, double wall_h, const std::vector<EnclosureOpening>& holes,
-                                      const J& battery_surface_law) {
+                                      const J& battery_surface_law, const CavityMediumSpec& medium,
+                                      const EnclosureFlowAnalysis& flow_analysis) {
     auto& net = out["gas_network"];
     const auto name = [&](std::size_t i) { return id + "-air-" + std::to_string(i); };
     auto& contacts = net["thermal_contacts"];
@@ -213,6 +214,12 @@ std::pair<int, double> connect_solids(J& out, const Scenario& scene, const std::
                    contacts.end());
     int surfaces = 0;
     double area_sum = 0;
+    struct WettedPort {
+        std::string port_id;
+        double area = 0.;
+    };
+    std::vector<WettedPort> wetted_ports;
+    double total_wetted_area = 0.;
     for (std::size_t i = 0; i < grid.size(); ++i)
         for (const auto& cell : scene.cells) {
             const auto solid = box(cell);
@@ -254,8 +261,56 @@ std::pair<int, double> connect_solids(J& out, const Scenario& scene, const std::
                                          : thermal_law((wall ? wall_h : h) * area);
                     contacts.push_back({{"compartment", name(i)}, {"port_id", pid}, {"connectivity", law}});
                     area_sum += area;
+                    if (medium.is_liquid() && !wall) {
+                        wetted_ports.push_back({pid, area});
+                        total_wetted_area += area;
+                    }
                 }
         }
+    // Dielectric immersion cooling boundary in 3D CUDA: real convective rejection to the
+    // dielectric fluid bath / active radiator or chiller loop across every wetted solid port.
+    if (medium.is_liquid() && total_wetted_area > 1e-12) {
+        const double flow_l_min =
+            flow_analysis.forced_active ? std::max(0., flow_analysis.effective_flow_l_min) : 0.;
+        const double h_liq =
+            medium.h_natural_w_m2_k +
+            (medium.h_forced_ref_w_m2_k - medium.h_natural_w_m2_k) * std::pow(flow_l_min / 12.0, 0.65);
+        const double m_dot_cp = medium.density_kg_m3 * (flow_l_min / 60000.0) * medium.specific_heat_j_kg_k;
+        double g_loop_total = 0.;
+        if (flow_analysis.forced_active && m_dot_cp > 1e-6) {
+            if (flow_analysis.circulation.loop_type == "closed_radiator") {
+                const double g_rad = std::max(1.0, flow_analysis.circulation.radiator_g_w_k);
+                g_loop_total = (m_dot_cp * g_rad) / (m_dot_cp + g_rad);
+            } else {
+                // Active chiller or open loop directly supplies coolant at inlet_temperature_k.
+                g_loop_total = m_dot_cp;
+            }
+        } else {
+            // Passive immersion bath: heat spreads into the large liquid thermal mass and case walls.
+            const double dx = enclosure.hi[0] - enclosure.lo[0];
+            const double dy = enclosure.hi[1] - enclosure.lo[1];
+            const double dz = enclosure.hi[2] - enclosure.lo[2];
+            const double case_area = 2. * (dx * dy + dy * dz + dx * dz);
+            g_loop_total = std::max(15.0, 0.35 * medium.h_natural_w_m2_k * case_area);
+        }
+        const double t_sink_k = flow_analysis.inlet_temperature_k > 150.
+                                    ? flow_analysis.inlet_temperature_k
+                                    : medium.initial_temperature_k;
+        if (!out.contains("boundaries") || !out["boundaries"].is_array())
+            out["boundaries"] = J::array();
+        int imm_idx = 0;
+        for (const auto& wp : wetted_ports) {
+            const double g_surf = h_liq * wp.area;
+            const double g_loop_share = g_loop_total * (wp.area / total_wetted_area);
+            const double g_eff = (g_surf * g_loop_share) / std::max(1e-12, g_surf + g_loop_share);
+            if (g_eff > 1e-9) {
+                out["boundaries"].push_back({{"id", id + "-immersion-" + std::to_string(imm_idx++)},
+                                             {"port_id", wp.port_id},
+                                             {"temperature_k", t_sink_k},
+                                             {"conductance_w_per_k", g_eff}});
+            }
+        }
+    }
     return {surfaces, area_sum};
 }
 
@@ -489,6 +544,14 @@ void compile_gas_meshes(J& out, const J& meshes) {
             fail("gas_mesh", "No accessible gas volume");
         const auto name = [&](std::size_t i) { return id + "-air-" + std::to_string(i); };
         const double original_volume = seed.at("volume_m3");
+        const double seed_temp_k = seed.value("initial_temperature_k", 298.15);
+        const double seed_o2 = seed.value("initial_oxidizer_mass_fraction", 0.232);
+        const bool has_explicit_medium = spec.contains("cavity_medium") && spec.at("cavity_medium").is_object();
+        const auto medium = has_explicit_medium
+                                ? cavity_medium_from_json(spec.at("cavity_medium"), seed_temp_k, seed_o2)
+                                : cavity_medium_from_json(J::object(), seed_temp_k, seed_o2);
+        J synth_exp = {{"assembly", {{"gas_meshes", {{id, spec}}}}}};
+        const auto flow_analysis = analyze_enclosure_flow(synth_exp, id);
         nodes.erase(seed_it);
         double total_volume = 0;
         for (std::size_t i = 0; i < grid.size(); ++i) {
@@ -500,16 +563,24 @@ void compile_gas_meshes(J& out, const J& meshes) {
             for (const char* key : {"initial_mass_kg", "initial_chemical_j"})
                 if (node.contains(key))
                     node[key] = seed.at(key).get<double>() * vol / original_volume;
+            if (has_explicit_medium) {
+                node["initial_oxidizer_mass_fraction"] = medium.oxidizer_mass_fraction;
+                if (medium.initial_temperature_k > 150. && seed_temp_k > 150.) {
+                    node["initial_temperature_k"] = medium.initial_temperature_k;
+                    if (node.contains("initial_mass_kg"))
+                        node["initial_mass_kg"] =
+                            node.at("initial_mass_kg").get<double>() * (seed_temp_k / medium.initial_temperature_k);
+                }
+            }
             nodes.push_back(node);
             out["metadata"]["gas_volume_geometry"][name(i)] = {{"low_m", grid[i].lo}, {"high_m", grid[i].hi}};
         }
         route_outlets(net, scene, grid, id, seed_id);
         const int passages = connect_passages(net, uniform, id, cd);
         const auto [surfaces, area_sum] =
-            connect_solids(out, scene, grid, enclosure, id, seed_id, h, wall_h, holes, battery_law);
-        connect_openings(out, scene, grid, enclosure, id, spec, holes,
-                         seed.value("initial_temperature_k", 298.15),
-                         seed.value("initial_oxidizer_mass_fraction", 0.232));
+            connect_solids(out, scene, grid, enclosure, id, seed_id, h, wall_h, holes, battery_law, medium,
+                           flow_analysis);
+        connect_openings(out, scene, grid, enclosure, id, spec, holes, seed_temp_k, seed_o2);
         out["metadata"]["resolved_gas_meshes"][id] = {
             {"cells", grid.size()},
             {"passages", passages},
