@@ -89,6 +89,33 @@ std::array<double, 3> cell_footprint_m(const json& preset) {
     return {0.018, 0.018, 0.065};
 }
 
+struct PadThermalSpec {
+    double thickness_m = 0.0; // 0 = auto from gap
+    double conductivity_w_per_m_k = 0.06;
+    double density_kg_m3 = 1900.0;
+    double specific_heat_j_kg_k = 880.0;
+};
+
+PadThermalSpec parse_pad_spec(const json& layout, const char* key, const std::string& pad_kind) {
+    PadThermalSpec s;
+    const bool is_ins = (pad_kind == "insulation");
+    s.conductivity_w_per_m_k = is_ins ? 0.06 : 160.0;
+    s.density_kg_m3 = is_ins ? 1900.0 : 2700.0;
+    s.specific_heat_j_kg_k = is_ins ? 880.0 : 900.0;
+    if (layout.contains(key) && layout.at(key).is_object()) {
+        const auto& o = layout.at(key);
+        if (o.contains("thickness_mm") && o.at("thickness_mm").is_number())
+            s.thickness_m = std::clamp(o.at("thickness_mm").get<double>(), 0.5, 30.0) * 1e-3;
+        if (o.contains("conductivity_w_per_m_k") && o.at("conductivity_w_per_m_k").is_number())
+            s.conductivity_w_per_m_k = std::clamp(o.at("conductivity_w_per_m_k").get<double>(), 0.005, 500.0);
+        if (o.contains("density_kg_m3") && o.at("density_kg_m3").is_number())
+            s.density_kg_m3 = std::clamp(o.at("density_kg_m3").get<double>(), 20.0, 20000.0);
+        if (o.contains("specific_heat_j_kg_k") && o.at("specific_heat_j_kg_k").is_number())
+            s.specific_heat_j_kg_k = std::clamp(o.at("specific_heat_j_kg_k").get<double>(), 100.0, 5000.0);
+    }
+    return s;
+}
+
 struct LayoutResult {
     std::vector<std::array<double, 3>> positions;
     std::vector<double> z_centers;
@@ -96,6 +123,8 @@ struct LayoutResult {
     std::string kind = "grid";
     std::string inter_layer_pad = "none";
     std::string inter_column_pad = "none";
+    PadThermalSpec inter_layer_spec;
+    PadThermalSpec inter_column_spec;
     int cols = 1;
     int rows = 1;
     int layers = 1;
@@ -108,16 +137,24 @@ LayoutResult compute_layout(const json& layout, const std::array<double, 3>& foo
     res.kind = layout.value("kind", "grid");
     res.inter_layer_pad = layout.value("inter_layer_pad", std::string("none"));
     res.inter_column_pad = layout.value("inter_column_pad", std::string("none"));
+    res.inter_layer_spec = parse_pad_spec(layout, "inter_layer_pad_spec", res.inter_layer_pad);
+    res.inter_column_spec = parse_pad_spec(layout, "inter_column_pad_spec", res.inter_column_pad);
     res.layers = std::clamp(layout.value("layers", 1), 1, 8);
     double gap_m = std::max(0.0, layout.value("gap_mm", 0.5)) * 1e-3;
     double layer_gap_m = std::clamp(layout.value("layer_gap_mm", 4.0), 0.0, 50.0) * 1e-3;
 
     if (res.layers > 1 && layer_gap_m < 1.5e-3)
         layer_gap_m = 1.5e-3;
-    if (res.layers > 1 && res.inter_layer_pad != "none" && layer_gap_m < 3.0e-3)
-        layer_gap_m = 3.0e-3;
-    if (res.kind == "grid" && res.inter_column_pad != "none" && gap_m < 2.5e-3)
-        gap_m = 2.5e-3;
+    if (res.layers > 1 && res.inter_layer_pad != "none") {
+        const double min_gap =
+            res.inter_layer_spec.thickness_m > 0.0 ? (res.inter_layer_spec.thickness_m + 1.5e-3) : 3.0e-3;
+        layer_gap_m = std::max(layer_gap_m, min_gap);
+    }
+    if (res.kind == "grid" && res.inter_column_pad != "none") {
+        const double min_gap =
+            res.inter_column_spec.thickness_m > 0.0 ? (res.inter_column_spec.thickness_m + 0.8e-3) : 2.5e-3;
+        gap_m = std::max(gap_m, min_gap);
+    }
     res.xy_gap_m = gap_m;
     res.layer_gap_m = layer_gap_m;
 
@@ -304,14 +341,14 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
 
         // Parametric inter-layer (Z) and inter-column (X) thermal barrier / conductor pads
         auto append_thermal_pad = [&](const std::string& pad_id, const std::string& pad_kind,
-                                      const std::array<double, 3>& center, const std::array<double, 3>& dims,
-                                      const std::array<int, 3>& divs) {
-            const bool is_ins = (pad_kind == "insulation");
-            const double rho = is_ins ? 350.0 : 2700.0;
-            const double cp = is_ins ? 1000.0 : 900.0;
-            const double k = is_ins ? 0.05 : 160.0;
+                                      const PadThermalSpec& pspec, const std::array<double, 3>& center,
+                                      const std::array<double, 3>& dims, const std::array<int, 3>& divs) {
+            const bool is_ins = (pad_kind == "insulation" || pspec.conductivity_w_per_m_k < 0.5);
+            const double rho = pspec.density_kg_m3;
+            const double cp = pspec.specific_heat_j_kg_k;
+            const double k = pspec.conductivity_w_per_m_k;
             const double vol = std::max(1e-9, dims[0] * dims[1] * dims[2]);
-            const double heat_cap = std::max(1.0, rho * cp * vol);
+            const double heat_cap = std::max(0.5, rho * cp * vol);
             if (!e["assembly"].contains("passive_cells") || !e["assembly"]["passive_cells"].is_array())
                 e["assembly"]["passive_cells"] = json::array();
             e["assembly"]["passive_cells"].push_back({
@@ -344,26 +381,33 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
             layout_res.layer_gap_m >= 2.0e-3) {
             // Preserve >= 1.5 mm venting headspace above each lower layer's +Z safety vent cap,
             // placing the thermal barrier / cold plate directly under the upper layer's base.
-            const double vent_headspace_m = std::max(1.5e-3, layout_res.layer_gap_m * 0.40);
-            const double pad_t = std::max(0.8e-3, layout_res.layer_gap_m - vent_headspace_m);
+            const double max_pad_t = std::max(0.5e-3, layout_res.layer_gap_m - 1.5e-3);
+            const double pad_t = layout_res.inter_layer_spec.thickness_m > 0.0
+                                     ? std::clamp(layout_res.inter_layer_spec.thickness_m, 0.5e-3, max_pad_t)
+                                     : std::max(0.8e-3, layout_res.layer_gap_m - std::max(1.5e-3, layout_res.layer_gap_m * 0.40));
             const std::array<int, 3> divs = {std::clamp(layout_res.cols, 1, 4), std::clamp(layout_res.rows, 1, 4), 1};
             for (int l = 0; l + 1 < layout_res.layers; ++l) {
                 const double upper_base_z = layout_res.z_centers[l + 1] - 0.5 * footprint[2];
                 const double pad_z = upper_base_z - 0.5 * pad_t;
                 append_thermal_pad("layer-pad-" + std::to_string(l + 1), layout_res.inter_layer_pad,
-                                   {pack_cx, pack_cy, pad_z}, {pack_lx, pack_ly, pad_t}, divs);
+                                   layout_res.inter_layer_spec, {pack_cx, pack_cy, pad_z},
+                                   {pack_lx, pack_ly, pad_t}, divs);
             }
         }
         if (layout_res.kind == "grid" && layout_res.col_x.size() > 1 &&
             (layout_res.inter_column_pad == "insulation" || layout_res.inter_column_pad == "conductor") &&
-            layout_res.xy_gap_m >= 1.5e-3) {
-            const double pad_tx = std::max(0.6e-3, std::min(layout_res.xy_gap_m * 0.65, layout_res.xy_gap_m - 1.0e-3));
+            layout_res.xy_gap_m >= 1.3e-3) {
+            const double max_pad_tx = std::max(0.5e-3, layout_res.xy_gap_m - 0.8e-3);
+            const double pad_tx = layout_res.inter_column_spec.thickness_m > 0.0
+                                      ? std::clamp(layout_res.inter_column_spec.thickness_m, 0.5e-3, max_pad_tx)
+                                      : std::max(0.6e-3, std::min(layout_res.xy_gap_m * 0.65, max_pad_tx));
             const std::array<int, 3> divs = {1, std::clamp(layout_res.rows, 1, 4), 2};
             for (int l = 0; l < layout_res.layers; ++l) {
                 for (std::size_t c = 0; c + 1 < layout_res.col_x.size(); ++c) {
                     const double x_mid = 0.5 * (layout_res.col_x[c] + layout_res.col_x[c + 1]);
                     append_thermal_pad("col-pad-L" + std::to_string(l + 1) + "-C" + std::to_string(c + 1),
-                                       layout_res.inter_column_pad, {x_mid, pack_cy, layout_res.z_centers[l]},
+                                       layout_res.inter_column_pad, layout_res.inter_column_spec,
+                                       {x_mid, pack_cy, layout_res.z_centers[l]},
                                        {pad_tx, pack_ly, footprint[2]}, divs);
                 }
             }
