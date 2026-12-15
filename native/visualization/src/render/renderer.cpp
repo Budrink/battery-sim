@@ -1185,24 +1185,25 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             const glm::vec3 arrow_dir = is_inlet ? -outward : outward;
             const glm::mat4 rot_out = align_z_to(outward);
             const glm::mat4 rot_arr = align_z_to(arrow_dir);
-            // Port flange collar flush on the enclosure wall
+            // Low-profile port flange collar flush on the enclosure wall
+            const float slim_collar = collar_len * 0.70f;
             impl_->draw(impl_->cylinder,
-                        glm::translate(glm::mat4(1), pos + outward * (0.45f * collar_len)) * rot_out *
-                            glm::scale(glm::mat4(1), {port_r * 1.08f, port_r * 1.08f, collar_len}),
-                        view_projection, {col, 0.58f * pulse}, eye, 1.15f, 0.25f);
-            // Directional arrow sitting just outside the port showing IN vs OUT
-            const float arr_len = std::clamp(extent * 0.075f, 0.018f, 0.055f);
-            const float shaft_r = std::clamp(port_r * 0.26f, 0.0022f, 0.0075f);
-            const float head_len = arr_len * 0.48f;
-            const glm::vec3 anchor = pos + outward * (collar_len + arr_len * 0.78f);
+                        glm::translate(glm::mat4(1), pos + outward * (0.45f * slim_collar)) * rot_out *
+                            glm::scale(glm::mat4(1), {port_r * 1.04f, port_r * 1.04f, slim_collar}),
+                        view_projection, {col, 0.50f * pulse}, eye, 1.15f, 0.25f);
+            // Sleek compact directional marker just outside the port showing IN vs OUT
+            const float arr_len = std::clamp(extent * 0.042f, 0.011f, 0.030f);
+            const float shaft_r = std::clamp(port_r * 0.15f, 0.0012f, 0.0038f);
+            const float head_len = arr_len * 0.44f;
+            const glm::vec3 anchor = pos + outward * (slim_collar + arr_len * 0.72f);
             impl_->draw(impl_->cylinder,
-                        glm::translate(glm::mat4(1), anchor - arrow_dir * (0.28f * arr_len)) * rot_arr *
-                            glm::scale(glm::mat4(1), {shaft_r, shaft_r, arr_len * 0.65f}),
-                        view_projection, {col, 0.72f * pulse}, eye, 1.25f, 0.25f);
+                        glm::translate(glm::mat4(1), anchor - arrow_dir * (0.26f * arr_len)) * rot_arr *
+                            glm::scale(glm::mat4(1), {shaft_r, shaft_r, arr_len * 0.62f}),
+                        view_projection, {col, 0.62f * pulse}, eye, 1.20f, 0.25f);
             impl_->draw(impl_->cone,
                         glm::translate(glm::mat4(1), anchor + arrow_dir * (0.24f * arr_len)) * rot_arr *
-                            glm::scale(glm::mat4(1), {shaft_r * 2.35f, shaft_r * 2.35f, head_len}),
-                        view_projection, {col * 1.15f, 0.90f * pulse}, eye, 1.35f, 0.30f);
+                            glm::scale(glm::mat4(1), {shaft_r * 1.95f, shaft_r * 1.95f, head_len}),
+                        view_projection, {col * 1.12f, 0.78f * pulse}, eye, 1.30f, 0.30f);
         }
     }
 
@@ -1234,7 +1235,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
 
         glm::vec3 b_lo(1e9f), b_hi(-1e9f);
         float p_lo = 1e9f, p_hi = -1e9f, u_lo = 1e9f, u_hi = -1e9f, v_lo = 1e9f, v_hi = -1e9f;
-        std::vector<float> u_centers;
+        std::vector<float> u_centers, v_centers;
         for (const auto& c : scenario.cells) {
             if (!c.is_battery) continue;
             const glm::vec3 p = to_glm(c.position_m);
@@ -1258,33 +1259,115 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             v_lo = std::min(v_lo, pv - ext_v);
             v_hi = std::max(v_hi, pv + ext_v);
             u_centers.push_back(pu);
+            v_centers.push_back(pv);
         }
         if (b_hi.x > b_lo.x && b_hi.y > b_lo.y && b_hi.z > b_lo.z) {
-            std::sort(u_centers.begin(), u_centers.end());
-            std::vector<float> unique_u;
-            for (float uval : u_centers)
-                if (unique_u.empty() || std::abs(uval - unique_u.back()) > 0.015f)
-                    unique_u.push_back(uval);
-
-            const float pad_u = std::max(0.010f, (u_hi - u_lo) * 0.025f);
-            const float pad_f = std::max(0.014f, (p_hi - p_lo) * 0.045f);
-            std::vector<float> channels_u;
-            channels_u.push_back(u_lo - pad_u);
-            for (std::size_t i = 1; i < unique_u.size(); ++i)
-                channels_u.push_back(0.5f * (unique_u[i - 1] + unique_u[i]));
-            channels_u.push_back(u_hi + pad_u);
-
-            const float f0 = p_lo - pad_f;
-            const float f1 = p_hi + pad_f;
-            const float span_f = std::max(0.05f, f1 - f0);
-            const float span_v = std::max(0.03f, v_hi - v_lo);
             const float span_z = std::max(0.03f, b_hi.z - b_lo.z);
+            glm::vec3 bath_lo, bath_hi;
+            if (geometry.enclosure_flow.has_interior_box) {
+                const glm::vec3 ilo = to_glm(geometry.enclosure_flow.interior_low_m);
+                const glm::vec3 ihi = to_glm(geometry.enclosure_flow.interior_high_m);
+                const glm::vec3 ispan = glm::max(ihi - ilo, glm::vec3(0.004f));
+                const glm::vec3 inset = glm::min(glm::vec3(0.0008f), ispan * 0.02f);
+                bath_lo = ilo + inset;
+                bath_hi = {ihi.x - inset.x, ihi.y - inset.y, ilo.z + ispan.z * (is_liquid ? 0.965f : 0.99f)};
+            } else {
+                const float pad_xy = std::max(0.012f, 0.03f * std::max(b_hi.x - b_lo.x, b_hi.y - b_lo.y));
+                bath_lo = {b_lo.x - pad_xy, b_lo.y - pad_xy, b_lo.z};
+                bath_hi = {b_hi.x + pad_xy, b_hi.y + pad_xy, b_lo.z + span_z * (is_liquid ? 0.965f : 0.99f)};
+            }
+
+            // Project interior cavity bounds onto (fdir, t1, t2) so streamlines stay strictly inside the case.
+            auto box_axis_range = [](const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& axis) {
+                const glm::vec3 c = 0.5f * (lo + hi);
+                const glm::vec3 h = 0.5f * (hi - lo);
+                const float mid = glm::dot(c, axis);
+                const float rad = std::abs(axis.x) * h.x + std::abs(axis.y) * h.y + std::abs(axis.z) * h.z;
+                return std::pair<float, float>{mid - rad, mid + rad};
+            };
+            const auto [cav_f0, cav_f1] = box_axis_range(bath_lo, bath_hi, fdir);
+            const auto [cav_u0, cav_u1] = box_axis_range(bath_lo, bath_hi, t1);
+            const auto [cav_v0, cav_v1] = box_axis_range(bath_lo, bath_hi, t2);
+            const float cav_span_f = std::max(0.02f, cav_f1 - cav_f0);
+            const float cav_span_u = std::max(0.01f, cav_u1 - cav_u0);
+            const float cav_span_v = std::max(0.01f, cav_v1 - cav_v0);
+            const float wall_margin_f = std::min(0.003f, cav_span_f * 0.03f);
+            const float wall_margin_u = std::min(0.005f, cav_span_u * 0.06f);
+            const float wall_margin_v = std::min(0.005f, cav_span_v * 0.08f);
+            const float f0 = cav_f0 + wall_margin_f;
+            const float f1 = cav_f1 - wall_margin_f;
+            const float span_f = std::max(0.015f, f1 - f0);
+
+            auto extract_channels = [](std::vector<float>& centers, float c_lo, float c_hi, float margin,
+                                       std::size_t max_count) {
+                std::sort(centers.begin(), centers.end());
+                std::vector<float> unique_c;
+                for (float val : centers)
+                    if (unique_c.empty() || std::abs(val - unique_c.back()) > 0.012f)
+                        unique_c.push_back(val);
+                std::vector<float> ch;
+                const float safe_lo = c_lo + margin;
+                const float safe_hi = c_hi - margin;
+                if (safe_hi <= safe_lo) {
+                    ch.push_back(0.5f * (c_lo + c_hi));
+                    return ch;
+                }
+                ch.push_back(std::clamp(unique_c.empty() ? safe_lo : 0.5f * (c_lo + unique_c.front()), safe_lo,
+                                        safe_hi));
+                for (std::size_t i = 1; i < unique_c.size(); ++i)
+                    ch.push_back(std::clamp(0.5f * (unique_c[i - 1] + unique_c[i]), safe_lo, safe_hi));
+                ch.push_back(std::clamp(unique_c.empty() ? safe_hi : 0.5f * (unique_c.back() + c_hi), safe_lo,
+                                        safe_hi));
+                if (ch.size() > max_count && max_count >= 2) {
+                    std::vector<float> sub;
+                    sub.reserve(max_count);
+                    for (std::size_t i = 0; i < max_count; ++i) {
+                        const std::size_t idx = (i * (ch.size() - 1)) / (max_count - 1);
+                        sub.push_back(ch[idx]);
+                    }
+                    return sub;
+                }
+                return ch;
+            };
+
+            const bool axial_z = std::abs(fdir.z) > 0.75f;
+            const auto channels_u = extract_channels(u_centers, cav_u0, cav_u1, wall_margin_u, axial_z ? 4 : 5);
+            std::vector<float> channels_v;
+            if (axial_z) {
+                channels_v = extract_channels(v_centers, cav_v0, cav_v1, wall_margin_v, 4);
+            } else {
+                const float v_safe0 = cav_v0 + wall_margin_v;
+                const float v_safe1 = cav_v1 - wall_margin_v;
+                channels_v = {v_safe0 + 0.18f * (v_safe1 - v_safe0), v_safe0 + 0.50f * (v_safe1 - v_safe0),
+                              v_safe0 + 0.82f * (v_safe1 - v_safe0)};
+            }
+
+            // Locate real IN and OUT port centroids so streamlines organically fan out from IN and converge into OUT.
+            glm::vec3 in_sum(0.f), out_sum(0.f);
+            int in_cnt = 0, out_cnt = 0;
+            for (const auto& h : geometry.case_openings) {
+                if (h.role == "inlet") {
+                    in_sum += to_glm(h.center);
+                    ++in_cnt;
+                } else if (h.role == "outlet") {
+                    out_sum += to_glm(h.center);
+                    ++out_cnt;
+                }
+            }
+            const glm::vec3 cav_center = 0.5f * (bath_lo + bath_hi);
+            const glm::vec3 in_center = in_cnt > 0 ? (in_sum / float(in_cnt)) : cav_center;
+            const glm::vec3 out_center = out_cnt > 0 ? (out_sum / float(out_cnt)) : cav_center;
+            const float in_u = std::clamp(glm::dot(in_center, t1), cav_u0 + wall_margin_u, cav_u1 - wall_margin_u);
+            const float in_v = std::clamp(glm::dot(in_center, t2), cav_v0 + wall_margin_v, cav_v1 - wall_margin_v);
+            const float out_u = std::clamp(glm::dot(out_center, t1), cav_u0 + wall_margin_u, cav_u1 - wall_margin_u);
+            const float out_v = std::clamp(glm::dot(out_center, t2), cav_v0 + wall_margin_v, cav_v1 - wall_margin_v);
+
             const auto tint_arr = settings.show_immersion_flow ? settings.immersion_tint_rgb
                                                                : geometry.enclosure_flow.tint_rgb;
             const glm::vec3 tint{tint_arr[0], tint_arr[1], tint_arr[2]};
             const float anim_t = animation_time_s >= 0.0 ? float(animation_time_s) : 0.f;
             const float flow_norm = is_liquid ? std::min(flow, 30.f) : std::min(flow / 15.f, 30.f);
-            const float speed = flow > 0.05f ? (0.10f + 0.055f * flow_norm) : 0.f;
+            const float speed = flow > 0.05f ? (0.14f + 0.042f * flow_norm) : 0.f;
             const float t_span = std::max(1.f, settings.temperature_max_k - settings.temperature_min_k);
             const float in_k = settings.show_immersion_flow ? settings.immersion_inlet_k
                                                             : geometry.enclosure_flow.inlet_temperature_k;
@@ -1294,7 +1377,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                 const float tk = in_k + u * (out_k - in_k);
                 const float norm = std::clamp((tk - settings.temperature_min_k) / t_span, 0.f, 1.f);
                 const auto thermal = to_glm_rgb(field_rgb(FieldLayer::Temperature, norm, false));
-                const float heat_mix = std::clamp((tk - 303.15f) / 30.f, 0.18f, 0.85f);
+                const float heat_mix = std::clamp((tk - 303.15f) / 30.f, 0.15f, 0.80f);
                 return glm::mix(tint, thermal, heat_mix);
             };
 
@@ -1305,19 +1388,6 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
 
             // Translucent dielectric liquid bath fill fitted strictly to the enclosure interior cavity
             if (is_liquid) {
-                glm::vec3 bath_lo, bath_hi;
-                if (geometry.enclosure_flow.has_interior_box) {
-                    const glm::vec3 ilo = to_glm(geometry.enclosure_flow.interior_low_m);
-                    const glm::vec3 ihi = to_glm(geometry.enclosure_flow.interior_high_m);
-                    const glm::vec3 ispan = glm::max(ihi - ilo, glm::vec3(0.004f));
-                    const glm::vec3 inset = glm::min(glm::vec3(0.0008f), ispan * 0.02f);
-                    bath_lo = ilo + inset;
-                    bath_hi = {ihi.x - inset.x, ihi.y - inset.y, ilo.z + ispan.z * 0.965f};
-                } else {
-                    const float pad_xy = std::max(0.012f, 0.03f * std::max(b_hi.x - b_lo.x, b_hi.y - b_lo.y));
-                    bath_lo = {b_lo.x - pad_xy, b_lo.y - pad_xy, b_lo.z};
-                    bath_hi = {b_hi.x + pad_xy, b_hi.y + pad_xy, b_lo.z + span_z * 0.965f};
-                }
                 const glm::vec3 bath_center = 0.5f * (bath_lo + bath_hi);
                 const glm::vec3 bath_size = glm::max(bath_hi - bath_lo, glm::vec3(0.002f));
                 impl_->draw(impl_->cube,
@@ -1325,37 +1395,96 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                             view_projection, {fluid_color_at(0.35f), 0.085f}, eye, 0.65f, 0.30f);
             }
 
-            // Animated streamline arrows gliding along real IN -> OUT direction (suppressed when flow == 0)
+            // Organic curved CFD-style streamlines diverging from IN, gliding through inter-cell channels,
+            // and converging smoothly into OUT (strictly inside the cavity; suppressed when flow == 0).
             if (flow > 0.05f) {
-                const glm::mat4 rot_flow = align_z_to(fdir);
-                const float radius = std::clamp(extent * 0.0048f, 0.0022f, 0.0055f);
-                const float tail_len = std::clamp(span_f * 0.075f, 0.018f, 0.042f);
-                const float head_len = tail_len * 0.52f;
-                const std::array<float, 2> v_levels = {v_lo + 0.24f * span_v, v_hi + radius * 2.0f};
-                const int per_channel = 5;
-                const float base_alpha = is_liquid ? 0.78f : 0.52f;
+                auto smoothstep = [](float e0, float e1, float x) {
+                    const float t = std::clamp((x - e0) / std::max(1e-5f, e1 - e0), 0.f, 1.f);
+                    return t * t * (3.f - 2.f * t);
+                };
+                const float r_base = std::clamp(extent * 0.00135f, 0.00065f, 0.00175f);
+                const float r_guide = r_base * 0.45f;
+                const float meander_amp = std::clamp(std::min(cav_span_u, cav_span_v) * 0.014f, 0.0006f, 0.0025f);
+                const float base_alpha = is_liquid ? 0.56f : 0.40f;
+                const float guide_alpha = is_liquid ? 0.11f : 0.075f;
+                const int guide_segs = 10;
+                const int pulses_per_line = 3;
+                const float pulse_span = 0.135f;
+
+                auto draw_seg = [&](const glm::vec3& a, const glm::vec3& b, float rad, const glm::vec3& col,
+                                    float alpha) {
+                    const glm::vec3 d = b - a;
+                    const float len = glm::length(d);
+                    if (len < 1e-5f || alpha < 0.02f) return;
+                    const glm::mat4 m = glm::translate(glm::mat4(1), 0.5f * (a + b)) * align_z_to(d / len) *
+                                        glm::scale(glm::mat4(1), {rad, rad, len});
+                    impl_->draw(impl_->cylinder, m, view_projection, {col, alpha}, eye, 1.15f, 0.20f);
+                };
+
                 for (std::size_t ci = 0; ci < channels_u.size(); ++ci) {
                     const float uc = channels_u[ci];
-                    for (std::size_t vi = 0; vi < v_levels.size(); ++vi) {
-                        const float vc = v_levels[vi];
-                        const float phase_bias = 0.17f * float(ci) + 0.39f * float(vi);
-                        for (int k = 0; k < per_channel; ++k) {
-                            float s = std::fmod(float(k) / float(per_channel) + phase_bias + anim_t * speed, 1.0f);
-                            if (s < 0.f) s += 1.f;
-                            const float fade = std::min(1.f, std::min(s, 1.f - s) * 7.5f);
+                    for (std::size_t vi = 0; vi < channels_v.size(); ++vi) {
+                        const float vc = channels_v[vi];
+                        const float wave_phase = 1.37f * float(ci) + 2.19f * float(vi);
+                        auto eval_pt = [&](float s) -> glm::vec3 {
+                            s = std::clamp(s, 0.f, 1.f);
+                            const float w_in = smoothstep(0.0f, 0.24f, s);
+                            const float w_out = smoothstep(0.76f, 1.0f, s);
+                            const float mid_env = w_in * (1.f - w_out);
+                            const float u_base = in_u + (uc - in_u) * w_in;
+                            const float u_end = u_base + (out_u - u_base) * w_out;
+                            const float v_base = in_v + (vc - in_v) * w_in;
+                            const float v_end = v_base + (out_v - v_base) * w_out;
+                            const float wave_u = std::sin(s * 12.56637f + wave_phase) * meander_amp * mid_env;
+                            const float wave_v = std::cos(s * 9.42478f + wave_phase) * (meander_amp * 0.65f) * mid_env;
+                            const float uu =
+                                std::clamp(u_end + wave_u, cav_u0 + wall_margin_u * 0.6f, cav_u1 - wall_margin_u * 0.6f);
+                            const float vv =
+                                std::clamp(v_end + wave_v, cav_v0 + wall_margin_v * 0.6f, cav_v1 - wall_margin_v * 0.6f);
+                            return fdir * (f0 + s * span_f) + t1 * uu + t2 * vv;
+                        };
+
+                        // 1) Faint continuous curved guide filament so the flow field reads cleanly even when paused
+                        for (int gs = 0; gs < guide_segs; ++gs) {
+                            const float s0 = float(gs) / float(guide_segs);
+                            const float s1 = float(gs + 1) / float(guide_segs);
+                            const float sm = 0.5f * (s0 + s1);
+                            const float edge = smoothstep(0.0f, 0.12f, sm) * (1.f - smoothstep(0.88f, 1.0f, sm));
+                            draw_seg(eval_pt(s0), eval_pt(s1), r_guide, fluid_color_at(sm), guide_alpha * edge);
+                        }
+
+                        // 2) Slim tapered luminous tracer streaks gliding smoothly along the curved path
+                        const float phase_bias = std::fmod(0.6180339f * float(ci * channels_v.size() + vi), 1.0f);
+                        for (int k = 0; k < pulses_per_line; ++k) {
+                            float s_head =
+                                std::fmod(float(k) / float(pulses_per_line) + phase_bias + anim_t * speed, 1.0f);
+                            if (s_head < 0.f) s_head += 1.f;
+                            const float fade = smoothstep(0.02f, 0.15f, s_head) * (1.f - smoothstep(0.86f, 0.99f, s_head));
                             const float alpha = base_alpha * fade;
                             if (alpha < 0.03f) continue;
-                            const float pf = f0 + s * span_f;
-                            const glm::vec3 pt = fdir * pf + t1 * uc + t2 * vc;
-                            const glm::vec3 col = fluid_color_at(s);
-                            const glm::mat4 tail_m =
-                                glm::translate(glm::mat4(1), pt - fdir * (0.5f * tail_len)) * rot_flow *
-                                glm::scale(glm::mat4(1), {radius * 1.4f, radius * 1.4f, tail_len});
-                            impl_->draw(impl_->cylinder, tail_m, view_projection, {col, alpha * 0.80f}, eye, 1.25f, 0.25f);
-                            const glm::mat4 head_m =
-                                glm::translate(glm::mat4(1), pt + fdir * (0.35f * head_len)) * rot_flow *
-                                glm::scale(glm::mat4(1), {radius * 3.1f, radius * 3.1f, head_len});
-                            impl_->draw(impl_->cone, head_m, view_projection, {col * 1.15f, alpha}, eye, 1.35f, 0.30f);
+
+                            const float s_t0 = std::max(0.f, s_head - pulse_span);
+                            const float s_t1 = std::max(0.f, s_head - pulse_span * 0.45f);
+                            const glm::vec3 p0 = eval_pt(s_t0);
+                            const glm::vec3 p1 = eval_pt(s_t1);
+                            const glm::vec3 p2 = eval_pt(s_head);
+                            const glm::vec3 col = fluid_color_at(s_head);
+
+                            // Tapered comet tail (thin faint rear -> slightly fuller leading body -> slim pointed nose)
+                            draw_seg(p0, p1, r_base * 0.65f, col, alpha * 0.36f);
+                            draw_seg(p1, p2, r_base * 1.05f, col * 1.06f, alpha * 0.78f);
+
+                            const glm::vec3 tip_dir = p2 - p1;
+                            const float tip_len_ref = glm::length(tip_dir);
+                            if (tip_len_ref > 1e-5f) {
+                                const glm::vec3 td = tip_dir / tip_len_ref;
+                                const float nose_len = std::clamp(span_f * 0.032f, 0.0045f, 0.012f);
+                                const glm::mat4 nose_m =
+                                    glm::translate(glm::mat4(1), p2 + td * (0.45f * nose_len)) * align_z_to(td) *
+                                    glm::scale(glm::mat4(1), {r_base * 1.70f, r_base * 1.70f, nose_len});
+                                impl_->draw(impl_->cone, nose_m, view_projection, {col * 1.15f, alpha}, eye, 1.25f,
+                                            0.25f);
+                            }
                         }
                     }
                 }

@@ -277,26 +277,37 @@ void ExperimentEditor::Impl::draw_enclosure_medium_and_flow() {
         ImGui::TextColored({0.46f, 0.88f, 0.82f, 1.f}, "%s", flow.message.c_str());
     }
 
-    if (!flow.has_inlet || !flow.has_outlet) {
-        const char* axes[] = {"X (-X -> +X)", "Y (-Y -> +Y)", "Z (-Z -> +Z)"};
-        const char* axis_codes[] = {"x", "y", "z"};
-        ImGui::SetNextItemWidth(115.f);
-        ImGui::Combo("##flow_pair_axis", &flow_pair_axis, axes, 3);
-        ImGui::SameLine();
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.12f, 0.44f, 0.38f, 1.f});
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.16f, 0.54f, 0.46f, 1.f});
-        if (ImGui::Button("+ Add IN/OUT pair", {-1.f, 0.f})) {
-            try {
-                document.replace(
-                    add_enclosure_flow_pair(document.draft, enclosure_id, axis_codes[flow_pair_axis], 0., true),
-                    "add inlet/outlet pair");
-                flow_panel_error.clear();
-                message = "Added Inlet + Outlet port pair and enabled active circulation.";
-            } catch (const std::exception& e) {
-                flow_panel_error = e.what();
-            }
+    if (forced || !flow.has_inlet || !flow.has_outlet) {
+        int active_axis = -1;
+        if (flow.has_inlet && flow.has_outlet && flow.has_flow_direction) {
+            const double ax = std::abs(flow.flow_dir[0]), ay = std::abs(flow.flow_dir[1]),
+                         az = std::abs(flow.flow_dir[2]);
+            active_axis = (az >= ax && az >= ay) ? 2 : (ay > ax ? 1 : 0);
         }
-        ImGui::PopStyleColor(2);
+        ImGui::TextDisabled("Flow orientation (IN -> OUT):");
+        const char* labels[] = {"Cross X", "Cross Y", "Axial Z"};
+        const char* axis_codes[] = {"x", "y", "z"};
+        const float obtn_w = std::max(54.f, (ImGui::GetContentRegionAvail().x - 12.f) / 3.f);
+        for (int a = 0; a < 3; ++a) {
+            if (a > 0) ImGui::SameLine();
+            const bool active = (active_axis == a);
+            if (active) {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.12f, 0.44f, 0.48f, 1.f});
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.16f, 0.52f, 0.56f, 1.f});
+            }
+            if (ImGui::Button(labels[a], {obtn_w, 0.f})) {
+                try {
+                    flow_pair_axis = a;
+                    document.replace(add_enclosure_flow_pair(document.draft, enclosure_id, axis_codes[a], 0., true),
+                                     "set flow orientation");
+                    flow_panel_error.clear();
+                    message = std::string("Flow orientation set to ") + labels[a] + ".";
+                } catch (const std::exception& e) {
+                    flow_panel_error = e.what();
+                }
+            }
+            if (active) ImGui::PopStyleColor(2);
+        }
     }
 
     auto commit_circ = [&](const char* label) {

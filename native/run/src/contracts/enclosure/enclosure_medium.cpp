@@ -574,8 +574,10 @@ J set_enclosure_medium(const J& input, const std::string& case_id, const J& medi
         }
     }
 
-    // When switching from gas to liquid, default loop_type from open_ambient to closed_radiator
-    // (nobody pumps dielectric oil openly into the street).
+    // When switching from gas to liquid:
+    // 1) Default loop_type from open_ambient to closed_radiator (nobody pumps dielectric oil openly).
+    // 2) Clear gas vents / pressure-relief holes (keep only inlet/outlet flow ports), so a sealed
+    //    dielectric bath does not retain an open top gas vent from an air-cooled enclosure.
     if (parsed.is_liquid() && !existing.is_liquid()) {
         auto circ = parse_enclosure_circulation(next, case_id);
         if (circ.loop_type == "open_ambient") {
@@ -586,6 +588,18 @@ J set_enclosure_medium(const J& input, const std::string& case_id, const J& medi
             if (next.contains("metadata") && next.at("metadata").contains("editor_enclosures") &&
                 next.at("metadata").at("editor_enclosures").contains(case_id))
                 next["metadata"]["editor_enclosures"][case_id]["circulation"] = cjson;
+        }
+        if (spec->contains("openings") && spec->at("openings").is_array()) {
+            J kept = J::array();
+            for (const auto& op : spec->at("openings")) {
+                const std::string role = op.value("role", "passive_vent");
+                if (role == "inlet" || role == "outlet")
+                    kept.push_back(op);
+            }
+            if (kept.size() != spec->at("openings").size()) {
+                next = set_enclosure_openings(next, case_id, kept);
+                spec = mutable_gas_mesh_spec(next, case_id);
+            }
         }
     }
 
@@ -638,8 +652,17 @@ J add_enclosure_flow_pair(const J& input, const std::string& case_id, const std:
     double d = diameter_m > 0. ? diameter_m : std::min(0.030, 0.35 * face_min);
     d = std::clamp(d, 0.006, std::max(0.006, 0.75 * face_min));
 
-    auto existing_json = spec->value("openings", J::array());
-    auto existing_holes = parse_enclosure_openings(*spec);
+    // Replace any existing inlet/outlet ports so switching flow orientation (X/Y/Z) cleanly moves
+    // the flow pair without duplicating ports across axes (preserve non-flow vents/PRVs).
+    J existing_json = J::array();
+    for (const auto& op : spec->value("openings", J::array())) {
+        const std::string role = op.value("role", "passive_vent");
+        if (role != "inlet" && role != "outlet")
+            existing_json.push_back(op);
+    }
+    J temp_spec = *spec;
+    temp_spec["openings"] = existing_json;
+    auto existing_holes = parse_enclosure_openings(temp_spec);
 
     auto make_unique_id = [&](const std::string& base) {
         std::string candidate = base;
