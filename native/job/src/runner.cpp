@@ -69,19 +69,23 @@ int execute(const std::filesystem::path& request_path, const std::filesystem::pa
                      {"checkpoint_portability", "compatible build only; not a public interchange format"}});
 
         detail::LifecycleResult lifecycle_res;
-        if (request.mode == "mixed_lifecycle_to_3d") {
+        if (request.mode == "mixed_lifecycle_to_3d" || request.mode == "lifecycle_only") {
             stage = "lifecycle";
             emit({{"type", "started"},
                   {"status", "running"},
                   {"mode", request.mode},
                   {"build_id", build_id()},
                   {"started_at_s", 0.}});
-            lifecycle_res = detail::run_lifecycle_phase(scenario, request.lifecycle, output_directory, stop);
-            if (!lifecycle_res.triggered) {
+            lifecycle_res =
+                detail::run_lifecycle_phase(scenario, scenario_json, request.mode, request.lifecycle, output_directory, stop);
+            if (request.mode == "lifecycle_only" || !lifecycle_res.triggered) {
                 const bool was_cancelled = stop && stop();
                 const std::string status = was_cancelled ? "cancelled" : "completed";
                 const std::string reason = was_cancelled ? "cancel_requested" : "cycles_completed";
                 const int exit_code = was_cancelled ? 130 : 0;
+                const std::string outcome = was_cancelled
+                                                ? "cancelled"
+                                                : (lifecycle_res.isc_hazard_cycle > 0 ? "isc_hazard_reached" : "safe_no_trigger");
                 json result = identity;
                 result.update({{"status", status},
                                {"reason", reason},
@@ -89,12 +93,27 @@ int execute(const std::filesystem::path& request_path, const std::filesystem::pa
                                {"exit_code", exit_code},
                                {"build_id", build_id()},
                                {"wall_s", elapsed()},
-                               {"runaway_triggered", false},
-                               {"safety_outcome", was_cancelled ? "cancelled" : "safe_no_trigger"},
+                               {"runaway_triggered", lifecycle_res.triggered},
+                               {"safety_outcome", outcome},
+                               {"max_temperature_k", lifecycle_res.peak_cycle_temperature_k},
                                {"lifecycle",
                                 {{"cycles_completed", lifecycle_res.cycles_completed},
                                  {"max_cycles", request.lifecycle.max_cycles},
-                                 {"peak_cycle_temperature_k", lifecycle_res.peak_cycle_temperature_k}}},
+                                 {"peak_cycle_temperature_k", lifecycle_res.peak_cycle_temperature_k},
+                                 {"eol80_cycle", lifecycle_res.eol80_cycle},
+                                 {"eol80_fec", lifecycle_res.eol80_fec},
+                                 {"total_fec", lifecycle_res.total_fec},
+                                 {"isc_hazard_cycle", lifecycle_res.isc_hazard_cycle},
+                                 {"isc_mechanism", lifecycle_res.isc_mechanism},
+                                 {"final_soh", lifecycle_res.final_soh},
+                                 {"final_loss_sei_pct", lifecycle_res.final_loss_sei_pct},
+                                 {"final_loss_plating_pct", lifecycle_res.final_loss_plating_pct},
+                                 {"final_loss_electrolyte_pct", lifecycle_res.final_loss_electrolyte_pct},
+                                 {"final_loss_lam_pct", lifecycle_res.final_loss_lam_pct},
+                                 {"final_busbar_ox_mohm", lifecycle_res.final_busbar_ox_mohm},
+                                 {"fluid_is_liquid", lifecycle_res.fluid_is_liquid},
+                                 {"final_fluid_health_pct", lifecycle_res.final_fluid_health_pct},
+                                 {"final_fluid_bdv_kv", lifecycle_res.final_fluid_bdv_kv}}},
                                {"artifacts",
                                 {{"scene", "scene.json"},
                                  {"cycles", "cycles.ndjson"},

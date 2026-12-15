@@ -31,6 +31,20 @@ struct LifecycleResult {
     std::string trigger_cell_id;
     std::string trigger_reason;
     double peak_cycle_temperature_k = 0.;
+    int eol80_cycle = -1;
+    double eol80_fec = -1.;
+    int isc_hazard_cycle = -1;
+    std::string isc_mechanism = "none";
+    double total_fec = 0.;
+    double final_soh = 1.;
+    double final_loss_sei_pct = 0.;
+    double final_loss_plating_pct = 0.;
+    double final_loss_electrolyte_pct = 0.;
+    double final_loss_lam_pct = 0.;
+    double final_busbar_ox_mohm = 0.;
+    bool fluid_is_liquid = false;
+    double final_fluid_health_pct = 100.;
+    double final_fluid_bdv_kv = 0.;
 };
 
 // Preflight accounting & limit enforcement (preflight.cpp)
@@ -60,7 +74,8 @@ class TrajectoryWriter {
 };
 
 // Accelerated cycling / lifecycle aging phase (lifecycle_phase.cpp)
-LifecycleResult run_lifecycle_phase(Scenario& scenario, const LifecycleConfig& lc,
+LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& scenario_json,
+                                    const std::string& mode, const LifecycleConfig& lc,
                                     const std::filesystem::path& output_dir,
                                     const std::function<bool()>& stop);
 

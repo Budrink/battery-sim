@@ -41,9 +41,11 @@ void enforce_preflight_limits(const Request& request, const Scenario& scenario, 
         throw std::invalid_argument("Invalid scenario time settings");
     if (request.max_cells > 0 && m.battery_cells > request.max_cells)
         throw std::invalid_argument("Scenario battery count exceeds limits.max_cells");
-    const double effective_duration = request.mode == "mixed_lifecycle_to_3d"
-                                          ? request.lifecycle.max_runaway_window_s
-                                          : scenario.settings.duration_s;
+    const double effective_duration = request.mode == "lifecycle_only"
+                                          ? 0.
+                                          : (request.mode == "mixed_lifecycle_to_3d"
+                                                 ? request.lifecycle.max_runaway_window_s
+                                                 : scenario.settings.duration_s);
     if (request.max_duration_s > 0. && effective_duration > request.max_duration_s)
         throw std::invalid_argument("Scenario duration exceeds limits.max_duration_s");
     if (request.max_grid_voxels > 0 && m.grid_voxels > request.max_grid_voxels)

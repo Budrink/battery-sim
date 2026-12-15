@@ -17,8 +17,16 @@ struct LifecycleConfig {
     double charge_current_a = 0.; // 0 = infer from scenario or 1C
     double discharge_current_a = 0.;
     double cycle_duration_s = 3600.;
+    double dod_fraction = 0.;          // 0 = use cycle_duration_s/2; (0,1] = target DoD per cycle
     double ambient_temperature_k = 0.; // 0 = infer from scenario
-    double heat_transfer_w_per_k = 0.; // 0 = infer from scenario boundaries
+    double heat_transfer_w_per_k = 0.; // >0 forces 0D mode; 0 = use enclosure cooling if present
+    bool use_enclosure_cooling = true;
+    std::string bms_preset = "off";    // "off" | "flat_60c" | "moderate_42c" | "conservative_35c"
+    bool cold_ramp_enabled = false;
+    double bms_cutoff_c = 60.;
+    double bms_resume_c = 52.;
+    bool stop_on_runaway = true;
+    bool stop_on_runaway_set = false;
     double runaway_window_s = 600.;
     double max_runaway_window_s = 2400.;
     double relaxation_hold_s = 30.;

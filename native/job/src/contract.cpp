@@ -83,7 +83,7 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
             throw std::invalid_argument("mode must be a string");
         r.mode = value.at("mode").get<std::string>();
     }
-    if (r.mode != "full_3d" && r.mode != "mixed_lifecycle_to_3d")
+    if (r.mode != "full_3d" && r.mode != "mixed_lifecycle_to_3d" && r.mode != "lifecycle_only")
         throw std::invalid_argument("Unsupported mode: " + r.mode);
 
     r.scenario_path = confined_path(value, "scenario_path", base);
@@ -123,12 +123,13 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
     r.max_duration_s = number(limits, "max_duration_s", 0., true);
     r.max_grid_voxels = uinteger(limits, "max_grid_voxels", 0);
 
-    if (r.mode == "mixed_lifecycle_to_3d") {
+    if (r.mode == "mixed_lifecycle_to_3d" || r.mode == "lifecycle_only") {
         if (!value.contains("lifecycle") || !value.at("lifecycle").is_object())
-            throw std::invalid_argument("mixed_lifecycle_to_3d requires a lifecycle object");
+            throw std::invalid_argument(r.mode + " requires a lifecycle object");
         const auto& lc = value.at("lifecycle");
-        fields(lc, {"max_cycles", "charge_current_a", "discharge_current_a", "cycle_duration_s",
-                    "ambient_temperature_k", "heat_transfer_w_per_k", "runaway_window_s",
+        fields(lc, {"max_cycles", "charge_current_a", "discharge_current_a", "cycle_duration_s", "dod_fraction",
+                    "ambient_temperature_k", "heat_transfer_w_per_k", "use_enclosure_cooling", "bms_preset",
+                    "cold_ramp_enabled", "bms_cutoff_c", "bms_resume_c", "stop_on_runaway", "runaway_window_s",
                     "max_runaway_window_s", "relaxation_hold_s"});
         r.lifecycle.max_cycles = uinteger(lc, "max_cycles", 0);
         if (r.lifecycle.max_cycles == 0)
@@ -136,8 +137,29 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
         r.lifecycle.charge_current_a = number(lc, "charge_current_a", 0., true);
         r.lifecycle.discharge_current_a = number(lc, "discharge_current_a", 0., true);
         r.lifecycle.cycle_duration_s = number(lc, "cycle_duration_s", 3600., false);
+        r.lifecycle.dod_fraction = number(lc, "dod_fraction", 0., true);
+        if (r.lifecycle.dod_fraction > 1.0)
+            throw std::invalid_argument("lifecycle.dod_fraction must be in [0, 1]");
         r.lifecycle.ambient_temperature_k = number(lc, "ambient_temperature_k", 0., true);
         r.lifecycle.heat_transfer_w_per_k = number(lc, "heat_transfer_w_per_k", 0., true);
+        r.lifecycle.use_enclosure_cooling = boolean(lc, "use_enclosure_cooling", true);
+        if (lc.contains("bms_preset")) {
+            if (!lc.at("bms_preset").is_string())
+                throw std::invalid_argument("lifecycle.bms_preset must be a string");
+            r.lifecycle.bms_preset = lc.at("bms_preset").get<std::string>();
+            if (r.lifecycle.bms_preset != "off" && r.lifecycle.bms_preset != "flat_60c" &&
+                r.lifecycle.bms_preset != "moderate_42c" && r.lifecycle.bms_preset != "conservative_35c")
+                throw std::invalid_argument("Invalid lifecycle.bms_preset: " + r.lifecycle.bms_preset);
+        }
+        r.lifecycle.cold_ramp_enabled = boolean(lc, "cold_ramp_enabled", false);
+        r.lifecycle.bms_cutoff_c = number(lc, "bms_cutoff_c", 60., false);
+        r.lifecycle.bms_resume_c = number(lc, "bms_resume_c", 52., false);
+        if (lc.contains("stop_on_runaway")) {
+            r.lifecycle.stop_on_runaway = boolean(lc, "stop_on_runaway", r.mode != "lifecycle_only");
+            r.lifecycle.stop_on_runaway_set = true;
+        } else {
+            r.lifecycle.stop_on_runaway = (r.mode != "lifecycle_only");
+        }
         r.lifecycle.runaway_window_s = number(lc, "runaway_window_s", 600., false);
         r.lifecycle.max_runaway_window_s =
             number(lc, "max_runaway_window_s", std::max(2400., r.lifecycle.runaway_window_s), false);
@@ -145,7 +167,7 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
             throw std::invalid_argument("lifecycle.max_runaway_window_s must be >= runaway_window_s");
         r.lifecycle.relaxation_hold_s = number(lc, "relaxation_hold_s", 30., false);
     } else if (value.contains("lifecycle")) {
-        throw std::invalid_argument("lifecycle is only allowed in mixed_lifecycle_to_3d mode");
+        throw std::invalid_argument("lifecycle is only allowed in lifecycle_only or mixed_lifecycle_to_3d mode");
     }
     return r;
 }
@@ -172,13 +194,20 @@ json effective_request(const Request& r) {
                      {"max_grid_voxels", r.max_grid_voxels}}}};
     if (!r.restart_from.empty())
         result["restart_from"] = r.restart_from.string();
-    if (r.mode == "mixed_lifecycle_to_3d") {
+    if (r.mode == "mixed_lifecycle_to_3d" || r.mode == "lifecycle_only") {
         result["lifecycle"] = {{"max_cycles", r.lifecycle.max_cycles},
                                {"charge_current_a", r.lifecycle.charge_current_a},
                                {"discharge_current_a", r.lifecycle.discharge_current_a},
                                {"cycle_duration_s", r.lifecycle.cycle_duration_s},
+                               {"dod_fraction", r.lifecycle.dod_fraction},
                                {"ambient_temperature_k", r.lifecycle.ambient_temperature_k},
                                {"heat_transfer_w_per_k", r.lifecycle.heat_transfer_w_per_k},
+                               {"use_enclosure_cooling", r.lifecycle.use_enclosure_cooling},
+                               {"bms_preset", r.lifecycle.bms_preset},
+                               {"cold_ramp_enabled", r.lifecycle.cold_ramp_enabled},
+                               {"bms_cutoff_c", r.lifecycle.bms_cutoff_c},
+                               {"bms_resume_c", r.lifecycle.bms_resume_c},
+                               {"stop_on_runaway", r.lifecycle.stop_on_runaway},
                                {"runaway_window_s", r.lifecycle.runaway_window_s},
                                {"max_runaway_window_s", r.lifecycle.max_runaway_window_s},
                                {"relaxation_hold_s", r.lifecycle.relaxation_hold_s}};
