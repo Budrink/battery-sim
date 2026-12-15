@@ -5,7 +5,7 @@
   "revision": "preset-v1-r9-stochastic-v1",
   "provenance": {
     "status": "mixed",
-    "notes": "Samsung INR21700-50E canister-TR candidate: electro-thermal scaffold from 30T preset; R1\u2192\u03c6\u2192R2 conversion from kwak-50e-runaway-chemistry-20261123-r9 (relative \u22643% B2/B1/C2/C1); valve opening from canister fixture. Fixture aging Fresh/C2/C1 is instance state, not material. Sole stochastic plate operator; mechanics migration requires fresh qualification. Datasheet heat capacity: 69.0 g * 950 J/(kg K) = 65.55 J/K total (61.44 J/K contents + 4.11 J/K can); replaced 4.0 MJ/(m3 K) fit-bound artifact (92.79 J/K).",
+    "notes": "Samsung INR21700-50E canister-TR candidate: electro-thermal scaffold from 30T preset; R1\u2192\u03c6\u2192R2 conversion from kwak-50e-runaway-chemistry-20261123-r9 (relative \u22643% B2/B1/C2/C1); valve opening from canister fixture. Fixture aging Fresh/C2/C1 is instance state, not material. Sole stochastic plate operator; mechanics migration requires fresh qualification. Datasheet heat capacity: 69.0 g * 950 J/(kg K) = 65.55 J/K total (61.44 J/K contents + 4.11 J/K can); replaced 4.0 MJ/(m3 K) fit-bound artifact (92.79 J/K). Corrected copied 30T electrical block to Samsung INR21700-50E datasheet (5.0 Ah / 18000 C -> 3.60 V effective, R_tot=38 mOhm, R0=20.1 mOhm, R1=17.9 mOhm).",
     "sources": [
       "examples/contracts/batteries/samsung-inr21700-30t.json#sha256=5cd15fa99bc23c8da161e5e1a0a4c17cd502421e93b984516a82e4d0c448630b",
       "examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json#sha256=ea79b6ef6146a687e67e56dd47a389c06240b49c38a3466f350b218d0111bde2",
@@ -93,8 +93,8 @@
       }
     },
     "electrical": {
-      "resistance_ohm": 0.01676817,
-      "polarization_resistance_fraction": 0.4494116,
+      "resistance_ohm": 0.038,
+      "polarization_resistance_fraction": 0.47,
       "polarization_tau_s": 20.5263,
       "reference_temperature_k": 297.2313,
       "temperature_log_response": [
@@ -123,8 +123,8 @@
           -0.21767
         ]
       ],
-      "min_resistance_ohm": 0.003,
-      "max_resistance_ohm": 0.4,
+      "min_resistance_ohm": 0.018,
+      "max_resistance_ohm": 0.25,
       "entropic_soc_response": [
         [
           0.0,
@@ -178,7 +178,7 @@
         ]
       ],
       "initial_soc_fraction": 1.0,
-      "nominal_capacity_coulomb": 10920.38,
+      "nominal_capacity_coulomb": 18000.0,
       "charge_acceptance_fraction": 0.0,
       "product_conductivity_ratio": 0.15
     }

@@ -23835,3 +23835,8 @@ enthalpy mean + IFPEN HWS-ARC literature markers. No module-4x4 / FSRI059 edits.
   - `tests/test_battery_catalog.py`, `tests/test_panasonic_fsri_consistency.py`, `tests/test_experiment_schema.py`, `tests/test_native_architecture.py`: **40/40 OK** (включая строгие инварианты положительной инертной теплоёмкости и SHA256).
   - Реальный 3D CUDA-прогон `kokam-slpb533459h4` через `scripts/performance/run_guarded.sh` (`battery-heavy-1797360056-1629256.service`): полный тепловой разгон (`100.0%`), пик **`662.1 °C`** (эталон RWTH LCO `~666 °C`), невязка энергии `-1.95e-10 J`, химии `-1.75e-10 J`.
   - Обновлён каталог `/usr/local/share/tungar/catalog/` в Docker-образе `tungar-core:latest`. Защищённый `examples/contracts/module-4x4.json` не изменялся.
+- **Дополнительно (15 декабря, 19:48 CET) — аудит электрики и `k_x` всех 16 пресетов**:
+  - 14 из 16 моделей подтвердили паспортные `Ah`, `U_nom`, `R0` (ACIR) и `R_tot = R0 + R1` (DCIR).
+  - Исправлен копипаст-баг в `kwak-inr21700-50e.json` (ранее электрика `3.03 Ah / 16.77 mOhm` была скопирована с `30T` при энергии `18 Wh`, давая `U_eff = 5.93 V`) → приведено к паспорту Samsung INR21700-50E (`5.00 Ah`, `3.60 V`, `R_tot = 38.0 mOhm`, `R0 = 20.1 mOhm`, `R1 = 17.9 mOhm`).
+  - Поперечная теплопроводность `k_x` у паучей `turnigy-graphene-5000mah-65c` (`0.01 -> 0.45 W/m·K`, было ниже воздуха) и `kokam-slpb533459h4` (`0.05 -> 0.45 W/m·K`) поднята до физического минимума электродного стека.
+  - Обновлены `catalog.json` (SHA-256), `scripts/export_battery_presets.py` и каталог внутри `tungar-core:latest`; 40/40 тестов OK.

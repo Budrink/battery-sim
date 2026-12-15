@@ -5,7 +5,7 @@
   "revision": "preset-v4-lco-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v4-lco-r1r2: Mendeley 25/40 C ultra-low 1-RC impedance R0=1.56 mOhm, R1=2.72 mOhm, R_tot=4.29 mOhm, tau=4.31 s, 5.7-7.7 mV V-RMSE, ~0.24 K 3D CUDA RMSE with 5-knot Peltier and 7-knot R(SOC); upgraded from generic FSRI proxy to scalable LCO-family R1/R2 thermal runaway law anchored to RWTH LCO n=108 + NREL Sanyo 18650-A calorimetry). Envelope and LCO-family abuse transfer remain disclosed mixed transfer.",
+    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v4-lco-r1r2: Mendeley 25/40 C ultra-low 1-RC impedance R0=1.56 mOhm, R1=2.72 mOhm, R_tot=4.29 mOhm, tau=4.31 s, 5.7-7.7 mV V-RMSE, ~0.24 K 3D CUDA RMSE with 5-knot Peltier and 7-knot R(SOC); upgraded from generic FSRI proxy to scalable LCO-family R1/R2 thermal runaway law anchored to RWTH LCO n=108 + NREL Sanyo 18650-A calorimetry). Envelope and LCO-family abuse transfer remain disclosed mixed transfer. Clamped unphysical through-plane k_x (0.01 -> 0.45 W/(m K), physical Li-ion pouch stack floor).",
     "sources": [
       "examples/battery-models/turnigy-graphene-5000mah-65c-warm-electrical-validated-v1.json#sha256=95338f09724b2c177edf6b24baee38b51c64fad33355c799fbaf5a83a19bf585",
       "examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json#sha256=6eebd3ed04785c53da9bc54d77670b2076e0566396ebaab840e9c0dcf72e258b",
@@ -28,7 +28,7 @@
     "thermal": {
       "heat_capacity_j_per_k": 105.40083306496938,
       "conductivity_w_per_m_k": [
-        0.01199557,
+        0.45,
         20.0,
         20.0
       ]

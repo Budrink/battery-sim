@@ -553,7 +553,7 @@ def build_presets() -> list[dict]:
     kokam_vol = math.prod(kokam_dims)
     # Datasheet physical heat capacity: 19.5 g * 980 J/(kg K) = 19.11 J/K total (18.23 J/K contents + 0.88 J/K pouch)
     kokam_c_jk = 18.23
-    kokam_kx = max(0.05, float(kokam_shell["contents_conductivity_w_m_k"]))
+    kokam_kx = max(0.45, float(kokam_shell["contents_conductivity_w_m_k"]))
     kokam_ocv = open_circuit_mid_v(kokam_elec["soc"], kokam_elec["ocv_v"])
     kokam_q_nom_coul = 0.74 * 3600.0
     kokam_elec_v3 = copy.deepcopy(cat7_laws["kokam-slpb533459h4"]["electrical"])
@@ -612,7 +612,7 @@ def build_presets() -> list[dict]:
     turn_vol = math.prod(turn_dims)
     turn_c_jk = math.exp(float(turn_shell["parameters"][0]))
     turn_g_through = math.exp(float(turn_shell["parameters"][1]))
-    turn_kx = round(turn_g_through * turn_dims[0] / (4.0 * turn_dims[1] * turn_dims[2]), 8)
+    turn_kx = max(0.45, round(turn_g_through * turn_dims[0] / (4.0 * turn_dims[1] * turn_dims[2]), 8))
     turn_c_film = math.exp(float(turn_shell["parameters"][3]))
     turn_shell_vol = 2.0 * turn_wall * (
         turn_dims[1] * turn_dims[2] + turn_dims[0] * turn_dims[2] + turn_dims[0] * turn_dims[1]
