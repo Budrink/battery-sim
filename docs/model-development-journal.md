@@ -1,5 +1,18 @@
 # Журнал модели и расчётов
 
+### 15 декабря, 12:15 CET — Калибровка разложенных каналов деградации по открытым датасетам (`feat/degradation-mechanisms`)
+
+1. **Калибровка внутренних каналов (`scripts/calibrate_degradation_mechanisms.py`, отчёт `data/model-registry/degradation-mechanisms-calibration.json`):**
+   - **Cold Li-Plating (графитовый анод):** откалибровано по **KIT LG HG2 (`hg2-kit-v2`, 228 ячеек, `0/10/25/40 °C × 0.33/1.0/1.67C`)**: `cold_plating_temp_k = 288.98 K (15.8 °C)`, `cold_plating_rate_per_c = 0.552`, `cold_plating_activation_j_per_mol = 52.1 кДж/моль` (медианная отн. ошибка по 12 группам `18.4%`).
+   - **Electrolyte dry-out / рост сопротивления на колене:**
+     - **KIT LG HG2 PLSV (`R_10ms` омика/электролит vs `R_1s - R_10ms` SEI+CT, 140 циклических ячеек):** доля омики/электролита в росте ΔR равна `61.9%` при `25 °C` (`61.1%` при `40 °C`, `84–90%` при `0–10 °C`) → `knee_electrolyte_fraction = 0.619`.
+     - **Kollmeyer A123 LFP (`a123-26650-aging-v1`, `Capacity` + `OCV & R`, 110 точек `SOH 100% → 41.4%`):** до колена `dR_rel/dSOH ≤ 0.15`, на колене `0.68–0.88` (медиана `0.72`, `R_max = ×3.21`) → `electrolyte_r_growth_multiplier = 3.8` для LFP.
+   - **LAM vs LLI:** **Oxford Kokam (`kokam-oxford-v1`, 8 ячеек, C/18 OCV DVA, 5000–8200 циклов):** `lam_base_fraction = 0.135 ± 0.073` (переносится на LFP как межхимический априор).
+   - **Честный статус некалиброванных каналов (отмечены `[est*]` и тултипом в Desktop UI):**
+     - `Busbar oxidation (+ΔR_ox)` — инженерный Аррениусовский априор (нет открытого датасета болтовых шин; требует теста клиента).
+     - `Dielectric fluid aging (Health %, BDV kV, μ)` — инженерный априор Монтзингера/IEC 60076 (требует лабораторного теста TAN/BDV/вязкости масла клиента).
+2. **Установка и проверки:** `scripts/install_catalog_aging_laws.py` обновил все 16 пресетов каталога + `catalog.json` SHA256 + `pack-15s1p-lfp-314ah-immersion.json`. `tests/test_battery_catalog.py`: `2/2 OK`. Проверка 3000 циклов (`verify_degradation_mechanisms`): точное сохранение `Σ(SEI+Plating+Elec+LAM) == 100% − SOH` (`err = 0.0000%`), время `~61 ms / 3000 циклов`. `module-4x4.json` не тронут.
+
 ### 11 декабря, 23:05 CET — Внедрено `O₂`-лимитированное тление остатка (п. 1) + снижено паразитное остывание в газ (п. 3): обе волны FSRI-30 уложены в `≤ 2.0 с`
 
 1. **Физика (п. 1 — `residue_oxidation`)**: добавлен опциональный механизм медленного `O₂`-лимитированного окисления твёрдого остатка после разгона ([residue_oxidation.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/chemistry/residue_oxidation.hpp), `model.hpp`, `material_inventory.hpp`, `conversion.hpp`, `mixture_kernels.cuh`, `mass_transfer_stages.cuh`, `energy_ledger.cuh`, `contract_validation.cpp`, `gas_network.cpp`). При `rate_per_s = 0` или `O₂ = 0` (инертная/герметичная одиночная ячейка) тождественно равен `0`.

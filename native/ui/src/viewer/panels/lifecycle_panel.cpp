@@ -556,12 +556,12 @@ void ViewerWindow::draw_lifecycle_hud(ImVec2 origin, ImVec2 size) {
                       rec.t_fluid_out_c, rec.power_kw, rec.max_risk_pct);
         if (rec.fluid_is_liquid) {
             std::snprintf(line3, sizeof(line3),
-                          "Loss: SEI %.2f%% | Plating %.2f%% | Elec %.2f%% | LAM %.2f%%   |   Busbar +%.3f mOhm   |   Fluid %.1f%% (BDV %.1f kV, mu %.2fx)",
+                          "Loss [cal]: SEI %.2f%% | Plating %.2f%% | Elec %.2f%% | LAM %.2f%%   |   [est*]: Busbar +%.3f mOhm | Fluid %.1f%% (BDV %.1f kV)",
                           rec.loss_sei_pct, rec.loss_plating_pct, rec.loss_electrolyte_pct, rec.loss_lam_pct,
-                          rec.max_busbar_ox_mohm, rec.fluid_health_pct, rec.fluid_bdv_kv, rec.fluid_viscosity_mult);
+                          rec.max_busbar_ox_mohm, rec.fluid_health_pct, rec.fluid_bdv_kv);
         } else {
             std::snprintf(line3, sizeof(line3),
-                          "Loss: SEI %.2f%% | Plating %.2f%% | Elec %.2f%% | LAM %.2f%%   |   Busbar +%.3f mOhm   |   Air cooled",
+                          "Loss [cal]: SEI %.2f%% | Plating %.2f%% | Elec %.2f%% | LAM %.2f%%   |   [est*]: Busbar +%.3f mOhm | Air cooled",
                           rec.loss_sei_pct, rec.loss_plating_pct, rec.loss_electrolyte_pct, rec.loss_lam_pct,
                           rec.max_busbar_ox_mohm);
         }
@@ -898,7 +898,7 @@ void ViewerWindow::draw_lifecycle_charts() {
     ImGui::SameLine();
 
     // Plot 4: Decomposed Degradation Sources (% Capacity Loss)
-    if (ImPlot::BeginPlot("Degradation Sources (% Loss)", {plot_w, plot_h}, ImPlotFlags_NoMenus)) {
+    if (ImPlot::BeginPlot("Degradation Sources (% Loss) [?]", {plot_w, plot_h}, ImPlotFlags_NoMenus)) {
         ImPlot::SetupLegend(ImPlotLocation_NorthWest, ImPlotLegendFlags_Horizontal);
         ImPlot::SetupAxes("Cycle", "% loss", ImPlotAxisFlags_None, ImPlotAxisFlags_None);
         ImPlot::SetupAxisLimits(ImAxis_X1, 0.0, double(x_max), ImPlotCond_Always);
@@ -925,6 +925,19 @@ void ViewerWindow::draw_lifecycle_charts() {
             ImPlot::PopStyleColor();
         }
         ImPlot::EndPlot();
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::TextColored({0.46f, 0.88f, 0.82f, 1.f}, "CALIBRATED ON OPEN DATASETS:");
+            ImGui::BulletText("Total SOH: Wang 2011 LFP / Kollmeyer A123 / Oxford / KIT HG2 / Samsung 30T");
+            ImGui::BulletText("Cold Li-Plating: KIT LG HG2 (228 cells, 0/10/25/40 C x 0.33-1.67C)");
+            ImGui::BulletText("Electrolyte / Knee R_int: KIT HG2 R_10ms vs R_1s (61.9%%) + A123 OCV&R (3.8x)");
+            ImGui::BulletText("LAM vs LLI share: Oxford Kokam 8-cell C/18 DVA (13.5%%; transfer to LFP)");
+            ImGui::Spacing();
+            ImGui::TextColored({1.0f, 0.72f, 0.32f, 1.f}, "UNVALIDATED ENGINEERING PRIORS ([est*] — need client test data):");
+            ImGui::BulletText("Busbar oxidation (+dR): Arrhenius Al/Cu joint estimate (no open dataset)");
+            ImGui::BulletText("Dielectric fluid (Health / BDV): Montsinger/IEC oil prior (needs TAN/BDV test)");
+            ImGui::EndTooltip();
+        }
     }
 
     ImGui::End();

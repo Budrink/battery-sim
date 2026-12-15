@@ -1,0 +1,240 @@
+{
+  "schema_version": 1,
+  "summary": {
+    "calibrated_channels": {
+      "total_soh": "CALIBRATED (Wang 2011 A123 LFP, Kollmeyer A123, Oxford Kokam, KIT HG2, Samsung 30T)",
+      "cold_lithium_plating": "CALIBRATED on KIT LG HG2 (228 cells, 0/10/25/40C x 0.33-1.67C; median rel error 18.4%)",
+      "electrolyte_and_knee_r_growth": "CALIBRATED on KIT LG HG2 PLSV (R_10ms ohmic vs R_1s SEI+CT) + Kollmeyer A123 LFP (OCV & R)",
+      "lam_vs_lli_split": "CALIBRATED on Oxford Kokam 8-cell C/18 DVA (mean LAM share = 0.135); transferred to LFP as prior"
+    },
+    "uncalibrated_engineering_priors": {
+      "busbar_terminal_oxidation": "ENGINEERING PRIOR ONLY \u2014 Arrhenius Al/Cu bolted-joint estimate; no open busbar aging dataset. Requires client joint test.",
+      "dielectric_fluid_aging": "ENGINEERING PRIOR ONLY \u2014 Montsinger/IEC 60076 oil model (Ea=65 kJ/mol); no open immersion fluid aging dataset. Requires client TAN/BDV/viscosity test."
+    }
+  },
+  "kit_hg2": {
+    "dataset": "KIT LG HG2 (hg2-kit-v2, 228 cells, 0/10/25/40 C x 0.33-1.67C)",
+    "fitted_params": {
+      "activation_energy_j_per_mol": 10000.0,
+      "c_rate_exponent": 0.026,
+      "cold_plating_temp_k": 288.98,
+      "cold_plating_temp_c": 15.83,
+      "cold_plating_rate_per_c": 0.552,
+      "cold_plating_activation_j_per_mol": 52067.6,
+      "knee_electrolyte_fraction": 0.619
+    },
+    "median_rel_error_pct": 18.4,
+    "condition_table": [
+      {
+        "T_c": 0.0,
+        "C_rate": 0.33,
+        "n_cells": 18,
+        "obs_pct_per_100fec": 28.72,
+        "fit_pct_per_100fec": 21.35,
+        "rel_err_pct": -25.6
+      },
+      {
+        "T_c": 0.0,
+        "C_rate": 1.0,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 42.56,
+        "fit_pct_per_100fec": 49.81,
+        "rel_err_pct": 17.0
+      },
+      {
+        "T_c": 0.0,
+        "C_rate": 1.67,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 59.02,
+        "fit_pct_per_100fec": 78.16,
+        "rel_err_pct": 32.4
+      },
+      {
+        "T_c": 10.0,
+        "C_rate": 0.33,
+        "n_cells": 18,
+        "obs_pct_per_100fec": 14.23,
+        "fit_pct_per_100fec": 14.88,
+        "rel_err_pct": 4.6
+      },
+      {
+        "T_c": 10.0,
+        "C_rate": 1.0,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 21.27,
+        "fit_pct_per_100fec": 27.7,
+        "rel_err_pct": 30.3
+      },
+      {
+        "T_c": 10.0,
+        "C_rate": 1.67,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 53.4,
+        "fit_pct_per_100fec": 40.39,
+        "rel_err_pct": -24.4
+      },
+      {
+        "T_c": 25.0,
+        "C_rate": 0.33,
+        "n_cells": 18,
+        "obs_pct_per_100fec": 11.32,
+        "fit_pct_per_100fec": 10.76,
+        "rel_err_pct": -4.9
+      },
+      {
+        "T_c": 25.0,
+        "C_rate": 1.0,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 13.08,
+        "fit_pct_per_100fec": 11.08,
+        "rel_err_pct": -15.3
+      },
+      {
+        "T_c": 25.0,
+        "C_rate": 1.67,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 13.99,
+        "fit_pct_per_100fec": 11.22,
+        "rel_err_pct": -19.8
+      },
+      {
+        "T_c": 40.0,
+        "C_rate": 0.33,
+        "n_cells": 18,
+        "obs_pct_per_100fec": 11.64,
+        "fit_pct_per_100fec": 13.06,
+        "rel_err_pct": 12.2
+      },
+      {
+        "T_c": 40.0,
+        "C_rate": 1.0,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 11.73,
+        "fit_pct_per_100fec": 13.44,
+        "rel_err_pct": 14.5
+      },
+      {
+        "T_c": 40.0,
+        "C_rate": 1.67,
+        "n_cells": 9,
+        "obs_pct_per_100fec": 11.13,
+        "fit_pct_per_100fec": 13.61,
+        "rel_err_pct": 22.3
+      }
+    ],
+    "resistance_decomposition": {
+      "0C": {
+        "n_cells": 34,
+        "ohmic_electrolyte_share_of_dR": 0.904,
+        "dR_rel_per_SOH_loss": 1.014
+      },
+      "10C": {
+        "n_cells": 36,
+        "ohmic_electrolyte_share_of_dR": 0.841,
+        "dR_rel_per_SOH_loss": 1.037
+      },
+      "25C": {
+        "n_cells": 35,
+        "ohmic_electrolyte_share_of_dR": 0.619,
+        "dR_rel_per_SOH_loss": 1.118
+      },
+      "40C": {
+        "n_cells": 35,
+        "ohmic_electrolyte_share_of_dR": 0.611,
+        "dR_rel_per_SOH_loss": 0.922
+      }
+    }
+  },
+  "a123_lfp": {
+    "dataset": "Kollmeyer A123 LFP 26650 (a123-26650-aging-v1, 95k/206k/300k km)",
+    "cases": {
+      "95k": {
+        "n_points": 22,
+        "soh_min": 0.452,
+        "r_max_ratio": 2.263,
+        "pre_knee_dR_per_SOH": 0.032,
+        "knee_dR_per_SOH": 0.718
+      },
+      "206k": {
+        "n_points": 42,
+        "soh_min": 0.414,
+        "r_max_ratio": 3.214,
+        "pre_knee_dR_per_SOH": -0.183,
+        "knee_dR_per_SOH": 0.878
+      },
+      "300k": {
+        "n_points": 46,
+        "soh_min": 0.687,
+        "r_max_ratio": 1.285,
+        "pre_knee_dR_per_SOH": -0.053,
+        "knee_dR_per_SOH": 0.675
+      }
+    },
+    "fitted_electrolyte_r_growth_multiplier": 4.0,
+    "pre_knee_dR_per_SOH": 0.15,
+    "knee_dR_per_SOH": 0.718
+  },
+  "oxford_kokam": {
+    "dataset": "Oxford Kokam 740mAh (kokam-oxford-v1, 8 cells, C/18 OCVdc DVA)",
+    "mean_lam_base_fraction": 0.135,
+    "std_lam_base_fraction": 0.073,
+    "cells": [
+      {
+        "cell": "Cell1",
+        "final_cycle": "cyc8200",
+        "tot_loss_pct": 23.11,
+        "dva_span_drop_pct": 3.49,
+        "lam_share_of_loss": 0.087
+      },
+      {
+        "cell": "Cell2",
+        "final_cycle": "cyc7700",
+        "tot_loss_pct": 22.61,
+        "dva_span_drop_pct": 4.84,
+        "lam_share_of_loss": 0.126
+      },
+      {
+        "cell": "Cell3",
+        "final_cycle": "cyc8100",
+        "tot_loss_pct": 21.71,
+        "dva_span_drop_pct": 2.24,
+        "lam_share_of_loss": 0.06
+      },
+      {
+        "cell": "Cell4",
+        "final_cycle": "cyc5100",
+        "tot_loss_pct": 20.01,
+        "dva_span_drop_pct": 5.65,
+        "lam_share_of_loss": 0.166
+      },
+      {
+        "cell": "Cell5",
+        "final_cycle": "cyc5000",
+        "tot_loss_pct": 30.09,
+        "dva_span_drop_pct": 13.15,
+        "lam_share_of_loss": 0.255
+      },
+      {
+        "cell": "Cell6",
+        "final_cycle": "cyc5000",
+        "tot_loss_pct": 19.94,
+        "dva_span_drop_pct": 3.02,
+        "lam_share_of_loss": 0.088
+      },
+      {
+        "cell": "Cell7",
+        "final_cycle": "cyc8100",
+        "tot_loss_pct": 19.06,
+        "dva_span_drop_pct": 1.81,
+        "lam_share_of_loss": 0.056
+      },
+      {
+        "cell": "Cell8",
+        "final_cycle": "cyc8100",
+        "tot_loss_pct": 21.68,
+        "dva_span_drop_pct": 8.69,
+        "lam_share_of_loss": 0.24
+      }
+    ]
+  }
+}

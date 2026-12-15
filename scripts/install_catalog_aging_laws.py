@@ -15,6 +15,23 @@ DEMO_PACK = ROOT / "examples/contracts/demos/pack-15s1p-lfp-314ah-immersion.json
 
 R_GAS = 8.314462618
 
+# Experimentally calibrated degradation mechanism parameters (see data/model-registry/degradation-mechanisms-calibration.json):
+# - Cold Li-plating on graphite anode: KIT LG HG2 (228 cells, 0/10/25/40 C x 0.33-1.67C; median rel err 18.4%)
+# - Ohmic/electrolyte knee share: KIT LG HG2 PLSV R_10ms vs R_1s (140 cyclic cells: 61.9% at 25 C)
+# - LFP knee resistance multiplier: Kollmeyer A123 OCV & R (pre-knee ~0.15 vs knee 0.72 dR/dSOH -> ~3.8x)
+# - Baseline LAM vs LLI share: Oxford Kokam 8-cell C/18 OCV DVA (mean 13.5% +/- 7.3%)
+CALIBRATED_GRAPHITE_MECHANISMS = {
+    "cold_plating_temp_k": 288.98,
+    "cold_plating_rate_per_c": 0.552,
+    "cold_plating_activation_j_per_mol": 52068.0,
+    "lam_base_fraction": 0.135,
+    "electrolyte_base_fraction": 0.08,
+    "electrolyte_activation_j_per_mol": 58000.0,
+    "knee_electrolyte_fraction": 0.619,
+    "plating_short_hazard_gain": 4.0,
+    "electrolyte_r_growth_multiplier": 2.2,
+}
+
 # Exact Wang et al. (2011) J. Power Sources 196:3942 A123 ANR26650M1 (B=31630, Ea=31500 J/mol, z=0.55, Q=2.2Ah)
 LFP_WANG_A_SEI = round(31630.0 * math.exp(-31500.0 / (R_GAS * 298.15)) * (2.2 ** 0.55) / 100.0, 6)
 
@@ -39,7 +56,7 @@ AGING_LAWS = {
             "cold_plating_temp_k": 283.15,
             "cold_plating_rate_per_c": 0.85,
             "cold_plating_activation_j_per_mol": 32000.0,
-            "source": "calibrated: Wang et al. (2011) JPS 196:3942 A123 LFP (15-60 C, z=0.55, Ea=31.5 kJ/mol) + Kollmeyer A123 v3 knee (p=3.409)",
+            "source": "calibrated: Wang 2011 A123 LFP (15-60C) + Kollmeyer A123 OCV&R knee (R_elec=3.8x) + KIT HG2 228c cold-plating & R_10ms (61.9%) + Oxford DVA LAM (13.5% transfer)",
         },
         "eps_chg": 1.6e-4,
         "prod_cond": 0.25,
@@ -352,7 +369,16 @@ def main():
             continue
         conv = model["contents"]["conversion"]
         elec = model["contents"]["electrical"]
-        conv["cyclic_aging"] = spec["cyclic_aging"]
+        ca = dict(spec["cyclic_aging"])
+        # Inject experimentally calibrated mechanism decomposition (preserve LTO zero-plating physics)
+        is_lto = "lto" in mid
+        for mk, mv in CALIBRATED_GRAPHITE_MECHANISMS.items():
+            if is_lto and mk.startswith("cold_plating"):
+                continue
+            ca[mk] = mv
+        if "a123" in mid or "lfp" in mid:
+            ca["electrolyte_r_growth_multiplier"] = 3.8  # Kollmeyer A123 OCV & R pre-knee vs knee fit
+        conv["cyclic_aging"] = ca
         if spec["eps_chg"] is not None:
             conv["charge_degradation_per_nominal_charge"] = spec["eps_chg"]
         if spec["prod_cond"] is not None and "product_conductivity_ratio" not in elec:
@@ -370,11 +396,15 @@ def main():
 
     catalog_path.write_text(json.dumps(catalog, indent=2) + "\n")
 
-    # Sync demo 15S1P LFP 314Ah pack with exact calibrated A123 LFP cyclic_aging law
+    # Sync demo 15S1P LFP 314Ah pack with exact calibrated A123 LFP cyclic_aging law + mechanisms
     if DEMO_PACK.exists():
         demo = json.loads(DEMO_PACK.read_text())
+        lfp_ca = dict(AGING_LAWS["a123-anr26650m1-b"]["cyclic_aging"])
+        for mk, mv in CALIBRATED_GRAPHITE_MECHANISMS.items():
+            lfp_ca[mk] = mv
+        lfp_ca["electrolyte_r_growth_multiplier"] = 3.8
         for bm in demo.get("battery_models", []):
-            bm["contents"]["conversion"]["cyclic_aging"] = AGING_LAWS["a123-anr26650m1-b"]["cyclic_aging"]
+            bm["contents"]["conversion"]["cyclic_aging"] = lfp_ca
             bm["contents"]["conversion"]["charge_degradation_per_nominal_charge"] = 1.6e-4
             bm["contents"]["electrical"]["product_conductivity_ratio"] = 0.25
         DEMO_PACK.write_text(json.dumps(demo, indent=2) + "\n")

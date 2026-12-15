@@ -16758,10 +16758,16 @@
             "reference_temperature_k": 298.15,
             "reference_c_rate": 0.5,
             "c_rate_exponent": 0.08,
-            "cold_plating_temp_k": 283.15,
-            "cold_plating_rate_per_c": 0.85,
-            "cold_plating_activation_j_per_mol": 32000.0,
-            "source": "calibrated: Wang et al. (2011) JPS 196:3942 A123 LFP (15-60 C, z=0.55, Ea=31.5 kJ/mol) + Kollmeyer A123 v3 knee (p=3.409)"
+            "cold_plating_temp_k": 288.98,
+            "cold_plating_rate_per_c": 0.552,
+            "cold_plating_activation_j_per_mol": 52068.0,
+            "source": "calibrated: Wang 2011 A123 LFP (15-60C) + Kollmeyer A123 OCV&R knee (R_elec=3.8x) + KIT HG2 228c cold-plating & R_10ms (61.9%) + Oxford DVA LAM (13.5% transfer)",
+            "lam_base_fraction": 0.135,
+            "electrolyte_base_fraction": 0.08,
+            "electrolyte_activation_j_per_mol": 58000.0,
+            "knee_electrolyte_fraction": 0.619,
+            "plating_short_hazard_gain": 4.0,
+            "electrolyte_r_growth_multiplier": 3.8
           }
         },
         "electrical": {
