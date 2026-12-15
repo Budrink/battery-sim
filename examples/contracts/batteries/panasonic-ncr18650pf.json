@@ -5,7 +5,7 @@
   "revision": "preset-v4-nca-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Panasonic NCR18650PF 2.9 Ah NCA 18650 preset (preset-v4-nca-r1r2). Electro-thermal 1-RC + Peltier + R(SOC) from McMaster/UW-Madison (-20..+45 C, 0.23 K mean 3D CUDA RMSE). High-temperature R1/R2 thermal runaway law upgraded from generic proxy to scalable NCA-family law calibrated on KIT 21700 NCA_HP/NCA_HEI ARC (0/30/60/80/100% SOC) + NREL Panasonic BE / RWTH NCA calorimetry (unseen NCA_HEII holdout: T_1C/m 150.6 vs 148.2 C at 100% SOC, 155.5 vs 157.5 C at 60% SOC; chemistry-family transfer, not direct NCR18650PF ARC).",
+    "notes": "Panasonic NCR18650PF 2.9 Ah NCA 18650 preset (preset-v4-nca-r1r2). Electro-thermal 1-RC + Peltier + R(SOC) from McMaster/UW-Madison (-20..+45 C, 0.23 K mean 3D CUDA RMSE). High-temperature R1/R2 thermal runaway law upgraded from generic proxy to scalable NCA-family law calibrated on KIT 21700 NCA_HP/NCA_HEI ARC (0/30/60/80/100% SOC) + NREL Panasonic BE / RWTH NCA calorimetry (unseen NCA_HEII holdout: T_1C/m 150.6 vs 148.2 C at 100% SOC, 155.5 vs 157.5 C at 60% SOC; chemistry-family transfer, not direct NCR18650PF ARC). Datasheet heat capacity: 46.5 g * 960 J/(kg K) = 44.64 J/K total (41.40 J/K contents + 3.24 J/K can); replaced 3.98 MJ/(m3 K) fit-bound artifact (62.63 J/K).",
     "sources": [
       "examples/battery-models/panasonic-ncr18650pf-electrical-v2.json#sha256=160f8c6596522cc367f128f7a2471d31df124c3d20a497f2c9b7b8a8bbf87896",
       "examples/battery-models/panasonic-ncr18650pf-shell-response-v1.json#sha256=00d1ddfaffbd2ec0d2fb6db1a2577744135751de330d497c09447a9b45e69fc5",
@@ -26,7 +26,7 @@
   "contents": {
     "material_id": "panasonic-ncr18650pf-nca",
     "thermal": {
-      "heat_capacity_j_per_k": 62.62706424628334,
+      "heat_capacity_j_per_k": 41.4,
       "conductivity_w_per_m_k": [
         0.7224758884292777,
         0.7224758884292777,

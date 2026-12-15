@@ -5,7 +5,7 @@
   "revision": "preset-v4-stochastic-v1",
   "provenance": {
     "status": "mixed",
-    "notes": "Panasonic NCR18650B 18650 unified preset (candidate, preset-v4: 3D-CUDA-verified 1-RC relaxation, 15..45 C RTP multi-temperature table, reversible Peltier entropy, low-SOC impedance response, AND single-cell native CUDA runaway chemistry). Electro-thermal: 0.79 K held-out RMSE (2_010) with C = 59.08 J/K, 500 W/(m^2 K) shell contact, 0.2 mm steel can. Runaway chemistry calibrated directly on native CUDA against NREL BFD v2 Panasonic 18650-BE and UL FSRI Table 2. Historical verification metadata is not bound to the current exported parameters/core and must not be treated as a current peak/timing qualification. The hybrid FSRI059/Panasonic fixture is a different cell-law profile; FSRI module transfer remains unqualified. Fixed-protocol aging evidence on L03/L214/L217 is separate from runaway qualification. Sole stochastic plate operator; mechanics migration requires fresh qualification.",
+    "notes": "Panasonic NCR18650B 18650 unified preset (candidate, preset-v4: 3D-CUDA-verified 1-RC relaxation, 15..45 C RTP multi-temperature table, reversible Peltier entropy, low-SOC impedance response, AND single-cell native CUDA runaway chemistry). Electro-thermal: 0.79 K held-out RMSE (2_010) with C = 59.08 J/K, 500 W/(m^2 K) shell contact, 0.2 mm steel can. Runaway chemistry calibrated directly on native CUDA against NREL BFD v2 Panasonic 18650-BE and UL FSRI Table 2. Historical verification metadata is not bound to the current exported parameters/core and must not be treated as a current peak/timing qualification. The hybrid FSRI059/Panasonic fixture is a different cell-law profile; FSRI module transfer remains unqualified. Fixed-protocol aging evidence on L03/L214/L217 is separate from runaway qualification. Sole stochastic plate operator; mechanics migration requires fresh qualification. Datasheet heat capacity: 47.5 g * 960 J/(kg K) = 45.60 J/K total (42.36 J/K contents + 3.24 J/K can); replaced 3.77 MJ/(m3 K) fit-bound artifact (59.08 J/K).",
     "sources": [
       "examples/battery-models/panasonic-ncr18650b-fresh-electrical-v1.json#sha256=c6f6c10c7d4780281e8f77b6ad6ec49766f0787d97dd3da9fd7c5df03a2ba950",
       "examples/battery-models/panasonic-ncr18650b-shell-response-v1.json#sha256=99432c6c53853ff17eb4fdafb3a1a7d72eb85a8ed5a9f9cdabcb650ef1c46504",
@@ -26,7 +26,7 @@
   "contents": {
     "material_id": "panasonic-ncr18650b-nca",
     "thermal": {
-      "heat_capacity_j_per_k": 59.078744379545306,
+      "heat_capacity_j_per_k": 42.36,
       "conductivity_w_per_m_k": [
         0.6178318858686223,
         0.6178318858686223,

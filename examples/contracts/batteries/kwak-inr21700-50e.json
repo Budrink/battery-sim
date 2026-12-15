@@ -5,7 +5,7 @@
   "revision": "preset-v1-r9-stochastic-v1",
   "provenance": {
     "status": "mixed",
-    "notes": "Samsung INR21700-50E canister-TR candidate: electro-thermal scaffold from 30T preset; R1\u2192\u03c6\u2192R2 conversion from kwak-50e-runaway-chemistry-20261123-r9 (relative \u22643% B2/B1/C2/C1); valve opening from canister fixture. Fixture aging Fresh/C2/C1 is instance state, not material. Sole stochastic plate operator; mechanics migration requires fresh qualification.",
+    "notes": "Samsung INR21700-50E canister-TR candidate: electro-thermal scaffold from 30T preset; R1\u2192\u03c6\u2192R2 conversion from kwak-50e-runaway-chemistry-20261123-r9 (relative \u22643% B2/B1/C2/C1); valve opening from canister fixture. Fixture aging Fresh/C2/C1 is instance state, not material. Sole stochastic plate operator; mechanics migration requires fresh qualification. Datasheet heat capacity: 69.0 g * 950 J/(kg K) = 65.55 J/K total (61.44 J/K contents + 4.11 J/K can); replaced 4.0 MJ/(m3 K) fit-bound artifact (92.79 J/K).",
     "sources": [
       "examples/contracts/batteries/samsung-inr21700-30t.json#sha256=5cd15fa99bc23c8da161e5e1a0a4c17cd502421e93b984516a82e4d0c448630b",
       "examples/battery-models/kwak-inr21700-50e-runaway-chemistry-v1.json#sha256=ea79b6ef6146a687e67e56dd47a389c06240b49c38a3466f350b218d0111bde2",
@@ -22,7 +22,7 @@
   "contents": {
     "material_id": "kwak-inr21700-50e-nca",
     "thermal": {
-      "heat_capacity_j_per_k": 92.78837159002441,
+      "heat_capacity_j_per_k": 61.44,
       "conductivity_w_per_m_k": [
         0.6485884949638098,
         0.6485884949638098,

@@ -5,7 +5,7 @@
   "revision": "preset-v4-nca-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Samsung INR21700-30T 3.0 Ah high-power 21700 preset (preset-v4-nca-r1r2). Electro-thermal 1-RC + Peltier + R(SOC) from McMaster (-10..+40 C, ~0.31 K 3D CUDA RMSE) + validated 2.8C aging. High-temperature R1/R2 thermal runaway law upgraded from generic proxy to scalable 21700 NCA-family law calibrated on KIT 21700 NCA_HP/NCA_HEI ARC (0/30/60/80/100% SOC) + NREL/RWTH NCA calorimetry (unseen NCA_HEII holdout T_1C/m +2.4 C at 100% SOC, -2.0 C at 60% SOC; chemistry-family transfer).",
+    "notes": "Samsung INR21700-30T 3.0 Ah high-power 21700 preset (preset-v4-nca-r1r2). Electro-thermal 1-RC + Peltier + R(SOC) from McMaster (-10..+40 C, ~0.31 K 3D CUDA RMSE) + validated 2.8C aging. High-temperature R1/R2 thermal runaway law upgraded from generic proxy to scalable 21700 NCA-family law calibrated on KIT 21700 NCA_HP/NCA_HEI ARC (0/30/60/80/100% SOC) + NREL/RWTH NCA calorimetry (unseen NCA_HEII holdout T_1C/m +2.4 C at 100% SOC, -2.0 C at 60% SOC; chemistry-family transfer). Datasheet heat capacity: 69.0 g * 950 J/(kg K) = 65.55 J/K total (61.44 J/K contents + 4.11 J/K can); replaced 4.0 MJ/(m3 K) fit-bound artifact (92.79 J/K).",
     "sources": [
       "examples/battery-models/samsung-inr21700-30t-electrical-v2.json#sha256=f5b972e890196f96dffc476629f1ce3d13f4f8d1e94b2707909d7f051407da34",
       "examples/battery-models/samsung-inr21700-30t-chamber-shell-response-v1.json#sha256=d802c3a57982ed3ae59b599518d9c3465ac897940576bc6bef632c12185a67b2",
@@ -27,7 +27,7 @@
   "contents": {
     "material_id": "samsung-inr21700-30t-contents",
     "thermal": {
-      "heat_capacity_j_per_k": 92.78837159002441,
+      "heat_capacity_j_per_k": 61.44,
       "conductivity_w_per_m_k": [
         0.6485884949638098,
         0.6485884949638098,

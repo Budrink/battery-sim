@@ -5,7 +5,7 @@
   "revision": "preset-v4-lco-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v4-lco-r1r2: 3D-CUDA-verified Oxford 40 C 1-RC impedance R0=27.05 mOhm, R1=21.73 mOhm, R_tot=48.78 mOhm, tau=300 s, 5-knot Peltier entropy, 7-knot R(SOC), 0.210 K 3D CUDA RMSE, validated Artemis aging; upgraded from generic FSRI proxy to scalable LCO-family R1/R2 thermal runaway law anchored to RWTH LCO n=108 + NREL Sanyo 18650-A calorimetry: T1~116 C, T2~195 C, Tmax~666 C, 0% SOC non-explosive). Laminate rupture and LCO-family transfer remain disclosed mixed transfer until cell-specific ARC waveforms are acquired.",
+    "notes": "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v4-lco-r1r2: 3D-CUDA-verified Oxford 40 C 1-RC impedance R0=27.05 mOhm, R1=21.73 mOhm, R_tot=48.78 mOhm, tau=300 s, 5-knot Peltier entropy, 7-knot R(SOC), 0.210 K 3D CUDA RMSE, validated Artemis aging; upgraded from generic FSRI proxy to scalable LCO-family R1/R2 thermal runaway law anchored to RWTH LCO n=108 + NREL Sanyo 18650-A calorimetry: T1~116 C, T2~195 C, Tmax~666 C, 0% SOC non-explosive). Laminate rupture and LCO-family transfer remain disclosed mixed transfer until cell-specific ARC waveforms are acquired. Datasheet heat capacity: 19.5 g * 980 J/(kg K) = 19.11 J/K total (18.23 J/K contents + 0.88 J/K pouch); replaced 3.74 MJ/(m3 K) fit-bound artifact (38.71 J/K).",
     "sources": [
       "examples/battery-models/kokam-slpb533459h4-electrical-v1.json#sha256=87fab0a3c27d8c7848c414f4a2c983afe71cf8f39b879ad9a3e98fd979998453",
       "examples/battery-models/kokam-slpb533459h4-shell-response-v1.json#sha256=695ab228d6d5f790e71ff7fee17ea89d51b74f93b6e0bcf481cb8c44adfe2c25",
@@ -27,7 +27,7 @@
   "contents": {
     "material_id": "kokam-slpb533459h4-pouch",
     "thermal": {
-      "heat_capacity_j_per_k": 38.709105866289086,
+      "heat_capacity_j_per_k": 18.23,
       "conductivity_w_per_m_k": [
         0.0500000575407994,
         15.0,

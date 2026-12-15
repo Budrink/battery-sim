@@ -23818,3 +23818,20 @@ enthalpy mean + IFPEN HWS-ARC literature markers. No module-4x4 / FSRI059 edits.
   - `battery_sim_battery_catalog_test` на реальной CUDA (`scripts/performance/run_guarded.sh`, `battery-heavy-1797240036-1091683.service`, `32.5 s` CPU): **все 15 пресетов валидированы и прошаганы на CUDA**, HG2 2C+1RC, HG2 HWS-ARC `T_peak=627.3 °C` (`E_res=2.20e-9 J`), HG2 NREL FTRC `64.44 kJ` (`E_res=7.80e-9 J`, `C_res=-1.63e-9 J`).
   - `verify_unified_lifecycle` (`battery-heavy-1797239737-1089748.service`): 3 000 сессий BharatDC001 (`Nominal 29.2 °C -> SOH 92.7%`, `Hot Summer 45.3 °C -> SOH 87.4%`, `Pump Fault 40.0 °C -> SOH 89.0%`, `Pump+BMS Fault! -> runaway cyc 3`, `Busbar Fault 2mO -> SOH 90.6%`, `Cold Charge 2C -> SOH 94.4%, I_BMS 111.3 A`), точный паритет облако/десктоп (`dSOH=0.000000%`, `dT=0.000000 °C`), чистый сброс после 3D-эскалации.
   - Защищённый `examples/contracts/module-4x4.json` не изменялся (`0d5c5063...`).
+
+### 15 декабря, 19:42 CET — Аудит и приведение теплоёмкости (`heat_capacity_j_per_k`) каталога к паспортным значениям
+
+- **Выявленная проблема**: при аудите всех 16 пресетов `examples/contracts/batteries/*.json` обнаружено, что 9 моделей имели физически корректную объёмную теплоёмкость (`2.05–2.80 J/(K·см³)`), тогда как 7 моделей из калибровки `2026-11-22` упирались в искусственный верхний потолок оптимизатора `3.74–4.00 J/(K·см³)` (почти теплоёмкость воды), завышая `heat_capacity_j_per_k` в 1.35–2.0 раза и искусственно гася адиабатический разогрев (в частности, у `kokam-slpb533459h4` `ΔT_ad` падал до `228 K` и ячейка не доходила до пика разгона).
+- **Исправленные 7 пресетов (`C_core = m_datasheet · cp_datasheet - C_shell`) + синхронизация `scripts/export_battery_presets.py` и `catalog.json`**:
+  - `a123-anr26650m1-b` (76.0 г, LFP `1050 J/kg·K`): `120.73 -> 73.64 J/K` (`C_tot = 79.80 J/K`, `2.31 J/K·см³`).
+  - `kokam-slpb533459h4` (19.5 г, LCO pouch `980 J/kg·K`): `38.71 -> 18.23 J/K` (`C_tot = 19.11 J/K`, `ΔT_ad: 228 -> 472 K`).
+  - `kwak-inr21700-50e` (69.0 г, `950 J/kg·K`): `92.79 -> 61.44 J/K` (`C_tot = 65.55 J/K`, `2.70 J/K·см³`).
+  - `lg-inr18650hg2` (45.0 г, `960 J/kg·K`): `63.68 -> 40.78 J/K` (`C_tot = 43.20 J/K`, `2.61 J/K·см³`).
+  - `panasonic-ncr18650b` (47.5 г, `960 J/kg·K`): `59.08 -> 42.36 J/K` (`C_tot = 45.60 J/K`, `2.76 J/K·см³`).
+  - `panasonic-ncr18650pf` (46.5 г, `960 J/kg·K`): `62.63 -> 41.40 J/K` (`C_tot = 44.64 J/K`, `2.70 J/K·см³`).
+  - `samsung-inr21700-30t` (69.0 г, `950 J/kg·K`): `92.79 -> 61.44 J/K` (`C_tot = 65.55 J/K`, `2.70 J/K·см³`).
+  - Остальные 9 моделей (`fsri30-18650-selfheat059`, `lco-18650-2600mah`, `lg-e66`, `lto-scib-23ah-prismatic`, `na-ion-3200mah-26700`, `nmc111-18650-2200mah`, `nmc532-18650-2600mah`, `nmc622-prismatic-50ah`, `turnigy-graphene-5000mah-65c`) уже находились в паспортном диапазоне `2.05–2.80 J/(K·см³)` и не изменялись.
+- **Верификация**:
+  - `tests/test_battery_catalog.py`, `tests/test_panasonic_fsri_consistency.py`, `tests/test_experiment_schema.py`, `tests/test_native_architecture.py`: **40/40 OK** (включая строгие инварианты положительной инертной теплоёмкости и SHA256).
+  - Реальный 3D CUDA-прогон `kokam-slpb533459h4` через `scripts/performance/run_guarded.sh` (`battery-heavy-1797360056-1629256.service`): полный тепловой разгон (`100.0%`), пик **`662.1 °C`** (эталон RWTH LCO `~666 °C`), невязка энергии `-1.95e-10 J`, химии `-1.75e-10 J`.
+  - Обновлён каталог `/usr/local/share/tungar/catalog/` в Docker-образе `tungar-core:latest`. Защищённый `examples/contracts/module-4x4.json` не изменялся.
