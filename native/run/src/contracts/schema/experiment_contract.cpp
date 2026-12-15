@@ -292,7 +292,72 @@ void append_intercell_radiation(J& out, const J& a, const J& n, const ModelCatal
             const double dz = cb.center[2] - ca.center[2];
             const double overlap_z = std::min(ca.center[2] + ca.thermal_half[2], cb.center[2] + cb.thermal_half[2]) -
                                      std::max(ca.center[2] - ca.thermal_half[2], cb.center[2] - cb.thermal_half[2]);
-            if (overlap_z <= 1e-4) continue;
+
+            // Vertical (+z <-> -z) end-cap radiation for multi-layer stacked cells (blocked by inter-layer pads).
+            if (overlap_z <= 1e-4) {
+                const double overlap_x =
+                    std::min(ca.center[0] + ca.thermal_half[0], cb.center[0] + cb.thermal_half[0]) -
+                    std::max(ca.center[0] - ca.thermal_half[0], cb.center[0] - cb.thermal_half[0]);
+                const double overlap_y =
+                    std::min(ca.center[1] + ca.thermal_half[1], cb.center[1] + cb.thermal_half[1]) -
+                    std::max(ca.center[1] - ca.thermal_half[1], cb.center[1] - cb.thermal_half[1]);
+                if (overlap_x <= 1e-4 || overlap_y <= 1e-4)
+                    continue;
+                const double sign_z = dz >= 0. ? 1. : -1.;
+                const double gap_z = std::abs(dz) - (ca.thermal_half[2] + cb.thermal_half[2]);
+                const double max_z_reach = 2.5 * std::max(ca.phys_radius, cb.phys_radius) * 2.0;
+                if (gap_z < -1e-4 || gap_z > max_z_reach)
+                    continue;
+
+                const double x_mid =
+                    0.5 * (std::max(ca.center[0] - ca.thermal_half[0], cb.center[0] - cb.thermal_half[0]) +
+                           std::min(ca.center[0] + ca.thermal_half[0], cb.center[0] + cb.thermal_half[0]));
+                const double y_mid =
+                    0.5 * (std::max(ca.center[1] - ca.thermal_half[1], cb.center[1] - cb.thermal_half[1]) +
+                           std::min(ca.center[1] + ca.thermal_half[1], cb.center[1] + cb.thermal_half[1]));
+                std::array<double, 3> p0{x_mid, y_mid, ca.center[2] + sign_z * ca.thermal_half[2]};
+                std::array<double, 3> p1{x_mid, y_mid, cb.center[2] - sign_z * cb.thermal_half[2]};
+                bool blocked = false;
+                for (const auto& ob : obstacles) {
+                    if (ob.id == ca.id || ob.id == cb.id) continue;
+                    if (segment_hits_box(p0, p1, ob)) {
+                        blocked = true;
+                        break;
+                    }
+                }
+                if (blocked)
+                    continue;
+
+                const double g_eff = std::max(2e-4, gap_z);
+                double ex_area = 0.;
+                if (ca.cylinder && cb.cylinder) {
+                    // Coaxial parallel disks of radius r at spacing g_eff, scaled by XY overlap fraction.
+                    const double r = std::min(ca.phys_radius, cb.phys_radius);
+                    const double R = r / g_eff;
+                    const double S = 2.0 + 1.0 / (R * R);
+                    const double f = std::clamp(0.5 * (S - std::sqrt(std::max(0.0, S * S - 4.0))), 0.0, 1.0);
+                    const double xy_frac =
+                        std::clamp((overlap_x * overlap_y) / std::max(1e-12, 4.0 * r * r), 0.0, 1.0);
+                    ex_area = f * xy_frac * (kPi * r * r);
+                } else {
+                    const double f = parallel_rect_view_factor(overlap_x, overlap_y, g_eff);
+                    ex_area = f * (overlap_x * overlap_y);
+                }
+                if (!(ex_area > 1e-9))
+                    continue;
+
+                const std::string fa = sign_z > 0. ? "+z" : "-z";
+                const std::string fb = sign_z > 0. ? "-z" : "+z";
+                const std::string port_a = ca.id + ":case:" + fa + ":outer";
+                const std::string port_b = cb.id + ":case:" + fb + ":outer";
+                const double max_a = 0.98 * ca.face_area[2];
+                const double max_b = 0.98 * cb.face_area[2];
+                ex_area = std::min({ex_area, max_a, max_b});
+                candidates.push_back({"auto-can-rad-z:" + ca.id + "--" + cb.id, port_a, port_b, ex_area, max_a, max_b});
+                new_port_area[port_a] += ex_area;
+                new_port_area[port_b] += ex_area;
+                continue;
+            }
 
             const int axis = std::abs(dx) >= std::abs(dy) ? 0 : 1;
             const int perp = 1 - axis;
