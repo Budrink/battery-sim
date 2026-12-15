@@ -1,4 +1,5 @@
 #include "battery_native/chemistry/conversion.hpp"
+#include "battery_native/electrical/external_aging.hpp"
 #include "battery_native/electrical/joule.hpp"
 #ifdef CHARGE_AGING_CUDA
 #include "battery_native/simulation/simulation.hpp"
@@ -57,6 +58,69 @@ void analytical() {
     const double heat=advance_conversion(c,g,s,1.,2.,1.,0.,.02,r);
     close(before+s.electrical_chemical_input_j,conversion_chemical(c,s)+s.sterilized_chemical_j+heat,1e-9,"Coupled chemical ledger");
     close(s.reactant_kg+s.activated_kg+s.residue_kg,c.mass_kg,1e-15,"Coupled material ledger");
+
+    // Layer 2 decomposed cyclic aging & external aging laws
+    {
+        CyclicAgingLaw law;
+        law.enabled = true;
+        law.sei_prefactor = 0.00148;
+        law.sei_exponent = 0.55;
+        law.knee_cycles = 5000.;
+        law.knee_exponent = 3.4;
+        law.cold_plating_temp_k = 289.;
+        law.cold_plating_rate_per_c = 0.55;
+        law.cold_plating_activation_j_per_mol = 52000.;
+        law.lam_base_fraction = 0.135;
+        law.electrolyte_base_fraction = 0.08;
+        law.knee_electrolyte_fraction = 0.62;
+        law.electrolyte_r_growth_multiplier = 3.8;
+
+        double x_sei = 0., x_knee = 0., plat_step = 0.;
+        DegradationBreakdown bd{};
+        // Warm cycling: zero plating, exact conservation
+        for (int k = 0; k < 2000; ++k) {
+            const double soh = advance_cyclic_aging_decomposed(law, x_sei, x_knee, bd, 1.0, 318.15, 0.5, true, &plat_step);
+            close(bd.total(), 1.0 - soh, 1e-12, "Decomposed warm aging must conserve 1 - SOH");
+            close(plat_step, 0., 0., "Warm cycling must not trigger cold lithium plating");
+        }
+        require(bd.sei > 0. && bd.electrolyte > 0. && bd.lam > 0., "Warm aging must populate SEI/Electrolyte/LAM");
+
+        // Cold charging: positive lithium plating; cold discharge: zero plating
+        double x_sei_c = 0., x_knee_c = 0.;
+        DegradationBreakdown bd_c{};
+        const double soh_cold = advance_cyclic_aging_decomposed(law, x_sei_c, x_knee_c, bd_c, 1.0, 275.15, 0.5, true, &plat_step);
+        close(bd_c.total(), 1.0 - soh_cold, 1e-12, "Decomposed cold aging must conserve 1 - SOH");
+        require(plat_step > 0. && bd_c.plating > 0., "Cold charging must accumulate lithium plating");
+        advance_cyclic_aging_decomposed(law, x_sei_c, x_knee_c, bd_c, 1.0, 275.15, 0.5, false, &plat_step);
+        close(plat_step, 0., 0., "Cold discharging must not plate metallic lithium");
+
+        // Electrolyte dry-out accelerates effective conductivity degradation consistently
+        ConversionLaw conv;
+        conv.cyclic_aging = law;
+        ElectricalLaw elec;
+        elec.product_conductivity_ratio = 0.25;
+        DegradationBreakdown bd_sei_only{};
+        bd_sei_only.sei = 0.20;
+        DegradationBreakdown bd_elec_heavy{};
+        bd_elec_heavy.electrolyte = 0.20;
+        require(effective_aged_conductivity_ratio(elec, conv, 0.20, bd_elec_heavy) <
+                    effective_aged_conductivity_ratio(elec, conv, 0.20, bd_sei_only),
+                "Electrolyte dry-out must reduce effective conductivity faster than pure SEI");
+
+        // Busbar oxidation & dielectric fluid aging monotonic bounds
+        BusbarOxidationLaw blaw;
+        const double r_cool = advance_busbar_oxidation(blaw, 0., 298.15, 50., 360000., 7200., 0.);
+        const double r_hot = advance_busbar_oxidation(blaw, 0., 323.15, 100., 360000., 7200., 15.);
+        require(r_cool > 0. && r_hot > r_cool && r_hot <= blaw.max_resistance_ohm, "Busbar oxidation must grow monotonically with T/I");
+
+        DielectricAgingLaw dlaw;
+        const double a_cool = advance_dielectric_aging(dlaw, 0., 300.15, 7200.);
+        const double a_hot = advance_dielectric_aging(dlaw, 0., 325.15, 7200.);
+        require(a_cool > 0. && a_hot > a_cool && a_hot < 1.0, "Dielectric aging must grow monotonically with fluid T");
+        require(dielectric_viscosity_multiplier(dlaw, a_hot, true) > 1.0, "Liquid viscosity must rise with aging");
+        close(dielectric_viscosity_multiplier(dlaw, a_hot, false), 1.0, 0., "Gas viscosity multiplier must stay 1.0");
+        require(dielectric_breakdown_kv(dlaw, 65.0, a_hot) < 65.0, "Dielectric BDV must drop with aging");
+    }
 }
 #ifdef CHARGE_AGING_CUDA
 Scenario fixture(int divisions=1) {

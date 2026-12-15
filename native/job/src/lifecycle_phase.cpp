@@ -88,27 +88,7 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const LifecycleConfig& l
             res.trigger_cell_index = static_cast<std::size_t>(solver.cells()[idx].scenario_index);
         res.trigger_cell_id = solver.trigger_cell_id();
         res.trigger_reason = solver.trigger_reason();
-
-        for (const auto& st : solver.cells()) {
-            auto& c = scenario.cells[st.scenario_index];
-            c.initial_temperature_k = std::max(c.initial_temperature_k, st.temp_k);
-            c.initial_temperature_field_k.clear();
-            for (auto& panel : scenario.cells) {
-                if (!panel.is_battery && panel.shell_contents_id == c.id) {
-                    panel.initial_temperature_k = std::max(panel.initial_temperature_k, c.initial_temperature_k);
-                    panel.initial_temperature_field_k.clear();
-                }
-            }
-            for (auto& g : scenario.gas_compartments) {
-                if (g.owner_cell == st.scenario_index || g.thermal_cell == st.scenario_index)
-                    g.initial_temperature_k = c.initial_temperature_k;
-            }
-            if (c.conversion.enabled) {
-                const double max_precursor = std::max(0., 1. - c.conversion.initial_charged_fraction);
-                c.conversion.initial_precursor_fraction =
-                    std::min(max_precursor, std::max(c.conversion.initial_precursor_fraction, st.d1));
-            }
-        }
+        solver.apply_state_to_scenario(scenario);
     }
     return res;
 }

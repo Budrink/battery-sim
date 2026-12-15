@@ -40,7 +40,8 @@ Layer 2: Pure Physics Laws & Constitutive Closures
 Layer 1: Contract Specifications & State ABI (former monolithic model.hpp)
   native/core/include/battery_native/model/
     types.hpp             Primitive value types (Vec3, ShapeKind, ScalarTable, enums)
-    chemistry_spec.hpp    ReactionKinetics, ConversionLaw, VolatileLaw, ResidueOxidationLaw, RunawayPulse
+    aging_spec.hpp        BusbarOxidationLaw, DielectricAgingLaw (external pack & fluid aging specs)
+    chemistry_spec.hpp    ReactionKinetics, CyclicAgingLaw, ConversionLaw, VolatileLaw, ResidueOxidationLaw, RunawayPulse
     electrical_spec.hpp   ElectricalLaw (plus electrical/circuit_model.hpp)
     gas_spec.hpp          GasMaterialProperties, GasSolverOptions, GasModel, GasCompartment/Channel/Contact
     mechanics_spec.hpp    ShellConfig, ShellPlateProperties, Fracture/Opening specs
@@ -60,7 +61,9 @@ Layer 1: Contract Specifications & State ABI (former monolithic model.hpp)
 |---|---|
 | Cell / module / boundary contract inputs | `native/core/include/battery_native/model/scenario_spec.hpp` and `native/run/src/contracts/schema/` |
 | Interactive scenario editing commands | `native/run/src/contracts/editing/` |
-| Enclosure geometry, openings & gas grid | `native/run/src/contracts/enclosure/` |
+| Enclosure geometry, openings & gas grid | `native/run/src/contracts/enclosure/` (`enclosure_medium.cpp`, `enclosure_openings.cpp`, `enclosure_gas_mesh.cpp`) |
+| Decomposed cyclic aging & external aging laws | `native/core/include/battery_native/model/aging_spec.hpp`, `electrical/charge_aging.hpp`, `electrical/external_aging.hpp` |
+| Unified 10k-cycle lifecycle & immersion solver | `native/run/include/battery_native/lifecycle/lifecycle_solver.hpp` & `native/run/src/lifecycle/lifecycle_solver.cpp` |
 | Chemistry kinetics & thermal runaway parameters (`R1/R2/R3`) | `native/core/include/battery_native/model/chemistry_spec.hpp` & `native/core/include/battery_native/chemistry/` |
 | Electrical (`R(T, SOC)`, 1-RC, Peltier, circuits) | `native/core/include/battery_native/model/electrical_spec.hpp` & `native/core/include/battery_native/electrical/` |
 | Gas physical properties vs solver algorithm switches | `native/core/include/battery_native/model/gas_spec.hpp` |

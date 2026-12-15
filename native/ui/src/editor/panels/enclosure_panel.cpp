@@ -123,7 +123,6 @@ void ExperimentEditor::Impl::create_auto_fit_case() {
     });
 }
 void ExperimentEditor::Impl::draw_enclosure_medium_and_flow() {
-    using J = nlohmann::json;
     const auto& meshes = cached_enclosures();
     if (!meshes.contains(enclosure_id))
         return;

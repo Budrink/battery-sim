@@ -142,6 +142,31 @@ class NativeArchitectureTests(unittest.TestCase):
                 self.assertNotIn("ImGui::", source, str(path))
                 self.assertNotRegex(source, r'#include\s+[<"](?:GL/|GLFW/|imgui|implot|glm/)')
 
+    def test_lifecycle_physics_and_medium_catalog_respect_layer_boundaries(self):
+        # Layer 1 & Layer 2 own external aging specs and constitutive formulas, not native/run.
+        aging_spec = NATIVE / "core/include/battery_native/model/aging_spec.hpp"
+        ext_aging = NATIVE / "core/include/battery_native/electrical/external_aging.hpp"
+        self.assertTrue(aging_spec.is_file())
+        self.assertTrue(ext_aging.is_file())
+        self.assertNotIn("nlohmann", aging_spec.read_text())
+        self.assertNotIn("nlohmann", ext_aging.read_text())
+
+        solver_cpp = (NATIVE / "run/src/lifecycle/lifecycle_solver.cpp").read_text()
+        self.assertIn("battery_native/electrical/external_aging.hpp", solver_cpp)
+        # No duplicated fluid property tables or hardcoded external Arrhenius energies in Layer 5.
+        self.assertNotIn("Synthetic PAO (E-Fluid)", solver_cpp)
+        self.assertNotIn("52000.0", solver_cpp)
+        self.assertNotIn("65000.0", solver_cpp)
+
+    def test_experiment_v1_schema_covers_cavity_medium_circulation_and_port_roles(self):
+        schema = json.loads((ROOT / "schemas/experiment-v1.schema.json").read_text())
+        gm_props = schema["properties"]["assembly"]["properties"]["gas_meshes"]["additionalProperties"]["properties"]
+        self.assertIn("cavity_medium", gm_props)
+        self.assertIn("circulation", gm_props)
+        opening_props = gm_props["openings"]["items"]["properties"]
+        self.assertIn("role", opening_props)
+        self.assertIn("opening_pressure_pa", opening_props)
+
 
 if __name__ == "__main__":
     unittest.main()

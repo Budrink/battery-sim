@@ -24,6 +24,7 @@ struct CavityMediumSpec {
     double initial_temperature_k = 298.15;
     double h_natural_w_m2_k = 9.;
     double h_forced_ref_w_m2_k = 32.; // at reference 12 L/min (liquid) or ~360 L/min (gas)
+    double fresh_bdv_kv = 65.;        // fresh dielectric breakdown voltage [kV] (IEC 60156; 0 for gas)
     std::array<float, 3> tint_rgb{0.48f, 0.62f, 0.78f};
 
     bool is_liquid() const { return kind == "dielectric_liquid"; }

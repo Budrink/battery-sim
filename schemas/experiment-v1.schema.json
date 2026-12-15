@@ -294,8 +294,47 @@
                     "face": {"enum": ["+x", "-x", "+y", "-y", "+z", "-z"]},
                     "shape": {"enum": ["circle", "rectangle"]},
                     "center_m": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
-                    "size_m": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "exclusiveMinimum": 0}}
+                    "size_m": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "exclusiveMinimum": 0}},
+                    "role": {"enum": ["passive_vent", "pressure_relief", "inlet", "outlet"]},
+                    "opening_pressure_pa": {"type": "number", "minimum": 0}
                   }
+                }
+              },
+              "cavity_medium": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {"enum": ["gas", "dielectric_liquid"]},
+                  "preset": {"type": "string", "minLength": 1},
+                  "name": {"type": "string", "minLength": 1},
+                  "density_kg_m3": {"type": "number", "exclusiveMinimum": 0},
+                  "specific_heat_j_kg_k": {"type": "number", "exclusiveMinimum": 0},
+                  "conductivity_w_m_k": {"type": "number", "exclusiveMinimum": 0},
+                  "viscosity_pa_s": {"type": "number", "exclusiveMinimum": 0},
+                  "boiling_point_c": {"type": "number"},
+                  "oxidizer_mass_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+                  "initial_temperature_k": {"type": "number", "exclusiveMinimum": 0},
+                  "h_natural_w_m2_k": {"type": "number", "exclusiveMinimum": 0},
+                  "h_forced_ref_w_m2_k": {"type": "number", "exclusiveMinimum": 0},
+                  "fresh_bdv_kv": {"type": "number", "minimum": 0},
+                  "tint_rgb": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+                }
+              },
+              "circulation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {"enum": ["passive", "forced"]},
+                  "drive_mode": {"enum": ["flow_rate", "delta_p", "pump_power"]},
+                  "flow_rate_l_min": {"type": "number", "minimum": 0},
+                  "delta_p_pa": {"type": "number", "minimum": 0},
+                  "pump_power_w": {"type": "number", "minimum": 0},
+                  "pump_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                  "loop_type": {"enum": ["open_ambient", "closed_radiator", "active_chiller"]},
+                  "inlet_temperature_k": {"type": "number", "exclusiveMinimum": 0},
+                  "ambient_temperature_k": {"type": "number", "exclusiveMinimum": 0},
+                  "radiator_g_w_k": {"type": "number", "minimum": 0},
+                  "chiller_max_power_w": {"type": "number", "minimum": 0}
                 }
               },
               "opening_ambient": {

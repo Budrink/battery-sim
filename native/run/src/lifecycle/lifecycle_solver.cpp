@@ -2,6 +2,7 @@
 #include "battery_native/chemistry/conversion.hpp"
 #include "battery_native/chemistry/internal_short.hpp"
 #include "battery_native/electrical/charge_aging.hpp"
+#include "battery_native/electrical/external_aging.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -59,22 +60,42 @@ double cell_volume_m3(const CellConfig& c) {
     return 1e-4;
 }
 
+const char* fluid_preset_id(FluidPreset preset) {
+    switch (preset) {
+        case FluidPreset::SyntheticPAO: return "synthetic_pao";
+        case FluidPreset::DielectricEster: return "dielectric_ester";
+        case FluidPreset::SiliconeOil: return "silicone_oil";
+        case FluidPreset::Fluoroketone: return "fluoroketone";
+        case FluidPreset::AirOnly: return "air";
+    }
+    return "synthetic_pao";
+}
+
+CavityMediumSpec resolve_cavity_medium(const LifecycleSolverConfig& cfg) {
+    return cfg.use_custom_medium ? cfg.medium_spec : cavity_medium_preset(fluid_preset_id(cfg.fluid));
+}
+
 } // namespace
 
 DielectricFluidSpec dielectric_fluid_spec(FluidPreset preset) {
-    switch (preset) {
-        case FluidPreset::SyntheticPAO:
-            return {"Synthetic PAO (E-Fluid)", 810.f, 2150.f, 0.145f, 260.f, 45.f, 420.f, {0.14f, 0.56f, 0.88f}};
-        case FluidPreset::DielectricEster:
-            return {"Dielectric Ester", 920.f, 2050.f, 0.165f, 290.f, 40.f, 360.f, {0.20f, 0.62f, 0.72f}};
-        case FluidPreset::SiliconeOil:
-            return {"Silicone Oil (PDMS)", 940.f, 1550.f, 0.135f, 280.f, 32.f, 280.f, {0.35f, 0.52f, 0.78f}};
-        case FluidPreset::Fluoroketone:
-            return {"Fluoroketone (2-Phase)", 1600.f, 1100.f, 0.060f, 49.f, 80.f, 650.f, {0.16f, 0.74f, 0.82f}};
-        case FluidPreset::AirOnly:
-            return {"Air (No Immersion)", 1.18f, 1005.f, 0.026f, 999.f, 9.f, 32.f, {0.50f, 0.55f, 0.62f}};
-    }
-    return dielectric_fluid_spec(FluidPreset::SyntheticPAO);
+    // Single source of truth: project CavityMediumSpec from enclosure_medium.hpp.
+    static const std::string kNames[] = {
+        cavity_medium_preset("synthetic_pao").name,
+        cavity_medium_preset("dielectric_ester").name,
+        cavity_medium_preset("silicone_oil").name,
+        cavity_medium_preset("fluoroketone").name,
+        cavity_medium_preset("air").name,
+    };
+    const int idx = std::clamp(static_cast<int>(preset), 0, 4);
+    const auto med = cavity_medium_preset(fluid_preset_id(preset));
+    return {kNames[idx].c_str(),
+            float(med.density_kg_m3),
+            float(med.specific_heat_j_kg_k),
+            float(med.conductivity_w_m_k),
+            float(med.boiling_point_c),
+            float(med.h_natural_w_m2_k),
+            float(med.h_forced_ref_w_m2_k),
+            {med.tint_rgb[0], med.tint_rgb[1], med.tint_rgb[2]}};
 }
 
 float LifecycleSolver::evaluate_derating(const std::vector<DeratingPoint>& curve, float temp_c) {
@@ -294,9 +315,8 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
     fluid_bath_volume_m3_ = free_gas_vol > 1e-4 ? free_gas_vol : std::max(0.002, total_cell_vol * 0.45);
     fluid_bath_temp_k_ = 273.15 + double(cfg.inlet_temp_c);
     fluid_aging_fraction_ = 0.0;
-    fluid_bdv_fresh_kv_ = (cfg.fluid == FluidPreset::Fluoroketone) ? 45.0
-                        : (cfg.fluid == FluidPreset::SiliconeOil)  ? 55.0
-                                                                   : 65.0;
+    const auto med = resolve_cavity_medium(cfg);
+    fluid_bdv_fresh_kv_ = med.is_liquid() ? med.fresh_bdv_kv : 0.0;
 
     flow_order_.resize(cells_.size());
     std::iota(flow_order_.begin(), flow_order_.end(), 0);
@@ -327,32 +347,14 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
     for (auto& c : cells_)
         c.flow_pos = (pmax > pmin + 1e-6) ? std::clamp((proj(c) - pmin) / (pmax - pmin), 0., 1.) : 0.5;
 
-    auto resolve_medium = [&]() -> DielectricFluidSpec {
-        if (!cfg.use_custom_medium)
-            return dielectric_fluid_spec(cfg.fluid);
-        DielectricFluidSpec s;
-        s.name = cfg.medium_spec.name.c_str();
-        s.density_kg_m3 = float(cfg.medium_spec.density_kg_m3);
-        s.cp_j_per_kg_k = float(cfg.medium_spec.specific_heat_j_kg_k);
-        s.conductivity_w_per_m_k = float(cfg.medium_spec.conductivity_w_m_k);
-        s.boiling_point_c = float(cfg.medium_spec.boiling_point_c);
-        s.h_natural_w_m2_k = float(cfg.medium_spec.h_natural_w_m2_k);
-        s.h_forced_ref_w_m2_k = float(cfg.medium_spec.h_forced_ref_w_m2_k);
-        s.tint_rgb[0] = cfg.medium_spec.tint_rgb[0];
-        s.tint_rgb[1] = cfg.medium_spec.tint_rgb[1];
-        s.tint_rgb[2] = cfg.medium_spec.tint_rgb[2];
-        return s;
-    };
-
     // Inter-cell conductive coupling across dielectric gap (only in 1D pack cooling mode)
     if (!(cfg.explicit_cell_conductance_w_k > 0.f)) {
-        const auto fspec = resolve_medium();
         for (std::size_t i = 0; i < cells_.size(); ++i) {
             for (std::size_t j = i + 1; j < cells_.size(); ++j) {
                 const double dist = std::hypot(cells_[i].x - cells_[j].x, cells_[i].y - cells_[j].y);
                 const double scale = std::max(cells_[i].thickness_m, 0.02);
                 if (dist > 0. && dist < scale * 2.8) {
-                    const double g_ij = double(fspec.conductivity_w_per_m_k) * 0.25 *
+                    const double g_ij = med.conductivity_w_m_k * 0.25 *
                                         std::min(cells_[i].wetted_area_m2, cells_[j].wetted_area_m2) /
                                         std::max(0.003, dist * 0.15);
                     cells_[i].neighbors.push_back({static_cast<int>(j), g_ij});
@@ -380,31 +382,21 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     if (cells_.empty() || finished(cfg)) return false;
 
     const bool use_explicit_0d = cfg.explicit_cell_conductance_w_k > 0.f;
-    DielectricFluidSpec fspec = dielectric_fluid_spec(cfg.fluid);
-    bool is_gas_medium = (cfg.fluid == FluidPreset::AirOnly);
-    if (cfg.use_custom_medium) {
-        fspec.name = cfg.medium_spec.name.c_str();
-        fspec.density_kg_m3 = float(cfg.medium_spec.density_kg_m3);
-        fspec.cp_j_per_kg_k = float(cfg.medium_spec.specific_heat_j_kg_k);
-        fspec.conductivity_w_per_m_k = float(cfg.medium_spec.conductivity_w_m_k);
-        fspec.boiling_point_c = float(cfg.medium_spec.boiling_point_c);
-        fspec.h_natural_w_m2_k = float(cfg.medium_spec.h_natural_w_m2_k);
-        fspec.h_forced_ref_w_m2_k = float(cfg.medium_spec.h_forced_ref_w_m2_k);
-        is_gas_medium = !cfg.medium_spec.is_liquid();
-    }
+    const auto med = resolve_cavity_medium(cfg);
+    const bool is_gas_medium = !med.is_liquid();
     const double t_inlet_k = 273.15 + double(cfg.inlet_temp_c);
     const double t_amb_k = 273.15 + double(cfg.ambient_temp_c);
     const double flow_l_min = std::max(0., double(cfg.flow_rate_l_min));
-    const double m_dot_kg_s = double(fspec.density_kg_m3) * (flow_l_min / 60000.0);
-    const double fluid_cp = double(fspec.cp_j_per_kg_k);
-    const double bath_cap_j_k = std::max(500., double(fspec.density_kg_m3) * fluid_bath_volume_m3_ * fluid_cp);
+    const double m_dot_kg_s = med.density_kg_m3 * (flow_l_min / 60000.0);
+    const double fluid_cp = med.specific_heat_j_kg_k;
+    const double bath_cap_j_k = std::max(500., med.density_kg_m3 * fluid_bath_volume_m3_ * fluid_cp);
 
     const double q_ref_l_min = is_gas_medium ? 180.0 : 12.0;
-    const double fluid_visc_mult = is_gas_medium ? 1.0 : (1.0 + 0.85 * fluid_aging_fraction_);
+    const double fluid_visc_mult =
+        dielectric_viscosity_multiplier(cfg.dielectric_law, fluid_aging_fraction_, !is_gas_medium);
     const double h_base =
-        (double(fspec.h_natural_w_m2_k) +
-         (double(fspec.h_forced_ref_w_m2_k) - double(fspec.h_natural_w_m2_k)) *
-             std::pow(flow_l_min / q_ref_l_min, 0.65)) /
+        (med.h_natural_w_m2_k +
+         (med.h_forced_ref_w_m2_k - med.h_natural_w_m2_k) * std::pow(flow_l_min / q_ref_l_min, 0.65)) /
         std::pow(fluid_visc_mult, 0.25);
 
     const double t_charge_s = std::max(60., double(cfg.charge_window_min) * 60.0);
@@ -447,9 +439,7 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
                                      : c.elec.temperature_log_slope_per_k * (c.temp_k - c.elec.reference_temperature_k);
             r = c.r0_ohm * std::exp(std::clamp(log_t + c.soc_mean_log_r, -1.5, 2.5));
         }
-        const double prod_cond = std::clamp(c.elec.product_conductivity_ratio, 0.05, 0.95);
-        const double d_deg = std::clamp(c.d1, 0., 0.90);
-        const double eff_cond = std::max(prod_cond, (1.0 - d_deg) + d_deg * prod_cond);
+        const double eff_cond = effective_aged_conductivity_ratio(c.elec, c.conv, c.d1, c.breakdown);
         double r_eff = r / eff_cond;
         if (c.elec.enabled && c.elec.max_resistance_ohm > c.elec.min_resistance_ohm && c.elec.min_resistance_ohm > 0.)
             r_eff = std::clamp(r_eff, c.elec.min_resistance_ohm, c.elec.max_resistance_ohm);
@@ -503,10 +493,10 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
             } else {
                 double h_eff = h_base;
                 const double t_c = c.temp_k - 273.15;
-                if (t_c > double(fspec.boiling_point_c) + 55.0)
+                if (t_c > med.boiling_point_c + 55.0)
                     h_eff = std::min(h_eff, 25.0);
-                else if (t_c > double(fspec.boiling_point_c))
-                    h_eff = std::max(h_eff, double(fspec.h_forced_ref_w_m2_k) * 1.4);
+                else if (t_c > med.boiling_point_c)
+                    h_eff = std::max(h_eff, med.h_forced_ref_w_m2_k * 1.4);
                 const double edge_factor = (c.neighbors.size() >= 4) ? 0.65 : (c.neighbors.size() == 3 ? 0.78 : 0.92);
                 g_fluid = h_eff * c.wetted_area_m2 * edge_factor;
             }
@@ -678,21 +668,16 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
             c.breakdown.sei += std::max(0., c.d1 - d_prev);
         }
 
-        // Pack-level terminal / busbar oxidation growth (Arrhenius contact-film growth, accelerated by local hotspot & current)
+        // Pack-level terminal / busbar oxidation growth (Layer 2 pure physics law)
         {
-            constexpr double kGasR = 8.314462618;
-            const double i_rms = std::sqrt(0.5 * (avg_i_chg * avg_i_chg + double(cfg.discharge_current_a) * double(cfg.discharge_current_a)));
-            const double i_ref = std::max(10.0, c.q_nom_c / 3600.0 * 0.65);
+            const double i_rms =
+                std::sqrt(0.5 * (avg_i_chg * avg_i_chg + double(cfg.discharge_current_a) * double(cfg.discharge_current_a)));
             const double local_fault_dt =
                 (cfg.busbar_fault_enabled && int(i) == cfg.busbar_fault_cell)
                     ? std::min(45.0, i_rms * i_rms * (double(cfg.busbar_fault_mohm) * 1e-3) * 0.25)
                     : 0.0;
-            const double t_term_k = std::clamp(t_eval_k + local_fault_dt, 240.0, 500.0);
-            const double arr_ox = std::exp(std::clamp((52000.0 / kGasR) * (1.0 / 303.15 - 1.0 / t_term_k), -3.0, 5.0));
-            const double curr_fac = 1.0 + 0.35 * std::pow(i_rms / i_ref, 2.0);
-            // ~0.03 mOhm over 3000 cycles at nominal 30 C; grows markedly on hot/faulted joints
-            const double dr_ox = 1.0e-8 * (total_cycle_s / 7200.0) * arr_ox * curr_fac;
-            c.busbar_ox_ohm = std::min(0.015, c.busbar_ox_ohm + dr_ox);
+            c.busbar_ox_ohm = advance_busbar_oxidation(cfg.busbar_law, c.busbar_ox_ohm, t_eval_k, i_rms, c.q_nom_c,
+                                                       total_cycle_s, local_fault_dt);
             max_busbar_ox_ohm = std::max(max_busbar_ox_ohm, c.busbar_ox_ohm);
         }
 
@@ -722,13 +707,7 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
             min_soh = c.soh;
             worst_soh_idx = i;
         }
-        const double prod_cond = std::clamp(c.elec.product_conductivity_ratio, 0.05, 0.95);
-        const double elec_extra =
-            c.conv.cyclic_aging.enabled
-                ? std::max(0., c.conv.cyclic_aging.electrolyte_r_growth_multiplier - 1.0) * c.breakdown.electrolyte
-                : 0.0;
-        const double d_deg = std::clamp(c.d1 + 0.5 * elec_extra, 0., 0.90);
-        const double eff_cond = std::max(prod_cond, (1.0 - d_deg) + d_deg * prod_cond);
+        const double eff_cond = effective_aged_conductivity_ratio(c.elec, c.conv, c.d1, c.breakdown);
         max_r_ratio = std::max(max_r_ratio, (1.0 / eff_cond) + c.busbar_ox_ohm / std::max(1e-5, c.r0_ohm));
         const double t_norm = std::clamp((t_eval_k - 328.15) / (413.15 - 328.15), 0., 1.);
         const double temp_risk = t_norm * t_norm;
@@ -736,14 +715,11 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
         max_risk = std::max(max_risk, std::max(temp_risk, isc_risk));
     }
 
-    // Dielectric immersion fluid thermo-oxidative aging (Arrhenius Montsinger law, Ea ~ 65 kJ/mol)
+    // Dielectric immersion fluid thermo-oxidative aging (Layer 2 pure physics law)
     if (!is_gas_medium && !use_explicit_0d) {
-        constexpr double kGasR = 8.314462618;
-        const double t_fluid_eff_k = std::clamp(0.5 * (peak_fluid_out_k + fluid_bath_temp_k_), 240.0, 550.0);
-        const double arr_fl = std::exp(std::clamp((65000.0 / kGasR) * (1.0 / 303.15 - 1.0 / t_fluid_eff_k), -3.0, 6.0));
-        // ~2.5% aging over 3000 nominal cycles at 30 C; ~10-12% over 3000 cycles at 48 C summer
-        const double d_fl = 8.3e-6 * (total_cycle_s / 7200.0) * arr_fl;
-        fluid_aging_fraction_ = std::min(1.0, fluid_aging_fraction_ + (1.0 - fluid_aging_fraction_) * d_fl);
+        const double t_fluid_eff_k = 0.5 * (peak_fluid_out_k + fluid_bath_temp_k_);
+        fluid_aging_fraction_ =
+            advance_dielectric_aging(cfg.dielectric_law, fluid_aging_fraction_, t_fluid_eff_k, total_cycle_s);
     }
 
     ++completed_cycles_;
@@ -770,8 +746,9 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     rec.max_busbar_ox_mohm = float(max_busbar_ox_ohm * 1000.0);
     rec.fluid_is_liquid = !is_gas_medium;
     rec.fluid_health_pct = float((1.0 - fluid_aging_fraction_) * 100.0);
-    rec.fluid_viscosity_mult = float(is_gas_medium ? 1.0 : (1.0 + 0.85 * fluid_aging_fraction_));
-    rec.fluid_bdv_kv = float(fluid_bdv_fresh_kv_ * (1.0 - 0.55 * fluid_aging_fraction_));
+    rec.fluid_viscosity_mult =
+        float(dielectric_viscosity_multiplier(cfg.dielectric_law, fluid_aging_fraction_, !is_gas_medium));
+    rec.fluid_bdv_kv = float(dielectric_breakdown_kv(cfg.dielectric_law, fluid_bdv_fresh_kv_, fluid_aging_fraction_));
     rec.derating_active = any_derating;
     rec.cutoff_active = any_cutoff;
     rec.runaway_triggered = runaway_triggered_;
@@ -786,6 +763,31 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     }
     history_.push_back(std::move(rec));
     return true;
+}
+
+void LifecycleSolver::apply_state_to_scenario(Scenario& scenario) const {
+    for (const auto& st : cells_) {
+        if (st.scenario_index < 0 || st.scenario_index >= int(scenario.cells.size()))
+            continue;
+        auto& c = scenario.cells[st.scenario_index];
+        c.initial_temperature_k = std::max(c.initial_temperature_k, st.temp_k);
+        c.initial_temperature_field_k.clear();
+        for (auto& panel : scenario.cells) {
+            if (!panel.is_battery && panel.shell_contents_id == c.id) {
+                panel.initial_temperature_k = std::max(panel.initial_temperature_k, c.initial_temperature_k);
+                panel.initial_temperature_field_k.clear();
+            }
+        }
+        for (auto& g : scenario.gas_compartments) {
+            if (g.owner_cell == st.scenario_index || g.thermal_cell == st.scenario_index)
+                g.initial_temperature_k = c.initial_temperature_k;
+        }
+        if (c.conversion.enabled) {
+            const double max_precursor = std::max(0., 1. - c.conversion.initial_charged_fraction);
+            c.conversion.initial_precursor_fraction =
+                std::min(max_precursor, std::max(c.conversion.initial_precursor_fraction, st.d1));
+        }
+    }
 }
 
 } // namespace battery

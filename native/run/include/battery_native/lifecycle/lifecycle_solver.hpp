@@ -75,6 +75,10 @@ struct LifecycleSolverConfig {
     int busbar_fault_cell = 7;
     float busbar_fault_mohm = 2.0f;
 
+    // External pack / cooling-medium aging contracts (Layer 1 POD specs)
+    BusbarOxidationLaw busbar_law{};
+    DielectricAgingLaw dielectric_law{};
+
     bool stop_on_runaway = true;
     bool auto_escalate_to_3d = false;
 };
@@ -154,6 +158,8 @@ class LifecycleSolver {
     void set_seed_nonce(std::uint64_t nonce) { seed_nonce_ = nonce; }
     std::uint64_t active_seed() const { return seed_nonce_; }
     bool step_cycle(const LifecycleSolverConfig& cfg);
+    // Project final lifecycle cell temperatures & aging state onto a 3D Scenario for escalation.
+    void apply_state_to_scenario(Scenario& scenario) const;
 
     static float evaluate_derating(const std::vector<DeratingPoint>& curve, float temp_c);
     static bool load_derating_csv(const std::string& path, std::vector<DeratingPoint>& out, std::string& error);

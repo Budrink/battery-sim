@@ -119,18 +119,18 @@ bool opening_overlaps_any(const EnclosureOpening& cand, const std::vector<Enclos
 
 std::vector<CavityMediumSpec> cavity_medium_presets() {
     return {
-        {"gas", "air", "Air (23.2% O2)", 1.18, 1005., 0.026, 1.85e-5, 999., 0.232, 298.15, 9., 32.,
+        {"gas", "air", "Air (23.2% O2)", 1.18, 1005., 0.026, 1.85e-5, 999., 0.232, 298.15, 9., 32., 0.,
          {0.48f, 0.62f, 0.78f}},
-        {"gas", "inert_n2", "Inert N2 (0% O2)", 1.15, 1040., 0.026, 1.78e-5, 999., 0.0, 298.15, 9., 32.,
+        {"gas", "inert_n2", "Inert N2 (0% O2)", 1.15, 1040., 0.026, 1.78e-5, 999., 0.0, 298.15, 9., 32., 0.,
          {0.52f, 0.58f, 0.68f}},
         {"dielectric_liquid", "synthetic_pao", "Synthetic PAO (E-Fluid)", 810., 2150., 0.145, 0.0085, 260., 0.0,
-         301.15, 45., 420., {0.14f, 0.56f, 0.88f}},
+         301.15, 45., 420., 65., {0.14f, 0.56f, 0.88f}},
         {"dielectric_liquid", "dielectric_ester", "Dielectric Ester", 920., 2050., 0.165, 0.0110, 290., 0.0, 301.15,
-         40., 360., {0.20f, 0.62f, 0.72f}},
+         40., 360., 65., {0.20f, 0.62f, 0.72f}},
         {"dielectric_liquid", "silicone_oil", "Silicone Oil (PDMS)", 940., 1550., 0.135, 0.0180, 280., 0.0, 301.15,
-         32., 280., {0.35f, 0.52f, 0.78f}},
+         32., 280., 55., {0.35f, 0.52f, 0.78f}},
         {"dielectric_liquid", "fluoroketone", "Fluoroketone (2-Phase)", 1600., 1100., 0.060, 0.00064, 49., 0.0,
-         298.15, 80., 650., {0.16f, 0.74f, 0.82f}},
+         298.15, 80., 650., 45., {0.16f, 0.74f, 0.82f}},
     };
 }
 
@@ -173,6 +173,7 @@ J cavity_medium_to_json(const CavityMediumSpec& s) {
             {"initial_temperature_k", s.initial_temperature_k},
             {"h_natural_w_m2_k", s.h_natural_w_m2_k},
             {"h_forced_ref_w_m2_k", s.h_forced_ref_w_m2_k},
+            {"fresh_bdv_kv", s.fresh_bdv_kv},
             {"tint_rgb", {s.tint_rgb[0], s.tint_rgb[1], s.tint_rgb[2]}}};
 }
 
@@ -225,6 +226,10 @@ CavityMediumSpec cavity_medium_from_json(const J& j, double fallback_temp_k, dou
     if (j.contains("h_forced_ref_w_m2_k"))
         s.h_forced_ref_w_m2_k =
             clamp_finite(j.at("h_forced_ref_w_m2_k").get<double>(), 1., 10000., s.h_forced_ref_w_m2_k);
+    if (j.contains("fresh_bdv_kv"))
+        s.fresh_bdv_kv = clamp_finite(j.at("fresh_bdv_kv").get<double>(), 0., 200., s.fresh_bdv_kv);
+    if (!s.is_liquid())
+        s.fresh_bdv_kv = 0.;
     if (j.contains("tint_rgb") && j.at("tint_rgb").is_array() && j.at("tint_rgb").size() == 3) {
         for (int i = 0; i < 3; ++i)
             s.tint_rgb[i] = float(clamp_finite(j.at("tint_rgb")[i].get<double>(), 0., 1., s.tint_rgb[i]));

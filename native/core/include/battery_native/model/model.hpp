@@ -3,6 +3,7 @@
 // Umbrella header for Layer 1 (Contract & Domain Specs).
 // Prefer including the narrow domain header you need directly:
 //   - types.hpp           (Vec3, enums, ScalarTable)
+//   - aging_spec.hpp      (BusbarOxidationLaw, DielectricAgingLaw)
 //   - thermal_spec.hpp    (HeatCapacityLaw, SurfaceConnectivity, ConnectivityLaw)
 //   - chemistry_spec.hpp  (ConversionLaw, VolatileLaw, ResidueOxidationLaw, ReactionKinetics)
 //   - electrical_spec.hpp (ElectricalLaw, ElectricalCircuit)
@@ -12,6 +13,7 @@
 //   - scenario_spec.hpp   (CellConfig, PortConfig, InterfaceConfig, AmbientBoundary, Scenario)
 //   - observations.hpp    (CellState, InterfaceState, EventRecord)
 
+#include "battery_native/model/aging_spec.hpp"
 #include "battery_native/model/chemistry_spec.hpp"
 #include "battery_native/model/electrical_spec.hpp"
 #include "battery_native/model/gas_spec.hpp"
