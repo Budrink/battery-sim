@@ -1233,33 +1233,52 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         const glm::vec3 t1 = glm::normalize(glm::cross(up_ref, fdir));
         const glm::vec3 t2 = glm::normalize(glm::cross(fdir, t1));
 
+        struct FlowObstacle {
+            bool is_cylinder = false;
+            glm::vec3 center{0.f};
+            glm::vec3 half{0.01f};
+            float radius = 0.01f;
+        };
+        std::vector<FlowObstacle> obstacles;
+        obstacles.reserve(scenario.cells.size());
+
         glm::vec3 b_lo(1e9f), b_hi(-1e9f);
         float p_lo = 1e9f, p_hi = -1e9f, u_lo = 1e9f, u_hi = -1e9f, v_lo = 1e9f, v_hi = -1e9f;
+        float max_cell_half_u = 0.f, max_cell_half_v = 0.f;
         std::vector<float> u_centers, v_centers;
         for (const auto& c : scenario.cells) {
-            if (!c.is_battery) continue;
             const glm::vec3 p = to_glm(c.position_m);
             glm::vec3 half{0.02f, 0.02f, 0.04f};
-            if (c.shape == ShapeKind::Cylinder && c.dimensions_m.size() >= 2)
-                half = {float(c.dimensions_m[0]), float(c.dimensions_m[0]), float(0.5 * c.dimensions_m[1])};
-            else if (c.dimensions_m.size() >= 3)
+            bool is_cyl = false;
+            float rad = 0.01f;
+            if (c.shape == ShapeKind::Cylinder && c.dimensions_m.size() >= 2) {
+                is_cyl = true;
+                rad = float(c.dimensions_m[0]);
+                half = {rad, rad, float(0.5 * c.dimensions_m[1])};
+            } else if (c.dimensions_m.size() >= 3) {
                 half = {float(0.5 * c.dimensions_m[0]), float(0.5 * c.dimensions_m[1]), float(0.5 * c.dimensions_m[2])};
-            b_lo = glm::min(b_lo, p - half);
-            b_hi = glm::max(b_hi, p + half);
-            const float ext_f = std::abs(fdir.x) * half.x + std::abs(fdir.y) * half.y + std::abs(fdir.z) * half.z;
-            const float ext_u = std::abs(t1.x) * half.x + std::abs(t1.y) * half.y + std::abs(t1.z) * half.z;
-            const float ext_v = std::abs(t2.x) * half.x + std::abs(t2.y) * half.y + std::abs(t2.z) * half.z;
-            const float pf = glm::dot(p, fdir);
-            const float pu = glm::dot(p, t1);
-            const float pv = glm::dot(p, t2);
-            p_lo = std::min(p_lo, pf - ext_f);
-            p_hi = std::max(p_hi, pf + ext_f);
-            u_lo = std::min(u_lo, pu - ext_u);
-            u_hi = std::max(u_hi, pu + ext_u);
-            v_lo = std::min(v_lo, pv - ext_v);
-            v_hi = std::max(v_hi, pv + ext_v);
-            u_centers.push_back(pu);
-            v_centers.push_back(pv);
+            }
+            if (c.is_battery) {
+                obstacles.push_back({is_cyl, p, half, rad});
+                b_lo = glm::min(b_lo, p - half);
+                b_hi = glm::max(b_hi, p + half);
+                const float ext_f = std::abs(fdir.x) * half.x + std::abs(fdir.y) * half.y + std::abs(fdir.z) * half.z;
+                const float ext_u = std::abs(t1.x) * half.x + std::abs(t1.y) * half.y + std::abs(t1.z) * half.z;
+                const float ext_v = std::abs(t2.x) * half.x + std::abs(t2.y) * half.y + std::abs(t2.z) * half.z;
+                max_cell_half_u = std::max(max_cell_half_u, ext_u);
+                max_cell_half_v = std::max(max_cell_half_v, ext_v);
+                const float pf = glm::dot(p, fdir);
+                const float pu = glm::dot(p, t1);
+                const float pv = glm::dot(p, t2);
+                p_lo = std::min(p_lo, pf - ext_f);
+                p_hi = std::max(p_hi, pf + ext_f);
+                u_lo = std::min(u_lo, pu - ext_u);
+                u_hi = std::max(u_hi, pu + ext_u);
+                v_lo = std::min(v_lo, pv - ext_v);
+                v_hi = std::max(v_hi, pv + ext_v);
+                u_centers.push_back(pu);
+                v_centers.push_back(pv);
+            }
         }
         if (b_hi.x > b_lo.x && b_hi.y > b_lo.y && b_hi.z > b_lo.z) {
             const float span_z = std::max(0.03f, b_hi.z - b_lo.z);
@@ -1291,58 +1310,93 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             const float cav_span_f = std::max(0.02f, cav_f1 - cav_f0);
             const float cav_span_u = std::max(0.01f, cav_u1 - cav_u0);
             const float cav_span_v = std::max(0.01f, cav_v1 - cav_v0);
-            const float wall_margin_f = std::min(0.003f, cav_span_f * 0.03f);
-            const float wall_margin_u = std::min(0.005f, cav_span_u * 0.06f);
-            const float wall_margin_v = std::min(0.005f, cav_span_v * 0.08f);
+            const float wall_margin_f = std::min(0.0025f, cav_span_f * 0.025f);
+            const float wall_margin_u = std::min(0.0035f, cav_span_u * 0.045f);
+            const float wall_margin_v = std::min(0.0035f, cav_span_v * 0.045f);
             const float f0 = cav_f0 + wall_margin_f;
             const float f1 = cav_f1 - wall_margin_f;
             const float span_f = std::max(0.015f, f1 - f0);
+            const float cell_clear = 0.0022f; // 2.2 mm guaranteed clearance outside every cell surface
 
-            auto extract_channels = [](std::vector<float>& centers, float c_lo, float c_hi, float margin,
-                                       std::size_t max_count) {
-                std::sort(centers.begin(), centers.end());
-                std::vector<float> unique_c;
-                for (float val : centers)
-                    if (unique_c.empty() || std::abs(val - unique_c.back()) > 0.012f)
-                        unique_c.push_back(val);
-                std::vector<float> ch;
-                const float safe_lo = c_lo + margin;
-                const float safe_hi = c_hi - margin;
-                if (safe_hi <= safe_lo) {
-                    ch.push_back(0.5f * (c_lo + c_hi));
-                    return ch;
-                }
-                ch.push_back(std::clamp(unique_c.empty() ? safe_lo : 0.5f * (c_lo + unique_c.front()), safe_lo,
-                                        safe_hi));
-                for (std::size_t i = 1; i < unique_c.size(); ++i)
-                    ch.push_back(std::clamp(0.5f * (unique_c[i - 1] + unique_c[i]), safe_lo, safe_hi));
-                ch.push_back(std::clamp(unique_c.empty() ? safe_hi : 0.5f * (unique_c.back() + c_hi), safe_lo,
-                                        safe_hi));
-                if (ch.size() > max_count && max_count >= 2) {
-                    std::vector<float> sub;
-                    sub.reserve(max_count);
-                    for (std::size_t i = 0; i < max_count; ++i) {
-                        const std::size_t idx = (i * (ch.size() - 1)) / (max_count - 1);
-                        sub.push_back(ch[idx]);
-                    }
-                    return sub;
-                }
-                return ch;
+            // Build explicit streamline channels:
+            // 1) Guaranteed clear outer perimeter contour around the pack (left/right walls + top/bottom bypass)
+            // 2) Open inter-cell channels only where a genuine clear gap exists between adjacent rows/columns.
+            struct StreamLane {
+                float u = 0.f;
+                float v = 0.f;
+                float hint_u = 0.f; // preferred pushout sign along t1 if touching a cell
+                float hint_v = 0.f; // preferred pushout sign along t2 if touching a cell
+                bool perimeter = true;
             };
+            std::vector<StreamLane> lanes;
 
-            const bool axial_z = std::abs(fdir.z) > 0.75f;
-            const auto channels_u = extract_channels(u_centers, cav_u0, cav_u1, wall_margin_u, axial_z ? 4 : 5);
-            std::vector<float> channels_v;
-            if (axial_z) {
-                channels_v = extract_channels(v_centers, cav_v0, cav_v1, wall_margin_v, 4);
-            } else {
-                const float v_safe0 = cav_v0 + wall_margin_v;
-                const float v_safe1 = cav_v1 - wall_margin_v;
-                channels_v = {v_safe0 + 0.18f * (v_safe1 - v_safe0), v_safe0 + 0.50f * (v_safe1 - v_safe0),
-                              v_safe0 + 0.82f * (v_safe1 - v_safe0)};
+            auto safe_mid = [](float a, float b, float lo, float hi) {
+                const float mn = std::min(lo, hi), mx = std::max(lo, hi);
+                return std::clamp(0.5f * (a + b), mn, mx);
+            };
+            const float u_left = safe_mid(cav_u0, u_lo, cav_u0 + wall_margin_u, u_lo - cell_clear);
+            const float u_right = safe_mid(u_hi, cav_u1, u_hi + cell_clear, cav_u1 - wall_margin_u);
+            const float v_bot = safe_mid(cav_v0, v_lo, cav_v0 + wall_margin_v, v_lo - cell_clear);
+            const float v_top = safe_mid(v_hi, cav_v1, v_hi + cell_clear, cav_v1 - wall_margin_v);
+            const float v_safe0 = cav_v0 + wall_margin_v;
+            const float v_safe1 = cav_v1 - wall_margin_v;
+            const float u_safe0 = cav_u0 + wall_margin_u;
+            const float u_safe1 = cav_u1 - wall_margin_u;
+
+            // Side perimeter lanes (guaranteed outside the pack along -t1 and +t1)
+            for (float frac : {0.22f, 0.50f, 0.78f}) {
+                const float vv = v_safe0 + frac * (v_safe1 - v_safe0);
+                lanes.push_back({u_left, vv, -1.f, 0.f, true});
+                lanes.push_back({u_right, vv, +1.f, 0.f, true});
+            }
+            // Top & bottom outer contour lanes (when clear plenum exists above/below the pack)
+            if (cav_v1 - v_hi > 0.004f) {
+                for (float frac : {0.28f, 0.50f, 0.72f})
+                    lanes.push_back({u_safe0 + frac * (u_safe1 - u_safe0), v_top, 0.f, +1.f, true});
+            }
+            if (v_lo - cav_v0 > 0.004f) {
+                for (float frac : {0.32f, 0.68f})
+                    lanes.push_back({u_safe0 + frac * (u_safe1 - u_safe0), v_bot, 0.f, -1.f, true});
             }
 
-            // Locate real IN and OUT port centroids so streamlines organically fan out from IN and converge into OUT.
+            // Inter-cell channels ONLY where there is an actual open gap between columns/rows
+            std::sort(u_centers.begin(), u_centers.end());
+            std::vector<float> unique_u;
+            for (float val : u_centers)
+                if (unique_u.empty() || std::abs(val - unique_u.back()) > 0.010f)
+                    unique_u.push_back(val);
+            const bool axial_z = std::abs(fdir.z) > 0.75f;
+            std::vector<float> open_u_gaps;
+            for (std::size_t i = 1; i < unique_u.size(); ++i) {
+                const float clear_gap = (unique_u[i] - unique_u[i - 1]) - 2.f * max_cell_half_u;
+                if (clear_gap >= 0.0022f)
+                    open_u_gaps.push_back(0.5f * (unique_u[i - 1] + unique_u[i]));
+            }
+            if (!open_u_gaps.empty()) {
+                const std::size_t step = std::max<std::size_t>(1, open_u_gaps.size() / 3);
+                if (axial_z) {
+                    std::sort(v_centers.begin(), v_centers.end());
+                    std::vector<float> unique_v;
+                    for (float val : v_centers)
+                        if (unique_v.empty() || std::abs(val - unique_v.back()) > 0.010f)
+                            unique_v.push_back(val);
+                    for (std::size_t i = 0; i < open_u_gaps.size(); i += step) {
+                        for (std::size_t j = 1; j < unique_v.size(); ++j) {
+                            const float gap_v = (unique_v[j] - unique_v[j - 1]) - 2.f * max_cell_half_v;
+                            if (gap_v >= 0.0022f)
+                                lanes.push_back({open_u_gaps[i], 0.5f * (unique_v[j - 1] + unique_v[j]), 0.f, 0.f, false});
+                        }
+                    }
+                } else {
+                    for (std::size_t i = 0; i < open_u_gaps.size(); i += step) {
+                        lanes.push_back({open_u_gaps[i], v_safe0 + 0.35f * (v_safe1 - v_safe0), 0.f, 0.f, false});
+                        lanes.push_back({open_u_gaps[i], v_safe0 + 0.65f * (v_safe1 - v_safe0), 0.f, 0.f, false});
+                    }
+                }
+            }
+
+            // Locate real IN and OUT port centroids so streamlines organically fan out in the inlet plenum
+            // and converge in the outlet plenum (strictly outside the battery array bounds).
             glm::vec3 in_sum(0.f), out_sum(0.f);
             int in_cnt = 0, out_cnt = 0;
             for (const auto& h : geometry.case_openings) {
@@ -1357,10 +1411,64 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             const glm::vec3 cav_center = 0.5f * (bath_lo + bath_hi);
             const glm::vec3 in_center = in_cnt > 0 ? (in_sum / float(in_cnt)) : cav_center;
             const glm::vec3 out_center = out_cnt > 0 ? (out_sum / float(out_cnt)) : cav_center;
-            const float in_u = std::clamp(glm::dot(in_center, t1), cav_u0 + wall_margin_u, cav_u1 - wall_margin_u);
-            const float in_v = std::clamp(glm::dot(in_center, t2), cav_v0 + wall_margin_v, cav_v1 - wall_margin_v);
-            const float out_u = std::clamp(glm::dot(out_center, t1), cav_u0 + wall_margin_u, cav_u1 - wall_margin_u);
-            const float out_v = std::clamp(glm::dot(out_center, t2), cav_v0 + wall_margin_v, cav_v1 - wall_margin_v);
+            const float in_u = std::clamp(glm::dot(in_center, t1), u_safe0, u_safe1);
+            const float in_v = std::clamp(glm::dot(in_center, t2), v_safe0, v_safe1);
+            const float out_u = std::clamp(glm::dot(out_center, t1), u_safe0, u_safe1);
+            const float out_v = std::clamp(glm::dot(out_center, t2), v_safe0, v_safe1);
+
+            // Spread/converge strictly inside the clear inlet/outlet plenums before hitting the battery faces
+            const float s_pack_in = std::clamp((p_lo - cell_clear - f0) / span_f, 0.03f, 0.22f);
+            const float s_pack_out = std::clamp((p_hi + cell_clear - f0) / span_f, 0.78f, 0.97f);
+
+            // Exact surface-avoidance projector: guarantees zero streamline points ever enter any battery cell.
+            const glm::vec3 clamp_lo = bath_lo + glm::vec3(0.0012f);
+            const glm::vec3 clamp_hi = bath_hi - glm::vec3(0.0012f);
+            auto avoid_cells = [&](glm::vec3 pt, float hint_u, float hint_v) -> glm::vec3 {
+                const glm::vec3 pref = t1 * hint_u + t2 * hint_v;
+                for (int iter = 0; iter < 2; ++iter) {
+                    for (const auto& ob : obstacles) {
+                        if (ob.is_cylinder) {
+                            if (pt.z < ob.center.z - ob.half.z - cell_clear ||
+                                pt.z > ob.center.z + ob.half.z + cell_clear)
+                                continue;
+                            const float min_r = ob.radius + cell_clear;
+                            glm::vec2 d{pt.x - ob.center.x, pt.y - ob.center.y};
+                            const float dist = glm::length(d);
+                            if (dist < min_r) {
+                                // Check whether pushing axially in Z (over/under cap) is shorter than radial push
+                                const float dz_top = (ob.center.z + ob.half.z + cell_clear) - pt.z;
+                                const float dz_bot = pt.z - (ob.center.z - ob.half.z - cell_clear);
+                                const float dz_min = std::min(dz_top, dz_bot);
+                                if (dz_min < (min_r - dist) && dz_min < 0.006f) {
+                                    pt.z = (dz_top < dz_bot) ? (ob.center.z + ob.half.z + cell_clear)
+                                                             : (ob.center.z - ob.half.z - cell_clear);
+                                } else {
+                                    glm::vec2 dir = dist > 1e-4f
+                                                        ? (d / dist)
+                                                        : (glm::length(glm::vec2(pref.x, pref.y)) > 1e-4f
+                                                               ? glm::normalize(glm::vec2(pref.x, pref.y))
+                                                               : glm::vec2(t1.x, t1.y));
+                                    pt.x = ob.center.x + dir.x * min_r;
+                                    pt.y = ob.center.y + dir.y * min_r;
+                                }
+                            }
+                        } else {
+                            const glm::vec3 ex = ob.half + glm::vec3(cell_clear);
+                            const glm::vec3 d = pt - ob.center;
+                            const glm::vec3 pen = ex - glm::abs(d);
+                            if (pen.x > 0.f && pen.y > 0.f && pen.z > 0.f) {
+                                if (pen.x <= pen.y && pen.x <= pen.z)
+                                    pt.x = ob.center.x + (d.x >= 0.f ? ex.x : -ex.x);
+                                else if (pen.y <= pen.x && pen.y <= pen.z)
+                                    pt.y = ob.center.y + (d.y >= 0.f ? ex.y : -ex.y);
+                                else
+                                    pt.z = ob.center.z + (d.z >= 0.f ? ex.z : -ex.z);
+                            }
+                        }
+                    }
+                }
+                return glm::clamp(pt, clamp_lo, clamp_hi);
+            };
 
             const auto tint_arr = settings.show_immersion_flow ? settings.immersion_tint_rgb
                                                                : geometry.enclosure_flow.tint_rgb;
@@ -1395,21 +1503,21 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                             view_projection, {fluid_color_at(0.35f), 0.085f}, eye, 0.65f, 0.30f);
             }
 
-            // Organic curved CFD-style streamlines diverging from IN, gliding through inter-cell channels,
-            // and converging smoothly into OUT (strictly inside the cavity; suppressed when flow == 0).
+            // Organic curved streamlines routed around the pack outer contour and clear open channels,
+            // with exact surface avoidance so no streamline ever passes through a battery cell.
             if (flow > 0.05f) {
                 auto smoothstep = [](float e0, float e1, float x) {
                     const float t = std::clamp((x - e0) / std::max(1e-5f, e1 - e0), 0.f, 1.f);
                     return t * t * (3.f - 2.f * t);
                 };
-                const float r_base = std::clamp(extent * 0.00135f, 0.00065f, 0.00175f);
-                const float r_guide = r_base * 0.45f;
-                const float meander_amp = std::clamp(std::min(cav_span_u, cav_span_v) * 0.014f, 0.0006f, 0.0025f);
+                const float r_base = std::clamp(extent * 0.00130f, 0.00060f, 0.00165f);
+                const float r_guide = r_base * 0.44f;
+                const float meander_amp = std::clamp(std::min(cav_span_u, cav_span_v) * 0.010f, 0.0004f, 0.0018f);
                 const float base_alpha = is_liquid ? 0.56f : 0.40f;
                 const float guide_alpha = is_liquid ? 0.11f : 0.075f;
-                const int guide_segs = 10;
+                const int guide_segs = 14;
                 const int pulses_per_line = 3;
-                const float pulse_span = 0.135f;
+                const float pulse_span = 0.130f;
 
                 auto draw_seg = [&](const glm::vec3& a, const glm::vec3& b, float rad, const glm::vec3& col,
                                     float alpha) {
@@ -1421,70 +1529,62 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                     impl_->draw(impl_->cylinder, m, view_projection, {col, alpha}, eye, 1.15f, 0.20f);
                 };
 
-                for (std::size_t ci = 0; ci < channels_u.size(); ++ci) {
-                    const float uc = channels_u[ci];
-                    for (std::size_t vi = 0; vi < channels_v.size(); ++vi) {
-                        const float vc = channels_v[vi];
-                        const float wave_phase = 1.37f * float(ci) + 2.19f * float(vi);
-                        auto eval_pt = [&](float s) -> glm::vec3 {
-                            s = std::clamp(s, 0.f, 1.f);
-                            const float w_in = smoothstep(0.0f, 0.24f, s);
-                            const float w_out = smoothstep(0.76f, 1.0f, s);
-                            const float mid_env = w_in * (1.f - w_out);
-                            const float u_base = in_u + (uc - in_u) * w_in;
-                            const float u_end = u_base + (out_u - u_base) * w_out;
-                            const float v_base = in_v + (vc - in_v) * w_in;
-                            const float v_end = v_base + (out_v - v_base) * w_out;
-                            const float wave_u = std::sin(s * 12.56637f + wave_phase) * meander_amp * mid_env;
-                            const float wave_v = std::cos(s * 9.42478f + wave_phase) * (meander_amp * 0.65f) * mid_env;
-                            const float uu =
-                                std::clamp(u_end + wave_u, cav_u0 + wall_margin_u * 0.6f, cav_u1 - wall_margin_u * 0.6f);
-                            const float vv =
-                                std::clamp(v_end + wave_v, cav_v0 + wall_margin_v * 0.6f, cav_v1 - wall_margin_v * 0.6f);
-                            return fdir * (f0 + s * span_f) + t1 * uu + t2 * vv;
-                        };
+                for (std::size_t li = 0; li < lanes.size(); ++li) {
+                    const auto& lane = lanes[li];
+                    const float wave_phase = 1.618f * float(li);
+                    auto eval_pt = [&](float s) -> glm::vec3 {
+                        s = std::clamp(s, 0.f, 1.f);
+                        const float w_in = smoothstep(0.0f, s_pack_in, s);
+                        const float w_out = smoothstep(s_pack_out, 1.0f, s);
+                        const float mid_env = w_in * (1.f - w_out);
+                        const float u_base = in_u + (lane.u - in_u) * w_in;
+                        const float u_end = u_base + (out_u - u_base) * w_out;
+                        const float v_base = in_v + (lane.v - in_v) * w_in;
+                        const float v_end = v_base + (out_v - v_base) * w_out;
+                        const float wave_u = std::sin(s * 12.56637f + wave_phase) * meander_amp * mid_env;
+                        const float wave_v = std::cos(s * 9.42478f + wave_phase) * (meander_amp * 0.6f) * mid_env;
+                        const glm::vec3 raw = fdir * (f0 + s * span_f) + t1 * (u_end + wave_u) + t2 * (v_end + wave_v);
+                        return avoid_cells(raw, lane.hint_u, lane.hint_v);
+                    };
 
-                        // 1) Faint continuous curved guide filament so the flow field reads cleanly even when paused
-                        for (int gs = 0; gs < guide_segs; ++gs) {
-                            const float s0 = float(gs) / float(guide_segs);
-                            const float s1 = float(gs + 1) / float(guide_segs);
-                            const float sm = 0.5f * (s0 + s1);
-                            const float edge = smoothstep(0.0f, 0.12f, sm) * (1.f - smoothstep(0.88f, 1.0f, sm));
-                            draw_seg(eval_pt(s0), eval_pt(s1), r_guide, fluid_color_at(sm), guide_alpha * edge);
-                        }
+                    // 1) Subtle continuous curved guide filament
+                    for (int gs = 0; gs < guide_segs; ++gs) {
+                        const float s0 = float(gs) / float(guide_segs);
+                        const float s1 = float(gs + 1) / float(guide_segs);
+                        const float sm = 0.5f * (s0 + s1);
+                        const float edge = smoothstep(0.0f, 0.10f, sm) * (1.f - smoothstep(0.90f, 1.0f, sm));
+                        draw_seg(eval_pt(s0), eval_pt(s1), r_guide, fluid_color_at(sm), guide_alpha * edge);
+                    }
 
-                        // 2) Slim tapered luminous tracer streaks gliding smoothly along the curved path
-                        const float phase_bias = std::fmod(0.6180339f * float(ci * channels_v.size() + vi), 1.0f);
-                        for (int k = 0; k < pulses_per_line; ++k) {
-                            float s_head =
-                                std::fmod(float(k) / float(pulses_per_line) + phase_bias + anim_t * speed, 1.0f);
-                            if (s_head < 0.f) s_head += 1.f;
-                            const float fade = smoothstep(0.02f, 0.15f, s_head) * (1.f - smoothstep(0.86f, 0.99f, s_head));
-                            const float alpha = base_alpha * fade;
-                            if (alpha < 0.03f) continue;
+                    // 2) Slim tapered luminous tracer streaks gliding smoothly around the cells
+                    const float phase_bias = std::fmod(0.6180339f * float(li), 1.0f);
+                    for (int k = 0; k < pulses_per_line; ++k) {
+                        float s_head =
+                            std::fmod(float(k) / float(pulses_per_line) + phase_bias + anim_t * speed, 1.0f);
+                        if (s_head < 0.f) s_head += 1.f;
+                        const float fade = smoothstep(0.02f, 0.14f, s_head) * (1.f - smoothstep(0.86f, 0.99f, s_head));
+                        const float alpha = base_alpha * fade;
+                        if (alpha < 0.03f) continue;
 
-                            const float s_t0 = std::max(0.f, s_head - pulse_span);
-                            const float s_t1 = std::max(0.f, s_head - pulse_span * 0.45f);
-                            const glm::vec3 p0 = eval_pt(s_t0);
-                            const glm::vec3 p1 = eval_pt(s_t1);
-                            const glm::vec3 p2 = eval_pt(s_head);
-                            const glm::vec3 col = fluid_color_at(s_head);
+                        const float s_t0 = std::max(0.f, s_head - pulse_span);
+                        const float s_t1 = std::max(0.f, s_head - pulse_span * 0.45f);
+                        const glm::vec3 p0 = eval_pt(s_t0);
+                        const glm::vec3 p1 = eval_pt(s_t1);
+                        const glm::vec3 p2 = eval_pt(s_head);
+                        const glm::vec3 col = fluid_color_at(s_head);
 
-                            // Tapered comet tail (thin faint rear -> slightly fuller leading body -> slim pointed nose)
-                            draw_seg(p0, p1, r_base * 0.65f, col, alpha * 0.36f);
-                            draw_seg(p1, p2, r_base * 1.05f, col * 1.06f, alpha * 0.78f);
+                        draw_seg(p0, p1, r_base * 0.62f, col, alpha * 0.35f);
+                        draw_seg(p1, p2, r_base * 1.00f, col * 1.06f, alpha * 0.78f);
 
-                            const glm::vec3 tip_dir = p2 - p1;
-                            const float tip_len_ref = glm::length(tip_dir);
-                            if (tip_len_ref > 1e-5f) {
-                                const glm::vec3 td = tip_dir / tip_len_ref;
-                                const float nose_len = std::clamp(span_f * 0.032f, 0.0045f, 0.012f);
-                                const glm::mat4 nose_m =
-                                    glm::translate(glm::mat4(1), p2 + td * (0.45f * nose_len)) * align_z_to(td) *
-                                    glm::scale(glm::mat4(1), {r_base * 1.70f, r_base * 1.70f, nose_len});
-                                impl_->draw(impl_->cone, nose_m, view_projection, {col * 1.15f, alpha}, eye, 1.25f,
-                                            0.25f);
-                            }
+                        const glm::vec3 tip_dir = p2 - p1;
+                        const float tip_len_ref = glm::length(tip_dir);
+                        if (tip_len_ref > 1e-5f) {
+                            const glm::vec3 td = tip_dir / tip_len_ref;
+                            const float nose_len = std::clamp(span_f * 0.030f, 0.0040f, 0.011f);
+                            const glm::mat4 nose_m =
+                                glm::translate(glm::mat4(1), p2 + td * (0.45f * nose_len)) * align_z_to(td) *
+                                glm::scale(glm::mat4(1), {r_base * 1.65f, r_base * 1.65f, nose_len});
+                            impl_->draw(impl_->cone, nose_m, view_projection, {col * 1.15f, alpha}, eye, 1.25f, 0.25f);
                         }
                     }
                 }

@@ -89,20 +89,48 @@ std::array<double, 3> cell_footprint_m(const json& preset) {
     return {0.018, 0.018, 0.065};
 }
 
-std::vector<std::array<double, 3>> compute_positions(const json& layout, const std::array<double, 3>& footprint) {
-    const std::string kind = layout.value("kind", "grid");
-    const double gap_m = std::max(0.0, layout.value("gap_mm", 0.5)) * 1e-3;
-
+struct LayoutResult {
     std::vector<std::array<double, 3>> positions;
-    if (kind == "custom" && layout.contains("positions_mm") && layout.at("positions_mm").is_array()) {
+    std::vector<double> z_centers;
+    std::vector<double> col_x;
+    std::string kind = "grid";
+    std::string inter_layer_pad = "none";
+    std::string inter_column_pad = "none";
+    int cols = 1;
+    int rows = 1;
+    int layers = 1;
+    double xy_gap_m = 0.0;
+    double layer_gap_m = 0.0;
+};
+
+LayoutResult compute_layout(const json& layout, const std::array<double, 3>& footprint) {
+    LayoutResult res;
+    res.kind = layout.value("kind", "grid");
+    res.inter_layer_pad = layout.value("inter_layer_pad", std::string("none"));
+    res.inter_column_pad = layout.value("inter_column_pad", std::string("none"));
+    res.layers = std::clamp(layout.value("layers", 1), 1, 8);
+    double gap_m = std::max(0.0, layout.value("gap_mm", 0.5)) * 1e-3;
+    double layer_gap_m = std::clamp(layout.value("layer_gap_mm", 4.0), 0.0, 50.0) * 1e-3;
+
+    if (res.layers > 1 && layer_gap_m < 1.5e-3)
+        layer_gap_m = 1.5e-3;
+    if (res.layers > 1 && res.inter_layer_pad != "none" && layer_gap_m < 3.0e-3)
+        layer_gap_m = 3.0e-3;
+    if (res.kind == "grid" && res.inter_column_pad != "none" && gap_m < 2.5e-3)
+        gap_m = 2.5e-3;
+    res.xy_gap_m = gap_m;
+    res.layer_gap_m = layer_gap_m;
+
+    std::vector<std::array<double, 3>> base_xy;
+    if (res.kind == "custom" && layout.contains("positions_mm") && layout.at("positions_mm").is_array()) {
         for (const auto& p : layout.at("positions_mm")) {
             if (!p.is_array() || p.size() < 2)
                 throw std::invalid_argument("custom layout positions_mm entries must be [x, y] or [x, y, z]");
-            positions.push_back({p[0].get<double>() * 1e-3,
-                                 p[1].get<double>() * 1e-3,
-                                 p.size() >= 3 ? p[2].get<double>() * 1e-3 : 0.0});
+            base_xy.push_back({p[0].get<double>() * 1e-3,
+                               p[1].get<double>() * 1e-3,
+                               p.size() >= 3 ? p[2].get<double>() * 1e-3 : 0.0});
         }
-    } else if (kind == "hex") {
+    } else if (res.kind == "hex") {
         std::vector<int> rows_per_col;
         if (layout.contains("rows_per_column") && layout.at("rows_per_column").is_array() &&
             !layout.at("rows_per_column").empty()) {
@@ -113,6 +141,8 @@ std::vector<std::array<double, 3>> compute_positions(const json& layout, const s
             const int rows = std::clamp(layout.value("rows", 4), 1, 32);
             rows_per_col.assign(static_cast<std::size_t>(cols), rows);
         }
+        res.cols = static_cast<int>(rows_per_col.size());
+        res.rows = rows_per_col.empty() ? 1 : *std::max_element(rows_per_col.begin(), rows_per_col.end());
         const double pitch_y = layout.contains("pitch_y_mm")
                                    ? layout.at("pitch_y_mm").get<double>() * 1e-3
                                    : (footprint[1] + gap_m);
@@ -129,15 +159,17 @@ std::vector<std::array<double, 3>> compute_positions(const json& layout, const s
                 const double y = static_cast<double>(r) * pitch_y + stagger;
                 min_y = std::min(min_y, y);
                 max_y = std::max(max_y, y);
-                positions.push_back({x, y, 0.0});
+                base_xy.push_back({x, y, 0.0});
             }
         }
         const double y_mid = 0.5 * (min_y + max_y);
-        for (auto& p : positions)
+        for (auto& p : base_xy)
             p[1] -= y_mid;
     } else {
         const int cols = std::clamp(layout.value("columns", 2), 1, 32);
         const int rows = std::clamp(layout.value("rows", 2), 1, 32);
+        res.cols = cols;
+        res.rows = rows;
         const double pitch_x = layout.contains("pitch_x_mm")
                                    ? layout.at("pitch_x_mm").get<double>() * 1e-3
                                    : (footprint[0] + gap_m);
@@ -146,18 +178,28 @@ std::vector<std::array<double, 3>> compute_positions(const json& layout, const s
                                    : (footprint[1] + gap_m);
         const double x_center = 0.5 * static_cast<double>(cols - 1) * pitch_x;
         const double y_center = 0.5 * static_cast<double>(rows - 1) * pitch_y;
+        res.col_x.reserve(static_cast<std::size_t>(cols));
         for (int c = 0; c < cols; ++c) {
+            const double xc = static_cast<double>(c) * pitch_x - x_center;
+            res.col_x.push_back(xc);
             for (int r = 0; r < rows; ++r) {
-                positions.push_back({static_cast<double>(c) * pitch_x - x_center,
-                                     static_cast<double>(r) * pitch_y - y_center,
-                                     0.0});
+                base_xy.push_back({xc, static_cast<double>(r) * pitch_y - y_center, 0.0});
             }
         }
     }
 
-    if (positions.empty() || positions.size() > 128)
+    const double pitch_z = footprint[2] + layer_gap_m;
+    const double z_center = 0.5 * static_cast<double>(res.layers - 1) * pitch_z;
+    for (int l = 0; l < res.layers; ++l) {
+        const double zl = (res.layers == 1) ? 0.0 : (static_cast<double>(l) * pitch_z - z_center);
+        res.z_centers.push_back(zl);
+        for (const auto& p : base_xy)
+            res.positions.push_back({p[0], p[1], p[2] + zl});
+    }
+
+    if (res.positions.empty() || res.positions.size() > 128)
         throw std::invalid_argument("Pack must contain between 1 and 128 battery cells");
-    return positions;
+    return res;
 }
 
 json build_enclosure_properties(const json& enc, const std::array<double, 3>& inside_size,
@@ -217,7 +259,8 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
             derived_cell = ds_res.at("derived");
         }
         const auto footprint = cell_footprint_m(preset);
-        const auto positions = compute_positions(spec.value("layout", json::object()), footprint);
+        const auto layout_res = compute_layout(spec.value("layout", json::object()), footprint);
+        const auto& positions = layout_res.positions;
 
         const double initial_soc = std::clamp(spec.value("initial_soc", 1.0), 0.0, 1.0);
         const double initial_temp_k = std::clamp(spec.value("initial_temperature_c", 25.0), -20.0, 120.0) + 273.15;
@@ -246,11 +289,84 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
         e["assembly"]["batteries"][0]["pose"]["position_m"] = {positions[0][0], positions[0][1], positions[0][2]};
 
         std::vector<std::string> battery_ids;
-        for (auto& b : e["assembly"]["batteries"]) {
+        std::array<double, 2> xy_lo{1e9, 1e9}, xy_hi{-1e9, -1e9};
+        for (std::size_t i = 0; i < e["assembly"]["batteries"].size(); ++i) {
+            auto& b = e["assembly"]["batteries"][i];
             battery_ids.push_back(b.at("id").get<std::string>());
             b["initial_state"]["charged_fraction"] = initial_soc;
             b["initial_state"]["temperature_k"] = initial_temp_k;
             b["initial_state"]["shell_temperature_k"] = initial_temp_k;
+            xy_lo[0] = std::min(xy_lo[0], positions[i][0] - 0.5 * footprint[0]);
+            xy_hi[0] = std::max(xy_hi[0], positions[i][0] + 0.5 * footprint[0]);
+            xy_lo[1] = std::min(xy_lo[1], positions[i][1] - 0.5 * footprint[1]);
+            xy_hi[1] = std::max(xy_hi[1], positions[i][1] + 0.5 * footprint[1]);
+        }
+
+        // Parametric inter-layer (Z) and inter-column (X) thermal barrier / conductor pads
+        auto append_thermal_pad = [&](const std::string& pad_id, const std::string& pad_kind,
+                                      const std::array<double, 3>& center, const std::array<double, 3>& dims,
+                                      const std::array<int, 3>& divs) {
+            const bool is_ins = (pad_kind == "insulation");
+            const double rho = is_ins ? 350.0 : 2700.0;
+            const double cp = is_ins ? 1000.0 : 900.0;
+            const double k = is_ins ? 0.05 : 160.0;
+            const double vol = std::max(1e-9, dims[0] * dims[1] * dims[2]);
+            const double heat_cap = std::max(1.0, rho * cp * vol);
+            if (!e["assembly"].contains("passive_cells") || !e["assembly"]["passive_cells"].is_array())
+                e["assembly"]["passive_cells"] = json::array();
+            e["assembly"]["passive_cells"].push_back({
+                {"id", pad_id},
+                {"role", "passive"},
+                {"material_id", is_ins ? "insulation-pad" : "thermal-conductor-pad"},
+                {"geometry", {{"kind", "prismatic"}, {"dimensions_m", {dims[0], dims[1], dims[2]}}}},
+                {"pose", {{"position_m", {center[0], center[1], center[2]}}, {"orientation_xyzw", {0.0, 0.0, 0.0, 1.0}}}},
+                {"runaway", {{"duration_s", 1.0}, {"energy_j", 0.0}}},
+                {"thermal",
+                 {{"heat_capacity_j_per_k", heat_cap},
+                  {"conductivity_w_per_m_k", {k, k, k}},
+                  {"divisions", {divs[0], divs[1], divs[2]}},
+                  {"initial_temperature_k", initial_temp_k}}},
+            });
+            if (!e.contains("metadata") || !e["metadata"].is_object())
+                e["metadata"] = json::object();
+            if (!e["metadata"].contains("visual_objects") || !e["metadata"]["visual_objects"].is_object())
+                e["metadata"]["visual_objects"] = json::object();
+            e["metadata"]["visual_objects"][pad_id] = is_ins ? "insulation" : "thermal_conductor";
+        };
+
+        const double pack_lx = std::max(0.005, xy_hi[0] - xy_lo[0]);
+        const double pack_ly = std::max(0.005, xy_hi[1] - xy_lo[1]);
+        const double pack_cx = 0.5 * (xy_lo[0] + xy_hi[0]);
+        const double pack_cy = 0.5 * (xy_lo[1] + xy_hi[1]);
+
+        if (layout_res.layers > 1 &&
+            (layout_res.inter_layer_pad == "insulation" || layout_res.inter_layer_pad == "conductor") &&
+            layout_res.layer_gap_m >= 2.0e-3) {
+            // Preserve >= 1.5 mm venting headspace above each lower layer's +Z safety vent cap,
+            // placing the thermal barrier / cold plate directly under the upper layer's base.
+            const double vent_headspace_m = std::max(1.5e-3, layout_res.layer_gap_m * 0.40);
+            const double pad_t = std::max(0.8e-3, layout_res.layer_gap_m - vent_headspace_m);
+            const std::array<int, 3> divs = {std::clamp(layout_res.cols, 1, 4), std::clamp(layout_res.rows, 1, 4), 1};
+            for (int l = 0; l + 1 < layout_res.layers; ++l) {
+                const double upper_base_z = layout_res.z_centers[l + 1] - 0.5 * footprint[2];
+                const double pad_z = upper_base_z - 0.5 * pad_t;
+                append_thermal_pad("layer-pad-" + std::to_string(l + 1), layout_res.inter_layer_pad,
+                                   {pack_cx, pack_cy, pad_z}, {pack_lx, pack_ly, pad_t}, divs);
+            }
+        }
+        if (layout_res.kind == "grid" && layout_res.col_x.size() > 1 &&
+            (layout_res.inter_column_pad == "insulation" || layout_res.inter_column_pad == "conductor") &&
+            layout_res.xy_gap_m >= 1.5e-3) {
+            const double pad_tx = std::max(0.6e-3, std::min(layout_res.xy_gap_m * 0.65, layout_res.xy_gap_m - 1.0e-3));
+            const std::array<int, 3> divs = {1, std::clamp(layout_res.rows, 1, 4), 2};
+            for (int l = 0; l < layout_res.layers; ++l) {
+                for (std::size_t c = 0; c + 1 < layout_res.col_x.size(); ++c) {
+                    const double x_mid = 0.5 * (layout_res.col_x[c] + layout_res.col_x[c + 1]);
+                    append_thermal_pad("col-pad-L" + std::to_string(l + 1) + "-C" + std::to_string(c + 1),
+                                       layout_res.inter_column_pad, {x_mid, pack_cy, layout_res.z_centers[l]},
+                                       {pad_tx, pack_ly, footprint[2]}, divs);
+                }
+            }
         }
 
         // Optional trigger heater (added BEFORE enclosure so enclosure wraps both cells & heater)
