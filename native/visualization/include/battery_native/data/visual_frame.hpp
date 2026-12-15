@@ -92,15 +92,30 @@ void clip_gas_to_cases(GasVisualRegion&, const std::vector<VisualBox>&);
 enum class VisualMaterialKind { Unspecified, Insulation, ThermalConductor, Enclosure, Heater };
 struct CaseOpeningVisual {
     std::string id, case_id;
+    std::string role = "passive_vent"; // "passive_vent" | "pressure_relief" | "inlet" | "outlet"
+    double opening_pressure_pa = 121325.;
     int wall = -1, axis = 2, sign = 1;
     bool circle = true;
     Vec3 center;
     std::array<double, 2> size{};
 };
+struct EnclosureFlowVisual {
+    bool present = false;
+    bool is_liquid = false;
+    bool forced_active = false;
+    float effective_flow_l_min = 0.f;
+    float inlet_temperature_k = 298.15f;
+    bool has_flow_direction = false;
+    Vec3 inlet_centroid{0., 0., 0.};
+    Vec3 outlet_centroid{0., 0., 0.};
+    Vec3 flow_dir{1., 0., 0.};
+    std::array<float, 3> tint_rgb{0.16f, 0.72f, 0.88f};
+};
 struct VisualGeometry {
     // Per-solid mounting: 0 = plate/legacy, 1 = lateral sleeve, 2 = end disk.
     std::vector<int> heater_shapes;
     std::vector<CaseOpeningVisual> case_openings;
+    EnclosureFlowVisual enclosure_flow;
     std::vector<GasVisualRegion> gas;
     std::size_t unresolved_gas_regions = 0;
     // Presentation-only proxies. Never pass these to a solver/thermal mesher.

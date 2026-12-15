@@ -39,8 +39,8 @@ def build(scene, parameters, duration=30.):
         channel['opening_pressure_pa']*=parameters['strength_factor']
         channel['discharge_coefficient']=parameters['discharge_coefficient']
         law=channel['damage_opening']
-        law['pressure_damage_rate_per_s']*=parameters['rate_factor']
-        law['exponent']=parameters['exponent']
+        law['area_rate_per_s']*=parameters['rate_factor']
+        law['pressure_exponent']=parameters['exponent']
     times=[t for t in result['failure_sample_times_s'] if t<=duration]
     times += [float(t) for t in np.arange(0,min(5.,duration),.02)]+[duration]
     result['failure_sample_times_s']=sorted(set(times))

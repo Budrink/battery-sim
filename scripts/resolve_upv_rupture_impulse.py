@@ -90,8 +90,8 @@ def shell_trial(original, strength, rate, duration):
         if c.get('kind') != 'rupture':
             continue
         law = c['damage_opening']
-        if law['mode'] != 'deterministic_aperture':
-            raise ValueError('Impulse diagnosis requires deterministic apertures')
+        if law['mode'] != 'stochastic_plate':
+            raise ValueError('Impulse diagnosis requires stochastic plates')
         c['opening_pressure_pa'] *= strength
         law['area_rate_per_s'] *= rate
         changed += 1

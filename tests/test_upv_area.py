@@ -20,7 +20,7 @@ class AreaProtocol(unittest.TestCase):
                 expected=copy.deepcopy(before)
                 if before['kind']=='rupture':
                     expected['opening_pressure_pa']=p['pressure_pa']
-                    expected['damage_opening'].update(pixel_rate_per_s=p['rate_per_s'],fragment_mean_area_m2=p['fragment_area_m2'],seed=29)
+                    expected['damage_opening'].update(area_rate_per_s=p['rate_per_s'],front_fragment_fraction=p['front_fragment_fraction'],seed=29)
                 self.assertEqual(expected,after)
 
     def test_fragment_scale_not_mesh_dependent(self):
@@ -31,7 +31,7 @@ class AreaProtocol(unittest.TestCase):
 
     def test_reject_extra_or_bad_fit_parameters(self):
         scene,_=model.old.geometry.inputs('no-cooling')
-        for p in [dict(model.BASE,heat_capacity=1),dict(model.BASE,fragment_area_m2=0),dict(model.BASE,fragment_area_m2=float('nan'))]:
+        for p in [dict(model.BASE,heat_capacity=1),dict(model.BASE,front_fragment_fraction=0),dict(model.BASE,front_fragment_fraction=float('nan'))]:
             with self.assertRaises(ValueError):model.build(scene,p,17)
 
 if __name__=='__main__':unittest.main()

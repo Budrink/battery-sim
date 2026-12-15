@@ -24,8 +24,8 @@ class PermeabilityProtocol(unittest.TestCase):
                     expected=copy.deepcopy(a)
                     expected['opening_pressure_pa']*=parameters['strength_factor']
                     expected['discharge_coefficient']=parameters['discharge_coefficient']
-                    expected['damage_opening']['pressure_damage_rate_per_s']*=parameters['rate_factor']
-                    expected['damage_opening']['exponent']=parameters['exponent']
+                    expected['damage_opening']['area_rate_per_s']*=parameters['rate_factor']
+                    expected['damage_opening']['pressure_exponent']=parameters['exponent']
                     self.assertEqual(expected,b)
         self.assertEqual(scene,original)
 

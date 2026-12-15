@@ -2,21 +2,22 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "kokam-slpb533459h4",
-  "revision": "preset-v3",
+  "revision": "preset-v4-lco-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 5-knot reversible Peltier entropy, and 7-knot R(SOC) table; represented as rectangular pouch prism 5.15 x 33.3 x 58.8 mm contents inside 0.1 mm laminate casing per manufacturer 5.35 x 33.5 x 59 mm datasheet). 40 C 1-RC impedance (R0 = 27.05 mOhm, R1 = 21.73 mOhm, R_tot = 48.78 mOhm, alpha = 0.445472, tau = 300.0 s), OCV, dU_oc/dT(SOC), and volumetric heat capacity come from Oxford Battery Degradation Dataset 1 (verified on 3D CUDA across Cell1/Cell2/Cell6/Cell7/ExampleDC_C1 with 0.210 K mean RMSE, Cell1/Cell2 down to 0.15 K); Artemis protocol capacity aging passed independent validation. Laminate shell rupture and R1/R2 thermal-runaway kinetics are disclosed proxy priors.",
+    "notes": "Kokam SLPB533459H4 740 mAh pouch preset (candidate, preset-v4-lco-r1r2: 3D-CUDA-verified Oxford 40 C 1-RC impedance R0=27.05 mOhm, R1=21.73 mOhm, R_tot=48.78 mOhm, tau=300 s, 5-knot Peltier entropy, 7-knot R(SOC), 0.210 K 3D CUDA RMSE, validated Artemis aging; upgraded from generic FSRI proxy to scalable LCO-family R1/R2 thermal runaway law anchored to RWTH LCO n=108 + NREL Sanyo 18650-A calorimetry: T1~116 C, T2~195 C, Tmax~666 C, 0% SOC non-explosive). Laminate rupture and LCO-family transfer remain disclosed mixed transfer until cell-specific ARC waveforms are acquired.",
     "sources": [
       "examples/battery-models/kokam-slpb533459h4-electrical-v1.json#sha256=87fab0a3c27d8c7848c414f4a2c983afe71cf8f39b879ad9a3e98fd979998453",
       "examples/battery-models/kokam-slpb533459h4-shell-response-v1.json#sha256=695ab228d6d5f790e71ff7fee17ea89d51b74f93b6e0bcf481cb8c44adfe2c25",
       "examples/battery-models/kokam-slpb533459h4-aging-validated-v1.json#sha256=5fcd9ad752a2b1b15cbf41603868bb0415f4ab3d324d39236c9c528e0874e4d7",
       "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
       "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
-      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+      "data/calibration/wave2-nmc-lco-r1-r2-20261212-r1.json#sha256=c77d81c8530e31b083a567390b8b43ec5c410b86fdd5ea762bffb69754da1fc2",
+      "data/experiments/rwth-tr-database-2026/source-manifest.json#sha256=c7d26c77c0b370664892cff26ffe185774c00c553d3074b210baa7096a33612b"
     ]
   },
   "geometry": {
-    "kind": "prismatic",
+    "kind": "pouch",
     "dimensions_m": [
       0.00515,
       0.0333,
@@ -39,17 +40,17 @@
       "reactant_cp": 900.0,
       "activated_cp": 900.0,
       "residue_cp": 800.0,
-      "net_heat_j_per_kg": 1931999.9999999998,
-      "degradation_rate_per_s": 1e-06,
-      "degradation_reference_k": 400.0,
-      "degradation_activation_j_per_mol": 80000.0,
-      "reaction_rate_per_s": 0.00015594988490846484,
-      "reaction_reference_k": 450.0,
-      "reaction_activation_j_per_mol": 100000.0,
-      "precursor_yield": 0.42,
-      "gas_yield": 0.17325,
-      "gas_yield_max": 0.17325,
-      "gas_chemical_fraction": 0.5652173913043478,
+      "net_heat_j_per_kg": 771906.09,
+      "degradation_rate_per_s": 0.00021253838980533375,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 69711.95,
+      "reaction_rate_per_s": 0.004032091910409128,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 109571.86,
+      "precursor_yield": 0.70442,
+      "gas_yield": 0.165,
+      "gas_yield_max": 0.165,
+      "gas_chemical_fraction": 0.48,
       "residue_conductivity": [
         1.0,
         1.0,
@@ -66,7 +67,23 @@
         "relaxation_per_s": 10.0,
         "chemical_j_per_kg": 3500000.0
       },
-      "full_charge_energy_j": 10077.762938483591
+      "full_charge_energy_j": 10077.762938483591,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.00124,
+        "sei_exponent": 0.61,
+        "knee_cycles": 9500.0,
+        "knee_exponent": 3.5,
+        "activation_energy_j_per_mol": 29000.0,
+        "reference_temperature_k": 313.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.15,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 1.1,
+        "cold_plating_activation_j_per_mol": 34000.0,
+        "source": "validated: kokam-slpb533459h4-aging-validated-v1 (Oxford 40 C Artemis, blind Cell4/Cell8 RMSE 1.74-1.95%)"
+      },
+      "charge_degradation_per_nominal_charge": 0.0002
     },
     "electrical": {
       "resistance_ohm": 0.04877613,
@@ -130,7 +147,8 @@
       ],
       "initial_soc_fraction": 1.0,
       "nominal_capacity_coulomb": 2647.31,
-      "charge_acceptance_fraction": 0.0
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.18
     }
   },
   "shell": {
@@ -174,12 +192,15 @@
         "strength_temperature_scale_k": 1000.0,
         "discharge_coefficient": 0.7,
         "damage_opening": {
-          "mode": "deterministic_aperture",
+          "mode": "stochastic_plate",
           "area_rate_per_s": 5.0,
           "pressure_exponent": 1.0,
           "max_damage_step": 0.005,
           "fracture_energy_j_per_m2": 500.0,
-          "whole_plate": true
+          "whole_plate": true,
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
         },
         "area_m2": 0.00017149500000000002
       }

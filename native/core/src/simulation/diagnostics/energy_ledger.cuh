@@ -4,33 +4,35 @@
 ProcessDiagnostics CudaSolver::process_diagnostics() const {
     const auto& p = *impl_;
     ProcessDiagnostics out;
-    p.gas_a.download(out.gas);
-    p.channel_state.download(out.channels);
-    if (p.fracture_pixels) {
-        std::vector<ShellDamageState> pixels(p.fracture_pixels->n);
-        check(cudaMemcpy(pixels.data(),p.shell_damage->p+p.volumes.n,pixels.size()*sizeof(ShellDamageState),
-                         cudaMemcpyDeviceToHost),"pixel observations");
+    p.gas.compartments_a.download(out.gas);
+    p.gas.channel_state.download(out.channels);
+    if (p.mechanics.fracture_pixels) {
+        std::vector<ShellDamageState> pixels(p.mechanics.fracture_pixels->n);
+        check(cudaMemcpy(pixels.data(), p.mechanics.shell_damage->p + p.solid.volumes.n,
+                         pixels.size() * sizeof(ShellDamageState), cudaMemcpyDeviceToHost),
+              "pixel observations");
         out.fracture_pixels.reserve(pixels.size());
-        for (std::size_t i=0;i<pixels.size();++i) {
-            const auto& geometry=p.fracture_mesh.pixels[i];
-            out.fracture_pixels.push_back({geometry.object,geometry.local,pixels[i].bulk});
+        for (std::size_t i = 0; i < pixels.size(); ++i) {
+            const auto& geometry = p.mechanics.fracture_mesh.pixels[i];
+            out.fracture_pixels.push_back({geometry.object, geometry.local, pixels[i].bulk});
         }
     }
     for (std::size_t i = 0; i < out.channels.size(); ++i) {
         const auto& c = p.scenario.gas_channels[i];
-        if (!c.opening.deterministic_aperture)
+        if (!c.opening.stochastic_front)
             continue;
-        const auto& patch = p.shell_geometry[p.mesh.object_offsets[c.shell_object] + c.shell_thermal_volume];
+        const auto& patch =
+            p.mechanics.shell_geometry[p.mesh.object_offsets[c.shell_object] + c.shell_thermal_volume];
         auto& d = out.channels[i];
         if (patch.seam_fraction > 0)
             opened_strips(patch.rectangle, d.opening_fraction, d.aperture_strips_m.data());
         else
-            d.aperture_radius_m =
-                clipped_disk_radius(patch.rectangle.width, patch.rectangle.height, c.opening.valve_u_m,
-                                    c.opening.valve_v_m, d.opening_fraction);
+            d.aperture_radius_m = clipped_disk_radius(patch.rectangle.width, patch.rectangle.height,
+                                                      c.opening.valve_u_m, c.opening.valve_v_m,
+                                                      d.opening_fraction);
     }
     std::vector<ThermalState> field;
-    p.state_a.download(field);
+    p.solid.state_a.download(field);
     double initial_thermal = 0, current_thermal = 0, released = 0, boundary = 0, vent = 0, chemical = 0,
            initial_chemical = 0, initial_mass = 0, current_mass = 0, legacy_ejected = 0;
     double initial_oxidizer = 0, accounted_oxidizer = 0;
@@ -39,9 +41,9 @@ ProcessDiagnostics CudaSolver::process_diagnostics() const {
         const auto& c = p.scenario.cells[v.object];
         const auto& st = field[i];
         const double fraction = v.capacity_j_per_k / c.heat_capacity_j_per_k;
-        double initial_node_energy = thermal_energy(
-            c.heat_capacity_law, v.capacity_j_per_k, v.initial_temperature_k,
-            p.reference_shell_damage[i]);
+        double initial_node_energy = thermal_energy(c.heat_capacity_law, v.capacity_j_per_k,
+                                                    v.initial_temperature_k,
+                                                    p.mechanics.reference_shell_damage[i]);
         if (c.conversion.enabled)
             initial_node_energy +=
                 c.conversion.mass_kg * fraction *
@@ -59,15 +61,17 @@ ProcessDiagnostics CudaSolver::process_diagnostics() const {
         out.electrical_chemical_input_j += st.electrical_chemical_input_j;
         chemical += st.chemical_energy_remaining_j + st.sterilized_chemical_j;
         legacy_ejected += st.ejected_chemical_energy_j;
-        initial_chemical +=
-            fraction * (c.conversion.enabled ? c.conversion.mass_kg * c.conversion.net_heat_j_per_kg
-                                             : c.runaway_energy_j);
+        initial_chemical += fraction * (c.conversion.enabled ? c.conversion.mass_kg * c.conversion.net_heat_j_per_kg
+                                                             : c.runaway_energy_j);
         if (c.conversion.enabled)
             initial_chemical += fraction * c.conversion.mass_kg * c.conversion.initial_charged_fraction *
                                 charge_energy_per_kg(c.conversion);
         if (c.conversion.enabled)
             initial_chemical += fraction * c.conversion.volatile_phase.initial_mass_kg *
                                 c.conversion.volatile_phase.chemical_j_per_kg;
+        if (c.conversion.enabled && c.conversion.residue_oxidation.rate_per_s > 0.)
+            initial_chemical += fraction * c.conversion.mass_kg *
+                                c.conversion.residue_oxidation.heat_j_per_kg;
         if (c.conversion.enabled) {
             initial_mass += (c.conversion.mass_kg + c.conversion.volatile_phase.initial_mass_kg) * fraction;
             current_mass += st.reactant_kg + st.activated_kg + st.residue_kg + st.liquid_kg;
@@ -109,8 +113,8 @@ ProcessDiagnostics CudaSolver::process_diagnostics() const {
     out.oxidizer_residual_kg = accounted_oxidizer + out.escaped_oxidizer_kg - initial_oxidizer;
     for (const auto& channel : out.channels)
         out.fracture_work_j += channel.fracture_work_j;
-    if (p.cuda_gas && p.scenario.gas_model.directional_inertia)
-        for (const auto& m : p.cuda_gas->directional_memory())
+    if (p.gas.cuda_gas && p.scenario.gas_model.directional_inertia)
+        for (const auto& m : p.gas.cuda_gas->directional_memory())
             out.gas_kinetic_j += m.kinetic_j;
     out.thermal_residual_j = current_thermal + out.gas_kinetic_j + out.fracture_work_j - initial_thermal -
                              (released + out.joule_energy_j + out.reversible_energy_j - boundary - vent -

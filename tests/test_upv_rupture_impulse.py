@@ -11,7 +11,7 @@ import numpy as np
 class RuptureImpulse(unittest.TestCase):
     def test_only_strength_and_area_rate_change_uniformly(self):
         rupture = dict(kind='rupture', opening_pressure_pa=3e6,
-            damage_opening=dict(mode='deterministic_aperture', area_rate_per_s=1.,
+            damage_opening=dict(mode='stochastic_plate', area_rate_per_s=1.,
                                 seam_strength_factor=.2, fracture_energy_j_per_m2=2000.))
         s = dict(simulation=dict(duration_s=1000.,minimum_dt_s=.02),
             cells=['fixed chemistry'],shells=['fixed thermal damage'],interfaces=['fixed'],

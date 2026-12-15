@@ -47,7 +47,7 @@ def frozen_signature(scene):
     for channel in s['gas_network']['channels']:
         if channel['kind'] == 'rupture':
             channel['opening_pressure_pa'] = 0.
-            channel['damage_opening']['pressure_damage_rate_per_s'] = 0.
+            channel['damage_opening']['area_rate_per_s'] = 0.
     return geometry.digest(s)
 
 
@@ -58,7 +58,7 @@ def seed(scene):
     if len(rates) != 1:
         raise ValueError('Expected one existing external-gas rate')
     return dict(shell_strength_pa=shell['opening_pressure_pa'],
-                shell_rate_per_s=shell['damage_opening']['pressure_damage_rate_per_s'],
+                shell_rate_per_s=shell['damage_opening']['area_rate_per_s'],
                 solid_rate_per_s=core['reaction_rate_per_s'], gas_rate_per_s=rates.pop())
 
 
@@ -77,7 +77,7 @@ def bake(scene, parameters):
     for channel in s['gas_network']['channels']:
         if channel['kind'] == 'rupture':
             channel['opening_pressure_pa'] = parameters['shell_strength_pa']
-            channel['damage_opening']['pressure_damage_rate_per_s'] = parameters['shell_rate_per_s']
+            channel['damage_opening']['area_rate_per_s'] = parameters['shell_rate_per_s']
     if frozen_signature(s) != frozen_signature(scene) or geometry.thermal_signature(s) != geometry.thermal_signature(scene):
         raise ValueError('A fixed property, energy reserve, geometry or thermal law changed')
     return s

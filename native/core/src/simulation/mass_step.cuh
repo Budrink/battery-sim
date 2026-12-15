@@ -21,9 +21,9 @@ double CudaSolver::Impl::prepare_split_step(double time, double cap, double safe
 
         // 3. Mass/enthalpy/oxygen transport and gas chemistry. These backends
         // share the transaction, not partially updated neighbour states.
-        if (cuda_gas)
+        if (gas.cuda_gas)
             return prepare_cuda_mass_candidate(time, runtime);
-        if (cpu_gas)
+        if (gas.cpu_gas)
             return prepare_cpu_mass_candidate(time, runtime);
 
         // The explicit reference backend may reject its proposed interval.

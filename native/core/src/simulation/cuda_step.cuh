@@ -3,236 +3,244 @@
 // and final validation synchronize on the host; retries discard all proposals.
 void CudaSolver::Impl::select_solid_step(double time, double cap, double safety,
                                          const RuntimeParameters& runtime) {
-    set_step_controls<<<1, 1>>>(dt.p, hard_dt.p, device_cap(cap));
+    set_step_controls<<<1, 1>>>(step.dt.p, step.hard_dt.p, device_cap(cap));
     // Current/composition use one committed snapshot. The warm start and all
     // electrical diagnostics remain disposable until the same thermal commit.
     const double horizon = std::max(cap, runtime.max_dt_s);
     solve_electrical(time, horizon, runtime.modules);
-    if (cached_interface_scale != runtime.interface_conductance_scale ||
-        cached_ambient_scale != runtime.ambient_conductance_scale || cached_safety != safety) {
-        cfl.upload({1e300});
-        external_cfl.upload({1e300});
-        if (has_spatial)
-            cfl_kernel<<<blocks(volumes.n), 128>>>(volumes.n, volumes.p, links.p, offsets.p, adjacency.p,
-                                                   materials.p, runtime, safety, cfl.p,
-                                                   volume_patches->view(), gas_patches.p, external_cfl.p);
-        if (has_isothermal)
-            isothermal_cfl_kernel<<<scenario.cells.size(), 128>>>(volumes.p, links.p, object_offsets.p,
-                                                                  offsets.p, adjacency.p, materials.p,
-                                                                  runtime, safety, cfl.p);
-        cached_interface_scale = runtime.interface_conductance_scale;
-        cached_ambient_scale = runtime.ambient_conductance_scale;
-        cached_safety = safety;
-        curved_heat_transport = std::any_of(scenario.cells.begin(), scenario.cells.end(),
+    if (step.cached_interface_scale != runtime.interface_conductance_scale ||
+        step.cached_ambient_scale != runtime.ambient_conductance_scale || step.cached_safety != safety) {
+        step.cfl.upload({1e300});
+        solid.external_cfl.upload({1e300});
+        if (solid.has_spatial)
+            cfl_kernel<<<blocks(solid.volumes.n), 128>>>(
+                solid.volumes.n, solid.volumes.p, solid.links.p, solid.offsets.p, solid.adjacency.p,
+                solid.materials.p, runtime, safety, step.cfl.p, gas.volume_patches->view(), gas.patches.p,
+                solid.external_cfl.p);
+        if (solid.has_isothermal)
+            isothermal_cfl_kernel<<<scenario.cells.size(), 128>>>(
+                solid.volumes.p, solid.links.p, solid.object_offsets.p, solid.offsets.p, solid.adjacency.p,
+                solid.materials.p, runtime, safety, step.cfl.p);
+        step.cached_interface_scale = runtime.interface_conductance_scale;
+        step.cached_ambient_scale = runtime.ambient_conductance_scale;
+        step.cached_safety = safety;
+        solid.curved_heat_transport = std::any_of(
+            scenario.cells.begin(), scenario.cells.end(),
             [](const auto& cell) { return bool(cell.control_volumes); });
-        check(cudaMemcpy(&thermal_step_limit, cfl.p, sizeof(double), cudaMemcpyDeviceToHost),
+        check(cudaMemcpy(&solid.thermal_step_limit, step.cfl.p, sizeof(double), cudaMemcpyDeviceToHost),
               "local thermal accuracy interval");
-        if (gas_a.n > 0 && scenario.gas_model.coupled_transport_interval_s > 0.) {
+        if (gas.compartments_a.n > 0 && scenario.gas_model.coupled_transport_interval_s > 0.) {
             double ext = 1e300;
-            check(cudaMemcpy(&ext, external_cfl.p, sizeof(double), cudaMemcpyDeviceToHost),
+            check(cudaMemcpy(&ext, solid.external_cfl.p, sizeof(double), cudaMemcpyDeviceToHost),
                   "external thermal accuracy interval");
             const double coupled_cap = std::min(ext, scenario.gas_model.coupled_transport_interval_s);
-            if (coupled_cap > thermal_step_limit)
-                external_cfl.upload({coupled_cap});
+            if (coupled_cap > solid.thermal_step_limit)
+                solid.external_cfl.upload({coupled_cap});
         }
     }
     // Coupled gas subcycling up to coupled_transport_interval_s (exact solid
     // substeps inside heat_sweep_kernel, preserving the gas coupling window).
     const bool coupled_heat_subcycle =
-        gas_a.n > 0 && thermal_mc && scenario.gas_model.coupled_transport_interval_s > thermal_step_limit * (1. + 1e-12);
-    const bool independent_heat_clock = gas_a.n == 0 || coupled_heat_subcycle;
-    local_heat_transport = thermal_mc ||
-        (independent_heat_clock && curved_heat_transport && cap > thermal_step_limit * (1. + 1e-12));
-    if (local_heat_transport) initialize_heat_colors();
-    if(shared_short_ids->n)
-        shared_short_reserve_kernel<<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-            state_a.p,shared_short_reserve->p,materials.p,horizon,runtime,device_time(time));
-    stability_kernel<<<blocks(volumes.n), 128>>>(volumes.n, state_a.p, volumes.p, materials.p, runtime,
-                                                 local_heat_transport && independent_heat_clock ? external_cfl.p : cfl.p,
-                                                 dt.p, device_time(time), safety, volume_patches->view(), gas_patches.p,
-                                                 gas_conductance.p, electrical_power.p, electrical_a.p, horizon, hard_dt.p,
-                                                 shared_short_reserve->p);
+        gas.compartments_a.n > 0 && solid.thermal_mc &&
+        scenario.gas_model.coupled_transport_interval_s > solid.thermal_step_limit * (1. + 1e-12);
+    const bool independent_heat_clock = gas.compartments_a.n == 0 || coupled_heat_subcycle;
+    solid.local_heat_transport =
+        solid.thermal_mc ||
+        (independent_heat_clock && solid.curved_heat_transport && cap > solid.thermal_step_limit * (1. + 1e-12));
+    if (solid.local_heat_transport)
+        initialize_heat_colors();
+    if (solid.shared_short_ids->n)
+        shared_short_reserve_kernel<<<solid.shared_short_ids->n, 128>>>(
+            solid.shared_short_ids->p, solid.object_offsets.p, solid.state_a.p,
+            solid.shared_short_reserve->p, solid.materials.p, horizon, runtime, device_time(time));
+    stability_kernel<<<blocks(solid.volumes.n), 128>>>(
+        solid.volumes.n, solid.state_a.p, solid.volumes.p, solid.materials.p, runtime,
+        solid.local_heat_transport && independent_heat_clock ? solid.external_cfl.p : step.cfl.p, step.dt.p,
+        device_time(time), safety, gas.volume_patches->view(), gas.patches.p, gas.conductance.p,
+        electrical.power.p, electrical.state_a.p, horizon, step.hard_dt.p, solid.shared_short_reserve->p);
 }
+
 void CudaSolver::Impl::apply_step_floor(double cap) {
     const double floor = scenario.settings.minimum_dt_s;
-    select_step_controls<<<1, 1>>>(dt.p, hard_dt.p, cap, floor,
-        fracture_active ? fracture_active->p : nullptr, step_selection.p);
-    check(cudaMemcpy(&selected_step, step_selection.p, sizeof(selected_step), cudaMemcpyDeviceToHost),
+    select_step_controls<<<1, 1>>>(step.dt.p, step.hard_dt.p, cap, floor,
+                                   mechanics.fracture_active ? mechanics.fracture_active->p : nullptr,
+                                   step.selection.p);
+    check(cudaMemcpy(&step.selected, step.selection.p, sizeof(step.selected), cudaMemcpyDeviceToHost),
           "step selection completion");
-    if (!(selected_step.duration > 0.))
+    if (!(step.selected.duration > 0.))
         throw std::runtime_error(
             "Explicit conduction requires dt below minimum_dt_s; refusing unsafe floor or microsteps");
-    profiling.coarse_floor_activations += selected_step.floor_activated;
+    step.profiling.coarse_floor_activations += step.selected.floor_activated;
 }
+
 void CudaSolver::Impl::propose_gas_transport(double time) {
-    if (channels.n)
-        gas_channel_kernel<<<work_blocks(channels.n), work_threads>>>(
-            channels.n, channels.p, channel_state.p, channel_next.p, gas_a.p, macro_cells.p,
-            scenario.gas_model, device_time(time), gas_config.p, gas_channels_rows->view(), channel_mass_cap.p, state_a.p,
-            volumes.p, materials.p, mechanical_pressure());
-    if (gas_patches.n)
-        gas_contact_kernel<<<work_blocks(gas_patches.n), work_threads>>>(
-            gas_patches.n, gas_patches.p, gas_a.p, state_a.p, gas_flux.p, gas_conductance.p,
-            scenario.gas_model.coupled_gas_films);
-    if (aperture_patch_ids->n)
-        aperture_flux_kernel<<<work_blocks(aperture_patch_ids->n), work_threads>>>(
-            aperture_patch_ids->n, aperture_patch_ids->p, gas_patches.p, channels.p, channel_next.p,
-            shell_damage->p, gas_a.p, state_a.p, scenario.gas_model, gas_flux.p, gas_conductance.p);
+    if (gas.channels.n)
+        gas_channel_kernel<<<work_blocks(gas.channels.n), step.work_threads>>>(
+            gas.channels.n, gas.channels.p, gas.channel_state.p, gas.channel_next.p, gas.compartments_a.p,
+            solid.macro_cells.p, scenario.gas_model, device_time(time), gas.config.p,
+            gas.channels_rows->view(), gas.channel_mass_cap.p, solid.state_a.p, solid.volumes.p,
+            solid.materials.p, mechanical_pressure());
+    if (gas.patches.n)
+        gas_contact_kernel<<<work_blocks(gas.patches.n), step.work_threads>>>(
+            gas.patches.n, gas.patches.p, gas.compartments_a.p, solid.state_a.p, gas.flux.p,
+            gas.conductance.p, scenario.gas_model.coupled_gas_films);
+    if (gas.aperture_patch_ids->n)
+        aperture_flux_kernel<<<work_blocks(gas.aperture_patch_ids->n), step.work_threads>>>(
+            gas.aperture_patch_ids->n, gas.aperture_patch_ids->p, gas.patches.p, gas.channels.p,
+            gas.channel_next.p, mechanics.shell_damage->p, gas.compartments_a.p, solid.state_a.p,
+            scenario.gas_model, gas.flux.p, gas.conductance.p);
 }
+
 void CudaSolver::Impl::select_gas_step(double time, double safety, const RuntimeParameters& runtime) {
-    if (prefix_solid && !prefix_applied)
-        leading_shell_limit_kernel<<<blocks(volumes.n), 128>>>(
-            volumes.n, shell_patches->p, channels.p, shell_damage->p, gas_a.p, gas_config.p,
-            gas_channels_rows->view(), scenario.gas_model, state_a.p, volumes.p, materials.p,
-            runtime.damage_rate_scale, dt.p, object_offsets.p, mechanical_pressure());
-    if (shell_patches)
-        shell_damage_proposal_kernel<<<blocks(volumes.n), 128>>>(
-            volumes.n, shell_patches->p, channels.p, state_a.p, shell_damage->p, gas_a.p, shell_rates->p,
-            runtime.damage_rate_scale, dt.p, mechanical_pressure());
-    if (shell_patches)
-        shell_feedback_limit_kernel<<<blocks(channels.n), 128>>>(
-            channels.n, channels.p, object_offsets.p, shell_patches->p, shell_damage->p, shell_rates->p,
-            gas_a.p, gas_config.p, gas_channels_rows->view(), scenario.gas_model, state_a.p, volumes.p,
-            materials.p, dt.p);
-    if (shell_work_power)
-        shell_work_power_kernel<<<work_blocks(gas_a.n), work_threads>>>(
-            gas_a.n, gas_channels_rows->view(), channels.p, object_offsets.p, shell_patches->p,
-            shell_damage->p, shell_rates->p, shell_work_power->p);
-    if (gas_a.n)
-        gas_limit_kernel<<<blocks(gas_a.n), 128>>>(
-            gas_a.n, gas_a.p, gas_channels_rows->view(), channels.p, channel_next.p, gas_patches_rows->view(),
-            gas_conductance.p, gas_flux.p, gas_sources_rows->view(), volumes.p, materials.p, state_a.p,
-            scenario.gas_model, dt.p, runtime, safety, gas_config.p, channel_mass_cap.p,
-            shell_work_power ? shell_work_power->p : nullptr, false, device_time(time), runtime.max_dt_s);
+    if (gas.compartments_a.n)
+        gas_limit_kernel<<<blocks(gas.compartments_a.n), 128>>>(
+            gas.compartments_a.n, gas.compartments_a.p, gas.channels_rows->view(), gas.channels.p,
+            gas.channel_next.p, gas.patches_rows->view(), gas.conductance.p, gas.flux.p,
+            gas.sources_rows->view(), solid.volumes.p, solid.materials.p, solid.state_a.p,
+            scenario.gas_model, step.dt.p, runtime, safety, gas.config.p, gas.channel_mass_cap.p, nullptr,
+            false, device_time(time), runtime.max_dt_s);
 }
+
 void CudaSolver::Impl::propose_local_chemistry(double time, const RuntimeParameters& runtime) {
-    if (circuit_branches && has_rc_drive && runtime.modules.rc_relaxation)
-        circuit_step_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, circuit_branches->p,
-                                      int(circuit_branches->n), circuit_r->p, circuit_emf->p,
-                                      circuit_matrix->p, circuit_rhs->p, circuit_i->p, circuit_v->p,
-                                      circuit_voltage->p, materials.p, electrical_a.p, electrical_b.p,
-                                      macro_cells.p, dt.p, runtime.modules);
-    if (electrical_objects.n)
-        electrical_interval_kernel<<<blocks(electrical_objects.n), 128>>>(
-            electrical_objects.n, electrical_objects.p, electrical_a.p, electrical_b.p, materials.p, dt.p,
-            device_time(time), runtime.modules);
-    if (conversion_ids->n)
-    {
-        if(shared_short_ids->n)
-            shared_short_kernel<true><<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime,device_time(time),electrical_b.p);
-        source_kernel<true><<<work_blocks(conversion_ids->n), work_threads>>>(
-            conversion_ids->n, conversion_ids->p, volumes.p, materials.p, state_a.p, local_state.p,
-            local_heat.p, source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p,
-            electrical_b.p, electrical_a.p);
-        if(shared_short_ids->n)
-            shared_short_kernel<false><<<shared_short_ids->n,128>>>(shared_short_ids->p,object_offsets.p,
-                volumes.p,materials.p,state_a.p,local_state.p,local_heat.p,dt.p,runtime,device_time(time),electrical_b.p);
+    if (electrical.circuit_branches && electrical.has_rc_drive && runtime.modules.rc_relaxation)
+        circuit_step_kernel<<<1, 1>>>(scenario.electrical_circuit.nodes, electrical.circuit_branches->p,
+                                      int(electrical.circuit_branches->n), electrical.circuit_r->p,
+                                      electrical.circuit_emf->p, electrical.circuit_matrix->p,
+                                      electrical.circuit_rhs->p, electrical.circuit_i->p,
+                                      electrical.circuit_v->p, electrical.circuit_voltage->p,
+                                      solid.materials.p, electrical.state_a.p, electrical.state_b.p,
+                                      solid.macro_cells.p, step.dt.p, runtime.modules);
+    if (electrical.objects.n)
+        electrical_interval_kernel<<<blocks(electrical.objects.n), 128>>>(
+            electrical.objects.n, electrical.objects.p, electrical.state_a.p, electrical.state_b.p,
+            solid.materials.p, step.dt.p, device_time(time), runtime.modules);
+    if (solid.conversion_ids->n) {
+        if (solid.shared_short_ids->n)
+            shared_short_kernel<true><<<solid.shared_short_ids->n, 128>>>(
+                solid.shared_short_ids->p, solid.object_offsets.p, solid.volumes.p, solid.materials.p,
+                solid.state_a.p, solid.local_state.p, solid.local_heat.p, step.dt.p, runtime,
+                device_time(time), electrical.state_b.p);
+        source_kernel<true><<<work_blocks(solid.conversion_ids->n), step.work_threads>>>(
+            solid.conversion_ids->n, solid.conversion_ids->p, solid.volumes.p, solid.materials.p,
+            solid.state_a.p, solid.local_state.p, solid.local_heat.p, solid.source_transfer.p, runtime,
+            device_time(time), step.dt.p, electrical.power.p, electrical.state_b.p, electrical.state_a.p);
+        if (solid.shared_short_ids->n)
+            shared_short_kernel<false><<<solid.shared_short_ids->n, 128>>>(
+                solid.shared_short_ids->p, solid.object_offsets.p, solid.volumes.p, solid.materials.p,
+                solid.state_a.p, solid.local_state.p, solid.local_heat.p, step.dt.p, runtime,
+                device_time(time), electrical.state_b.p);
     }
-    if (legacy_ids->n)
-        source_kernel<false><<<work_blocks(legacy_ids->n), work_threads>>>(
-            legacy_ids->n, legacy_ids->p, volumes.p, materials.p, state_a.p, local_state.p, local_heat.p,
-            source_transfer.p, runtime, device_time(time), dt.p, electrical_power.p,
-            electrical_b.p, electrical_a.p);
+    if (solid.legacy_ids->n)
+        source_kernel<false><<<work_blocks(solid.legacy_ids->n), step.work_threads>>>(
+            solid.legacy_ids->n, solid.legacy_ids->p, solid.volumes.p, solid.materials.p, solid.state_a.p,
+            solid.local_state.p, solid.local_heat.p, solid.source_transfer.p, runtime, device_time(time),
+            step.dt.p, electrical.power.p, electrical.state_b.p, electrical.state_a.p);
 }
+
 void CudaSolver::Impl::propose_processes(double time, const RuntimeParameters& runtime) {
     propose_edges(runtime, time);
     propose_local_chemistry(time, runtime);
-    if (channels.n)
-        gas_transfer_kernel<<<work_blocks(channels.n), work_threads>>>(
-            channels.n, channels.p, channel_next.p, channel_state.p, channel_next.p, gas_a.p,
-            scenario.gas_model, dt.p, channel_mass_cap.p, channel_transfer.p);
-    if (aperture_patch_ids->n) {
+    if (gas.channels.n)
+        gas_transfer_kernel<<<work_blocks(gas.channels.n), step.work_threads>>>(
+            gas.channels.n, gas.channels.p, gas.channel_next.p, gas.channel_state.p, gas.channel_next.p,
+            gas.compartments_a.p, scenario.gas_model, step.dt.p, gas.channel_mass_cap.p,
+            gas.channel_transfer.p);
+    if (gas.aperture_patch_ids->n) {
         // Re-evaluate with ACCEPTED, mass-capped flow, not the larger proposal.
         // The conductance can only decrease; previously selected bounds hold.
-        aperture_flux_kernel<<<work_blocks(aperture_patch_ids->n), work_threads>>>(
-            aperture_patch_ids->n, aperture_patch_ids->p, gas_patches.p, channels.p, channel_next.p,
-            shell_damage->p, gas_a.p, state_a.p, scenario.gas_model, gas_flux.p, gas_conductance.p);
-        aperture_account_kernel<<<work_blocks(channels.n), work_threads>>>(
-            channels.n, aperture_channel_rows->view(), gas_flux.p, channel_state.p, channel_next.p, dt.p);
+        aperture_flux_kernel<<<work_blocks(gas.aperture_patch_ids->n), step.work_threads>>>(
+            gas.aperture_patch_ids->n, gas.aperture_patch_ids->p, gas.patches.p, gas.channels.p,
+            gas.channel_next.p, mechanics.shell_damage->p, gas.compartments_a.p, solid.state_a.p,
+            scenario.gas_model, gas.flux.p, gas.conductance.p);
+        aperture_account_kernel<<<work_blocks(gas.channels.n), step.work_threads>>>(
+            gas.channels.n, gas.aperture_channel_rows->view(), gas.flux.p, gas.channel_state.p,
+            gas.channel_next.p, step.dt.p);
     }
-    if (gas_a.n)
-        gas_reaction_kernel<<<work_blocks(gas_a.n), work_threads>>>(
-            gas_a.n, gas_a.p, gas_config.p, gas_channels_rows->view(), channels.p, channel_transfer.p,
-            gas_sources_rows->view(), source_transfer.p, dt.p, gas_reaction.p, false,
-            runtime.modules.gas_combustion);
+    if (gas.compartments_a.n)
+        gas_reaction_kernel<<<work_blocks(gas.compartments_a.n), step.work_threads>>>(
+            gas.compartments_a.n, gas.compartments_a.p, gas.config.p, gas.channels_rows->view(),
+            gas.channels.p, gas.channel_transfer.p, gas.sources_rows->view(), solid.source_transfer.p,
+            step.dt.p, gas.reaction.p, false, runtime.modules.gas_combustion);
 }
+
 void CudaSolver::Impl::gather_solid_candidate(double time, const RuntimeParameters& runtime) {
-    if (has_spatial)
-        volume_kernel<<<work_blocks(volumes.n), work_threads>>>(
-            volumes.n, volumes.p, materials.p, links.p, offsets.p, adjacency.p, flux.p, state_a.p, state_b.p,
-            runtime, device_time(time), dt.p, volume_patches->view(), gas_flux.p, local_state.p, local_heat.p);
-    if (has_isothermal)
+    if (solid.has_spatial)
+        volume_kernel<<<work_blocks(solid.volumes.n), step.work_threads>>>(
+            solid.volumes.n, solid.volumes.p, solid.materials.p, solid.links.p, solid.offsets.p,
+            solid.adjacency.p, solid.flux.p, solid.state_a.p, solid.state_b.p, runtime, device_time(time),
+            step.dt.p, gas.volume_patches->view(), gas.flux.p, solid.local_state.p, solid.local_heat.p);
+    if (solid.has_isothermal)
         isothermal_volume_kernel<<<scenario.cells.size(), 128>>>(
-            volumes.p, materials.p, links.p, object_offsets.p, offsets.p, adjacency.p, flux.p, state_a.p,
-            state_b.p, runtime, device_time(time), dt.p, local_state.p, local_heat.p);
-    if (local_heat_transport)
+            solid.volumes.p, solid.materials.p, solid.links.p, solid.object_offsets.p, solid.offsets.p,
+            solid.adjacency.p, solid.flux.p, solid.state_a.p, solid.state_b.p, runtime, device_time(time),
+            step.dt.p, solid.local_state.p, solid.local_heat.p);
+    if (solid.local_heat_transport)
         apply_local_heat(time, runtime);
 }
+
 void CudaSolver::Impl::gather_candidate(double time, const RuntimeParameters& runtime) {
     gather_solid_candidate(time, runtime);
-    if (gas_a.n)
-        gas_advance_kernel<<<work_blocks(gas_a.n), work_threads>>>(
-            gas_a.n, gas_a.p, gas_b.p, gas_config.p, gas_channels_rows->view(), channels.p,
-            channel_transfer.p, gas_patches_rows->view(), gas_flux.p, gas_sources_rows->view(),
-            source_transfer.p, gas_reaction.p, scenario.gas_model, dt.p);
+    if (gas.compartments_a.n)
+        gas_advance_kernel<<<work_blocks(gas.compartments_a.n), step.work_threads>>>(
+            gas.compartments_a.n, gas.compartments_a.p, gas.compartments_b.p, gas.config.p,
+            gas.channels_rows->view(), gas.channels.p, gas.channel_transfer.p, gas.patches_rows->view(),
+            gas.flux.p, gas.sources_rows->view(), solid.source_transfer.p, gas.reaction.p,
+            scenario.gas_model, step.dt.p);
 }
+
 double CudaSolver::Impl::close_and_validate_candidate(double time, const RuntimeParameters& runtime) {
-    if (fracture_pixels)
-        check(cudaMemcpyAsync(shell_next->p+volumes.n, shell_damage->p+volumes.n,
-                              fracture_pixels->n*sizeof(ShellDamageState), cudaMemcpyDeviceToDevice),
-              "candidate fracture pixels");
-    if (channels.n)
-        shell_damage_apply_kernel<<<work_blocks(volumes.n), work_threads>>>(
-            volumes.n, volumes.p, materials.p, state_a.p, state_b.p, shell_channels_rows->view(), channels.p,
-            channel_next.p, shell_patches ? shell_patches->p : nullptr,
-            shell_patches ? shell_damage->p : nullptr, shell_patches ? shell_next->p : nullptr,
-            shell_patches ? shell_rates->p : nullptr, dt.p, runtime.runaway_power_scale);
-    if (shell_work_power)
-        shell_work_apply_kernel<<<work_blocks(gas_a.n), work_threads>>>(
-            gas_a.n, gas_channels_rows->view(), channels.p, object_offsets.p, shell_patches->p,
-            shell_damage->p, shell_next->p, volumes.p, materials.p, state_a.p, state_b.p, gas_b.p,
-            scenario.gas_model, channel_next.p, runtime.runaway_power_scale);
-    if (shell_event_pressure_snapshot) {
-        check(cudaMemcpyAsync(shell_event_pressure_snapshot->p, gas_b.p, gas_b.n * sizeof(GasState),
+    if (mechanics.fracture_pixels)
+        check(cudaMemcpyAsync(mechanics.shell_next->p + solid.volumes.n,
+                              mechanics.shell_damage->p + solid.volumes.n,
+                              mechanics.fracture_pixels->n * sizeof(ShellDamageState),
                               cudaMemcpyDeviceToDevice),
-              "fracture event snapshot");
-        shell_event_kernel<<<work_blocks(gas_a.n), work_threads>>>(
-            gas_a.n, gas_channels_rows->view(), channels.p, object_offsets.p, shell_patches->p, shell_next->p,
-            volumes.p, materials.p, state_b.p, shell_event_pressure_snapshot->p, gas_b.p, scenario.gas_model,
-            channel_next.p, runtime.runaway_power_scale, mechanical_pressure());
-    }
-    if (shell_patches)
-        shell_aperture_kernel<<<work_blocks(channels.n), work_threads>>>(
-            channels.n, channels.p, object_offsets.p, shell_patches->p, shell_next->p, channel_next.p, device_time(time),
-            dt.p);
+              "candidate fracture pixels");
+    if (gas.channels.n)
+        shell_damage_apply_kernel<<<work_blocks(solid.volumes.n), step.work_threads>>>(
+            solid.volumes.n, solid.volumes.p, solid.materials.p, solid.state_a.p, solid.state_b.p,
+            mechanics.shell_channels_rows->view(), gas.channels.p, gas.channel_next.p,
+            mechanics.shell_patches ? mechanics.shell_patches->p : nullptr,
+            mechanics.shell_patches ? mechanics.shell_damage->p : nullptr,
+            mechanics.shell_patches ? mechanics.shell_next->p : nullptr,
+            mechanics.shell_patches ? mechanics.shell_rates->p : nullptr, step.dt.p,
+            runtime.runaway_power_scale);
+    if (mechanics.shell_patches)
+        shell_aperture_kernel<<<work_blocks(gas.channels.n), step.work_threads>>>(
+            gas.channels.n, gas.channels.p, solid.object_offsets.p, mechanics.shell_patches->p,
+            mechanics.shell_next->p, gas.channel_next.p, device_time(time), step.dt.p);
     if (scenario.gas_model.split_transport)
-        equilibrate(state_b.p, gas_b.p, runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
-    check(cudaMemsetAsync(result.p, 0, sizeof(StepResult)), "CUDA candidate status reset");
-    if (electrical_objects.n)
-        electrical_validate_kernel<<<blocks(electrical_objects.n), 128>>>(
-            electrical_objects.n, electrical_objects.p, electrical_b.p, materials.p, dt.p, device_time(time),
-            result.p, runtime.modules);
-    if (channels.n)
-        shell_validate_kernel<<<work_blocks(std::max(shell_patches ? shell_next->n : 0, channels.n)),
-                                work_threads>>>(shell_patches ? shell_next->n : 0,
-                                                shell_patches ? shell_next->p : nullptr, channels.n,
-                                                channel_next.p, result.p);
-    validate_candidate_kernel<<<work_blocks(std::max({volumes.n, gas_a.n, links.n})), work_threads>>>(
-        volumes.n, state_b.p, gas_a.n, gas_b.p, links.n, edge_next.p, dt.p, result.p);
-    if (cuda_gas)
-        collect_gas_status<<<1, 1>>>(cuda_gas->device_error(), result.p);
+        equilibrate(solid.state_b.p, gas.compartments_b.p,
+                    runtime.modules.solid_runaway ? runtime.runaway_power_scale : 0.);
+    check(cudaMemsetAsync(step.result.p, 0, sizeof(StepResult)), "CUDA candidate status reset");
+    if (electrical.objects.n)
+        electrical_validate_kernel<<<blocks(electrical.objects.n), 128>>>(
+            electrical.objects.n, electrical.objects.p, electrical.state_b.p, solid.materials.p, step.dt.p,
+            device_time(time), step.result.p, runtime.modules);
+    if (gas.channels.n)
+        shell_validate_kernel<<<
+            work_blocks(std::max(mechanics.shell_patches ? mechanics.shell_next->n : 0, gas.channels.n)),
+            step.work_threads>>>(mechanics.shell_patches ? mechanics.shell_next->n : 0,
+                                 mechanics.shell_patches ? mechanics.shell_next->p : nullptr, gas.channels.n,
+                                 gas.channel_next.p, step.result.p);
+    validate_candidate_kernel<<<work_blocks(std::max({solid.volumes.n, gas.compartments_a.n, solid.links.n})),
+                                step.work_threads>>>(
+        solid.volumes.n, solid.state_b.p, gas.compartments_a.n, gas.compartments_b.p, solid.links.n,
+        solid.edge_next.p, step.dt.p, step.result.p);
+    if (gas.cuda_gas)
+        collect_gas_status<<<1, 1>>>(gas.cuda_gas->device_error(), step.result.p);
     check(cudaGetLastError(), "CUDA candidate launch");
-    if (capturing_batch) return 0.;
+    if (step.capturing_batch)
+        return 0.;
     StepResult status{};
-    check(cudaMemcpy(&status, result.p, sizeof(status), cudaMemcpyDeviceToHost), "CUDA candidate completion");
-    if (cuda_gas && status.gas_error)
-        cuda_gas->check_error(status.gas_error, channel_next.p, selected_step.duration);
+    check(cudaMemcpy(&status, step.result.p, sizeof(status), cudaMemcpyDeviceToHost),
+          "CUDA candidate completion");
+    if (gas.cuda_gas && status.gas_error)
+        gas.cuda_gas->check_error(status.gas_error, gas.channel_next.p, step.selected.duration);
     if (!std::isfinite(status.dt) || status.dt <= 0 || status.invalid) {
         std::string details;
         if (status.invalid & 2u) {
             std::vector<GasState> failed;
-            gas_b.download(failed);
+            gas.compartments_b.download(failed);
             std::ostringstream report;
             report.precision(17);
             report << "; t=" << time << ", dt=" << status.dt;
@@ -259,7 +267,7 @@ double CudaSolver::Impl::close_and_validate_candidate(double time, const Runtime
             // Failure-only host readout: distinguish a bad physical proposal
             // from an integration error; never clamp heat or waive the guard.
             std::vector<ElectricalState> failed;
-            electrical_b.download(failed);
+            electrical.state_b.download(failed);
             details = "; t=" + std::to_string(time) + ", dt=" + std::to_string(status.dt);
             for (std::size_t i = 0; i < scenario.cells.size(); ++i) {
                 const auto& c = scenario.cells[i];

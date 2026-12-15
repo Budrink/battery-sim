@@ -46,6 +46,14 @@ struct VisualSettings {
     float gas_opacity = 0.28f;
     float gas_threshold_k = 25.0f;
     float cutaway_fraction = 1.0f;
+    // Display-only cavity medium & circulation animation (never alters physics).
+    bool show_immersion_flow = false;
+    bool immersion_is_liquid = true;
+    float immersion_flow_l_min = 0.0f;
+    float immersion_inlet_k = 301.15f;
+    float immersion_outlet_k = 304.15f;
+    std::array<float, 3> immersion_tint_rgb{0.16f, 0.72f, 0.88f};
+    std::array<float, 3> immersion_flow_dir{1.0f, 0.0f, 0.0f};
     bool operator==(const VisualSettings&) const = default;
 };
 

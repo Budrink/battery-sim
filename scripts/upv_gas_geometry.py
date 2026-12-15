@@ -253,7 +253,7 @@ def build(scene, parameters, ambient, pressure, values=None):
                     opening_pressure_pa=parameters['shell_strength_pa'],
                     strength_reference_k=298.15, strength_temperature_scale_k=300.,
                     discharge_coefficient=.7, mixing_length_m=.001,mixing_axis=axis,
-                    damage_opening=dict(mode='deterministic_aperture',
+                    damage_opening=dict(mode='stochastic_plate',
                         area_rate_per_s=parameters['opening_rate'], pressure_exponent=1.,
                         max_damage_step=.02, seam_width_m=.001,
                         seam_strength_factor=.2, fracture_energy_j_per_m2=2000.)))

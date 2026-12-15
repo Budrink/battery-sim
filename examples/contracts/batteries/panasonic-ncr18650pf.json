@@ -2,16 +2,18 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "panasonic-ncr18650pf",
-  "revision": "preset-v3",
+  "revision": "preset-v4-nca-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Panasonic NCR18650PF 2.9 Ah 18650 preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 5-knot reversible Peltier entropy, and 7-knot R(SOC) table). 25 C 1-RC impedance (R0 = 31.79 mOhm, R1 = 24.53 mOhm, R_tot = 56.32 mOhm, alpha = 0.435490, tau = 30.0 s), 6-knot multi-temperature log-response (-20..+45 C), entropic dU_oc/dT(SOC), physical 500 W/(m^2 K) shell contact and 1.0x radial conductivity come from McMaster PF characterization and measured-chamber 3D CUDA drive replay (mean shell RMSE improved from 0.967 K R0-only and 0.687 K v2 to 0.227 K across US06/HWFTa/HWFTb/UDDS/NN). No aging series or PF abuse calorimetry is in the catalog; R1/R2/volatile and vent parameters are disclosed proxy priors.",
+    "notes": "Panasonic NCR18650PF 2.9 Ah NCA 18650 preset (preset-v4-nca-r1r2). Electro-thermal 1-RC + Peltier + R(SOC) from McMaster/UW-Madison (-20..+45 C, 0.23 K mean 3D CUDA RMSE). High-temperature R1/R2 thermal runaway law upgraded from generic proxy to scalable NCA-family law calibrated on KIT 21700 NCA_HP/NCA_HEI ARC (0/30/60/80/100% SOC) + NREL Panasonic BE / RWTH NCA calorimetry (unseen NCA_HEII holdout: T_1C/m 150.6 vs 148.2 C at 100% SOC, 155.5 vs 157.5 C at 60% SOC; chemistry-family transfer, not direct NCR18650PF ARC).",
     "sources": [
       "examples/battery-models/panasonic-ncr18650pf-electrical-v2.json#sha256=160f8c6596522cc367f128f7a2471d31df124c3d20a497f2c9b7b8a8bbf87896",
       "examples/battery-models/panasonic-ncr18650pf-shell-response-v1.json#sha256=00d1ddfaffbd2ec0d2fb6db1a2577744135751de330d497c09447a9b45e69fc5",
       "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
       "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
-      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4",
+      "data/calibration/nca-r1-r2-scalable-20261212-r1.json#sha256=b9302de7822560a613424cfbfe3d00d5cca26253a4e5571092270f05aa6d7a87",
+      "data/experiments/kit-arc-21700-ohneseit-2023/source-manifest.json#sha256=345d5e0c4282e4f1fbd476086dbdf8565b17e3a27430faf73cc55d9d241d4ef8"
     ]
   },
   "geometry": {
@@ -37,17 +39,17 @@
       "reactant_cp": 900.0,
       "activated_cp": 900.0,
       "residue_cp": 800.0,
-      "net_heat_j_per_kg": 1931999.9999999998,
-      "degradation_rate_per_s": 1e-06,
-      "degradation_reference_k": 400.0,
-      "degradation_activation_j_per_mol": 80000.0,
-      "reaction_rate_per_s": 0.00015594988490846484,
-      "reaction_reference_k": 450.0,
-      "reaction_activation_j_per_mol": 100000.0,
-      "precursor_yield": 0.42,
+      "net_heat_j_per_kg": 981010.14,
+      "degradation_rate_per_s": 4.7696936556368e-05,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 95928.5,
+      "reaction_rate_per_s": 0.09447421606537575,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 86060.0,
+      "precursor_yield": 0.8446,
       "gas_yield": 0.17325,
       "gas_yield_max": 0.17325,
-      "gas_chemical_fraction": 0.5652173913043478,
+      "gas_chemical_fraction": 0.56,
       "residue_conductivity": [
         1.0,
         1.0,
@@ -64,7 +66,23 @@
         "relaxation_per_s": 10.0,
         "chemical_j_per_kg": 3500000.0
       },
-      "full_charge_energy_j": 38120.32109833199
+      "full_charge_energy_j": 38120.32109833199,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.0013525,
+        "sei_exponent": 0.589267,
+        "knee_cycles": 4000.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 28500.0,
+        "reference_temperature_k": 313.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.2,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 1.2,
+        "cold_plating_activation_j_per_mol": 35000.0,
+        "source": "family-prior: NCA transfer from validated panasonic-ncr18650b-l03"
+      },
+      "charge_degradation_per_nominal_charge": 0.0003
     },
     "electrical": {
       "resistance_ohm": 0.05631751,
@@ -153,7 +171,8 @@
       ],
       "initial_soc_fraction": 1.0,
       "nominal_capacity_coulomb": 10790.35,
-      "charge_acceptance_fraction": 0.0
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.15
     }
   },
   "shell": {
@@ -208,7 +227,7 @@
         "strength_temperature_scale_k": 1000.0,
         "discharge_coefficient": 0.7,
         "damage_opening": {
-          "mode": "deterministic_aperture",
+          "mode": "stochastic_plate",
           "area_rate_per_s": 5.0,
           "pressure_exponent": 1.0,
           "max_damage_step": 0.005,
@@ -221,7 +240,10 @@
             ],
             "radius_m": 0.001,
             "pressure_factor": 0.4
-          }
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
         },
         "area_m2": 0.0002432849350939935
       }

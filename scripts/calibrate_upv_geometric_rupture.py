@@ -81,7 +81,7 @@ def bake(scene, parameters):
             raise ValueError('Expected whole-shell progressive channels')
         channel.pop('area_m2', None)
         channel['opening_pressure_pa'] = parameters['strength_pa']
-        channel['damage_opening']['pressure_damage_rate_per_s'] = parameters['damage_rate_per_s']
+        channel['damage_opening']['area_rate_per_s'] = parameters['damage_rate_per_s']
         channel['damage_opening']['fracture_energy_j_per_m2'] = FIXED_WORK
         channel['surface_link']['h_w_per_m2_k'] = parameters['surface_h']
     s['gas_network'].update(max_fraction_per_step=.1, max_temperature_step_k=50.)

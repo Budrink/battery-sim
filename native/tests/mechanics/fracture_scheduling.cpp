@@ -41,7 +41,7 @@ Scenario fixture(double rate) {
         GasChannel ch; ch.id="cap-"+std::to_string(f.a); ch.from=0; ch.to=1;
         ch.shell_object=6; ch.shell_thermal_volume=f.a; ch.port_id="cylinder:case:+z:outer";
         ch.rupture=true; ch.opening_pressure_pa=50000.; ch.discharge_coefficient=1e-20;
-        auto& o=ch.opening; o.enabled=o.deterministic_aperture=o.whole_plate=o.stochastic_front=true;
+        auto& o=ch.opening; o.enabled=o.stochastic_front=o.whole_plate=true;
         o.area_rate_per_s=rate; o.fracture_energy_j_per_m2=500.;
         o.valve_radius_m=.001; o.valve_pressure_factor=.5; o.neighbor_weakening=0.;
         s.gas_channels.push_back(ch);

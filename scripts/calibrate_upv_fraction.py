@@ -26,11 +26,10 @@ def build(scene,p,seed=17,duration=30.,refinement=.5):
     if set(p)!=set(BOUNDS) or any(not np.isfinite(p[k]) or not lo<=p[k]<=hi for k,(lo,hi) in BOUNDS.items()):
         raise ValueError('Only declared rupture parameters may change')
     if not 0<duration<=30 or not 0<refinement<=1:raise ValueError('Invalid replay controls')
-    s=local.attach(area.build(scene,dict(pressure_pa=p['pressure_pa'],rate_per_s=p['rate_per_s'],fragment_area_m2=1e-5),seed))
+    s=local.attach(area.build(scene,dict(pressure_pa=p['pressure_pa'],rate_per_s=p['rate_per_s'],front_fragment_fraction=.005),seed))
     for c in s['gas_network']['channels']:
         if c['kind']=='rupture':
-            c['damage_opening'].pop('fragment_mean_area_m2')
-            c['damage_opening'].update(mode='stochastic_fraction',fixed_area_fraction=p['fraction'])
+            c['damage_opening'].update(mode='stochastic_plate',front_fragment_fraction=p['fraction'])
     s['simulation']['duration_s']=duration;s['simulation']['stability_factor']*=refinement
     s['failure_sample_times_s']=sorted({0.,duration,*[t for t in s['failure_sample_times_s'] if t<duration]})
     s['metadata']['fixed_fraction_trial']=dict(parameters=p,seed=seed,refinement=refinement,

@@ -1,5 +1,14 @@
 # Model development continuity
 
+- Resource safety: run heavy builds through `scripts/build_limited.sh` and
+  CUDA tests/calibration through `scripts/performance/run_guarded.sh`.
+  Never bypass the shared single-job lock or hard limits (4 GiB RAM, zero
+  swap, one CPU, build `-j1`); keep at least 4 GiB host memory available.
+  Stop on resource pressure. Never overlap a build, CUDA test or calibration.
+  For long calibration runs, explicitly set `BATTERY_JOB_RUNTIME_SEC=infinity`;
+  the default 30-minute service timeout is unsuitable for a full campaign.
+  Keep the RAM/CPU/swap limits and progress monitoring in place.
+
 - Treat `examples/contracts/module-4x4.json` as the user's working configuration.
   Never edit, overwrite, regenerate, or restore it unless the user explicitly
   requests changes to that file. General solver/UI changes, builds, tests, and

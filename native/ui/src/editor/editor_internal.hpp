@@ -59,6 +59,34 @@ struct ExperimentEditor::Impl {
     std::size_t law_fixture_index = 0;   // 0 = none
     int aging_state_index = 0;          // 0 Fresh, 1 C2, 2 C1
     std::string catalog_apply_error;
+    // Datasheet cell builder draft (desktop parity with browser/cloud builder).
+    int ds_chemistry_index = 0; // 0 selected catalog cell, 1..9 calibrated chemistry families
+    int ds_geometry_kind = 0;   // 0 cylinder, 1 prismatic, 2 pouch
+    int ds_shell_material = 0;  // 0 preset, 1 steel, 2 aluminum, 3 pouch_laminate
+    int ds_resistance_kind = 0; // 0 dcir, 1 acir_1khz
+    bool ds_initialized = false;
+    double ds_diameter_mm = 26.0, ds_height_mm = 65.0;
+    double ds_thickness_mm = 20.0, ds_width_mm = 100.0, ds_prism_height_mm = 120.0;
+    double ds_wall_mm = 0.25;
+    double ds_capacity_ah = 2.5, ds_nominal_voltage_v = 3.301, ds_mass_g = 76.0;
+    double ds_resistance_mohm = 42.5, ds_vent_pressure_mpa = 1.5;
+    std::string ds_custom_id = "custom-cell";
+    std::string ds_error;
+    std::string ds_active_chem_name = "LFP";
+    nlohmann::json ds_derived_preview;
+    std::string ds_preview_error;
+    // Isolated single-cell 3D preview for the Cell Designer tab (matches Tungar Cloud UI).
+    SceneRenderer cell_preview_renderer;
+    bool cell_renderer_ready = false;
+    OrbitCamera cell_camera{-0.65f, 0.34f, 1.55f};
+    bool cell_auto_spin = true;
+    unsigned cell_preview_tex = 0;
+    int cell_preview_w = 0, cell_preview_h = 0;
+    std::string cell_preview_key;
+    Scenario cell_preview_scenario;
+    ThermalMesh cell_preview_mesh;
+    VisualFrame cell_preview_frame;
+    VisualGeometry cell_preview_geometry;
     struct PreviewResult {
         nlohmann::json compiled;
         Scenario scenario;
@@ -94,12 +122,14 @@ struct ExperimentEditor::Impl {
     bool place_case_opening = false;
     int case_opening_shape = 0;
     OpeningSelection case_opening_selection;
-    std::string case_opening_face = "+z", case_opening_error;
+    std::string case_opening_face = "+z", case_opening_role = "passive_vent", case_opening_error;
+    double case_opening_relief_kpa = 20.0;
     double case_opening_size_mm[2]{20, 20}, case_opening_center_mm[2]{0, 0};
+    int flow_pair_axis = 0;
+    std::string flow_panel_error;
     nlohmann::json shell_source, face_material, face_channel;
     std::string shell_owner, gas_destination;
     double opening_pressure_kpa = 80, area_rate = 1, fracture_energy = 200;
-    bool stochastic_shell = true;
     bool shell_explicit_routes = false;
     double shell_neighbor_weakening = .5, shell_fragment_percent = .5;
     std::uint64_t shell_seed = 1;
@@ -156,6 +186,7 @@ struct ExperimentEditor::Impl {
     void draw_circuit();
     void draw_heating();
     void draw_models();
+    void draw_cell_designer_preview();
     void draw_gas_model();
     void draw_run_settings();
     void draw_connections();
@@ -167,6 +198,7 @@ struct ExperimentEditor::Impl {
     void fit_enclosure_to_assembly(nlohmann::json& properties, double margin_m = 0.015);
     void create_auto_fit_case();
     void draw_case_openings();
+    void draw_enclosure_medium_and_flow();
     void place_opening_at(int wall, Vec3 point);
     void select_case_opening(const nlohmann::json&);
     void add_case_opening();

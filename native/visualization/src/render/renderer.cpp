@@ -1,9 +1,7 @@
-#include "battery_native/render/renderer.hpp"
+#include "render_internal.hpp"
 #ifndef __EMSCRIPTEN__
 #include "battery_native/render/cuda_gl_field.hpp"
-#include <GLFW/glfw3.h>
 #else
-#include <GLES3/gl3.h>
 namespace battery {
 class CudaGlField {
   public:
@@ -20,12 +18,6 @@ class CudaGlField {
 #include "battery_native/geometry/control_volume_geometry.hpp"
 #include "curved_rupture.hpp"
 
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/quaternion.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/quaternion.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -38,532 +30,114 @@ class CudaGlField {
 #include <vector>
 
 namespace battery {
-namespace {
+using namespace render_detail;
 
-constexpr float pi = 3.14159265358979323846f;
+struct VolUniforms {
+    GLint samples = -1, palette = -1, layer = -1, range = -1, opacity = -1, cut = -1, destroyed = -1;
+    GLint material_damage = -1, cylinder = -1, cylindrical_grid = -1, material_tint = -1, plate_axis = -1;
+    GLint dimensions = -1, hole_count = -1, hole_axis = -1, holes = -1, hole_bounds = -1, mvp = -1;
+    GLint local_eye = -1, grid = -1, first_center = -1, second_center = -1, last_center = -1;
+    GLint penultimate_center = -1, first_cut = -1, grid_spacing = -1, offset = -1, volume_steps = -1;
 
-struct Vertex {
-    glm::vec3 position;
-    glm::vec3 normal;
-    glm::vec4 ink{};
-};
-
-struct Mesh {
-    GLuint vao = 0;
-    GLuint vbo = 0;
-    GLuint ebo = 0;
-    GLsizei index_count = 0;
-    GLenum mode = GL_TRIANGLES;
-
-    void upload(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices,
-                GLenum draw_mode = GL_TRIANGLES) {
-        mode = draw_mode;
-        index_count = static_cast<GLsizei>(indices.size());
-        glGenVertexArrays(1, &vao);
-        glGenBuffers(1, &vbo);
-        glGenBuffers(1, &ebo);
-        glBindVertexArray(vao);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(Vertex)),
-                     vertices.data(), GL_STATIC_DRAW);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned int)),
-                     indices.data(), GL_STATIC_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                              reinterpret_cast<void*>(offsetof(Vertex, position)));
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                              reinterpret_cast<void*>(offsetof(Vertex, normal)));
-        glEnableVertexAttribArray(7);
-        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-                              reinterpret_cast<void*>(offsetof(Vertex, ink)));
-        glBindVertexArray(0);
-    }
-
-    void destroy() {
-        if (ebo)
-            glDeleteBuffers(1, &ebo);
-        if (vbo)
-            glDeleteBuffers(1, &vbo);
-        if (vao)
-            glDeleteVertexArrays(1, &vao);
-        vao = vbo = ebo = 0;
-        index_count = 0;
+    void resolve(GLuint p) {
+        samples = glGetUniformLocation(p, "uSamples");
+        palette = glGetUniformLocation(p, "uPalette");
+        layer = glGetUniformLocation(p, "uLayer");
+        range = glGetUniformLocation(p, "uRange");
+        opacity = glGetUniformLocation(p, "uOpacity");
+        cut = glGetUniformLocation(p, "uCut");
+        destroyed = glGetUniformLocation(p, "uDestroyed");
+        material_damage = glGetUniformLocation(p, "uMaterialDamage");
+        cylinder = glGetUniformLocation(p, "uCylinder");
+        cylindrical_grid = glGetUniformLocation(p, "uCylindricalGrid");
+        material_tint = glGetUniformLocation(p, "uMaterialTint");
+        plate_axis = glGetUniformLocation(p, "uPlateAxis");
+        dimensions = glGetUniformLocation(p, "uDimensions");
+        hole_count = glGetUniformLocation(p, "uHoleCount");
+        hole_axis = glGetUniformLocation(p, "uHoleAxis");
+        holes = glGetUniformLocation(p, "uHoles");
+        hole_bounds = glGetUniformLocation(p, "uHoleBounds");
+        mvp = glGetUniformLocation(p, "uMVP");
+        local_eye = glGetUniformLocation(p, "uLocalEye");
+        grid = glGetUniformLocation(p, "uGrid");
+        first_center = glGetUniformLocation(p, "uFirstCenter");
+        second_center = glGetUniformLocation(p, "uSecondCenter");
+        last_center = glGetUniformLocation(p, "uLastCenter");
+        penultimate_center = glGetUniformLocation(p, "uPenultimateCenter");
+        first_cut = glGetUniformLocation(p, "uFirstCut");
+        grid_spacing = glGetUniformLocation(p, "uGridSpacing");
+        offset = glGetUniformLocation(p, "uOffset");
+        volume_steps = glGetUniformLocation(p, "uVolumeSteps");
     }
 };
 
-GLuint compile_shader(GLenum type, const char* source) {
-    const GLuint shader = glCreateShader(type);
-#ifdef __EMSCRIPTEN__
-    std::string src(source);
-    const auto first_non_ws = src.find_first_not_of(" \t\r\n");
-    if (first_non_ws != std::string::npos)
-        src.erase(0, first_non_ws);
-    auto replace_all = [&](const std::string& from, const std::string& to) {
-        std::size_t pos = 0;
-        while ((pos = src.find(from, pos)) != std::string::npos) {
-            src.replace(pos, from.size(), to);
-            pos += to.size();
-        }
-    };
-    replace_all("#version 330 core",
-                "#version 300 es\nprecision highp float;\nprecision highp int;\n"
-                "precision highp sampler2D;\nprecision highp sampler3D;\n"
-                "vec4 tungarFetch2D(sampler2D s, int idx) { return texelFetch(s, ivec2(idx & 1023, idx >> 10), 0); }\n");
-    replace_all("uniform samplerBuffer ", "uniform sampler2D ");
-    replace_all("texelFetch(uSamples,", "tungarFetch2D(uSamples,");
-    replace_all("texelFetch(uSurfaceSamples,", "tungarFetch2D(uSurfaceSamples,");
-    const char* ptr = src.c_str();
-    glShaderSource(shader, 1, &ptr, nullptr);
-#else
-    glShaderSource(shader, 1, &source, nullptr);
-#endif
-    glCompileShader(shader);
-    GLint ok = GL_FALSE;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char log[2048]{};
-        glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-        std::fprintf(stderr, "battery renderer shader error:\n%s\n", log);
-    }
-    return shader;
-}
+struct SurfUniforms {
+    GLint field_surface = -1, cylindrical_grid = -1, samples = -1, palette = -1, grid = -1, offset = -1;
+    GLint layer = -1, range = -1, destroyed = -1, material_tint = -1, damage = -1, spent = -1;
+    GLint rupture_ink = -1;
 
-GLuint create_program() {
-    static constexpr const char* vertex_source = R"glsl(
-#version 330 core
-layout(location=0) in vec3 aPosition;
-layout(location=1) in vec3 aNormal;
-layout(location=2) in mat4 aInstanceModel;
-layout(location=6) in vec4 aInstanceColor;
-layout(location=7) in vec4 aInk;
-out vec4 vInk;
-uniform bool uInstanced;
-uniform mat4 uViewProjection;
-uniform mat4 uMVP;
-uniform mat4 uModel;
-out vec3 vNormal;
-out vec3 vWorld;
-out vec4 vInstanceColor;
-out vec3 vLocal;
-void main() {
-    vInk=aInk;
-    mat4 model = uInstanced ? aInstanceModel : uModel;
-    vec4 world = model * vec4(aPosition, 1.0);
-    vWorld = world.xyz;
-    vNormal = normalize(mat3(transpose(inverse(model))) * aNormal);
-    vInstanceColor = aInstanceColor;
-    vLocal=aPosition;
-    gl_Position = uInstanced ? uViewProjection * world : uMVP * vec4(aPosition, 1.0);
-}
-)glsl";
-    static constexpr const char* fragment_source = R"glsl(
-#version 330 core
-in vec3 vNormal;
-in vec3 vWorld;
-in vec4 vInstanceColor;
-in vec3 vLocal;
-in vec4 vInk;
-uniform bool uRuptureInk;
-uniform bool uInstanced;
-out vec4 fragColor;
-uniform vec4 uColor;
-uniform vec3 uEye;
-uniform vec3 uLight;
-uniform float uEmissive;
-uniform float uFresnel;
-uniform bool uFieldSurface;
-uniform samplerBuffer uSurfaceSamples;
-uniform sampler2D uSurfacePalette;
-uniform ivec3 uSurfaceGrid;
-uniform bool uSurfaceCylindricalGrid;
-uniform int uSurfaceOffset,uSurfaceLayer;
-uniform vec2 uSurfaceRange;
-uniform vec3 uSurfaceDestroyed;
-uniform vec4 uSurfaceMaterialTint;
-uniform float uDamage,uSpent;
-vec4 surfaceSample(ivec3 p) {
-    if(uSurfaceCylindricalGrid)p.y=(p.y%uSurfaceGrid.y+uSurfaceGrid.y)%uSurfaceGrid.y;
-    p=clamp(p,ivec3(0),uSurfaceGrid-1);
-    return texelFetch(uSurfaceSamples,uSurfaceOffset+p.x+uSurfaceGrid.x*(p.y+uSurfaceGrid.y*p.z));
-}
-vec3 fieldColor() {
-    vec3 q=clamp((vLocal+.5)*vec3(uSurfaceGrid)-.5,vec3(0),vec3(uSurfaceGrid-1));
-    if(uSurfaceCylindricalGrid) {
-        q=vec3(length(vLocal.xy)*2.0,mod(atan(vLocal.y,vLocal.x)+.7853981634,6.2831853072)/6.2831853072,vLocal.z+.5)*vec3(uSurfaceGrid)-.5;
-        q.x=clamp(q.x,0.0,float(uSurfaceGrid.x-1));q.z=clamp(q.z,0.0,float(uSurfaceGrid.z-1));
+    void resolve(GLuint p) {
+        field_surface = glGetUniformLocation(p, "uFieldSurface");
+        cylindrical_grid = glGetUniformLocation(p, "uSurfaceCylindricalGrid");
+        samples = glGetUniformLocation(p, "uSurfaceSamples");
+        palette = glGetUniformLocation(p, "uSurfacePalette");
+        grid = glGetUniformLocation(p, "uSurfaceGrid");
+        offset = glGetUniformLocation(p, "uSurfaceOffset");
+        layer = glGetUniformLocation(p, "uSurfaceLayer");
+        range = glGetUniformLocation(p, "uSurfaceRange");
+        destroyed = glGetUniformLocation(p, "uSurfaceDestroyed");
+        material_tint = glGetUniformLocation(p, "uSurfaceMaterialTint");
+        damage = glGetUniformLocation(p, "uDamage");
+        spent = glGetUniformLocation(p, "uSpent");
+        rupture_ink = glGetUniformLocation(p, "uRuptureInk");
     }
-    ivec3 p=ivec3(floor(q));vec3 f=fract(q);
-    vec4 a=mix(mix(surfaceSample(p),surfaceSample(p+ivec3(1,0,0)),f.x),
-        mix(surfaceSample(p+ivec3(0,1,0)),surfaceSample(p+ivec3(1,1,0)),f.x),f.y);
-    vec4 b=mix(mix(surfaceSample(p+ivec3(0,0,1)),surfaceSample(p+ivec3(1,0,1)),f.x),
-        mix(surfaceSample(p+ivec3(0,1,1)),surfaceSample(p+ivec3(1,1,1)),f.x),f.y);
-    vec4 s=mix(a,b,f.z);
-    if(uSurfaceLayer!=0 && surfaceSample(ivec3(floor(q+.5))).z>.5)return uSurfaceDestroyed;
-    float value=uSurfaceLayer==0?(s.x-uSurfaceRange.x)/max(1.,uSurfaceRange.y-uSurfaceRange.x):s.y;
-    vec3 rgb=texture(uSurfacePalette,vec2((clamp(value,0.,1.)*255.+.5)/256.,0.5)).rgb;
-    if(uSurfaceMaterialTint.a>.5) {
-        float mask=uSurfaceLayer==0?smoothstep(0.,.25,max(value,0.)):clamp(s.y,0.,1.);
-        rgb=mix(uSurfaceMaterialTint.rgb,rgb,mask);
-    }
-    return rgb;
-}
-void main() {
-    if(uRuptureInk) { if(vInk.a<.001)discard; fragColor=vInk; return; }
-    vec3 N = normalize(vNormal);
-    vec3 V = normalize(uEye - vWorld);
-    float diffuse = max(dot(N, normalize(uLight)), 0.0);
-    float fill = 0.30 + 0.70 * diffuse;
-    float rim = pow(1.0 - abs(dot(N, V)), 2.2);
-    // Lighting may dim the scalar color, but must not clip its channels and
-    // turn orange/yellow into white before the top of the temperature scale.
-    float lighting = mix(fill, 1.0, clamp(uEmissive, 0.0, 1.0));
-    vec4 color = uInstanced ? vInstanceColor : uColor;
-    if(uFieldSurface)color.rgb=fieldColor();
-    // Hatching is a damage indicator, NOT a claim of resolved crack geometry.
-    if(uFieldSurface && (uDamage>0.01 || uSpent>0.5)) {
-        float phase=(vLocal.x+vLocal.y+vLocal.z)*5.;
-        float aa=max(fwidth(phase),.015);
-        float stripes=1.-smoothstep(.14-aa,.14+aa,abs(fract(phase)-.5));
-        float strength=max(uSpent*.85,clamp(uDamage,0.,1.)*.75);
-        color.rgb=mix(color.rgb,uSurfaceDestroyed,stripes*strength);
-    }
-    vec3 rgb = color.rgb * min(lighting + rim * uFresnel, 1.0);
-    float alpha = color.a * (1.0 + rim * uFresnel * 0.55);
-    fragColor = vec4(rgb, clamp(alpha, 0.0, 1.0));
-}
-)glsl";
-    const GLuint vertex = compile_shader(GL_VERTEX_SHADER, vertex_source);
-    const GLuint fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_source);
-    const GLuint program = glCreateProgram();
-    glAttachShader(program, vertex);
-    glAttachShader(program, fragment);
-    glLinkProgram(program);
-    glDeleteShader(vertex);
-    glDeleteShader(fragment);
-    GLint ok = GL_FALSE;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if (!ok) {
-        char log[2048]{};
-        glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-        std::fprintf(stderr, "battery renderer program error:\n%s\n", log);
-        glDeleteProgram(program);
-        return 0;
-    }
-    return program;
-}
-
-Mesh make_cube() {
-    const std::array<glm::vec3, 8> corners = {
-        glm::vec3{-0.5f, -0.5f, -0.5f}, glm::vec3{0.5f, -0.5f, -0.5f}, glm::vec3{0.5f, 0.5f, -0.5f},
-        glm::vec3{-0.5f, 0.5f, -0.5f},  glm::vec3{-0.5f, -0.5f, 0.5f}, glm::vec3{0.5f, -0.5f, 0.5f},
-        glm::vec3{0.5f, 0.5f, 0.5f},    glm::vec3{-0.5f, 0.5f, 0.5f},
-    };
-    struct Face {
-        int a, b, c, d;
-        glm::vec3 normal;
-    };
-    const std::array<Face, 6> faces = {{
-        {0, 3, 2, 1, {0, 0, -1}},
-        {4, 5, 6, 7, {0, 0, 1}},
-        {0, 1, 5, 4, {0, -1, 0}},
-        {3, 7, 6, 2, {0, 1, 0}},
-        {0, 4, 7, 3, {-1, 0, 0}},
-        {1, 2, 6, 5, {1, 0, 0}},
-    }};
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    for (const auto& face : faces) {
-        const unsigned int base = static_cast<unsigned int>(vertices.size());
-        vertices.push_back({corners[face.a], face.normal});
-        vertices.push_back({corners[face.b], face.normal});
-        vertices.push_back({corners[face.c], face.normal});
-        vertices.push_back({corners[face.d], face.normal});
-        indices.insert(indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
-    }
-    Mesh mesh;
-    mesh.upload(vertices, indices);
-    return mesh;
-}
-
-Mesh make_box_outline() {
-    std::vector<Vertex> vertices;
-    for (int z = 0; z < 2; ++z)
-        for (int y = 0; y < 2; ++y)
-            for (int x = 0; x < 2; ++x)
-                vertices.push_back({{x - .5f, y - .5f, z - .5f}, {0, 0, 1}});
-    std::vector<unsigned int> indices;
-    for (unsigned i = 0; i < 8; ++i)
-        for (unsigned bit : {1u, 2u, 4u})
-            if (!(i & bit)) {
-                indices.push_back(i);
-                indices.push_back(i | bit);
-            }
-    Mesh mesh;
-    mesh.upload(vertices, indices, GL_LINES);
-    return mesh;
-}
-
-Mesh make_cylinder(int segments = 48, bool caps = true) {
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    for (int index = 0; index <= segments; ++index) {
-        const float angle = 2.0f * pi * static_cast<float>(index) / static_cast<float>(segments);
-        const float x = 0.5f * std::cos(angle);
-        const float y = 0.5f * std::sin(angle);
-        const glm::vec3 normal = glm::normalize(glm::vec3{x, y, 0.0f});
-        vertices.push_back({{x, y, -0.5f}, normal});
-        vertices.push_back({{x, y, 0.5f}, normal});
-    }
-    for (int index = 0; index < segments; ++index) {
-        const unsigned int base = static_cast<unsigned int>(index * 2);
-        indices.insert(indices.end(), {base, base + 3, base + 1, base, base + 2, base + 3});
-    }
-    for (int cap = 0; caps && cap < 2; ++cap) {
-        const float z = cap == 0 ? -0.5f : 0.5f;
-        const glm::vec3 normal{0.0f, 0.0f, cap == 0 ? -1.0f : 1.0f};
-        const unsigned int center = static_cast<unsigned int>(vertices.size());
-        vertices.push_back({{0, 0, z}, normal});
-        for (int index = 0; index <= segments; ++index) {
-            const float angle = 2.0f * pi * static_cast<float>(index) / static_cast<float>(segments);
-            vertices.push_back({{0.5f * std::cos(angle), 0.5f * std::sin(angle), z}, normal});
-        }
-        for (int index = 0; index < segments; ++index) {
-            const unsigned int a = center + 1 + static_cast<unsigned int>(index);
-            const unsigned int b = a + 1;
-            if (cap == 0)
-                indices.insert(indices.end(), {center, b, a});
-            else
-                indices.insert(indices.end(), {center, a, b});
-        }
-    }
-    Mesh mesh;
-    mesh.upload(vertices, indices);
-    return mesh;
-}
-
-Mesh make_cylinder_outline(int segments = 64) {
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    for (int cap = 0; cap < 2; ++cap)
-        for (int i = 0; i < segments; ++i) {
-            const float a = 2 * pi * i / segments;
-            vertices.push_back(
-                {{.5f * std::cos(a), .5f * std::sin(a), cap ? .5f : -.5f}, {0, 0, cap ? 1.f : -1.f}});
-            indices.insert(indices.end(),
-                           {unsigned(cap * segments + i), unsigned(cap * segments + (i + 1) % segments)});
-        }
-    // Rings, not the triangulated surface rendered as a wire cage.
-    Mesh mesh;
-    mesh.upload(vertices, indices, GL_LINES);
-    return mesh;
-}
-
-Mesh make_cone(int segments = 36) {
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    for (int index = 0; index <= segments; ++index) {
-        const float angle = 2.0f * pi * static_cast<float>(index) / static_cast<float>(segments);
-        const float x = 0.5f * std::cos(angle);
-        const float y = 0.5f * std::sin(angle);
-        const glm::vec3 side_normal = glm::normalize(glm::vec3{x, y, 0.25f});
-        vertices.push_back({{x, y, -0.5f}, side_normal});
-        vertices.push_back({{0.0f, 0.0f, 0.5f}, side_normal});
-    }
-    for (int index = 0; index < segments; ++index) {
-        const unsigned int base = static_cast<unsigned int>(index * 2);
-        indices.insert(indices.end(), {base, base + 2, base + 1});
-    }
-    const unsigned int center = static_cast<unsigned int>(vertices.size());
-    vertices.push_back({{0, 0, -0.5f}, {0, 0, -1}});
-    for (int index = 0; index <= segments; ++index) {
-        const float angle = 2.0f * pi * static_cast<float>(index) / static_cast<float>(segments);
-        vertices.push_back({{0.5f * std::cos(angle), 0.5f * std::sin(angle), -0.5f}, {0, 0, -1}});
-    }
-    for (int index = 0; index < segments; ++index) {
-        const unsigned int a = center + 1 + static_cast<unsigned int>(index);
-        indices.insert(indices.end(), {center, a + 1, a});
-    }
-    Mesh mesh;
-    mesh.upload(vertices, indices);
-    return mesh;
-}
-
-Mesh make_sphere(int slices = 32, int stacks = 20) {
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    for (int stack = 0; stack <= stacks; ++stack) {
-        const float v = static_cast<float>(stack) / static_cast<float>(stacks);
-        const float phi = pi * (v - 0.5f);
-        const float z = 0.5f * std::sin(phi);
-        const float radius = 0.5f * std::cos(phi);
-        for (int slice = 0; slice <= slices; ++slice) {
-            const float theta = 2.0f * pi * static_cast<float>(slice) / static_cast<float>(slices);
-            const glm::vec3 position{radius * std::cos(theta), radius * std::sin(theta), z};
-            vertices.push_back({position, glm::normalize(position)});
-        }
-    }
-    for (int stack = 0; stack < stacks; ++stack) {
-        for (int slice = 0; slice < slices; ++slice) {
-            const unsigned int a = static_cast<unsigned int>(stack * (slices + 1) + slice);
-            const unsigned int b = a + static_cast<unsigned int>(slices + 1);
-            indices.insert(indices.end(), {a, b, a + 1, a + 1, b, b + 1});
-        }
-    }
-    Mesh mesh;
-    mesh.upload(vertices, indices);
-    return mesh;
-}
-
-glm::vec3 to_glm(const Vec3& value) {
-    return {static_cast<float>(value.x), static_cast<float>(value.y), static_cast<float>(value.z)};
-}
-
-glm::vec3 to_glm_rgb(const Rgb& color) {
-    return {color[0], color[1], color[2]};
-}
-
-glm::vec3 degradation_color(float normalized) {
-    return to_glm_rgb(degradation_rgb(normalized));
-}
-
-// Deliberately outside both scalar palettes: unmistakable burnt/destroyed state.
-constexpr glm::vec3 destroyed_color{destroyed_rgb[0], destroyed_rgb[1], destroyed_rgb[2]};
-
-glm::mat4 cell_transform(const CellConfig& cell, float inset = 1.0f) {
-    const auto& q = cell.orientation_xyzw;
-    glm::mat4 model = glm::translate(glm::mat4(1.0f), to_glm(cell.position_m));
-    model *= glm::toMat4(glm::normalize(glm::quat(static_cast<float>(q[3]), static_cast<float>(q[0]),
-                                                  static_cast<float>(q[1]), static_cast<float>(q[2]))));
-    if (cell.shape == ShapeKind::Cylinder) {
-        const float diameter = static_cast<float>(cell.dimensions_m[0] * 2.0) * inset;
-        model = glm::scale(model, {diameter, diameter, static_cast<float>(cell.dimensions_m[1]) * inset});
-    } else {
-        model = glm::scale(model, {
-                                      static_cast<float>(cell.dimensions_m[0]) * inset,
-                                      static_cast<float>(cell.dimensions_m[1]) * inset,
-                                      static_cast<float>(cell.dimensions_m[2]) * inset,
-                                  });
-    }
-    return model;
-}
-
-glm::vec3 probe_color(std::size_t index) {
-    static constexpr std::array<glm::vec3, 8> colors = {{
-        {1.00f, 0.38f, 0.36f},
-        {0.38f, 1.00f, 0.48f},
-        {0.30f, 0.66f, 1.00f},
-        {1.00f, 0.86f, 0.30f},
-        {0.86f, 0.38f, 1.00f},
-        {0.30f, 1.00f, 0.94f},
-        {1.00f, 0.58f, 0.18f},
-        {0.80f, 0.80f, 0.80f},
-    }};
-    return colors[index % colors.size()];
-}
-
-struct SceneFrame {
-    glm::vec3 minimum{0};
-    glm::vec3 maximum{0};
-    glm::vec3 center{0};
-    glm::vec3 eye{0};
-    float extent = 1.0f;
-    glm::mat4 view_projection{1.0f};
 };
 
-SceneFrame make_scene_frame(const Scenario& scenario, const OrbitCamera& camera, int width, int height) {
-    SceneFrame frame;
-    frame.minimum = glm::vec3(std::numeric_limits<float>::max());
-    frame.maximum = glm::vec3(-std::numeric_limits<float>::max());
-    for (const auto& cell : scenario.cells) {
-        const glm::vec3 position = to_glm(cell.position_m);
-        glm::vec3 half;
-        if (cell.shape == ShapeKind::Cylinder) {
-            half = {static_cast<float>(cell.dimensions_m[0]), static_cast<float>(cell.dimensions_m[0]),
-                    static_cast<float>(cell.dimensions_m[1] * 0.5)};
-        } else {
-            half = {static_cast<float>(cell.dimensions_m[0] * 0.5),
-                    static_cast<float>(cell.dimensions_m[1] * 0.5),
-                    static_cast<float>(cell.dimensions_m[2] * 0.5)};
-        }
-        frame.minimum = glm::min(frame.minimum, position - half);
-        frame.maximum = glm::max(frame.maximum, position + half);
-    }
-    if (scenario.cells.empty()) {
-        frame.minimum = {-0.5f, -0.5f, -0.5f};
-        frame.maximum = {0.5f, 0.5f, 0.5f};
-    }
-    frame.center = 0.5f * (frame.minimum + frame.maximum);
-    frame.extent = std::max(glm::length(frame.maximum - frame.minimum), 0.05f);
-    const float cp = std::cos(camera.pitch);
-    const glm::vec3 direction{cp * std::cos(camera.yaw), cp * std::sin(camera.yaw), std::sin(camera.pitch)};
-    frame.eye = frame.center + direction * frame.extent * camera.distance;
-    const glm::mat4 view = glm::lookAt(frame.eye, frame.center, glm::vec3{0, 0, 1});
-    const glm::mat4 projection = glm::perspective(
-        glm::radians(42.0f), static_cast<float>(std::max(width, 1)) / static_cast<float>(std::max(height, 1)),
-        frame.extent * 0.002f, frame.extent * 30.0f);
-    frame.view_projection = projection * view;
-    return frame;
-}
+struct GasUniforms {
+    GLint cut = -1, scene_depth = -1, palette = -1, inverse_vp = -1, viewport = -1, range = -1;
+    GLint threshold = -1, hot_only = -1, flame_time = -1, flame_opacity = -1, burn_intensity = -1;
+    GLint flame_corners = -1, flame_open_faces = -1, mvp = -1, local_eye = -1, center = -1, size = -1;
+    GLint exclude_center = -1, exclude_size = -1, cylinder_count = -1, cylinders = -1;
+    GLint cylinder_heights = -1, polygon_count = -1, polygon = -1, temperature = -1, bounds = -1;
+    GLint gradient = -1, displacement = -1, density = -1, clip_low = -1, clip_high = -1;
+    GLint ray_steps = -1, fast_noise = -1;
 
-bool ray_unit_box(const glm::vec3& origin, const glm::vec3& direction, float& hit_t) {
-    float near_t = 0.0f;
-    float far_t = std::numeric_limits<float>::max();
-    for (int axis = 0; axis < 3; ++axis) {
-        if (std::abs(direction[axis]) < 1.0e-8f) {
-            if (origin[axis] < -0.5f || origin[axis] > 0.5f)
-                return false;
-            continue;
-        }
-        float a = (-0.5f - origin[axis]) / direction[axis];
-        float b = (0.5f - origin[axis]) / direction[axis];
-        if (a > b)
-            std::swap(a, b);
-        near_t = std::max(near_t, a);
-        far_t = std::min(far_t, b);
-        if (near_t > far_t)
-            return false;
+    void resolve(GLuint p) {
+        cut = glGetUniformLocation(p, "uCut");
+        scene_depth = glGetUniformLocation(p, "uSceneDepth");
+        palette = glGetUniformLocation(p, "uPalette");
+        inverse_vp = glGetUniformLocation(p, "uInverseVP");
+        viewport = glGetUniformLocation(p, "uViewport");
+        range = glGetUniformLocation(p, "uRange");
+        threshold = glGetUniformLocation(p, "uThreshold");
+        hot_only = glGetUniformLocation(p, "uHotOnly");
+        flame_time = glGetUniformLocation(p, "uFlameTime");
+        flame_opacity = glGetUniformLocation(p, "uFlameOpacity");
+        burn_intensity = glGetUniformLocation(p, "uBurnIntensity");
+        flame_corners = glGetUniformLocation(p, "uFlameCorners");
+        flame_open_faces = glGetUniformLocation(p, "uFlameOpenFaces");
+        mvp = glGetUniformLocation(p, "uMVP");
+        local_eye = glGetUniformLocation(p, "uLocalEye");
+        center = glGetUniformLocation(p, "uCenter");
+        size = glGetUniformLocation(p, "uSize");
+        exclude_center = glGetUniformLocation(p, "uExcludeCenter");
+        exclude_size = glGetUniformLocation(p, "uExcludeSize");
+        cylinder_count = glGetUniformLocation(p, "uCylinderCount");
+        cylinders = glGetUniformLocation(p, "uCylinders");
+        cylinder_heights = glGetUniformLocation(p, "uCylinderHeights");
+        polygon_count = glGetUniformLocation(p, "uPolygonCount");
+        polygon = glGetUniformLocation(p, "uPolygon");
+        temperature = glGetUniformLocation(p, "uTemperature");
+        bounds = glGetUniformLocation(p, "uBounds");
+        gradient = glGetUniformLocation(p, "uGradient");
+        displacement = glGetUniformLocation(p, "uDisplacement");
+        density = glGetUniformLocation(p, "uDensity");
+        clip_low = glGetUniformLocation(p, "uClipLow");
+        clip_high = glGetUniformLocation(p, "uClipHigh");
+        ray_steps = glGetUniformLocation(p, "uRaySteps");
+        fast_noise = glGetUniformLocation(p, "uFastNoise");
     }
-    hit_t = near_t;
-    return far_t >= 0.0f;
-}
-
-bool ray_unit_cylinder(glm::vec3 o, glm::vec3 d, float& hit, bool sides_only = false) {
-    if (sides_only) {
-        const float a=d.x*d.x+d.y*d.y, b=o.x*d.x+o.y*d.y, c=o.x*o.x+o.y*o.y-.25f;
-        if (a<1e-12f || b*b-a*c<0) return false;
-        const float root=std::sqrt(b*b-a*c);
-        for (float t : {(-b-root)/a,(-b+root)/a})
-            if (t>=0 && std::abs(o.z+t*d.z)<=.5f) { hit=t; return true; }
-        return false;
-    }
-    float lo = 0, hi = std::numeric_limits<float>::max();
-    if (std::abs(d.z) < 1e-12f) {
-        if (std::abs(o.z) > .5f)
-            return false;
-    } else {
-        float a = (-.5f - o.z) / d.z, b = (.5f - o.z) / d.z;
-        lo = std::max(lo, std::min(a, b));
-        hi = std::min(hi, std::max(a, b));
-    }
-    const float a = d.x * d.x + d.y * d.y, b = o.x * d.x + o.y * d.y, c = o.x * o.x + o.y * o.y - .25f;
-    if (a < 1e-12f) {
-        if (c > 0)
-            return false;
-    } else {
-        const float disc = b * b - a * c;
-        if (disc < 0)
-            return false;
-        const float r = std::sqrt(disc);
-        lo = std::max(lo, (-b - r) / a);
-        hi = std::min(hi, (-b + r) / a);
-    }
-    hit = lo;
-    return hi >= lo;
-}
-
-} // namespace
+};
 
 struct SceneRenderer::Impl {
     std::unique_ptr<CudaGlField> gpu_colors;
@@ -575,15 +149,36 @@ struct SceneRenderer::Impl {
     GLuint color_buffer = 0;
     GLuint volume_program = 0, sample_texture = 0;
     GLuint gas_program = 0;
-    std::unordered_map<std::string, GLint> gas_uniforms;
-    std::unordered_map<std::string, GLint> volume_uniforms;
-    std::unordered_map<std::string, GLint> surface_uniforms;
+    VolUniforms vu;
+    SurfUniforms su;
+    GasUniforms gu;
     const VisualGeometry* cached_gas_geometry = nullptr;
     std::unique_ptr<GasDisplayModel> gas_display;
     GasDisplaySmoother gas_smoother;
+    const VisualFrame* cached_gas_frame = nullptr;
+    double cached_gas_time = -1.0;
+    GasDisplayState cached_raw_gas_display;
     bool cached_device = false;
     const VisualFrame* cached_sample_frame = nullptr;
     double cached_sample_time = -1;
+    std::vector<std::array<float, 4>> padded_samples;
+    // Persistent overlay meshes: rebuilt only when frame/flags change, never on camera orbit.
+    Mesh cached_aperture_mesh;
+    Mesh cached_rupture_mesh;
+    const VisualFrame* cached_overlay_frame = nullptr;
+    double cached_overlay_time = -1.0;
+    bool cached_overlay_enclosure = false;
+    bool cached_overlay_ports = false;
+    bool cached_overlay_ruptures = false;
+    std::size_t cached_overlay_channels = 0;
+    std::size_t cached_overlay_pixels = 0;
+    // Reusable per-frame scratch buffers (zero heap churn on orbit)
+    std::vector<std::size_t> scratch_order;
+    std::vector<const GasVisualRegion*> scratch_gas_order;
+    std::vector<glm::vec4> scratch_holes;
+    std::vector<glm::vec2> scratch_bounds;
+    std::vector<glm::vec4> scratch_cyl_bounds;
+    std::vector<float> scratch_cyl_heights;
     GLuint palettes[2]{};
     GLint u_instanced = -1;
     GLint u_view_projection = -1;
@@ -594,6 +189,7 @@ struct SceneRenderer::Impl {
     int fbo_width = 0;
     int fbo_height = 0;
     Mesh cube;
+    Mesh pouch_body;
     Mesh box_outline;
     Mesh cylinder;
     Mesh heater_sleeve;
@@ -719,7 +315,11 @@ bool SceneRenderer::init() {
     impl_->u_light = glGetUniformLocation(impl_->program, "uLight");
     impl_->u_emissive = glGetUniformLocation(impl_->program, "uEmissive");
     impl_->u_fresnel = glGetUniformLocation(impl_->program, "uFresnel");
+    impl_->su.resolve(impl_->program);
+    impl_->vu.resolve(impl_->volume_program);
+    impl_->gu.resolve(impl_->gas_program);
     impl_->cube = make_cube();
+    impl_->pouch_body = make_pouch_body();
     impl_->box_outline = make_box_outline();
     impl_->cylinder = make_cylinder();
     impl_->heater_sleeve = make_cylinder(64, false);
@@ -890,40 +490,38 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                         state.samples.data());
 #else
         const int rows = std::max(1, static_cast<int>((state.samples.size() + 1023) / 1024));
-        std::vector<std::array<float, 4>> padded(static_cast<std::size_t>(rows) * 1024, {0.f, 0.f, 0.f, 0.f});
-        std::copy(state.samples.begin(), state.samples.end(), padded.begin());
+        const std::size_t need = static_cast<std::size_t>(rows) * 1024;
+        if (impl_->padded_samples.size() != need)
+            impl_->padded_samples.assign(need, {0.f, 0.f, 0.f, 0.f});
+        std::copy(state.samples.begin(), state.samples.end(), impl_->padded_samples.begin());
         glBindTexture(GL_TEXTURE_2D, impl_->sample_texture);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, rows, GL_RGBA, GL_FLOAT, padded.data());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, rows, GL_RGBA, GL_FLOAT, impl_->padded_samples.data());
 #endif
     }
     impl_->cached_sample_frame=&state;
     impl_->cached_sample_time=state.time_s;
     const GLuint vp = impl_->volume_program;
+    const auto& vu = impl_->vu;
     glUseProgram(vp);
-    auto uniform = [&](const char* name) {
-        auto [it, inserted] = impl_->volume_uniforms.try_emplace(name, -1);
-        if (inserted)
-            it->second = glGetUniformLocation(vp, name);
-        return it->second;
-    };
     glActiveTexture(GL_TEXTURE0);
 #ifndef __EMSCRIPTEN__
     glBindTexture(GL_TEXTURE_BUFFER, impl_->sample_texture);
 #else
     glBindTexture(GL_TEXTURE_2D, impl_->sample_texture);
 #endif
-    glUniform1i(uniform("uSamples"), 0);
+    glUniform1i(vu.samples, 0);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, impl_->palettes[settings.field_layer == FieldLayer::Temperature ? 0 : 1]);
-    glUniform1i(uniform("uPalette"), 1);
-    glUniform1i(uniform("uLayer"), static_cast<int>(settings.field_layer));
-    glUniform2f(uniform("uRange"), settings.temperature_min_k, settings.temperature_max_k);
-    glUniform1f(uniform("uOpacity"), std::clamp(settings.field_opacity, 0.f, 1.f));
-    glUniform1f(uniform("uCut"), std::clamp(settings.cutaway_fraction, 0.001f, 1.f));
-    glUniform3fv(uniform("uDestroyed"), 1, glm::value_ptr(destroyed_color));
-    glUniform1i(uniform("uMaterialDamage"), settings.show_damage);
+    glUniform1i(vu.palette, 1);
+    glUniform1i(vu.layer, static_cast<int>(settings.field_layer));
+    glUniform2f(vu.range, settings.temperature_min_k, settings.temperature_max_k);
+    glUniform1f(vu.opacity, std::clamp(settings.field_opacity, 0.f, 1.f));
+    glUniform1f(vu.cut, std::clamp(settings.cutaway_fraction, 0.001f, 1.f));
+    glUniform3fv(vu.destroyed, 1, glm::value_ptr(destroyed_color));
+    glUniform1i(vu.material_damage, settings.show_damage);
     // Transparent, non-overlapping macro volumes: back-to-front compositing.
-    std::vector<std::size_t> order(scenario.cells.size());
+    auto& order = impl_->scratch_order;
+    order.resize(scenario.cells.size());
     std::iota(order.begin(), order.end(), 0);
     std::stable_sort(order.begin(), order.end(), [&](auto a, auto b) {
         return glm::length(to_glm(scenario.cells[a].position_m) - eye) >
@@ -933,43 +531,52 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     glEnable(GL_CULL_FACE);
     glCullFace(GL_FRONT);
     glBindVertexArray(impl_->cube.vao);
+    auto& holes = impl_->scratch_holes;
+    auto& bounds = impl_->scratch_bounds;
     for (auto index : order) {
         if (!geometry.hidden_planar_shells.empty() && geometry.hidden_planar_shells[index])
             continue;
         const auto& cell =
             geometry.solid_proxies.empty() ? scenario.cells[index] : geometry.solid_proxies[index];
-        glUniform1i(uniform("uCylinder"), cell.shape == ShapeKind::Cylinder);
-        glUniform1i(uniform("uCylindricalGrid"), scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
         const auto material = geometry.solid_materials.empty() ? VisualMaterialKind::Unspecified
                                                                : geometry.solid_materials[index];
         if (material == VisualMaterialKind::Heater) continue; // dedicated visible apparatus pass
         const bool pad = material == VisualMaterialKind::Insulation || material == VisualMaterialKind::ThermalConductor;
-        const auto tint = material == VisualMaterialKind::Insulation ? glm::vec3{.65f, .32f, .12f}
-                                                                     : glm::vec3{.92f, .92f, .89f};
-        glUniform4f(uniform("uMaterialTint"), tint.x, tint.y, tint.z, pad ? 1.f : 0.f);
         const bool enclosure = !pad && !cell.is_battery && cell.shell_contents_id.empty();
         const bool shell = !cell.shell_contents_id.empty();
-        const auto layer = shell ? settings.field_layer : FieldLayer::Temperature;
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, impl_->palettes[layer == FieldLayer::Temperature ? 0 : 1]);
-        glUniform1i(uniform("uLayer"), int(layer));
-        glUniform1i(uniform("uMaterialDamage"), settings.show_damage && shell);
-        glUniform1i(uniform("uPlateAxis"), cell.shell_contents_id.empty() ? -1 : cell.id.back() - 'x');
         if (pad && !settings.show_pads)
             continue;
         if (enclosure && !settings.show_enclosure)
             continue;
         if (cell.is_battery && settings.battery_surface_opacity >= 0.85f && settings.cutaway_fraction > .999f)
             continue;
-        glUniform1f(uniform("uOpacity"), pad         ? settings.pad_opacity
-                                         : enclosure ? settings.enclosure_opacity
-                                                     : settings.field_opacity);
+        glUniform1i(vu.cylinder, cell.shape == ShapeKind::Cylinder);
+        glUniform1i(vu.cylindrical_grid, scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
+        const auto tint = material == VisualMaterialKind::Insulation ? glm::vec3{.65f, .32f, .12f}
+                                                                     : glm::vec3{.92f, .92f, .89f};
+        glUniform4f(vu.material_tint, tint.x, tint.y, tint.z, pad ? 1.f : 0.f);
+        const auto layer = shell ? settings.field_layer : FieldLayer::Temperature;
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, impl_->palettes[layer == FieldLayer::Temperature ? 0 : 1]);
+        glUniform1i(vu.layer, int(layer));
+        glUniform1i(vu.material_damage, settings.show_damage && shell);
+        glUniform1i(vu.plate_axis, cell.shell_contents_id.empty() ? -1 : cell.id.back() - 'x');
+        glUniform1f(vu.opacity, pad         ? settings.pad_opacity
+                                : enclosure ? settings.enclosure_opacity
+                                            : settings.field_opacity);
+        const bool thin_plate = shell || enclosure ||
+            cell.thermal_divisions[0] == 1 || cell.thermal_divisions[1] == 1 || cell.thermal_divisions[2] == 1;
+#ifdef __EMSCRIPTEN__
+        glUniform1i(vu.volume_steps, thin_plate ? 4 : 12);
+#else
+        glUniform1i(vu.volume_steps, thin_plate ? 6 : 24);
+#endif
         if (cell.shape == ShapeKind::Cylinder)
-            glUniform3f(uniform("uDimensions"), 2*cell.dimensions_m[0], 2*cell.dimensions_m[0], cell.dimensions_m[1]);
+            glUniform3f(vu.dimensions, 2*cell.dimensions_m[0], 2*cell.dimensions_m[0], cell.dimensions_m[1]);
         else
-            glUniform3f(uniform("uDimensions"), cell.dimensions_m[0], cell.dimensions_m[1], cell.dimensions_m[2]);
-        std::vector<glm::vec4> holes;
-        std::vector<glm::vec2> bounds;
+            glUniform3f(vu.dimensions, cell.dimensions_m[0], cell.dimensions_m[1], cell.dimensions_m[2]);
+        holes.clear();
+        bounds.clear();
         int axis = 2;
         for (const auto& opening : geometry.case_openings)
             if (opening.wall == int(index)) {
@@ -978,22 +585,20 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                 holes.emplace_back(local, opening.circle ? float(opening.size[0] / 2) : -1.f);
                 bounds.emplace_back(opening.size[0] / 2, opening.size[1] / 2);
             }
-        // Shell rupture uses a soft surface overlay below; only manufactured
-        // enclosure openings are literal ray-marching cutouts.
         if (holes.size() > 64)
             throw std::runtime_error("Visual shell exceeds 64 local apertures");
-        glUniform1i(uniform("uHoleCount"), int(holes.size()));
-        glUniform1i(uniform("uHoleAxis"), axis);
+        glUniform1i(vu.hole_count, int(holes.size()));
+        glUniform1i(vu.hole_axis, axis);
         if (!holes.empty()) {
-            glUniform4fv(uniform("uHoles"), holes.size(), glm::value_ptr(holes[0]));
-            glUniform2fv(uniform("uHoleBounds"), bounds.size(), glm::value_ptr(bounds[0]));
+            glUniform4fv(vu.holes, holes.size(), glm::value_ptr(holes[0]));
+            glUniform2fv(vu.hole_bounds, bounds.size(), glm::value_ptr(bounds[0]));
         }
         const auto model = cell_transform(cell);
         const auto mvp = view_projection * model;
         const auto local_eye = glm::vec3(glm::inverse(model) * glm::vec4(eye, 1));
-        glUniformMatrix4fv(uniform("uMVP"), 1, GL_FALSE, glm::value_ptr(mvp));
-        glUniform3fv(uniform("uLocalEye"), 1, glm::value_ptr(local_eye));
-        glUniform3i(uniform("uGrid"), cell.thermal_divisions[0], cell.thermal_divisions[1],
+        glUniformMatrix4fv(vu.mvp, 1, GL_FALSE, glm::value_ptr(mvp));
+        glUniform3fv(vu.local_eye, 1, glm::value_ptr(local_eye));
+        glUniform3i(vu.grid, cell.thermal_divisions[0], cell.thermal_divisions[1],
                     cell.thermal_divisions[2]);
         glm::vec3 first{}, second{}, last{}, penultimate{}, cut{}, spacing{};
         const int base = mesh.object_offsets[index];
@@ -1010,13 +615,13 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             spacing[d] = to_glm(next.size_m)[d];
             stride *= n;
         }
-        glUniform3fv(uniform("uFirstCenter"), 1, glm::value_ptr(first));
-        glUniform3fv(uniform("uSecondCenter"), 1, glm::value_ptr(second));
-        glUniform3fv(uniform("uLastCenter"), 1, glm::value_ptr(last));
-        glUniform3fv(uniform("uPenultimateCenter"), 1, glm::value_ptr(penultimate));
-        glUniform3fv(uniform("uFirstCut"), 1, glm::value_ptr(cut));
-        glUniform3fv(uniform("uGridSpacing"), 1, glm::value_ptr(spacing));
-        glUniform1i(uniform("uOffset"), mesh.object_offsets[index]);
+        glUniform3fv(vu.first_center, 1, glm::value_ptr(first));
+        glUniform3fv(vu.second_center, 1, glm::value_ptr(second));
+        glUniform3fv(vu.last_center, 1, glm::value_ptr(last));
+        glUniform3fv(vu.penultimate_center, 1, glm::value_ptr(penultimate));
+        glUniform3fv(vu.first_cut, 1, glm::value_ptr(cut));
+        glUniform3fv(vu.grid_spacing, 1, glm::value_ptr(spacing));
+        glUniform1i(vu.offset, mesh.object_offsets[index]);
         glDrawElements(GL_TRIANGLES, impl_->cube.index_count, GL_UNSIGNED_INT, nullptr);
     }
     glDisable(GL_CULL_FACE);
@@ -1039,7 +644,10 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             continue;
         if (enclosure && !settings.show_enclosure)
             continue;
-        const Mesh& body_mesh = cell.shape == ShapeKind::Cylinder ? impl_->cylinder : impl_->cube;
+        const bool is_pouch = cell.is_battery && cell.shape == ShapeKind::Pouch;
+        const Mesh& body_mesh = cell.shape == ShapeKind::Cylinder
+                                    ? impl_->cylinder
+                                    : (is_pouch ? impl_->pouch_body : impl_->cube);
         const float selected = static_cast<int>(index) == selected_cell ? 1.0f : 0.0f;
         auto probe_it = std::find(probed_cells.begin(), probed_cells.end(), static_cast<int>(index));
         const bool probed = probe_it != probed_cells.end();
@@ -1065,30 +673,65 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glEnable(GL_CULL_FACE);
             glCullFace(GL_BACK);
             glDepthMask(pad ? GL_FALSE : GL_TRUE);
-            auto su = [&](const char* name) {
-                auto [it, inserted] = impl_->surface_uniforms.try_emplace(name, -1);
-                if (inserted)
-                    it->second = glGetUniformLocation(impl_->program, name);
-                return it->second;
-            };
-            glUniform1i(su("uFieldSurface"), 1);
-            glUniform1i(su("uSurfaceCylindricalGrid"), scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
-            glUniform1i(su("uSurfaceSamples"), 0);
-            glUniform1i(su("uSurfacePalette"), 1);
-            glUniform3i(su("uSurfaceGrid"), cell.thermal_divisions[0], cell.thermal_divisions[1],
+            const auto& su = impl_->su;
+            glUniform1i(su.field_surface, 1);
+            glUniform1i(su.cylindrical_grid, scenario.cells[index].shape == ShapeKind::Cylinder && bool(scenario.cells[index].control_volumes));
+            glUniform1i(su.samples, 0);
+            glUniform1i(su.palette, 1);
+            glUniform3i(su.grid, cell.thermal_divisions[0], cell.thermal_divisions[1],
                         cell.thermal_divisions[2]);
-            glUniform1i(su("uSurfaceOffset"), mesh.object_offsets[index]);
-            glUniform1i(su("uSurfaceLayer"), int(FieldLayer::Temperature));
-            glUniform2f(su("uSurfaceRange"), settings.temperature_min_k, settings.temperature_max_k);
-            glUniform3fv(su("uSurfaceDestroyed"), 1, glm::value_ptr(destroyed_color));
+            glUniform1i(su.offset, mesh.object_offsets[index]);
+            glUniform1i(su.layer, int(FieldLayer::Temperature));
+            glUniform2f(su.range, settings.temperature_min_k, settings.temperature_max_k);
+            glUniform3fv(su.destroyed, 1, glm::value_ptr(destroyed_color));
             const auto tint = material == VisualMaterialKind::Insulation ? glm::vec3{.65f,.32f,.12f} : glm::vec3{.92f,.92f,.89f};
-            glUniform4f(su("uSurfaceMaterialTint"), tint.x, tint.y, tint.z, pad ? 1.f : 0.f);
-            glUniform1f(su("uDamage"), 0.f);
-            glUniform1f(su("uSpent"), 0.f);
-            impl_->draw(body_mesh, cell_transform(cell, .998f), view_projection,
-                        {to_glm_rgb(surface_color), pad ? settings.pad_opacity * .65f : settings.battery_surface_opacity},
-                        eye, pad ? .65f : .22f, pad ? .12f : .35f);
-            glUniform1i(su("uFieldSurface"), 0);
+            glUniform4f(su.material_tint, tint.x, tint.y, tint.z, pad ? 1.f : 0.f);
+            glUniform1f(su.damage, 0.f);
+            glUniform1f(su.spent, 0.f);
+            if (is_pouch) {
+                float thin_m = 0.008f, wide_m = 0.08f, height_m = 0.12f;
+                const glm::mat4 pframe = pouch_local_frame(cell, thin_m, wide_m, height_m);
+                const glm::mat4 pbody = glm::scale(pframe, {thin_m * .998f, wide_m * .998f, height_m * .998f});
+                impl_->draw(body_mesh, pbody, view_projection,
+                            {to_glm_rgb(surface_color), settings.battery_surface_opacity},
+                            eye, .24f, .42f);
+                glUniform1i(su.field_surface, 0);
+                // Heat-sealed metallic aluminum-polymer perimeter flange collar
+                const float flange_t = std::clamp(thin_m * 0.11f, 0.0004f, 0.0022f);
+                const glm::mat4 flange_m = glm::scale(pframe, {flange_t, wide_m * 1.015f, height_m * 1.01f});
+                impl_->draw(impl_->cube, flange_m, view_projection,
+                            {glm::vec3{0.66f, 0.70f, 0.75f}, 0.96f}, eye, .28f, .45f);
+                // Dual top (+Z) metallic collector foil tabs: + Aluminum (left, red seal tape) & - Copper/Ni (right, dark seal tape)
+                const float tab_w = std::clamp(wide_m * 0.18f, 0.003f, 0.032f);
+                const float tab_h = std::clamp(height_m * 0.105f, 0.0035f, 0.018f);
+                const float tab_t = std::clamp(thin_m * 0.08f, 0.0003f, 0.0014f);
+                const float tab_y = wide_m * 0.24f;
+                const float tape_h = tab_h * 0.28f;
+                const float z_seam = height_m * 0.505f;
+                // + tab seal tape (coral-red) & aluminum foil tab
+                impl_->draw(impl_->cube,
+                            glm::scale(glm::translate(pframe, {0.0f, -tab_y, z_seam + tape_h * 0.45f}),
+                                       {tab_t * 1.7f, tab_w * 1.12f, tape_h}),
+                            view_projection, {glm::vec3{0.86f, 0.24f, 0.24f}, 0.98f}, eye, .35f, .25f);
+                impl_->draw(impl_->cube,
+                            glm::scale(glm::translate(pframe, {0.0f, -tab_y, z_seam + tab_h * 0.55f}),
+                                       {tab_t, tab_w, tab_h}),
+                            view_projection, {glm::vec3{0.84f, 0.88f, 0.92f}, 0.98f}, eye, .32f, .55f);
+                // - tab seal tape (dark charcoal) & copper/nickel foil tab
+                impl_->draw(impl_->cube,
+                            glm::scale(glm::translate(pframe, {0.0f, tab_y, z_seam + tape_h * 0.45f}),
+                                       {tab_t * 1.7f, tab_w * 1.12f, tape_h}),
+                            view_projection, {glm::vec3{0.18f, 0.21f, 0.26f}, 0.98f}, eye, .22f, .25f);
+                impl_->draw(impl_->cube,
+                            glm::scale(glm::translate(pframe, {0.0f, tab_y, z_seam + tab_h * 0.55f}),
+                                       {tab_t, tab_w, tab_h}),
+                            view_projection, {glm::vec3{0.82f, 0.54f, 0.34f}, 0.98f}, eye, .32f, .55f);
+            } else {
+                impl_->draw(body_mesh, cell_transform(cell, .998f), view_projection,
+                            {to_glm_rgb(surface_color), pad ? settings.pad_opacity * .65f : settings.battery_surface_opacity},
+                            eye, pad ? .65f : .22f, pad ? .12f : .35f);
+                glUniform1i(su.field_surface, 0);
+            }
             glDepthMask(GL_FALSE);
             glDisable(GL_CULL_FACE);
         }
@@ -1115,19 +758,27 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             impl_->gas_display = std::make_unique<GasDisplayModel>(scenario, mesh, geometry);
             impl_->gas_smoother = {};
             impl_->cached_gas_geometry = &geometry;
+            impl_->cached_gas_frame = nullptr;
+            impl_->cached_gas_time = -1.0;
         }
-        const auto raw_display = impl_->gas_display->sample(state, false);
+        if (animation_time_s < 0 || impl_->cached_gas_frame != &state ||
+            impl_->cached_gas_time != state.time_s) {
+            impl_->cached_raw_gas_display = impl_->gas_display->sample(state, false);
+            impl_->cached_gas_frame = &state;
+            impl_->cached_gas_time = state.time_s;
+        }
+        const auto& raw_display = impl_->cached_raw_gas_display;
         const auto& display = animation_time_s >= 0
             ? impl_->gas_smoother.sample(raw_display, state.time_s, animation_time_s) : raw_display;
         const auto gp = impl_->gas_program;
+        const auto& gu = impl_->gu;
         glUseProgram(gp);
-        auto gu = [&](const char* n) {
-            auto [it, inserted] = impl_->gas_uniforms.try_emplace(n, -1);
-            if (inserted)
-                it->second = glGetUniformLocation(gp, n);
-            return it->second;
-        };
-        glUniform1f(gu("uCut"), 1);
+        glUniform1f(gu.cut, 1);
+#ifdef __EMSCRIPTEN__
+        glUniform1i(gu.fast_noise, 1);
+#else
+        glUniform1i(gu.fast_noise, 0);
+#endif
         glEnable(GL_CULL_FACE);
         glCullFace(GL_FRONT);
         glDisable(GL_DEPTH_TEST);
@@ -1136,19 +787,19 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
         glActiveTexture(GL_TEXTURE2);
         glBindTexture(GL_TEXTURE_2D, impl_->depth_buffer);
-        glUniform1i(gu("uSceneDepth"), 2);
+        glUniform1i(gu.scene_depth, 2);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, impl_->palettes[0]);
-        glUniform1i(gu("uPalette"), 1);
+        glUniform1i(gu.palette, 1);
         const auto inverse_vp = glm::inverse(view_projection);
-        glUniformMatrix4fv(gu("uInverseVP"), 1, GL_FALSE, glm::value_ptr(inverse_vp));
-        glUniform2f(gu("uViewport"), width, height);
-        glUniform2f(gu("uRange"), settings.temperature_min_k, settings.temperature_max_k);
-        glUniform1f(gu("uThreshold"), settings.temperature_min_k + settings.gas_threshold_k);
-        glUniform1i(gu("uHotOnly"), settings.hot_gas_only);
-        glUniform1f(gu("uFlameTime"), float(std::fmod(animation_time_s >= 0 ? animation_time_s : state.time_s, 4096.0)));
-        glUniform1f(gu("uFlameOpacity"), settings.show_combustion ? settings.flame_opacity : 0.f);
-        std::vector<const GasVisualRegion*> gas_order;
+        glUniformMatrix4fv(gu.inverse_vp, 1, GL_FALSE, glm::value_ptr(inverse_vp));
+        glUniform2f(gu.viewport, width, height);
+        glUniform2f(gu.range, settings.temperature_min_k, settings.temperature_max_k);
+        glUniform1f(gu.threshold, settings.temperature_min_k + settings.gas_threshold_k);
+        glUniform1i(gu.hot_only, settings.hot_gas_only);
+        glUniform1f(gu.flame_time, float(std::fmod(animation_time_s >= 0 ? animation_time_s : state.time_s, 4096.0)));
+        auto& gas_order = impl_->scratch_gas_order;
+        gas_order.clear();
         for (const auto& g : geometry.gas) {
             const auto& spatial = display.regions[std::size_t(&g - geometry.gas.data())];
             const bool burning = settings.show_combustion && settings.flame_opacity > 0 &&
@@ -1166,69 +817,89 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             return glm::distance(to_glm(a->center), eye) > glm::distance(to_glm(b->center), eye);
         });
         glBindVertexArray(impl_->cube.vao);
+        auto& cylinder_bounds = impl_->scratch_cyl_bounds;
+        auto& cylinder_heights = impl_->scratch_cyl_heights;
         for (const auto* g : gas_order) {
             const auto& spatial = display.regions[std::size_t(g - geometry.gas.data())];
             const float temperature = spatial.temperature_k;
-            // Fixed optical scale (1 W/ml), never normalized to the hottest
-            // compartment: weak reactions must not look like intense burning.
             const double power_density = spatial.combustion_power_density_w_m3;
-            glUniform1f(gu("uBurnIntensity"), float(power_density / (power_density + 1e6)));
-            glUniform1fv(gu("uFlameCorners"),8,spatial.flame_corners.data());
-            glUniform1i(gu("uFlameOpenFaces"),spatial.flame_open_faces);
+            const bool burning = settings.show_combustion && settings.flame_opacity > 0 &&
+                                 (spatial.combustion_power_w > 0 ||
+                                  *std::max_element(spatial.flame_corners.begin(), spatial.flame_corners.end()) > 0);
+            // Skip flame 3D noise completely on non-burning regions!
+            glUniform1f(gu.flame_opacity, burning ? settings.flame_opacity : 0.f);
+#ifdef __EMSCRIPTEN__
+            glUniform1i(gu.ray_steps, burning ? 10 : 8);
+#else
+            glUniform1i(gu.ray_steps, 24);
+#endif
+            glUniform1f(gu.burn_intensity, float(power_density / (power_density + 1e6)));
+            glUniform1fv(gu.flame_corners, 8, spatial.flame_corners.data());
+            glUniform1i(gu.flame_open_faces, spatial.flame_open_faces);
             const auto model =
                 glm::translate(glm::mat4(1), to_glm(g->center)) * glm::scale(glm::mat4(1), to_glm(g->size));
             const auto mvp = view_projection * model, inverse = glm::inverse(model);
             const auto local_eye = glm::vec3(inverse * glm::vec4(eye, 1));
-            glUniformMatrix4fv(gu("uMVP"), 1, GL_FALSE, glm::value_ptr(mvp));
-            glUniform3fv(gu("uLocalEye"), 1, glm::value_ptr(local_eye));
-            glUniform3f(gu("uCenter"), g->center.x, g->center.y, g->center.z);
-            glUniform3f(gu("uSize"), g->size.x, g->size.y, g->size.z);
-            glUniform3f(gu("uExcludeCenter"), g->excluded_center.x, g->excluded_center.y,
+            glUniformMatrix4fv(gu.mvp, 1, GL_FALSE, glm::value_ptr(mvp));
+            glUniform3fv(gu.local_eye, 1, glm::value_ptr(local_eye));
+            glUniform3f(gu.center, g->center.x, g->center.y, g->center.z);
+            glUniform3f(gu.size, g->size.x, g->size.y, g->size.z);
+            glUniform3f(gu.exclude_center, g->excluded_center.x, g->excluded_center.y,
                         g->excluded_center.z);
-            glUniform3f(gu("uExcludeSize"), g->excluded_size.x, g->excluded_size.y, g->excluded_size.z);
+            glUniform3f(gu.exclude_size, g->excluded_size.x, g->excluded_size.y, g->excluded_size.z);
             if (g->excluded_cylinders.size() > 64)
                 throw std::runtime_error("Visual gas region exceeds 64 cylinder exclusions");
-            std::vector<glm::vec4> cylinder_bounds;
-            std::vector<float> cylinder_heights;
+            cylinder_bounds.clear();
+            cylinder_heights.clear();
+            const float gx0 = float(g->center.x - g->size.x * 0.5);
+            const float gx1 = float(g->center.x + g->size.x * 0.5);
+            const float gy0 = float(g->center.y - g->size.y * 0.5);
+            const float gy1 = float(g->center.y + g->size.y * 0.5);
+            const float gz0 = float(g->center.z - g->size.z * 0.5);
+            const float gz1 = float(g->center.z + g->size.z * 0.5);
             for (const auto& c : g->excluded_cylinders) {
-                cylinder_bounds.emplace_back(to_glm(c.center), float(c.radius_m));
+                const float r = float(c.radius_m);
+                const float hz = float(c.height_m) * 0.5f;
+                if (c.center.x + r < gx0 || c.center.x - r > gx1 ||
+                    c.center.y + r < gy0 || c.center.y - r > gy1 ||
+                    c.center.z + hz < gz0 || c.center.z - hz > gz1)
+                    continue;
+                cylinder_bounds.emplace_back(to_glm(c.center), r);
                 cylinder_heights.push_back(c.height_m);
             }
-            glUniform1i(gu("uCylinderCount"), cylinder_bounds.size());
+            glUniform1i(gu.cylinder_count, static_cast<GLint>(cylinder_bounds.size()));
             if (!cylinder_bounds.empty()) {
-                glUniform4fv(gu("uCylinders"), cylinder_bounds.size(), glm::value_ptr(cylinder_bounds[0]));
-                glUniform1fv(gu("uCylinderHeights"), cylinder_heights.size(), cylinder_heights.data());
+                glUniform4fv(gu.cylinders, cylinder_bounds.size(), glm::value_ptr(cylinder_bounds[0]));
+                glUniform1fv(gu.cylinder_heights, cylinder_heights.size(), cylinder_heights.data());
             }
             if (g->polygon.size() > 12)
                 throw std::runtime_error("Visual gas polygon exceeds 12 sides");
-            glUniform1i(gu("uPolygonCount"), g->polygon.size());
+            glUniform1i(gu.polygon_count, static_cast<GLint>(g->polygon.size()));
             if (!g->polygon.empty())
-                glUniform2fv(gu("uPolygon"), g->polygon.size(), g->polygon[0].data());
-            glUniform1f(gu("uTemperature"), temperature);
-            glUniform2f(gu("uBounds"), spatial.minimum_k, spatial.maximum_k);
-            glUniform3f(gu("uGradient"), spatial.temperature_gradient.x, spatial.temperature_gradient.y,
+                glUniform2fv(gu.polygon, g->polygon.size(), g->polygon[0].data());
+            glUniform1f(gu.temperature, temperature);
+            glUniform2f(gu.bounds, spatial.minimum_k, spatial.maximum_k);
+            glUniform3f(gu.gradient, spatial.temperature_gradient.x, spatial.temperature_gradient.y,
                         spatial.temperature_gradient.z);
             const auto displacement = settings.show_flux ? spatial.displacement : Vec3{};
-            glUniform3f(gu("uDisplacement"), displacement.x, displacement.y, displacement.z);
-            // Optical gain is a display setting, not a gas density claim.
-            // Coarse distant chamber cells must not become an opaque screen.
+            glUniform3f(gu.displacement, displacement.x, displacement.y, displacement.z);
             const float optical_length =
                 std::max({float(g->size.x), float(g->size.y), float(g->size.z), .02f});
             const double initial_mass = scenario.gas_compartments[g->compartment].initial_mass_kg;
             const double mass = spatial.mass_kg;
             const float density =
                 mass > 0 && initial_mass > 0 ? std::clamp(float(mass / initial_mass), .1f, 4.f) : 1.f;
-            glUniform1f(gu("uDensity"),
+            glUniform1f(gu.density,
                         settings.show_gas ? settings.gas_opacity * 30.f * density *
                             std::min(1.f, .04f / optical_length) : 0.f);
             if (settings.show_far_gas || !g->case_clipped) {
-                glUniform3f(gu("uClipLow"), -.5f, -.5f, -.5f);
-                glUniform3f(gu("uClipHigh"), .5f, .5f, .5f);
+                glUniform3f(gu.clip_low, -.5f, -.5f, -.5f);
+                glUniform3f(gu.clip_high, .5f, .5f, .5f);
                 glDrawElements(GL_TRIANGLES, impl_->cube.index_count, GL_UNSIGNED_INT, nullptr);
             } else for (const auto& clip : g->case_clips) {
-                glUniform3f(gu("uClipLow"), (clip.low[0]-g->center.x)/g->size.x,
+                glUniform3f(gu.clip_low, (clip.low[0]-g->center.x)/g->size.x,
                             (clip.low[1]-g->center.y)/g->size.y, (clip.low[2]-g->center.z)/g->size.z);
-                glUniform3f(gu("uClipHigh"), (clip.high[0]-g->center.x)/g->size.x,
+                glUniform3f(gu.clip_high, (clip.high[0]-g->center.x)/g->size.x,
                             (clip.high[1]-g->center.y)/g->size.y, (clip.high[2]-g->center.z)/g->size.z);
                 glDrawElements(GL_TRIANGLES, impl_->cube.index_count, GL_UNSIGNED_INT, nullptr);
             }
@@ -1244,165 +915,189 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
 
     // Accepted openings form one soft irregular mark per physical plate.
     // Cyan outlines are reserved for the case holes and still-closed valves.
-    // Batch all outlines; do not allocate/delete hundreds of GL meshes/frame.
-    std::vector<Vertex> aperture_vertices;
-    std::vector<unsigned int> aperture_indices;
+    // Cache both overlay meshes across frames so camera orbiting does ZERO CPU work & ZERO GL allocs.
     if (profile) stage(1);
-    std::vector<Vertex> rupture_vertices;
-    std::vector<unsigned int> rupture_indices;
-    if (settings.show_enclosure)
-        for (const auto& hole : geometry.case_openings) {
-            const int u = (hole.axis + 1) % 3, v = (hole.axis + 2) % 3;
-            glm::vec3 normal{}; normal[hole.axis] = hole.sign;
-            const int count = hole.circle ? 64 : 4;
-            const auto offset = static_cast<unsigned int>(aperture_vertices.size());
-            for (int i = 0; i < count; ++i) {
-                auto p = to_glm(hole.center) + normal * extent * .0006f;
-                const double angle = 2 * pi * i / count;
-                p[u] += hole.size[0] / 2 * (hole.circle ? std::cos(angle) : (i == 0 || i == 3 ? -1 : 1));
-                p[v] += hole.size[1] / 2 * (hole.circle ? std::sin(angle) : (i < 2 ? -1 : 1));
-                aperture_vertices.push_back({p, normal});
-                aperture_indices.push_back(offset + i);
-                aperture_indices.push_back(offset + (i + 1) % count);
+    const bool rebuild_overlays =
+        animation_time_s < 0 || impl_->cached_overlay_frame != &state ||
+        impl_->cached_overlay_time != state.time_s ||
+        impl_->cached_overlay_enclosure != settings.show_enclosure ||
+        impl_->cached_overlay_ports != settings.show_ports ||
+        impl_->cached_overlay_ruptures != settings.show_ruptures ||
+        impl_->cached_overlay_channels != state.process.channels.size() ||
+        impl_->cached_overlay_pixels != state.process.fracture_pixels.size();
+    if (rebuild_overlays) {
+        impl_->cached_aperture_mesh.destroy();
+        impl_->cached_rupture_mesh.destroy();
+        std::vector<Vertex> aperture_vertices;
+        std::vector<unsigned int> aperture_indices;
+        std::vector<Vertex> rupture_vertices;
+        std::vector<unsigned int> rupture_indices;
+        if (settings.show_enclosure)
+            for (const auto& hole : geometry.case_openings) {
+                const int u = (hole.axis + 1) % 3, v = (hole.axis + 2) % 3;
+                glm::vec3 normal{}; normal[hole.axis] = hole.sign;
+                const int count = hole.circle ? 64 : 4;
+                const auto offset = static_cast<unsigned int>(aperture_vertices.size());
+                for (int i = 0; i < count; ++i) {
+                    auto p = to_glm(hole.center) + normal * extent * .0006f;
+                    const double angle = 2 * pi * i / count;
+                    p[u] += hole.size[0] / 2 * (hole.circle ? std::cos(angle) : (i == 0 || i == 3 ? -1 : 1));
+                    p[v] += hole.size[1] / 2 * (hole.circle ? std::sin(angle) : (i < 2 ? -1 : 1));
+                    aperture_vertices.push_back({p, normal});
+                    aperture_indices.push_back(offset + i);
+                    aperture_indices.push_back(offset + (i + 1) % count);
+                }
             }
-        }
-    // Closed valves are geometry annotations, not damage. Show their outlines
-    // only when ports are explicitly requested (e.g. the editor preview).
-    if (settings.show_ports)
-        for (std::size_t k = 0; k < scenario.gas_channels.size(); ++k) {
-            const auto& c = scenario.gas_channels[k];
-            if (!c.rupture || c.shell_object < 0 || c.shell_thermal_volume < 0 ||
-                k >= state.process.channels.size())
-                continue;
-            const auto& aperture = state.process.channels[k];
-            const bool closed_valve = aperture.effective_area_m2 <= 0 && c.opening.valve_radius_m > 0;
-            if (!closed_valve)
-                continue;
-            const auto port = std::find_if(scenario.ports.begin(), scenario.ports.end(),
-                                           [&](auto& p) { return p.id == c.port_id; });
-            if (port == scenario.ports.end())
-                continue;
-            const auto& shell = scenario.cells[c.shell_object];
-            if (shell.control_volumes) continue; // curved valve/rupture is drawn in its surface chart
-            const auto& patch = mesh.volumes[mesh.object_offsets[c.shell_object] + c.shell_thermal_volume];
-            const auto normal = glm::normalize(to_glm(port->normal));
-            auto center = to_glm(shell.position_m) + to_glm(patch.local_center_m);
-            const int axis = port->surface[1] - 'x', u = (axis + 1) % 3, v = (axis + 2) % 3;
-            center[axis] = to_glm(port->centroid_m)[axis];
-            const auto size = to_glm(patch.size_m);
-            const auto patch_center = center;
-            center[u] += c.opening.valve_u_m;
-            center[v] += c.opening.valve_v_m;
-            const float radius = c.opening.valve_radius_m;
-            // Clipped circle perimeter: same patch boundaries as the solver.
-            std::vector<Vertex> vertices;
-            std::vector<unsigned int> indices;
-            for (int n = 0; n < 48; ++n) {
-                const float angle = 2 * pi * n / 48;
-                auto p = center;
-                p[u] = std::clamp(center[u] + radius * std::cos(angle), patch_center[u] - size[u] / 2,
-                                  patch_center[u] + size[u] / 2);
-                p[v] = std::clamp(center[v] + radius * std::sin(angle), patch_center[v] - size[v] / 2,
-                                  patch_center[v] + size[v] / 2);
-                vertices.push_back({p, normal});
+        if (settings.show_ports)
+            for (std::size_t k = 0; k < scenario.gas_channels.size(); ++k) {
+                const auto& c = scenario.gas_channels[k];
+                if (!c.rupture || c.shell_object < 0 || c.shell_thermal_volume < 0 ||
+                    k >= state.process.channels.size())
+                    continue;
+                const auto& aperture = state.process.channels[k];
+                const bool closed_valve = aperture.effective_area_m2 <= 0 && c.opening.valve_radius_m > 0;
+                if (!closed_valve)
+                    continue;
+                const auto port = std::find_if(scenario.ports.begin(), scenario.ports.end(),
+                                               [&](auto& p) { return p.id == c.port_id; });
+                if (port == scenario.ports.end())
+                    continue;
+                const auto& shell = scenario.cells[c.shell_object];
+                if (shell.control_volumes) continue;
+                const auto& patch = mesh.volumes[mesh.object_offsets[c.shell_object] + c.shell_thermal_volume];
+                const auto normal = glm::normalize(to_glm(port->normal));
+                auto center = to_glm(shell.position_m) + to_glm(patch.local_center_m);
+                const int axis = port->surface[1] - 'x', u = (axis + 1) % 3, v = (axis + 2) % 3;
+                center[axis] = to_glm(port->centroid_m)[axis];
+                const auto size = to_glm(patch.size_m);
+                const auto patch_center = center;
+                center[u] += c.opening.valve_u_m;
+                center[v] += c.opening.valve_v_m;
+                const float radius = c.opening.valve_radius_m;
+                std::vector<Vertex> vertices;
+                std::vector<unsigned int> indices;
+                for (int n = 0; n < 48; ++n) {
+                    const float angle = 2 * pi * n / 48;
+                    auto p = center;
+                    p[u] = std::clamp(center[u] + radius * std::cos(angle), patch_center[u] - size[u] / 2,
+                                      patch_center[u] + size[u] / 2);
+                    p[v] = std::clamp(center[v] + radius * std::sin(angle), patch_center[v] - size[v] / 2,
+                                      patch_center[v] + size[v] / 2);
+                    vertices.push_back({p, normal});
+                }
+                for (int n = 0; n < 48; ++n) {
+                    indices.push_back(n);
+                    indices.push_back((n + 1) % 48);
+                }
+                const auto offset = static_cast<unsigned int>(aperture_vertices.size());
+                for (auto& vertex : vertices) {
+                    const auto p = vertex.position;
+                    const auto mapped = map_visual_shell_point(scenario, geometry, c.shell_object,
+                        {p.x, p.y, p.z}, {normal.x, normal.y, normal.z}, extent * .0006f);
+                    vertex.position = to_glm(mapped.position);
+                    vertex.normal = to_glm(mapped.normal);
+                }
+                aperture_vertices.insert(aperture_vertices.end(), vertices.begin(), vertices.end());
+                for (auto i : indices)
+                    aperture_indices.push_back(offset + i);
             }
-            for (int n = 0; n < 48; ++n) {
-                indices.push_back(n);
-                indices.push_back((n + 1) % 48);
+        std::vector<std::vector<std::size_t>> open_channels(scenario.cells.size());
+        std::vector<std::vector<std::size_t>> open_pixels(scenario.cells.size());
+        if (settings.show_ruptures)
+            for (std::size_t k = 0; k < state.process.fracture_pixels.size(); ++k) {
+                const auto& p = state.process.fracture_pixels[k];
+                if (p.object >= 0 && p.object < int(scenario.cells.size()) && p.opening_fraction > 0.)
+                    open_pixels[p.object].push_back(k);
             }
-            const auto offset = static_cast<unsigned int>(aperture_vertices.size());
-            for (auto& vertex : vertices) {
-                const auto p = vertex.position;
-                const auto mapped = map_visual_shell_point(scenario, geometry, c.shell_object,
-                    {p.x, p.y, p.z}, {normal.x, normal.y, normal.z}, extent * .0006f);
-                vertex.position = to_glm(mapped.position);
-                vertex.normal = to_glm(mapped.normal);
+        if (settings.show_ruptures)
+            for (std::size_t k = 0; k < scenario.gas_channels.size() && k < state.process.channels.size(); ++k) {
+                const auto& ch = scenario.gas_channels[k];
+                if (ch.shell_object >= 0 && ch.shell_thermal_volume >= 0 &&
+                    state.process.channels[k].opening_fraction > 0)
+                    open_channels[ch.shell_object].push_back(k);
             }
-            aperture_vertices.insert(aperture_vertices.end(), vertices.begin(), vertices.end());
-            for (auto i : indices)
-                aperture_indices.push_back(offset + i);
-        }
-    // Index accepted openings once. A closed plate has nothing to paint;
-    // scanning the entire gas graph for each surface tile dominated UI time.
-    std::vector<std::vector<std::size_t>> open_channels(scenario.cells.size());
-    std::vector<std::vector<std::size_t>> open_pixels(scenario.cells.size());
-    if (settings.show_ruptures)
-        for (std::size_t k=0;k<state.process.fracture_pixels.size();++k) {
-            const auto& p=state.process.fracture_pixels[k];
-            if (p.object>=0 && p.object<int(scenario.cells.size()) && p.opening_fraction>0.)
-                open_pixels[p.object].push_back(k);
-        }
-    if (settings.show_ruptures)
-        for (std::size_t k=0; k<scenario.gas_channels.size() && k<state.process.channels.size(); ++k) {
-            const auto& ch=scenario.gas_channels[k];
-            if (ch.shell_object >= 0 && ch.shell_thermal_volume >= 0 &&
-                state.process.channels[k].opening_fraction > 0)
-                open_channels[ch.shell_object].push_back(k);
-        }
-    if (settings.show_ruptures)
-        for (std::size_t object=0; object<scenario.cells.size(); ++object) {
-            const auto& shell=scenario.cells[object];
-            if(shell.shell_contents_id.empty() || (open_channels[object].empty() && open_pixels[object].empty()))continue;
-            if(shell.control_volumes) {
-                append_curved_rupture<Vertex>(scenario,state,int(object),extent*.0006f,
-                                             open_pixels[object],rupture_vertices,rupture_indices);
-                continue;
+        if (settings.show_ruptures)
+            for (std::size_t object = 0; object < scenario.cells.size(); ++object) {
+                const auto& shell = scenario.cells[object];
+                if (shell.shell_contents_id.empty() ||
+                    (open_channels[object].empty() && open_pixels[object].empty()))
+                    continue;
+                if (shell.control_volumes) {
+                    append_curved_rupture<Vertex>(scenario, state, int(object), extent * .0006f,
+                                                  open_pixels[object], rupture_vertices, rupture_indices);
+                    continue;
+                }
+                const int axis = shell.id.back() - 'x', u = (axis + 1) % 3, v = (axis + 2) % 3;
+                if (axis < 0 || axis > 2) continue;
+                std::vector<rupture_ink::Site> sites;
+                glm::vec3 normal{}; glm::vec3 origin = to_glm(shell.position_m);
+                for (const auto k : open_channels[object]) {
+                    const auto& c = scenario.gas_channels[k];
+                    const auto& aperture = state.process.channels[k];
+                    if (c.shell_object != int(object) || c.shell_thermal_volume < 0 ||
+                        aperture.effective_area_m2 <= 0)
+                        continue;
+                    const auto port = std::find_if(scenario.ports.begin(), scenario.ports.end(),
+                                                   [&](const auto& p) { return p.id == c.port_id; });
+                    if (port == scenario.ports.end()) continue;
+                    normal = to_glm(port->normal);
+                    origin[axis] = to_glm(port->centroid_m)[axis];
+                    const auto& tile = mesh.volumes[mesh.object_offsets[object] + c.shell_thermal_volume];
+                    const auto p = to_glm(tile.local_center_m), size = to_glm(tile.size_m);
+                    const float fraction = std::clamp(float(aperture.opening_fraction), 0.f, 1.f);
+                    sites.push_back({{p[u] + float(c.opening.valve_u_m) * (1 - fraction),
+                                      p[v] + float(c.opening.valve_v_m) * (1 - fraction)},
+                                     {size[u] / 2, size[v] / 2}, fraction});
+                }
+                if (sites.empty()) continue;
+                sites = rupture_ink::prepare(sites);
+                const rupture_ink::Sampler ink(sites);
+                const glm::vec2 dimensions{shell.dimensions_m[u], shell.dimensions_m[v]};
+                const auto base = static_cast<unsigned>(rupture_vertices.size());
+#ifdef __EMSCRIPTEN__
+                constexpr unsigned resolution = 24;
+#else
+                constexpr unsigned resolution = 48;
+#endif
+                for (unsigned y = 0; y <= resolution; ++y)
+                    for (unsigned x = 0; x <= resolution; ++x) {
+                        const auto uv = (glm::vec2(x, y) / float(resolution) - .5f) * dimensions;
+                        auto p = origin; p[u] += uv.x; p[v] += uv.y;
+                        const auto mapped = map_visual_shell_point(scenario, geometry, object, {p.x, p.y, p.z},
+                            {normal.x, normal.y, normal.z}, extent * .0006f);
+                        rupture_vertices.push_back({to_glm(mapped.position), to_glm(mapped.normal),
+                            ink.sample(uv, dimensions)});
+                    }
+                for (unsigned y = 0; y < resolution; ++y)
+                    for (unsigned x = 0; x < resolution; ++x) {
+                        const unsigned i = base + y * (resolution + 1) + x;
+                        for (unsigned index : {i, i + 1, i + resolution + 1, i + 1, i + resolution + 2, i + resolution + 1})
+                            rupture_indices.push_back(index);
+                    }
             }
-            const int axis=shell.id.back()-'x',u=(axis+1)%3,v=(axis+2)%3;
-            if(axis<0 || axis>2)continue;
-            std::vector<rupture_ink::Site> sites;
-            glm::vec3 normal{};glm::vec3 origin=to_glm(shell.position_m);
-            for(const auto k : open_channels[object]) {
-                const auto& c=scenario.gas_channels[k];const auto& aperture=state.process.channels[k];
-                if(c.shell_object!=int(object) || c.shell_thermal_volume<0 || aperture.effective_area_m2<=0)continue;
-                const auto port=std::find_if(scenario.ports.begin(),scenario.ports.end(),[&](const auto& p){return p.id==c.port_id;});
-                if(port==scenario.ports.end())continue;
-                normal=to_glm(port->normal);
-                origin[axis]=to_glm(port->centroid_m)[axis];
-                const auto& tile=mesh.volumes[mesh.object_offsets[object]+c.shell_thermal_volume];
-                const auto p=to_glm(tile.local_center_m),size=to_glm(tile.size_m);
-                const float fraction=std::clamp(float(aperture.opening_fraction),0.f,1.f);
-                sites.push_back({{p[u]+float(c.opening.valve_u_m)*(1-fraction),
-                                  p[v]+float(c.opening.valve_v_m)*(1-fraction)},
-                                 {size[u]/2,size[v]/2},fraction});
-            }
-            if(sites.empty())continue;
-            sites=rupture_ink::prepare(sites);
-            const rupture_ink::Sampler ink(sites);
-            const glm::vec2 dimensions{shell.dimensions_m[u],shell.dimensions_m[v]};
-            const auto base=static_cast<unsigned>(rupture_vertices.size());
-            constexpr unsigned resolution=48;
-            for(unsigned y=0;y<=resolution;++y)for(unsigned x=0;x<=resolution;++x) {
-                const auto uv=(glm::vec2(x,y)/float(resolution)-.5f)*dimensions;
-                auto p=origin;p[u]+=uv.x;p[v]+=uv.y;
-                const auto mapped=map_visual_shell_point(scenario,geometry,object,{p.x,p.y,p.z},
-                    {normal.x,normal.y,normal.z},extent*.0006f);
-                rupture_vertices.push_back({to_glm(mapped.position),to_glm(mapped.normal),
-                    ink.sample(uv,dimensions)});
-            }
-            for(unsigned y=0;y<resolution;++y)for(unsigned x=0;x<resolution;++x) {
-                const unsigned i=base+y*(resolution+1)+x;
-                for(unsigned index:{i,i+1,i+resolution+1,i+1,i+resolution+2,i+resolution+1})
-                    rupture_indices.push_back(index);
-            }
-        }
-    if (!aperture_indices.empty()) {
-        Mesh rings;
-        rings.upload(aperture_vertices, aperture_indices, GL_LINES);
+        if (!aperture_indices.empty())
+            impl_->cached_aperture_mesh.upload(aperture_vertices, aperture_indices, GL_LINES);
+        if (!rupture_indices.empty())
+            impl_->cached_rupture_mesh.upload(rupture_vertices, rupture_indices, GL_TRIANGLES);
+        impl_->cached_overlay_frame = &state;
+        impl_->cached_overlay_time = state.time_s;
+        impl_->cached_overlay_enclosure = settings.show_enclosure;
+        impl_->cached_overlay_ports = settings.show_ports;
+        impl_->cached_overlay_ruptures = settings.show_ruptures;
+        impl_->cached_overlay_channels = state.process.channels.size();
+        impl_->cached_overlay_pixels = state.process.fracture_pixels.size();
+    }
+    if (impl_->cached_aperture_mesh.index_count > 0) {
         glLineWidth(1.0f);
-        impl_->draw(rings, glm::mat4(1), view_projection, {.28f, .84f, 1.f, .45f}, eye, 1, 0);
-        rings.destroy();
+        impl_->draw(impl_->cached_aperture_mesh, glm::mat4(1), view_projection, {.28f, .84f, 1.f, .45f}, eye, 1, 0);
     }
     if (profile) stage(2);
-    if (!rupture_indices.empty()) {
-        Mesh spots;
-        spots.upload(rupture_vertices, rupture_indices, GL_TRIANGLES);
+    if (impl_->cached_rupture_mesh.index_count > 0) {
         glEnable(GL_DEPTH_TEST);
         glDepthMask(GL_FALSE);
-        glUniform1i(glGetUniformLocation(impl_->program,"uRuptureInk"),1);
-        impl_->draw(spots, glm::mat4(1), view_projection, {1.f,1.f,1.f,1.f}, eye, 1, 0);
-        glUniform1i(glGetUniformLocation(impl_->program,"uRuptureInk"),0);
-        spots.destroy();
+        glUniform1i(impl_->su.rupture_ink, 1);
+        impl_->draw(impl_->cached_rupture_mesh, glm::mat4(1), view_projection, {1.f, 1.f, 1.f, 1.f}, eye, 1, 0);
+        glUniform1i(impl_->su.rupture_ink, 0);
     }
 
     if (settings.show_ports) {
@@ -1440,6 +1135,224 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         }
         glEnable(GL_DEPTH_TEST);
     }
+    // Helper: rotation aligning +Z primitive (cylinder / cone) along arbitrary unit vector dir
+    auto align_z_to = [&](const glm::vec3& dir) -> glm::mat4 {
+        const glm::vec3 d = glm::normalize(dir);
+        const glm::vec3 z{0.f, 0.f, 1.f};
+        const float c = glm::dot(z, d);
+        if (c > 0.9999f)
+            return glm::mat4(1.f);
+        if (c < -0.9999f)
+            return glm::rotate(glm::mat4(1.f), pi, glm::vec3{0.f, 1.f, 0.f});
+        return glm::rotate(glm::mat4(1.f), std::acos(std::clamp(c, -1.f, 1.f)), glm::normalize(glm::cross(z, d)));
+    };
+
+    // Role-colored enclosure port indicators (IN = teal inward arrow, OUT = amber outward arrow, PRV = crimson valve)
+    if (settings.show_enclosure && !geometry.case_openings.empty()) {
+        glUseProgram(impl_->program);
+        glUniform1i(impl_->su.field_surface, 0);
+        glEnable(GL_DEPTH_TEST);
+        glDepthMask(GL_FALSE);
+        const float anim_t_ports = animation_time_s >= 0.0 ? float(animation_time_s) : 0.f;
+        const bool flow_live =
+            (settings.show_immersion_flow && settings.immersion_flow_l_min > 0.05f) ||
+            (geometry.enclosure_flow.present && geometry.enclosure_flow.forced_active &&
+             geometry.enclosure_flow.effective_flow_l_min > 0.05f);
+        const float pulse = flow_live ? (0.80f + 0.20f * std::sin(anim_t_ports * 4.5f)) : 0.72f;
+        for (const auto& hole : geometry.case_openings) {
+            if (hole.role != "inlet" && hole.role != "outlet" && hole.role != "pressure_relief")
+                continue;
+            glm::vec3 outward{0.f, 0.f, 0.f};
+            outward[hole.axis] = float(hole.sign);
+            const glm::vec3 pos = to_glm(hole.center);
+            const float port_r = std::max(0.004f, 0.5f * float(std::min(hole.size[0], hole.size[1])));
+            const float collar_len = std::clamp(extent * 0.012f, 0.003f, 0.010f);
+            if (hole.role == "pressure_relief") {
+                const glm::vec3 col{0.92f, 0.26f, 0.28f};
+                const glm::mat4 rot = align_z_to(outward);
+                impl_->draw(impl_->cylinder,
+                            glm::translate(glm::mat4(1), pos + outward * (0.5f * collar_len)) * rot *
+                                glm::scale(glm::mat4(1), {port_r * 1.05f, port_r * 1.05f, collar_len}),
+                            view_projection, {col, 0.65f}, eye, 1.15f, 0.25f);
+                impl_->draw(impl_->sphere,
+                            glm::translate(glm::mat4(1), pos + outward * (collar_len * 0.9f)) *
+                                glm::scale(glm::mat4(1), glm::vec3(port_r * 0.45f)),
+                            view_projection, {col * 1.15f, 0.85f}, eye, 1.3f, 0.30f);
+                continue;
+            }
+            const bool is_inlet = (hole.role == "inlet");
+            const glm::vec3 col = is_inlet ? glm::vec3{0.10f, 0.84f, 0.76f} : glm::vec3{0.98f, 0.62f, 0.16f};
+            const glm::vec3 arrow_dir = is_inlet ? -outward : outward;
+            const glm::mat4 rot_out = align_z_to(outward);
+            const glm::mat4 rot_arr = align_z_to(arrow_dir);
+            // Port flange collar flush on the enclosure wall
+            impl_->draw(impl_->cylinder,
+                        glm::translate(glm::mat4(1), pos + outward * (0.45f * collar_len)) * rot_out *
+                            glm::scale(glm::mat4(1), {port_r * 1.08f, port_r * 1.08f, collar_len}),
+                        view_projection, {col, 0.58f * pulse}, eye, 1.15f, 0.25f);
+            // Directional arrow sitting just outside the port showing IN vs OUT
+            const float arr_len = std::clamp(extent * 0.075f, 0.018f, 0.055f);
+            const float shaft_r = std::clamp(port_r * 0.26f, 0.0022f, 0.0075f);
+            const float head_len = arr_len * 0.48f;
+            const glm::vec3 anchor = pos + outward * (collar_len + arr_len * 0.78f);
+            impl_->draw(impl_->cylinder,
+                        glm::translate(glm::mat4(1), anchor - arrow_dir * (0.28f * arr_len)) * rot_arr *
+                            glm::scale(glm::mat4(1), {shaft_r, shaft_r, arr_len * 0.65f}),
+                        view_projection, {col, 0.72f * pulse}, eye, 1.25f, 0.25f);
+            impl_->draw(impl_->cone,
+                        glm::translate(glm::mat4(1), anchor + arrow_dir * (0.24f * arr_len)) * rot_arr *
+                            glm::scale(glm::mat4(1), {shaft_r * 2.35f, shaft_r * 2.35f, head_len}),
+                        view_projection, {col * 1.15f, 0.90f * pulse}, eye, 1.35f, 0.30f);
+        }
+    }
+
+    // Animated 3D cavity medium bath & streamlines (supports both dielectric liquid & forced gas along real IN->OUT vector).
+    const bool contract_visual_flow =
+        geometry.enclosure_flow.present &&
+        (geometry.enclosure_flow.is_liquid ||
+         (geometry.enclosure_flow.forced_active && geometry.enclosure_flow.effective_flow_l_min > 0.05f));
+    const bool show_flow_overlay = settings.show_immersion_flow || contract_visual_flow;
+    if (show_flow_overlay && !scenario.cells.empty()) {
+        const bool is_liquid =
+            settings.show_immersion_flow ? settings.immersion_is_liquid : geometry.enclosure_flow.is_liquid;
+        const float flow = settings.show_immersion_flow
+                               ? std::max(0.f, settings.immersion_flow_l_min)
+                               : (geometry.enclosure_flow.forced_active
+                                      ? std::max(0.f, geometry.enclosure_flow.effective_flow_l_min)
+                                      : 0.f);
+        glm::vec3 raw_dir{1.f, 0.f, 0.f};
+        if (geometry.enclosure_flow.present && geometry.enclosure_flow.has_flow_direction) {
+            raw_dir = to_glm(geometry.enclosure_flow.flow_dir);
+        } else if (settings.show_immersion_flow) {
+            raw_dir = {settings.immersion_flow_dir[0], settings.immersion_flow_dir[1],
+                       settings.immersion_flow_dir[2]};
+        }
+        const glm::vec3 fdir = glm::length(raw_dir) > 1e-4f ? glm::normalize(raw_dir) : glm::vec3{1.f, 0.f, 0.f};
+        const glm::vec3 up_ref = std::abs(fdir.z) < 0.9f ? glm::vec3{0.f, 0.f, 1.f} : glm::vec3{0.f, 1.f, 0.f};
+        const glm::vec3 t1 = glm::normalize(glm::cross(up_ref, fdir));
+        const glm::vec3 t2 = glm::normalize(glm::cross(fdir, t1));
+
+        glm::vec3 b_lo(1e9f), b_hi(-1e9f);
+        float p_lo = 1e9f, p_hi = -1e9f, u_lo = 1e9f, u_hi = -1e9f, v_lo = 1e9f, v_hi = -1e9f;
+        std::vector<float> u_centers;
+        for (const auto& c : scenario.cells) {
+            if (!c.is_battery) continue;
+            const glm::vec3 p = to_glm(c.position_m);
+            glm::vec3 half{0.02f, 0.02f, 0.04f};
+            if (c.shape == ShapeKind::Cylinder && c.dimensions_m.size() >= 2)
+                half = {float(c.dimensions_m[0]), float(c.dimensions_m[0]), float(0.5 * c.dimensions_m[1])};
+            else if (c.dimensions_m.size() >= 3)
+                half = {float(0.5 * c.dimensions_m[0]), float(0.5 * c.dimensions_m[1]), float(0.5 * c.dimensions_m[2])};
+            b_lo = glm::min(b_lo, p - half);
+            b_hi = glm::max(b_hi, p + half);
+            const float ext_f = std::abs(fdir.x) * half.x + std::abs(fdir.y) * half.y + std::abs(fdir.z) * half.z;
+            const float ext_u = std::abs(t1.x) * half.x + std::abs(t1.y) * half.y + std::abs(t1.z) * half.z;
+            const float ext_v = std::abs(t2.x) * half.x + std::abs(t2.y) * half.y + std::abs(t2.z) * half.z;
+            const float pf = glm::dot(p, fdir);
+            const float pu = glm::dot(p, t1);
+            const float pv = glm::dot(p, t2);
+            p_lo = std::min(p_lo, pf - ext_f);
+            p_hi = std::max(p_hi, pf + ext_f);
+            u_lo = std::min(u_lo, pu - ext_u);
+            u_hi = std::max(u_hi, pu + ext_u);
+            v_lo = std::min(v_lo, pv - ext_v);
+            v_hi = std::max(v_hi, pv + ext_v);
+            u_centers.push_back(pu);
+        }
+        if (b_hi.x > b_lo.x && b_hi.y > b_lo.y && b_hi.z > b_lo.z) {
+            std::sort(u_centers.begin(), u_centers.end());
+            std::vector<float> unique_u;
+            for (float uval : u_centers)
+                if (unique_u.empty() || std::abs(uval - unique_u.back()) > 0.015f)
+                    unique_u.push_back(uval);
+
+            const float pad_u = std::max(0.010f, (u_hi - u_lo) * 0.025f);
+            const float pad_f = std::max(0.014f, (p_hi - p_lo) * 0.045f);
+            std::vector<float> channels_u;
+            channels_u.push_back(u_lo - pad_u);
+            for (std::size_t i = 1; i < unique_u.size(); ++i)
+                channels_u.push_back(0.5f * (unique_u[i - 1] + unique_u[i]));
+            channels_u.push_back(u_hi + pad_u);
+
+            const float f0 = p_lo - pad_f;
+            const float f1 = p_hi + pad_f;
+            const float span_f = std::max(0.05f, f1 - f0);
+            const float span_v = std::max(0.03f, v_hi - v_lo);
+            const float span_z = std::max(0.03f, b_hi.z - b_lo.z);
+            const auto tint_arr = settings.show_immersion_flow ? settings.immersion_tint_rgb
+                                                               : geometry.enclosure_flow.tint_rgb;
+            const glm::vec3 tint{tint_arr[0], tint_arr[1], tint_arr[2]};
+            const float anim_t = animation_time_s >= 0.0 ? float(animation_time_s) : 0.f;
+            const float flow_norm = is_liquid ? std::min(flow, 30.f) : std::min(flow / 15.f, 30.f);
+            const float speed = flow > 0.05f ? (0.10f + 0.055f * flow_norm) : 0.f;
+            const float t_span = std::max(1.f, settings.temperature_max_k - settings.temperature_min_k);
+            const float in_k = settings.show_immersion_flow ? settings.immersion_inlet_k
+                                                            : geometry.enclosure_flow.inlet_temperature_k;
+            const float out_k = settings.show_immersion_flow ? settings.immersion_outlet_k : (in_k + 2.5f);
+
+            auto fluid_color_at = [&](float u) -> glm::vec3 {
+                const float tk = in_k + u * (out_k - in_k);
+                const float norm = std::clamp((tk - settings.temperature_min_k) / t_span, 0.f, 1.f);
+                const auto thermal = to_glm_rgb(field_rgb(FieldLayer::Temperature, norm, false));
+                const float heat_mix = std::clamp((tk - 303.15f) / 30.f, 0.18f, 0.85f);
+                return glm::mix(tint, thermal, heat_mix);
+            };
+
+            glUseProgram(impl_->program);
+            glUniform1i(impl_->su.field_surface, 0);
+            glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_FALSE);
+
+            // Subtle translucent dielectric liquid bath fill (only when cavity medium is liquid)
+            if (is_liquid) {
+                const float pad_xy = std::max(0.012f, 0.03f * std::max(b_hi.x - b_lo.x, b_hi.y - b_lo.y));
+                const glm::vec3 bath_center{0.5f * (b_lo.x + b_hi.x), 0.5f * (b_lo.y + b_hi.y),
+                                            b_lo.z + 0.47f * span_z};
+                const glm::vec3 bath_size{(b_hi.x - b_lo.x) + 2.f * pad_xy, (b_hi.y - b_lo.y) + 2.f * pad_xy,
+                                          span_z * 0.94f};
+                impl_->draw(impl_->cube,
+                            glm::scale(glm::translate(glm::mat4(1), bath_center), bath_size),
+                            view_projection, {fluid_color_at(0.35f), 0.070f}, eye, 0.65f, 0.30f);
+            }
+
+            // Animated streamline arrows gliding along real IN -> OUT direction (suppressed when flow == 0)
+            if (flow > 0.05f) {
+                const glm::mat4 rot_flow = align_z_to(fdir);
+                const float radius = std::clamp(extent * 0.0048f, 0.0022f, 0.0055f);
+                const float tail_len = std::clamp(span_f * 0.075f, 0.018f, 0.042f);
+                const float head_len = tail_len * 0.52f;
+                const std::array<float, 2> v_levels = {v_lo + 0.24f * span_v, v_hi + radius * 2.0f};
+                const int per_channel = 5;
+                const float base_alpha = is_liquid ? 0.78f : 0.52f;
+                for (std::size_t ci = 0; ci < channels_u.size(); ++ci) {
+                    const float uc = channels_u[ci];
+                    for (std::size_t vi = 0; vi < v_levels.size(); ++vi) {
+                        const float vc = v_levels[vi];
+                        const float phase_bias = 0.17f * float(ci) + 0.39f * float(vi);
+                        for (int k = 0; k < per_channel; ++k) {
+                            float s = std::fmod(float(k) / float(per_channel) + phase_bias + anim_t * speed, 1.0f);
+                            if (s < 0.f) s += 1.f;
+                            const float fade = std::min(1.f, std::min(s, 1.f - s) * 7.5f);
+                            const float alpha = base_alpha * fade;
+                            if (alpha < 0.03f) continue;
+                            const float pf = f0 + s * span_f;
+                            const glm::vec3 pt = fdir * pf + t1 * uc + t2 * vc;
+                            const glm::vec3 col = fluid_color_at(s);
+                            const glm::mat4 tail_m =
+                                glm::translate(glm::mat4(1), pt - fdir * (0.5f * tail_len)) * rot_flow *
+                                glm::scale(glm::mat4(1), {radius * 1.4f, radius * 1.4f, tail_len});
+                            impl_->draw(impl_->cylinder, tail_m, view_projection, {col, alpha * 0.80f}, eye, 1.25f, 0.25f);
+                            const glm::mat4 head_m =
+                                glm::translate(glm::mat4(1), pt + fdir * (0.35f * head_len)) * rot_flow *
+                                glm::scale(glm::mat4(1), {radius * 3.1f, radius * 3.1f, head_len});
+                            impl_->draw(impl_->cone, head_m, view_projection, {col * 1.15f, alpha}, eye, 1.35f, 0.30f);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     glDepthMask(GL_TRUE);
     glLineWidth(1.0f);
     glBindVertexArray(0);
@@ -1461,105 +1374,19 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     return impl_->color_texture;
 }
 
-int SceneRenderer::pick_cell(float x_px, float y_px, int width, int height, const Scenario& scenario,
-                             const OrbitCamera& camera, const VisualGeometry* geometry,
-                             const VisualSettings* settings, bool pick_enclosure) const {
-    if (width <= 0 || height <= 0 || scenario.cells.empty())
-        return -1;
-    const SceneFrame frame = make_scene_frame(scenario, camera, width, height);
-    const float ndc_x = 2.0f * x_px / static_cast<float>(width) - 1.0f;
-    const float ndc_y = 1.0f - 2.0f * y_px / static_cast<float>(height);
-    const glm::mat4 inverse_vp = glm::inverse(frame.view_projection);
-    glm::vec4 near_point = inverse_vp * glm::vec4(ndc_x, ndc_y, -1.0f, 1.0f);
-    glm::vec4 far_point = inverse_vp * glm::vec4(ndc_x, ndc_y, 1.0f, 1.0f);
-    near_point /= near_point.w;
-    far_point /= far_point.w;
-    const glm::vec3 ray_origin = glm::vec3(near_point);
-    const glm::vec3 ray_direction = glm::normalize(glm::vec3(far_point - near_point));
-
-    int best_cell = -1;
-    float best_t = std::numeric_limits<float>::max();
-    for (std::size_t index = 0; index < scenario.cells.size(); ++index) {
-        // Select physical objects, not the six generated shell panels of a battery.
-        if (!scenario.cells[index].shell_contents_id.empty())
-            continue;
-        const auto material = geometry && !geometry->solid_materials.empty() ? geometry->solid_materials[index] : VisualMaterialKind::Unspecified;
-        const bool pad = material == VisualMaterialKind::Insulation || material == VisualMaterialKind::ThermalConductor;
-        if (material == VisualMaterialKind::Heater && settings && !settings->show_heaters) continue;
-        if (material == VisualMaterialKind::Enclosure && !pick_enclosure) continue;
-        if (settings && ((pad && !settings->show_pads) || (!pad && material != VisualMaterialKind::Heater && !scenario.cells[index].is_battery && !settings->show_enclosure))) continue;
-        const auto& cell = geometry && !geometry->solid_proxies.empty() ? geometry->solid_proxies[index]
-                                                                        : scenario.cells[index];
-        const glm::mat4 inverse_model = glm::inverse(cell_transform(cell));
-        const glm::vec3 local_origin = glm::vec3(inverse_model * glm::vec4(ray_origin, 1.0f));
-        const glm::vec3 local_direction = glm::vec3(inverse_model * glm::vec4(ray_direction, 0.0f));
-        float hit_t = 0.0f;
-        const bool sleeve = geometry && !geometry->heater_shapes.empty() && geometry->heater_shapes[index]==1;
-        if ((cell.shape == ShapeKind::Cylinder ? ray_unit_cylinder(local_origin, local_direction, hit_t, sleeve)
-                                               : ray_unit_box(local_origin, local_direction, hit_t)) &&
-            hit_t >= 0.0f && hit_t < best_t) {
-            best_t = hit_t;
-            best_cell = static_cast<int>(index);
-        }
-    }
-    return best_cell;
-}
-
-bool SceneRenderer::pick_horizontal_plane(float x, float y, int width, int height, const Scenario& scenario,
-                                          const OrbitCamera& camera, double z, Vec3& point) const {
-    if (width <= 0 || height <= 0 || !std::isfinite(z)) return false;
-    const auto frame = make_scene_frame(scenario, camera, width, height);
-    const auto inverse = glm::inverse(frame.view_projection);
-    auto near = inverse * glm::vec4(2*x/width-1, 1-2*y/height, -1, 1);
-    auto far = inverse * glm::vec4(2*x/width-1, 1-2*y/height, 1, 1);
-    if (near.w == 0 || far.w == 0) return false;
-    near /= near.w; far /= far.w;
-    const auto origin = glm::vec3(near), direction = glm::normalize(glm::vec3(far-near));
-    if (std::abs(direction.z) < 1e-6f) return false;
-    const auto t = (float(z) - origin.z) / direction.z;
-    if (t < 0 || !std::isfinite(t)) return false;
-    const auto hit = origin + direction*t;
-    point = {hit.x, hit.y, z};
-    return std::isfinite(hit.x) && std::isfinite(hit.y);
-}
-
-int SceneRenderer::pick_case_surface(float x, float y, int width, int height, const Scenario& scenario,
-                                     const OrbitCamera& camera, const VisualGeometry& geometry, Vec3& point) const {
-    if (width <= 0 || height <= 0) return -1;
-    const auto frame = make_scene_frame(scenario, camera, width, height);
-    const auto inverse = glm::inverse(frame.view_projection);
-    auto near = inverse * glm::vec4(2*x/width-1, 1-2*y/height, -1, 1);
-    auto far = inverse * glm::vec4(2*x/width-1, 1-2*y/height, 1, 1);
-    near /= near.w; far /= far.w;
-    const auto origin = glm::vec3(near), direction = glm::normalize(glm::vec3(far-near));
-    int best = -1;
-    float distance = std::numeric_limits<float>::max();
-    for (std::size_t i = 0; i < scenario.cells.size(); ++i) {
-        if (geometry.solid_materials.empty() || geometry.solid_materials[i] != VisualMaterialKind::Enclosure) continue;
-        const auto transform = glm::inverse(cell_transform(scenario.cells[i]));
-        const auto local = glm::vec3(transform * glm::vec4(origin, 1));
-        const auto ray = glm::vec3(transform * glm::vec4(direction, 0));
-        float t;
-        if (ray_unit_box(local, ray, t) && t >= 0 && t < distance) { distance = t; best = int(i); }
-    }
-    if (best >= 0) {
-        const auto p = origin + distance * direction;
-        point = {p.x, p.y, p.z};
-    }
-    return best;
-}
-
 void SceneRenderer::destroy() {
     if (!impl_)
         return;
-    impl_->gas_uniforms.clear();
-    impl_->volume_uniforms.clear();
-    impl_->surface_uniforms.clear();
+    impl_->cached_aperture_mesh.destroy();
+    impl_->cached_rupture_mesh.destroy();
+    impl_->cached_overlay_frame = nullptr;
+    impl_->cached_gas_frame = nullptr;
     impl_->gpu_colors.reset();
     impl_->cached_mesh = nullptr;
     impl_->cached_volume_count = 0;
     impl_->cached_cutaway = -1;
     impl_->cube.destroy();
+    impl_->pouch_body.destroy();
     impl_->box_outline.destroy();
     impl_->cylinder.destroy();
     impl_->cylinder_outline.destroy();

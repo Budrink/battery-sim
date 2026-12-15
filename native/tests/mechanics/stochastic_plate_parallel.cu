@@ -3,7 +3,7 @@
 #include <iostream>
 #include <stdexcept>
 #include "battery_native/mechanics/stochastic_plate.hpp"
-#include "battery_native/mechanics/area_rupture.hpp"
+#include "battery_native/mechanics/rupture_random.hpp"
 #include "../../core/src/mechanics/stochastic_plate_parallel.cuh"
 struct State {
     double opening[257]{},hazards[257]{},rates[257]{};

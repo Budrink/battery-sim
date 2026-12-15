@@ -71,7 +71,7 @@ def damage_abs_barrier(base, *, pressure_pa, onset_k, rate_per_s,
                 shell_thermal_volume=local,**{'from':source,'to':target},
                 discharge_coefficient=.7,opening_pressure_pa=pressure_pa,
                 mixing_axis=axis,mixing_length_m=dimensions[axis],
-                damage_opening=dict(mode='deterministic_aperture',area_rate_per_s=area_rate_per_s,
+                damage_opening=dict(mode='stochastic_plate',area_rate_per_s=area_rate_per_s,
                     pressure_exponent=1.,fracture_energy_j_per_m2=fracture_j_m2,max_damage_step=.005))
             scene['gas_network']['channels'].append(edge)
             connected.append(dict(wall=wall['id'],thermal_volume=local,
@@ -80,7 +80,7 @@ def damage_abs_barrier(base, *, pressure_pa, onset_k, rate_per_s,
     if not connected:raise ValueError('No unambiguous physical ABS gas crossings')
     scene.setdefault('metadata',{})['abs_barrier_damage']=dict(
         status='unmeasured geometric/material hypothesis; diagnostic only',
-        calibrated=False,validation_passed=False,model='existing leading deterministic aperture',
+        calibrated=False,validation_passed=False,model='sole stochastic plate',
         parameters=dict(pressure_pa=pressure_pa,onset_k=onset_k,rate_per_s=rate_per_s,
             temperature_scale_k=temperature_scale_k,area_rate_per_s=area_rate_per_s,
             fracture_j_m2=fracture_j_m2),

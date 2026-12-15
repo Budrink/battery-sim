@@ -19,6 +19,8 @@ uniform float uTemperature,uDensity,uThreshold;
 uniform float uBurnIntensity,uFlameOpacity,uFlameTime;
 uniform float uFlameCorners[8];
 uniform int uFlameOpenFaces;
+uniform int uRaySteps;
+uniform int uFastNoise;
 uniform bool uHotOnly;
 uniform sampler2D uPalette;
 uniform sampler2D uSceneDepth;
@@ -78,9 +80,10 @@ void main() {
         end=min(end,dot(local-uLocalEye,d));
     }
     if(end<=start)discard;
-    float ds=(end-start)/24.,worldDs=ds*length(d*uSize);
+    int steps=clamp(uRaySteps>0?uRaySteps:24,4,24);
+    float ds=(end-start)/float(steps),worldDs=ds*length(d*uSize);
     vec4 sum=vec4(0);
-    for(int k=0;k<24;++k) {
+    for(int k=0;k<steps;++k) {
         vec3 p=uCenter+(uLocalEye+d*(start+(float(k)+.5)*ds))*uSize;
         if(!occupied(p))continue;
         float t=clamp(uTemperature+dot(uGradient,p-uCenter),uBounds.x,uBounds.y);
@@ -88,12 +91,19 @@ void main() {
         // The volume contains a gas mixture, including the initial air. Cold
         // gas remains visible; temperature is colour, not existence of matter.
         if(!uHotOnly) hot=.18+.82*hot;
-        vec3 q=(p-uDisplacement)/.007;
-        // A mottled optical density, not a simulated turbulent velocity field.
-        // Low-density gaps keep the batteries readable through the plume.
-        float cloud=.04+2.8*smoothstep(.30,.78,.72*noise(q)+.28*noise(q*2.1+7.));
-        float alpha=1.-exp(-uDensity*worldDs*hot*cloud);
-        vec3 rgb=texture(uPalette,vec2((clamp((t-uRange.x)/(uRange.y-uRange.x),0.,1.)*255.+.5)/256.,0.5)).rgb;
+        float alpha=0.;
+        vec3 rgb=vec3(0.);
+        if(uDensity*hot>1e-5) {
+            vec3 q=(p-uDisplacement)/.007;
+            // A mottled optical density, not a simulated turbulent velocity field.
+            // Low-density gaps keep the batteries readable through the plume.
+            float nVal=uFastNoise!=0 ? noise(q) : (.72*noise(q)+.28*noise(q*2.1+7.));
+            float cloud=.04+2.8*smoothstep(.30,.78,nVal);
+            alpha=1.-exp(-uDensity*worldDs*hot*cloud);
+            rgb=texture(uPalette,vec2((clamp((t-uRange.x)/(uRange.y-uRange.x),0.,1.)*255.+.5)/256.,0.5)).rgb;
+        } else if(uFlameOpacity<=0.) {
+            continue;
+        }
         // Sparse luminous folds inside the SAME fluid mask/depth bounds.
         // They indicate measured local R3 activity, not a CFD flame front.
         // No additional ray march, particles, or opaque screen over batteries.

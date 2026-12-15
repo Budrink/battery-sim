@@ -371,7 +371,7 @@ J replay(const std::string& path,const J& request) {
                 auto& channel=out["channels"][s.gas_channels[i].id];const auto& v=d.channels[i];
                 channel["opening_fraction"].push_back(v.opening_fraction);
                 channel["effective_area_m2"].push_back(v.effective_area_m2);
-                if(s.gas_channels[i].opening.deterministic_aperture) {
+                if(s.gas_channels[i].opening.stochastic_front) {
                     channel["aperture_radius_m"].push_back(v.aperture_radius_m);
                     channel["aperture_strips_m"].push_back(v.aperture_strips_m);
                 }

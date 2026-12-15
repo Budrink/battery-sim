@@ -23,9 +23,9 @@ OUT=ROOT/'data/calibration/upv-progressive-shell-v9'
 NAMES=('strength_pa','damage_rate_per_s','total_area_m2')
 INITIAL=dict(strength_pa=1e5,damage_rate_per_s=1.,total_area_m2=1e-5)
 LIMITS=np.array([[1e4,.05,1e-7],[5e6,100.,1e-3]])
-PROTOCOL=dict(revision='progressive-shell-v9-terminal-closure',calibration='no-cooling',validation='active-cooling',
+PROTOCOL=dict(revision='stochastic-plate-migration-v1',calibration='no-cooling',validation='active-cooling',
     frozen='All v7 solid/gas energy, gas yield, chemistry, free volume, wall/exposure, thermal properties, sensors and initial fields',
-    fitted=list(NAMES),seam_width_m=.0005,seam_strength_factor=.3,damage_onset=.05,exponent=2.,
+    fitted=list(NAMES),seam_width_m=.0005,seam_strength_factor=.3,exponent=2.,
     area='Total effective area distributed by panel face area over six C2 panels; not recovered fracture geometry',
     routing='Single chamber receiving compartment is an effective peripheral escape path, including discharge from covered faces; no resolved interfacial gas gap or jet. Thermal solid contacts are retained, not bypassed.',
     scope='Conditional primary C2 event only, not prediction of ignition or cascade; C1/C3 remain the previous thermal witnesses',
@@ -63,14 +63,15 @@ def bake(scene,parameters):
         ch=copy.deepcopy(prototype)
         ch.update(id='C2-progressive-'+face,port_id='C2:case:'+face+':outer',
             area_m2=parameters['total_area_m2']*area/total,opening_pressure_pa=parameters['strength_pa'],
-            damage_opening=dict(damage_onset=PROTOCOL['damage_onset'],exponent=PROTOCOL['exponent'],
-                pressure_damage_rate_per_s=parameters['damage_rate_per_s'],max_damage_step=.02,
+            damage_opening=dict(mode='stochastic_plate',whole_plate=True,pressure_exponent=PROTOCOL['exponent'],
+                neighbor_weakening=.5,front_fragment_fraction=.005,seed=20261112,
+                area_rate_per_s=parameters['damage_rate_per_s'],max_damage_step=.02,
                 seam_width_m=PROTOCOL['seam_width_m'],seam_strength_factor=PROTOCOL['seam_strength_factor']))
         if ch['area_m2']>area:raise ValueError('Effective aperture exceeds face')
         channels.append(ch)
     s['gas_network']['channels']=channels
     s['metadata']['progressive_shell_protocol']=PROTOCOL
-    s['metadata']['calibration_status']='Exploratory frozen-v7 shell-only calibration; not validated destruction physics'
+    s['metadata']['calibration_status']='Exploratory frozen-v7 shell-only calibration; stochastic migration requires fresh qualification'
     return s
 
 def score(run,report):

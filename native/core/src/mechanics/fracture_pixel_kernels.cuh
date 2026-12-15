@@ -110,9 +110,7 @@ __global__ void pixel_propose_kernel(int count,const int* groups,PixelView v,con
     const int g=blockIdx.x;
     if(g>=count)return;
     PixelAccess a{v,groups[g],groups[g+1],speed};
-    if(v.channels[v.pixels[a.begin].channel].opening.stochastic_front)
-        advance_stochastic_plate_parallel<128>(a,*step,v.rates+a.begin);
-    else if(threadIdx.x==0)advance_plate_front(a,*step);
+    advance_stochastic_plate_parallel<128>(a,*step,v.rates+a.begin);
 }
 __device__ double pixel_binding_work(PixelView v,const FractureBinding& b) {
     return b.area*v.delta[b.pixel]*v.channels[b.channel].opening.fracture_energy_j_per_m2*

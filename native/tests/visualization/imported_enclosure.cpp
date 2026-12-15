@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
             require(compiled != channels.end(), "Import lost an original gas route");
             auto unchanged = *compiled;
             if (source.contains("damage_opening") &&
-                source.at("damage_opening").value("mode", "") == "deterministic_aperture") {
+                source.at("damage_opening").value("mode", "") == "stochastic_plate") {
                 require(unchanged["damage_opening"].value("whole_plate", false),
                         "Imported complete face still uses isolated tile rupture");
                 ++shared_fronts;

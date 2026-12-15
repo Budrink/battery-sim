@@ -1,0 +1,202 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "na-ion-3200mah-26700",
+  "revision": "preset-v1-naion-r1r2-1rc",
+  "provenance": {
+    "status": "calibrated",
+    "notes": "Commercial Sodium-ion (Na-ion / SIB) 3.2 Ah 26700 cylindrical donor preset (preset-v1-naion-r1r2-1rc). Multi-temperature 1-RC + R(T) + R(SOC) electrical model calibrated on Mendeley 10.17632/8m52sfrmpz.1 (bat1 train / bat2 independent holdout across -5..+45 C: R0=32.46 mOhm, R_DC=35.93 mOhm, alpha=0.15, tau=3.1 s, U_nom=3.033 V, R(T) slope=-0.02947 /K, holdout bat2 rel_RMSE=12.5%). Scalable intensive Na-ion R1/R2 thermal runaway law calibrated on KIT Ohneseit et al. 2025 ES-ARC SIB_18650_cell1 (train) and validated on independent SIB_18650_cell2 (holdout T_1C/m 187.9 vs 184.9 C, T_10C/m 221.9 vs 226.2 C, T_max ~385-395 C; 0% SOC no runaway).",
+    "sources": [
+      "data/calibration/naion-r1-r2-electrical-20261212-r1.json#sha256=90f5803de1703e6be6056f7e2716ef17501528c6ac274b0b61a5e8a6c5b53fdc",
+      "data/experiments/kit-arc-18650-ohneseit-2025/source-manifest.json#sha256=d1224c9e0b582c94b1455da64b0ee1e9aa8dc4af0d4d550408c91c1180cb2901",
+      "data/experiments/mendeley-naion-3200mah-v1/source-manifest.json#sha256=1d2d06036bda45779ff7e789684038ea737a633d4d911bc62b55e16ea57f98e4",
+      "data/experiments/rwth-tr-database-2026/source-manifest.json#sha256=c7d26c77c0b370664892cff26ffe185774c00c553d3074b210baa7096a33612b"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.01275,
+      0.0695
+    ]
+  },
+  "contents": {
+    "material_id": "na-ion-layered-oxide-hard-carbon",
+    "thermal": {
+      "heat_capacity_j_per_k": 73.7,
+      "conductivity_w_per_m_k": [
+        1.8,
+        1.8,
+        14.4
+      ]
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.04355,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 522466.03,
+      "degradation_rate_per_s": 0.0005850638304926594,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 78150.8,
+      "reaction_rate_per_s": 0.0004194576475691432,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 148492.6,
+      "precursor_yield": 0.6128,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.55,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.005226,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 34940.16,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.0018,
+        "sei_exponent": 0.56,
+        "knee_cycles": 6500.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 28000.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 0.5,
+        "c_rate_exponent": 0.1,
+        "cold_plating_temp_k": 273.15,
+        "cold_plating_rate_per_c": 0.35,
+        "cold_plating_activation_j_per_mol": 28000.0,
+        "source": "family-prior: Na-ion NFM/Hard-C (~3000 FEC class, reduced cold plating)"
+      },
+      "charge_degradation_per_nominal_charge": 0.0002
+    },
+    "electrical": {
+      "resistance_ohm": 0.035925,
+      "polarization_resistance_fraction": 0.15,
+      "polarization_tau_s": 3.1,
+      "reference_temperature_k": 298.15,
+      "temperature_log_slope_per_k": -0.029468,
+      "min_resistance_ohm": 0.004,
+      "max_resistance_ohm": 0.4,
+      "soc_log_response": [
+        [
+          0.0,
+          0.899401
+        ],
+        [
+          0.05,
+          0.519836
+        ],
+        [
+          0.1,
+          0.47215
+        ],
+        [
+          0.2,
+          0.224273
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.8,
+          -0.075528
+        ],
+        [
+          1.0,
+          -0.112983
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 11520.0,
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.22
+    }
+  },
+  "shell": {
+    "material_id": "steel-can-prior",
+    "thickness_m": 0.00025,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1500000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "stochastic_plate",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.0015,
+            "pressure_factor": 0.4
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
+        },
+        "area_m2": 0.0005107051557491907
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ struct Options {
     bool paused = true;
     bool hidden = false;
     bool editor = false;
+    bool lifecycle = false;
     RunConfiguration run;
 };
 

@@ -64,10 +64,10 @@ class GraphSequence {
 
 struct DeviceBatchExecution {
     static constexpr unsigned maximum_samples = 64;
-    Buffer<DeviceBatchState> clock{1};
-    Buffer<HeatingControlLaw> heaters;
-    Buffer<HeatingProtocolState> heating, heating_candidate;
-    Buffer<unsigned char> samples;
+    gpu::DeviceBuffer<DeviceBatchState> clock{1};
+    gpu::DeviceBuffer<HeatingControlLaw> heaters;
+    gpu::DeviceBuffer<HeatingProtocolState> heating, heating_candidate;
+    gpu::DeviceBuffer<unsigned char> samples;
     std::vector<unsigned char> host;
     cudaGraph_t graph{};
     cudaGraphExec_t executable{};

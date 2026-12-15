@@ -203,7 +203,7 @@ int main(int argc, char** argv) {
                      {"strength_temperature_scale_k", 300},
                      {"discharge_coefficient", .7},
                      {"damage_opening",
-                      {{"mode", "deterministic_aperture"},
+                      {{"mode", "stochastic_plate"},
                        {"area_rate_per_s", 1},
                        {"pressure_exponent", 1},
                        {"max_damage_step", .005},

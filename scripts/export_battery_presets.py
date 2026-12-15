@@ -337,8 +337,8 @@ def build_presets() -> list[dict]:
         "nominal_capacity_ah": 3.25,
         "nominal_voltage_v": round(ncr_ocv, 3),
         "qualification_summary": (
-            "Candidate (unified 3D CUDA 1-RC+Peltier+R(SOC)/R(T) + single-cell CUDA runaway): "
-            "0.79 K electro-thermal RMSE + NREL 62.1 kJ / UL FSRI T_vent 135 C, T_runaway 203.5 C, T_max 765 C."
+            "Candidate: 3D CUDA electro-thermal model and single-cell calorimetry fit. "
+            "FSRI module transfer and current-core runaway peak/timing are not jointly qualified."
         ),
         "model": {
             "format": "battery-sim.battery",
@@ -352,9 +352,11 @@ def build_presets() -> list[dict]:
                     "15..45 C RTP multi-temperature table, reversible Peltier entropy, low-SOC impedance response, AND "
                     "single-cell native CUDA runaway chemistry). Electro-thermal: 0.79 K held-out RMSE (2_010) with "
                     "C = 59.08 J/K, 500 W/(m^2 K) shell contact, 0.2 mm steel can. Runaway chemistry calibrated directly "
-                    "on native CUDA against NREL BFD v2 Panasonic 18650-BE (Run050 fit 62.13 vs 62.36 kJ; Run051 holdout "
-                    "58.41 kJ, 6.4%) and UL FSRI Table 2 (T_vent 135.4 vs 130 C, T_runaway 203.5 vs 204 C, T_shell_max "
-                    "765.4 C, gas+vapor 8.08 g, cal fade 1.06%/yr). Fixed-protocol aging validated on L03/L214/L217."
+                    "on native CUDA against NREL BFD v2 Panasonic 18650-BE and UL FSRI Table 2. "
+                    "Historical verification metadata is not bound to the current exported parameters/core and "
+                    "must not be treated as a current peak/timing qualification. The hybrid FSRI059/Panasonic "
+                    "fixture is a different cell-law profile; FSRI module transfer remains unqualified. "
+                    "Fixed-protocol aging evidence on L03/L214/L217 is separate from runaway qualification."
                 ),
                 "sources": cat7_sources(ncr_elec_rel, ncr_shell_rel, ncr_aging_rel, ncr_runaway_rel),
             },
@@ -818,6 +820,19 @@ def build_presets() -> list[dict]:
         },
     })
 
+    for item in entries:
+        model = item["model"]
+        for vent in model.get("vents", []):
+            law = vent["channel"].get("damage_opening")
+            if law is None:
+                raise ValueError("Every portable rupture vent requires the stochastic plate law")
+            law["mode"] = "stochastic_plate"
+            law["whole_plate"] = True
+            law.setdefault("neighbor_weakening", 0.5)
+            law.setdefault("front_fragment_fraction", 0.005)
+            law.setdefault("seed", 20261112)
+        model["revision"] += "-stochastic-v1"
+        model["provenance"]["notes"] += " Sole stochastic plate operator; mechanics migration requires fresh qualification."
     return entries
 
 

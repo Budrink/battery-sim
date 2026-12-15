@@ -43,8 +43,8 @@ Scenario fixture(double tau) {
     ch.port_id="B:case:+z:outer"; ch.shell_thermal_volume=0; ch.rupture=true;
     ch.outside_pressure_pa=100000.; ch.opening_pressure_pa=50000.;
     ch.discharge_coefficient=1e-20;
-    ch.opening.enabled=ch.opening.deterministic_aperture=true;
-    ch.opening.area_rate_per_s=2.; s.gas_channels={ch}; return s;
+    ch.opening.enabled=ch.opening.stochastic_front=ch.opening.whole_plate=true;
+    ch.opening.area_rate_per_s=20000.; s.gas_channels={ch}; return s;
 }
 double burst(double tau, double cap) {
     auto s=fixture(tau); auto mesh=build_thermal_mesh(s);

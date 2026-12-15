@@ -100,8 +100,8 @@ void fracture_retry() {
     GasChannel ch; ch.id="rupture"; ch.from=0; ch.to=1; ch.shell_object=6;
     ch.port_id="B:case:+z:outer"; ch.shell_thermal_volume=4; ch.rupture=true;
     ch.outside_pressure_pa=1e5; ch.opening_pressure_pa=50000.; ch.discharge_coefficient=1e-6;
-    ch.opening.enabled=ch.opening.deterministic_aperture=true; ch.opening.area_rate_per_s=2.;
-    ch.opening.fracture_energy_j_per_m2=300000.; s.gas_channels={ch};
+    ch.opening.enabled=ch.opening.stochastic_front=ch.opening.whole_plate=true; ch.opening.area_rate_per_s=2.;
+    ch.opening.fracture_energy_j_per_m2=300000.; s.gas_channels.clear(); for(int tile=0;tile<9;++tile){auto local=ch;local.id="rupture-"+std::to_string(tile);local.shell_thermal_volume=tile;s.gas_channels.push_back(local);}
     const auto mesh=build_thermal_mesh(s);
     CudaSolver reference(s,mesh), graph(s,mesh);
     reference.set_thermal_monte_carlo(true); graph.set_thermal_monte_carlo(true);
@@ -111,9 +111,11 @@ void fracture_retry() {
     const auto batch=graph.advance_device_batch(0.,.02,1,.4,runtime,{});
     require(batch.error.empty() && batch.steps.size()==1,"GPU fracture retry failed");
     near(dt,batch.steps[0].dt_s,"GPU retry changed selected dt");
-    require(graph.profile().floor_bounded_retries>0 &&
-            graph.profile().split_step_retries==reference.profile().split_step_retries,
-            "GPU retry loop did not exercise the reference retry/floor collision");
+    // Unaffordable stochastic fragments are deferred as whole events; they
+    // do not require the removed continuous-opening retry/floor collision.
+    require(dt>=s.settings.minimum_dt_s-1e-12,"Fracture violated the physical step floor");
+    require(graph.profile().split_step_retries==reference.profile().split_step_retries,
+            "Host and device fracture retries differ");
     const auto a=reference.process_diagnostics(),b=graph.process_diagnostics();
     near(a.gas[0].energy_j,b.gas[0].energy_j,"GPU retry leaked discarded energy");
     near(a.channels[0].opening_fraction,b.channels[0].opening_fraction,"GPU retry changed aperture");

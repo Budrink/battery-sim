@@ -29,7 +29,7 @@ class GeometricRuptureCalibration(unittest.TestCase):
         for ch in result['gas_network']['channels']:
             self.assertNotIn('area_m2', ch)
             self.assertEqual(ch['opening_pressure_pa'], self.parameters['strength_pa'])
-            self.assertEqual(ch['damage_opening']['pressure_damage_rate_per_s'], self.parameters['damage_rate_per_s'])
+            self.assertEqual(ch['damage_opening']['area_rate_per_s'], self.parameters['damage_rate_per_s'])
             self.assertEqual(ch['damage_opening']['fracture_energy_j_per_m2'], fit.FIXED_WORK)
         source = next(c['conversion'] for c in result['cells'] if c['id']=='C2')
         total = self.parameters['solid_energy_j']+self.parameters['gas_energy_j']

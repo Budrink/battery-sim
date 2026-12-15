@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic, fracture-first replay. Diagnostic only, no parameter fitting."""
+"""Stochastic plate, fracture-first replay. Diagnostic only, no parameter fitting."""
 import argparse
 import hashlib
 import math
@@ -24,7 +24,7 @@ def build(scene, duration=3., max_dt=None):
         c['opening_pressure_pa'] = 50e6
         c['damage_opening'] = {k: law[k] for k in
             ('seam_width_m', 'seam_strength_factor', 'fracture_energy_j_per_m2')}
-        c['damage_opening'].update(mode='deterministic_aperture', area_rate_per_s=20000., pressure_exponent=1.)
+        c['damage_opening'].update(mode='stochastic_plate', area_rate_per_s=20000., pressure_exponent=1.)
     s = local.attach(s)
     s['simulation']['duration_s'] = duration
     if max_dt is not None:
@@ -36,7 +36,7 @@ def build(scene, duration=3., max_dt=None):
         calibration_accepted=False, physical_thermal_sha256=old.physical_signature(scene),
         grid='Each shell face matches the contents tangential divisions',
         order='Fracture and work debit; heat/chemistry/LTE; pressure-driven mass/LTE',
-        geometry='Weak seam strips first, then rectangular expansion; disk on patches without seam',
+        geometry='Connected stochastic plate with weak seam or valve region',
         parameters='50 MPa, 20000/s inherited trial values, NOT calibrated for this law',
         frozen='Heat laws, material properties, chemistry, initial contents field, physical gas geometry',
         remap='Conservative casing-field remap; local routes regenerated for the new grid')

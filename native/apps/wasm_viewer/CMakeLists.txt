@@ -18,6 +18,10 @@ set(CORE_CPU_SOURCES
     ${REPO_ROOT}/native/core/src/mechanics/aperture_geometry.cpp
     ${REPO_ROOT}/native/core/src/model/model.cpp
     ${REPO_ROOT}/native/core/src/model/validation.cpp
+    ${REPO_ROOT}/native/core/src/thermal/mesh_geometry.cpp
+    ${REPO_ROOT}/native/core/src/thermal/mesh_solids.cpp
+    ${REPO_ROOT}/native/core/src/thermal/mesh_gas_validation.cpp
+    ${REPO_ROOT}/native/core/src/thermal/mesh_interfaces_boundaries.cpp
     ${REPO_ROOT}/native/core/src/thermal/thermal_mesh.cpp
     ${REPO_ROOT}/native/core/src/gas/transport/mass_mesh.cpp
 )
@@ -31,23 +35,26 @@ set(RUN_SOURCES
     ${REPO_ROOT}/native/run/src/scenario/gas_network.cpp
     ${REPO_ROOT}/native/run/src/scenario/electrical_circuit.cpp
     ${REPO_ROOT}/native/run/src/scenario/material_laws.cpp
-    ${REPO_ROOT}/native/run/src/contracts/experiment_contract.cpp
-    ${REPO_ROOT}/native/run/src/contracts/native_import.cpp
-    ${REPO_ROOT}/native/run/src/contracts/contract_validation.cpp
-    ${REPO_ROOT}/native/run/src/contracts/gas_combustion_model.cpp
-    ${REPO_ROOT}/native/run/src/contracts/contract_assembly.cpp
-    ${REPO_ROOT}/native/run/src/contracts/contract_v2.cpp
-    ${REPO_ROOT}/native/run/src/contracts/local_ports.cpp
-    ${REPO_ROOT}/native/run/src/contracts/electrical_circuit.cpp
-    ${REPO_ROOT}/native/run/src/contracts/solved_circuit.cpp
-    ${REPO_ROOT}/native/run/src/contracts/heater_mount.cpp
-    ${REPO_ROOT}/native/run/src/contracts/vent_patches.cpp
-    ${REPO_ROOT}/native/run/src/contracts/enclosure_gas_mesh.cpp
-    ${REPO_ROOT}/native/run/src/contracts/enclosure_openings.cpp
-    ${REPO_ROOT}/native/run/src/contracts/enclosure_editing.cpp
-    ${REPO_ROOT}/native/run/src/contracts/element_editing.cpp
-    ${REPO_ROOT}/native/run/src/contracts/explicit_enclosure.cpp
-    ${REPO_ROOT}/native/run/src/contracts/imported_enclosures.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/experiment_contract.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/native_import.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/contract_validation.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/gas_combustion_model.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/contract_assembly.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/contract_v2.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/local_ports.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/electrical_circuit.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/solved_circuit.cpp
+    ${REPO_ROOT}/native/run/src/contracts/schema/vent_patches.cpp
+    ${REPO_ROOT}/native/run/src/contracts/editing/heater_mount.cpp
+    ${REPO_ROOT}/native/run/src/contracts/editing/enclosure_editing.cpp
+    ${REPO_ROOT}/native/run/src/contracts/editing/element_editing.cpp
+    ${REPO_ROOT}/native/run/src/contracts/editing/material_editing.cpp
+    ${REPO_ROOT}/native/run/src/contracts/enclosure/enclosure_gas_mesh.cpp
+    ${REPO_ROOT}/native/run/src/contracts/enclosure/enclosure_medium.cpp
+    ${REPO_ROOT}/native/run/src/contracts/enclosure/enclosure_openings.cpp
+    ${REPO_ROOT}/native/run/src/contracts/enclosure/explicit_enclosure.cpp
+    ${REPO_ROOT}/native/run/src/contracts/enclosure/imported_enclosures.cpp
+    ${REPO_ROOT}/native/run/src/contracts/datasheet/datasheet_builder.cpp
 )
 
 # Visualization & native OpenGL/WebGL2 renderer
@@ -56,6 +63,9 @@ set(VIS_SOURCES
     ${REPO_ROOT}/native/visualization/src/fields/gas_flame_field.cpp
     ${REPO_ROOT}/native/visualization/src/data/visual_geometry.cpp
     ${REPO_ROOT}/native/visualization/src/data/gas_case_clipping.cpp
+    ${REPO_ROOT}/native/visualization/src/render/shaders.cpp
+    ${REPO_ROOT}/native/visualization/src/render/mesh_primitives.cpp
+    ${REPO_ROOT}/native/visualization/src/render/camera_picking.cpp
     ${REPO_ROOT}/native/visualization/src/render/renderer.cpp
 )
 
@@ -69,6 +79,7 @@ add_executable(tungar_renderer
 target_include_directories(tungar_renderer PRIVATE
     ${REPO_ROOT}/native/core/include
     ${REPO_ROOT}/native/run/include
+    ${REPO_ROOT}/native/run/src/contracts
     ${REPO_ROOT}/native/visualization/include
     ${REPO_ROOT}/build/dev/_deps/nlohmann_json-src/include
     ${REPO_ROOT}/build/dev/_deps/glm-src

@@ -31,7 +31,7 @@ class LeadingAperture(unittest.TestCase):
         for c in channels:
             self.assertTrue(0 <= c['shell_thermal_volume'] < 9)
             self.assertNotEqual(c['to'], 'chamber')
-            self.assertEqual(c['damage_opening']['mode'], 'deterministic_aperture')
+            self.assertEqual(c['damage_opening']['mode'], 'stochastic_plate')
             self.assertNotIn('seed', c['damage_opening'])
         self.assertEqual(len({(c['port_id'], c['shell_thermal_volume']) for c in channels}), 54)
 

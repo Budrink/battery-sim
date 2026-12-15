@@ -6,9 +6,7 @@
 
 namespace battery::ui {
 void ExperimentEditor::Impl::draw_shell_randomness() {
-    if (ImGui::Checkbox("Stochastic rupture / pressure-dependent waiting time", &stochastic_shell))
-        form::changed("stochastic_shell");
-    if (!stochastic_shell) return;
+    ImGui::TextUnformatted("Stochastic rupture / pressure-dependent waiting time");
     form::input("Maximum weakening next to an open tile [0..1)", &shell_neighbor_weakening);
     form::input("Area opened per event [% of original tile]", &shell_fragment_percent);
     form::caption("Random seed (same seed repeats the experiment)");
@@ -90,7 +88,6 @@ void ExperimentEditor::Impl::draw_shell() {
             shell_explicit_routes = !explicit_channels.empty();
             if (shell_explicit_routes) { face_channel = explicit_channels.front(); opening_kind = 1; }
             const auto o = face_channel.value("damage_opening", J::object());
-            stochastic_shell = o.value("mode", "stochastic_plate") == "stochastic_plate";
             shell_neighbor_weakening = o.value("neighbor_weakening", .5);
             shell_fragment_percent = 100. * o.value("front_fragment_fraction", .005);
             shell_seed = o.value("seed", std::uint64_t{1});

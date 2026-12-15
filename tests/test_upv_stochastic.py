@@ -50,7 +50,7 @@ class StochasticProtocol(unittest.TestCase):
                 expected=copy.deepcopy(x)
                 if x['kind']=='rupture':
                     expected['opening_pressure_pa']=p['pressure_pa']
-                    expected['damage_opening'].update(seed=29,pixel_rate_per_s=p['rate_per_s'],pixel_pressure_exponent=p['pressure_exponent'])
+                    expected['damage_opening'].update(seed=29,area_rate_per_s=p['rate_per_s'],pressure_exponent=p['pressure_exponent'])
                 self.assertEqual(expected,y)
 
     def test_invalid_parameters(self):

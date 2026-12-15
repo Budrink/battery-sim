@@ -53,6 +53,20 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
             (!c.electrical.enabled || !std::isfinite(c.electrical.nominal_capacity_coulomb) ||
              c.electrical.nominal_capacity_coulomb <= 0.))
             throw std::runtime_error("Charge-induced R1 aging requires enabled electrical drive and positive nominal capacity");
+        if (p.cyclic_aging.enabled) {
+            const auto& ca = p.cyclic_aging;
+            for (double x : {ca.sei_prefactor, ca.knee_cycles, ca.knee_exponent,
+                             ca.activation_energy_j_per_mol, ca.cold_plating_rate_per_c,
+                             ca.cold_plating_activation_j_per_mol})
+                if (!std::isfinite(x) || x < 0.)
+                    throw std::runtime_error("Invalid negative/nonfinite cyclic_aging parameter");
+            if (!std::isfinite(ca.sei_exponent) || ca.sei_exponent <= 0. || ca.sei_exponent > 3. ||
+                !std::isfinite(ca.reference_temperature_k) || ca.reference_temperature_k <= 0. ||
+                !std::isfinite(ca.reference_c_rate) || ca.reference_c_rate <= 0. ||
+                !std::isfinite(ca.c_rate_exponent) ||
+                !std::isfinite(ca.cold_plating_temp_k) || ca.cold_plating_temp_k <= 0.)
+                throw std::runtime_error("Invalid cyclic_aging reference/exponent parameter");
+        }
         for (double x : p.residue_conductivity)
             positive(x, "residue conductivity");
         const auto& phase = p.volatile_phase;

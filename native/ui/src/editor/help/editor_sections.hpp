@@ -28,9 +28,9 @@ inline constexpr EditorSectionInfo editor_sections[] = {
     {"Heaters / cooling",
      "Place external heaters, set their individual controllers and cutoff, and configure coolant boundaries. "
      "The ramp is a target; actual heating depends on available power and losses."},
-    {"Battery materials",
-     "Catalog presets, optional chemistry/fixture law stack, then shared R1/R2 properties. Check which "
-     "batteries use the model before editing. Capacity, heat capacity and chemical energy differ."},
+    {"Cell Designer",
+     "Pick a ready-made calibrated cell or build a custom cell from chemistry + datasheet. "
+     "Live isolated 3D cell preview and derived physical parameters update on the right."},
     {"Gas model / R3", "One global combustion law for all gas volumes, including generated volumes. Fuel and "
                        "oxygen remain local inventories; this section does not create extra gas or oxygen."},
     {"Shell / valves", "Edit ONE face of the selected battery: plate material, irreversible damage, pressure "

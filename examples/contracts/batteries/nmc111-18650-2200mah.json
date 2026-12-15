@@ -1,0 +1,200 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "nmc111-18650-2200mah",
+  "revision": "preset-v1-nmc111-r1r2",
+  "provenance": {
+    "status": "mixed",
+    "notes": "NMC111/Graphite 18650 2.2 Ah donor preset (44 g, 3.65 V) for datasheet builder chemistry-family selection. Scalable intensive NMC111 R1/R2 thermal runaway law calibrated on RWTH Global TR DB NMC111 (50/50 train/holdout split, n=77 TR / 39 ARC; T2~207 C, Tmax~665 C, 50% SOC 512 C, 0% SOC subcritical) and NREL FTRC v2 low-Ni calorimetry anchors (MOLiCEL 18650-J / Samsung 26J). Electro-thermal 1-RC parameters are representative 18650 NMC111 scaffold values (disclosed mixed).",
+    "sources": [
+      "data/calibration/wave2-nmc-lco-r1-r2-20261212-r1.json#sha256=c77d81c8530e31b083a567390b8b43ec5c410b86fdd5ea762bffb69754da1fc2",
+      "data/experiments/rwth-tr-database-2026/source-manifest.json#sha256=c7d26c77c0b370664892cff26ffe185774c00c553d3074b210baa7096a33612b"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.0088,
+      0.0646
+    ]
+  },
+  "contents": {
+    "material_id": "nmc111-graphite-18650",
+    "thermal": {
+      "heat_capacity_j_per_k": 41.8,
+      "conductivity_w_per_m_k": [
+        1.5,
+        1.5,
+        18.0
+      ]
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.0249,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1150000.0,
+      "degradation_rate_per_s": 6.103433944943439e-05,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 92473.66,
+      "reaction_rate_per_s": 0.01626337376446606,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 110280.4,
+      "precursor_yield": 0.78,
+      "gas_yield": 0.18,
+      "gas_yield_max": 0.18,
+      "gas_chemical_fraction": 0.5,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.00274,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 28908.0,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.0015,
+        "sei_exponent": 0.57,
+        "knee_cycles": 4400.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 29000.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.14,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 1.0,
+        "cold_plating_activation_j_per_mol": 34000.0,
+        "source": "family-prior: NMC111/C prior"
+      },
+      "charge_degradation_per_nominal_charge": 0.0002
+    },
+    "electrical": {
+      "resistance_ohm": 0.042,
+      "polarization_resistance_fraction": 0.4,
+      "polarization_tau_s": 25.0,
+      "reference_temperature_k": 298.15,
+      "temperature_log_slope_per_k": -0.028,
+      "min_resistance_ohm": 0.005,
+      "max_resistance_ohm": 0.5,
+      "soc_log_response": [
+        [
+          0.0,
+          0.55
+        ],
+        [
+          0.05,
+          0.35
+        ],
+        [
+          0.1,
+          0.22
+        ],
+        [
+          0.2,
+          0.08
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.8,
+          -0.04
+        ],
+        [
+          1.0,
+          0.02
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 7920.0,
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.2
+    }
+  },
+  "shell": {
+    "material_id": "steel-can-prior",
+    "thickness_m": 0.0002,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1500000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "stochastic_plate",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.0015,
+            "pressure_factor": 0.4
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261212
+        },
+        "area_m2": 0.0002432849350939936
+      }
+    }
+  ]
+}

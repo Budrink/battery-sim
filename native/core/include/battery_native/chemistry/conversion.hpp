@@ -39,6 +39,8 @@ BN_HD inline double advance_conversion(const ConversionLaw& p, const GasModel& g
     // diagnostics do not. This is stored energy release, NOT external I*U work.
     s.released_energy_j += generated+short_heat;
     s.generated_gas_kg = yield * flow.reacted_kg;
+    if (p.residue_oxidation.rate_per_s > 0.)
+        s.sterilized_chemical_j += s.generated_gas_kg * p.residue_oxidation.heat_j_per_kg;
     s.r2_generated_gas_kg += s.generated_gas_kg;
     s.r2_reacted_kg += flow.reacted_kg;
     s.generated_gas_energy_j =

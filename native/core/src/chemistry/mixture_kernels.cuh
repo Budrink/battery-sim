@@ -70,6 +70,23 @@ __global__ void volatile_phase_kernel(int count, const MassBinding* bindings, co
                      model, *dt);
 }
 
+__global__ void residue_oxidation_kernel(int count, const MassBinding* bindings, const DeviceVolume* volumes,
+                                         const Material* materials, ThermalState* solid, GasState* gas,
+                                         GasModel model, const double* dt) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= count)
+        return;
+    const int j = bindings[i].thermal_volume;
+    if (j < 0)
+        return;
+    const auto& v = volumes[j];
+    const auto& m = materials[v.object];
+    if (!m.conversion.enabled || !(m.conversion.residue_oxidation.rate_per_s > 0.))
+        return;
+    advance_residue_oxidation(m.conversion, solid[j], gas[i], v.capacity_j_per_k,
+                              v.capacity_j_per_k / m.capacity, model, *dt);
+}
+
 // Recompute passive-surface aging from the old state AFTER the coupled gas
 // operator supplied its heat. The earlier disposable thermal proposal's aging
 // is replaced, not accumulated twice. No source-bearing volume is eligible.

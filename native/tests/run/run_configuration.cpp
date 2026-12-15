@@ -56,6 +56,42 @@ int main(int argc, char** argv) {
             }
             require(rejected, "Invalid mesh scale accepted");
         }
+        // Compact gas graphs (colors <= kawasaki_map_draws) use complete color sweeps;
+        // high-degree graphs (colors > kawasaki_map_draws) retain the statistical map bank.
+        {
+            battery::Scenario compact;
+            for (int i = 0; i < 4; ++i) {
+                battery::GasCompartment g;
+                g.id = "g" + std::to_string(i);
+                compact.gas_compartments.push_back(g);
+            }
+            for (int i = 0; i < 3; ++i) {
+                battery::GasChannel ch;
+                ch.id = "c" + std::to_string(i);
+                ch.from = i;
+                ch.to = i + 1;
+                compact.gas_channels.push_back(ch);
+            }
+            const auto compact_cfg = battery::configure_run(compact, {});
+            require(compact_cfg.gas_model.kawasaki_map_bank_partitions == 0,
+                    "Compact gas graph should disable redundant statistical map bank");
+            battery::Scenario high_degree;
+            for (int i = 0; i < 40; ++i) {
+                battery::GasCompartment g;
+                g.id = "h" + std::to_string(i);
+                high_degree.gas_compartments.push_back(g);
+            }
+            for (int i = 1; i < 40; ++i) {
+                battery::GasChannel ch;
+                ch.id = "s" + std::to_string(i);
+                ch.from = 0;
+                ch.to = i;
+                high_degree.gas_channels.push_back(ch);
+            }
+            const auto high_cfg = battery::configure_run(high_degree, {});
+            require(high_cfg.gas_model.kawasaki_map_bank_partitions == 32,
+                    "High-degree gas graph should keep statistical map bank");
+        }
         std::cout << "Run adapter: unchanged defaults, isolated overrides, immutable seed\n";
         return 0;
     } catch (const std::exception& e) {

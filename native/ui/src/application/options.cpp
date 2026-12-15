@@ -26,6 +26,8 @@ Options parse_options(int argc, char** argv) {
             result.hidden = true;
         else if (argument == "--editor")
             result.editor = true;
+        else if (argument == "--lifecycle")
+            result.lifecycle = true;
         else if (argument == "--mesh-scale")
             result.run.environment_mesh_scale = std::stoi(next());
         else if (argument == "--isothermal")

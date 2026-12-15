@@ -18,7 +18,7 @@ import calibrate_upv_shell_strength as strength
 import upv_mass_paths as geometry
 from calibrate_upv import save
 
-OUT = geometry.ROOT/'data/calibration/upv-stochastic-v23'
+OUT = geometry.ROOT/'data/calibration/upv-stochastic-plate-v1'
 GRID = (6,48,96)
 SEEDS = (17,29,43)
 AUDIT_SEEDS = (101,211,307)
@@ -95,7 +95,7 @@ def build(scene,p,seed,duration=30.,grid=GRID):
         ch['opening_pressure_pa']=p['pressure_pa']
         old=ch['damage_opening']
         ch['damage_opening']={k:old[k] for k in ('seam_width_m','seam_strength_factor','fracture_energy_j_per_m2')}
-        ch['damage_opening'].update(mode='stochastic_pixels',seed=seed,pixel_rate_per_s=p['rate_per_s'],pixel_pressure_exponent=p['pressure_exponent'])
+        ch['damage_opening'].update(mode='stochastic_plate',whole_plate=True,seed=seed,area_rate_per_s=p['rate_per_s'],pressure_exponent=p['pressure_exponent'],neighbor_weakening=.5,front_fragment_fraction=.005)
     times=[t for t in s['failure_sample_times_s'] if t<=duration]
     times += [float(t) for t in np.arange(0,min(5.,duration),.02)]+[duration]
     s['failure_sample_times_s']=sorted(set(times));s['simulation']['duration_s']=duration

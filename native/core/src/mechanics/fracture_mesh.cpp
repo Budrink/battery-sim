@@ -1,6 +1,6 @@
 #include "battery_native/mechanics/fracture_mesh.hpp"
 #include "battery_native/geometry/control_volume_geometry.hpp"
-#include "battery_native/mechanics/pixel_rupture.hpp"
+#include "battery_native/mechanics/rupture_random.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -13,7 +13,7 @@ FractureMesh build_fracture_mesh(const Scenario& s, const ThermalMesh& thermal) 
     std::map<int, std::map<int,int>> channel_at;
     for (int i = 0; i < int(s.gas_channels.size()); ++i) {
         const auto& c = s.gas_channels[i];
-        if (c.shell_object < 0 || !c.opening.whole_plate || !c.opening.deterministic_aperture) continue;
+        if (c.shell_object < 0 || !c.opening.whole_plate || !c.opening.stochastic_front) continue;
         const auto& shell = s.cells[c.shell_object];
         if (!shell.fracture_volumes) continue;
         if (!channel_at[c.shell_object].emplace(c.shell_thermal_volume,i).second)

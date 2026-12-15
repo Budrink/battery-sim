@@ -18,11 +18,11 @@ class FixedFractionProtocol(unittest.TestCase):
         for a,b in zip(first['gas_network']['channels'],second['gas_network']['channels']):
             a,b=copy.deepcopy(a),copy.deepcopy(b)
             if a['kind']=='rupture':
-                self.assertEqual(a['damage_opening']['mode'],'stochastic_fraction')
-                self.assertNotIn('fragment_mean_area_m2',a['damage_opening'])
+                self.assertEqual(a['damage_opening']['mode'],'stochastic_plate')
+                self.assertEqual(a['damage_opening']['front_fragment_fraction'],model.BASE['fraction'])
                 for c in (a,b):
                     c.pop('opening_pressure_pa')
-                    for k in ('pixel_rate_per_s','fixed_area_fraction'):c['damage_opening'].pop(k)
+                    for k in ('area_rate_per_s','front_fragment_fraction'):c['damage_opening'].pop(k)
             self.assertEqual(a,b)
 
     def test_reject_undeclared_parameters(self):

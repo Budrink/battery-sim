@@ -18,6 +18,8 @@ void ExperimentEditor::Impl::select_case_opening(const J& hole) {
     case_opening_error.clear();
     case_opening_face = hole.at("face");
     case_opening_shape = hole.at("shape") == "circle" ? 0 : 1;
+    case_opening_role = hole.value("role", std::string("passive_vent"));
+    case_opening_relief_kpa = std::max(0., (hole.value("opening_pressure_pa", 121325.) - 101325.) / 1000.);
     for (int i = 0; i < 2; ++i) {
         case_opening_size_mm[i] = hole.at("size_m")[i].get<double>() * 1000;
         case_opening_center_mm[i] = hole.at("center_m")[i].get<double>() * 1000;
@@ -35,7 +37,7 @@ void ExperimentEditor::Impl::draw_case_openings() {
         const auto source = case_opening_selection.source;
         select_case_opening(source);
     }
-    ImGui::SeparatorText("Case openings / outside air");
+    ImGui::SeparatorText("2. Openings & Ports");
     if (ImGui::Button("Add opening")) {
         add_case_opening();
         openings = editable_enclosures(document.draft).at(enclosure_id).value("openings", J::array());
@@ -67,17 +69,40 @@ void ExperimentEditor::Impl::draw_case_openings() {
         ImGui::TextWrapped("Add opening creates it immediately in a free spot on the selected face. Select "
                            "it below to edit.");
     ImGui::EndChild();
-    ImGui::BeginChild("opening list", {0, ImGui::GetTextLineHeightWithSpacing() * 4}, true);
-    for (const auto& h : openings)
-        if (ImGui::Selectable(
-                (h.at("id").get<std::string>() + "  " + h.at("face").get<std::string>()).c_str(),
-                case_opening_selection.id == h.at("id"))) {
+    ImGui::BeginChild("opening list", {0, ImGui::GetTextLineHeightWithSpacing() * 4.5f}, true);
+    for (const auto& h : openings) {
+        const std::string role = h.value("role", std::string("passive_vent"));
+        const char* badge = role == "inlet" ? "[IN]  " : role == "outlet" ? "[OUT] " : role == "pressure_relief" ? "[PRV] " : "[VENT]";
+        const ImVec4 col = role == "inlet"             ? ImVec4{0.25f, 0.90f, 0.82f, 1.f}
+                           : role == "outlet"          ? ImVec4{1.00f, 0.68f, 0.25f, 1.f}
+                           : role == "pressure_relief" ? ImVec4{0.96f, 0.36f, 0.36f, 1.f}
+                                                       : ImVec4{0.78f, 0.84f, 0.90f, 1.f};
+        ImGui::PushStyleColor(ImGuiCol_Text, col);
+        const std::string lbl = std::string(badge) + " " + h.at("id").get<std::string>() + "  (" +
+                                h.at("face").get<std::string>() + ")";
+        if (ImGui::Selectable(lbl.c_str(), case_opening_selection.id == h.at("id"))) {
             select_case_opening(h);
             place_case_opening = false;
         }
+        ImGui::PopStyleColor();
+    }
     ImGui::EndChild();
     ImGui::TextWrapped("%s", case_opening_selection.id.empty() ? "New opening settings"
                                                                : case_opening_selection.id.c_str());
+    const char* role_keys[] = {"passive_vent", "pressure_relief", "inlet", "outlet"};
+    const char* role_names[] = {"Passive Vent (Ambient)", "Pressure Relief Valve (PRV)",
+                                "Forced Inlet (Pump / Fan)", "Return / Exhaust Outlet"};
+    int role_idx = 0;
+    for (int i = 0; i < 4; ++i)
+        if (case_opening_role == role_keys[i])
+            role_idx = i;
+    ImGui::TextUnformatted("Port role");
+    ImGui::SetNextItemWidth(-1);
+    bool changed = ImGui::Combo("##opening role", &role_idx, role_names, 4);
+    case_opening_role = role_keys[role_idx];
+    if (case_opening_role == "pressure_relief") {
+        changed |= form::input("Relief cracking +dP [kPa]", &case_opening_relief_kpa, "%.6g", "opening_relief");
+    }
     const char* faces[] = {"+z", "-z", "+x", "-x", "+y", "-y"};
     const char* names[] = {"Top (+Z)", "Bottom (-Z)", "Right (+X)", "Left (-X)", "Back (+Y)", "Front (-Y)"};
     int face = 0;
@@ -86,7 +111,7 @@ void ExperimentEditor::Impl::draw_case_openings() {
             face = i;
     ImGui::TextUnformatted("Case face");
     ImGui::SetNextItemWidth(-1);
-    bool changed = ImGui::Combo("##opening face", &face, names, 6);
+    changed |= ImGui::Combo("##opening face", &face, names, 6);
     case_opening_face = faces[face];
     ImGui::TextUnformatted("Hole shape");
     ImGui::SetNextItemWidth(-1);
@@ -119,7 +144,7 @@ void ExperimentEditor::Impl::draw_case_openings() {
         opening_dirty = false;
         panel_errors.erase("Opening");
         case_opening_error.clear();
-        message = "Case openings updated. Pressure-driven exhaust/inlet; no forced ventilation.";
+        message = "Case openings updated.";
     } catch (const std::exception& e) {
         message = e.what();
         case_opening_error = e.what();
@@ -135,14 +160,17 @@ bool ExperimentEditor::Impl::commit_case_opening(const std::string& case_id, con
             if (std::none_of(list.begin(), list.end(), [&](const auto& h) { return h.at("id") == id; }))
                 break;
         }
-        const J hole = {
+        J hole = {
             {"id", id},
             {"face", face},
+            {"role", case_opening_role},
             {"shape", case_opening_shape == 0 ? "circle" : "rectangle"},
             {"center_m", center_m},
             {"size_m",
              {case_opening_size_mm[0] / 1000,
               (case_opening_shape == 0 ? case_opening_size_mm[0] : case_opening_size_mm[1]) / 1000}}};
+        if (case_opening_role == "pressure_relief")
+            hole["opening_pressure_pa"] = 101325. + std::max(0., case_opening_relief_kpa) * 1000.;
         list.push_back(hole);
         document.replace(set_enclosure_openings(document.draft, case_id, list), "add opening");
         enclosure_id = case_id;

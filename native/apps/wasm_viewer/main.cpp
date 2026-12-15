@@ -1,3 +1,5 @@
+#include "battery_native/contracts/datasheet_builder.hpp"
+#include "battery_native/contracts/enclosure_medium.hpp"
 #include "battery_native/contracts/enclosure_openings.hpp"
 #include "battery_native/contracts/experiment_contract.hpp"
 #include "battery_native/contracts/experiment_editing.hpp"
@@ -387,6 +389,111 @@ class WasmViewer {
         return res;
     }
 
+    std::string getCavityMediumPresetsJson() const {
+        return battery::cavity_medium_presets_json().dump();
+    }
+
+    emscripten::val analyzeEnclosureFlowJson(const std::string& doc_json, const std::string& case_id) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json analysis = battery::analyze_enclosure_flow_json(doc, case_id);
+            res.set("ok", true);
+            res.set("json", analysis.dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
+    emscripten::val setEnclosureMediumJson(const std::string& doc_json, const std::string& case_id,
+                                           const std::string& medium_json) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json medium = json::parse(medium_json);
+            const json updated = battery::set_enclosure_medium(doc, case_id, medium);
+            res.set("ok", true);
+            res.set("json", updated.dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
+    emscripten::val setEnclosureCirculationJson(const std::string& doc_json, const std::string& case_id,
+                                                const std::string& circulation_json) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json circulation = json::parse(circulation_json);
+            const json updated = battery::set_enclosure_circulation(doc, case_id, circulation);
+            res.set("ok", true);
+            res.set("json", updated.dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
+    emscripten::val addEnclosureFlowPairJson(const std::string& doc_json, const std::string& case_id,
+                                             const std::string& axis, double diameter_m,
+                                             bool enable_forced) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json updated =
+                battery::add_enclosure_flow_pair(doc, case_id, axis, diameter_m, enable_forced);
+            res.set("ok", true);
+            res.set("json", updated.dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
+    emscripten::val buildBatteryFromDatasheetJson(const std::string& base_preset_json,
+                                                  const std::string& datasheet_json) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json base_preset = json::parse(base_preset_json);
+            const json datasheet = json::parse(datasheet_json);
+            const json out = battery::build_battery_from_datasheet_with_summary(base_preset, datasheet);
+            res.set("ok", true);
+            res.set("modelJson", out.at("model").dump());
+            res.set("derivedJson", out.at("derived").dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
+    emscripten::val applyBatteryDatasheetJson(const std::string& doc_json, const std::string& base_preset_json,
+                                              const std::string& datasheet_json, int model_index,
+                                              const std::string& battery_id) const {
+        emscripten::val res = emscripten::val::object();
+        try {
+            const json doc = json::parse(doc_json);
+            const json base_preset = json::parse(base_preset_json);
+            const json datasheet = json::parse(datasheet_json);
+            const json built = battery::build_battery_from_datasheet_with_summary(base_preset, datasheet);
+            const json updated = battery::apply_battery_model_preset(
+                doc, built.at("model"), static_cast<std::size_t>(std::max(0, model_index)), battery_id);
+            res.set("ok", true);
+            res.set("json", updated.dump());
+            res.set("derivedJson", built.at("derived").dump());
+        } catch (const std::exception& e) {
+            res.set("ok", false);
+            res.set("error", std::string(e.what()));
+        }
+        return res;
+    }
+
     std::string render(int width, int height, double animation_time_s) {
         if (!has_scenario_ || ctx_ <= 0 || width <= 0 || height <= 0)
             return "";
@@ -444,6 +551,13 @@ EMSCRIPTEN_BINDINGS(tungar_renderer) {
         .function("pickCaseSurface", &WasmViewer::pickCaseSurface)
         .function("setEnclosureJson", &WasmViewer::setEnclosureJson)
         .function("setEnclosureOpeningsJson", &WasmViewer::setEnclosureOpeningsJson)
+        .function("getCavityMediumPresetsJson", &WasmViewer::getCavityMediumPresetsJson)
+        .function("analyzeEnclosureFlowJson", &WasmViewer::analyzeEnclosureFlowJson)
+        .function("setEnclosureMediumJson", &WasmViewer::setEnclosureMediumJson)
+        .function("setEnclosureCirculationJson", &WasmViewer::setEnclosureCirculationJson)
+        .function("addEnclosureFlowPairJson", &WasmViewer::addEnclosureFlowPairJson)
+        .function("buildBatteryFromDatasheetJson", &WasmViewer::buildBatteryFromDatasheetJson)
+        .function("applyBatteryDatasheetJson", &WasmViewer::applyBatteryDatasheetJson)
         .function("previewTranslateElement", &WasmViewer::previewTranslateElement)
         .function("render", &WasmViewer::render)
         .function("destroy", &WasmViewer::destroy);

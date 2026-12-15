@@ -1,352 +1,87 @@
-# Как устроен движок
+# Tungar Native C++/CUDA Core Architecture
 
-Начинать чтение стоит не с CUDA-ядер, а с `Simulation::step` и схемы ниже.
-Задача разделения — менять отображение и конкретный опыт, не переписывая алгоритм.
+This document defines the strict layered architecture of `native/` so any engineer can immediately locate contract parameters, physical laws, mesh topology, GPU bench state, and application adapters — while preserving **zero-overhead CUDA execution** and **checkpoint ABI stability**.
 
-## Слои
+---
 
-```text
-сценарий JSON / параметры опыта
-             ↓
-native/run ──→ Scenario ──→ native/core ──→ состояние и события
-                                ↑                   ↓
-                     команды step/reset     native/visualization
-                                ↑                   ↓
-                           native/apps ←── окно ImGui / запись
-```
+## 1. Five-Layer Dependency Hierarchy
 
-| Каталог | Ответственность |
-| --- | --- |
-| `native/core` | Физические законы, геометрия расчётных сетей, интегратор, CUDA, балансы, состояние и checkpoint |
-| `native/run` | Чтение JSON, проверка входных полей, явные переопределения конкретного запуска |
-| `native/job` | Версионированный контракт worker: задачи, наблюдения, checkpoint, результаты; не HTTP и не физика |
-| `native/visualization` | Цвета, цилиндры, объёмный газ, OpenGL/CUDA interop, чтение записей; без эволюции физики |
-| `native/ui` | Опциональный ImGui-модуль: аргументы запуска, окно, кнопки, камера, управление отображением |
-| `native/apps/viewer` | Только точка входа, вызывающая `battery::ui::run` |
-| `native/apps/calibration_monitor` | Окно наблюдения за внешним калибровочным процессом |
-| `native/tools` | Headless-прогоны, экспорт, измерительные адаптеры, диагностика и бенчмарки |
-| `native/experiments` | Отдельные исследовательские реализации газопереноса, не новый production-алгоритм |
-| `scripts` | Генераторы опытов, подбор параметров, оценка ошибок, построение графиков |
-| `data` | Параметры и результаты конкретных опытов, их происхождение и ограничения |
-
-Зависимости односторонние. Ядро не включает заголовки UI или загрузчика сценариев.
-Оно получает готовую структуру `Scenario`; её можно собрать без JSON.
-`battery_run` зависит от ядра, но не от графики. `battery_visual_data` можно использовать
-без окна. Только `battery_renderer` и `battery_cuda_visual` требуют OpenGL.
-
-Публичный API ядра не содержит JSON. Внутри газового backend остаётся **приватная**
-JSON-зависимость для аварийных диагностических снимков. Это не загрузчик сценария
-и не источник физических параметров.
-
-## Варианты поставки
-
-Один репозиторий, три независимых набора целей:
+Dependencies point strictly downward (`Layer N` may depend only on `Layer 1 .. N-1`). No circular dependencies and no upward includes.
 
 ```text
-desktop:  viewer → battery::ui → renderer / visual_data → battery::core
-                              → battery::run ──────────→ battery::core
-server:   worker → battery::job → battery::run ─────────→ battery::core
-core:     внешнее приложение ──────────────────────────→ battery::core
+Layer 5: Application Adapters & Frontends
+  native/run/           JSON contracts, datasheet builder, scenario editing, enclosure generators
+  native/job/           Worker process CLI (job-v1), preflight limits, catalog export, artifacts
+  native/visualization/ OpenGL/WebGL2 3D & 2D renderer, mesh primitives, thermal/gas field shaders
+  native/ui/            Desktop ImGui workbench
+  native/apps/          Thin executables (worker, viewer, wasm_viewer, headless)
+         │
+         ▼
+Layer 4: Simulation Engine, GPU Primitives & Bench State
+  native/core/include/battery_native/simulation/   Public Simulation & CudaSolver facade, State ABI
+  native/core/src/gpu/                             Unified RAII GPU primitives (DeviceBuffer<T>, CudaCheck)
+  native/core/src/simulation/                      Domain-grouped bench state, scratch/rollback, StepPipeline
+         │
+         ▼
+Layer 3: Discretization & Topology Builders
+  native/core/src/thermal/        ThermalMesh builder (solid cells, interfaces, gas patches, shells)
+  native/core/src/gas/transport/  MassMesh & CUDA/CPU gas transport adapters
+  native/core/src/electrical/     ElectricalMesh & circuit validation
+  native/core/src/mechanics/      FractureMesh & aperture geometry
+  native/core/src/geometry/       Control-volume geometry & cylindrical shells
+         │
+         ▼
+Layer 2: Pure Physics Laws & Constitutive Closures
+  native/core/include/battery_native/{chemistry,electrical,thermal,gas,mechanics,numerics}/
+  Stateless, header-only `inline __host__ __device__` value-type formulas.
+  Zero GPU allocations, zero JSON, zero I/O — unit-testable in complete isolation.
+         │
+         ▼
+Layer 1: Contract Specifications & State ABI (former monolithic model.hpp)
+  native/core/include/battery_native/model/
+    types.hpp             Primitive value types (Vec3, ShapeKind, ScalarTable, enums)
+    chemistry_spec.hpp    ReactionKinetics, ConversionLaw, VolatileLaw, ResidueOxidationLaw, RunawayPulse
+    electrical_spec.hpp   ElectricalLaw (plus electrical/circuit_model.hpp)
+    gas_spec.hpp          GasMaterialProperties, GasSolverOptions, GasModel, GasCompartment/Channel/Contact
+    mechanics_spec.hpp    ShellConfig, ShellPlateProperties, Fracture/Opening specs
+    scenario_spec.hpp     CellConfig, PortConfig, InterfaceConfig, AmbientBoundary, FailureEvent, Scenario
+    solver_settings.hpp   SimulationSettings, PhysicsModules
+    observations.hpp      CellState, InterfaceState, EventRecord (macro summaries)
+    model.hpp             Umbrella header preserving backward compatibility for existing clients
+  native/core/include/battery_native/simulation/state.hpp
+    ThermalState, GasState, GasChannelState, ProcessDiagnostics (Checkpoint ABI — DO NOT reorder fields)
 ```
 
-`battery::core`, `battery::run`, `battery::job`, `battery::ui` — CMake aliases
-соответствующих библиотек. Desktop статически линкует UI с тем же ядром.
-Никаких RPC, копирования состояния для сервиса или виртуальной диспетчеризации
-в физический шаг не добавлено.
+---
 
-| Preset | Результат |
-| --- | --- |
-| configure `dev`, build `viewer` | Текущий ImGui/OpenGL интерфейс и монитор |
-| `server` | Worker, headless CLI и компилятор контракта; без UI, визуализации, исследовательских инструментов и тестов |
-| `core` | Только библиотека C++/CUDA; без загрузчика сценариев, worker и UI |
-| `headless` | Совместимое имя минимальной server-сборки в `build/headless` |
+## 2. Where to Look ("5-Minute Onboarding Map")
 
-В `server`/`core` CMake вообще не подключает графический модуль и не ищет/
-не скачивает GLFW, ImGui, ImPlot, GLM, OpenGL, X11/Wayland. CUDA Toolkit остаётся
-обязательным; JSON нужен даже ядру для приватных аварийных диагностик.
-Доступ к дисплею для вычисления не нужен. На build-машине без GPU задайте явный
-`CMAKE_CUDA_ARCHITECTURES` вместо `native`; для расчёта GPU по-прежнему необходим.
+| What you want to find | Where to look |
+|---|---|
+| Cell / module / boundary contract inputs | `native/core/include/battery_native/model/scenario_spec.hpp` and `native/run/src/contracts/schema/` |
+| Interactive scenario editing commands | `native/run/src/contracts/editing/` |
+| Enclosure geometry, openings & gas grid | `native/run/src/contracts/enclosure/` |
+| Chemistry kinetics & thermal runaway parameters (`R1/R2/R3`) | `native/core/include/battery_native/model/chemistry_spec.hpp` & `native/core/include/battery_native/chemistry/` |
+| Electrical (`R(T, SOC)`, 1-RC, Peltier, circuits) | `native/core/include/battery_native/model/electrical_spec.hpp` & `native/core/include/battery_native/electrical/` |
+| Gas physical properties vs solver algorithm switches | `native/core/include/battery_native/model/gas_spec.hpp` |
+| Shell rupture / fracture mechanics | `native/core/include/battery_native/model/mechanics_spec.hpp` & `native/core/include/battery_native/mechanics/` |
+| Thermal mesh discretization & topology | `native/core/src/thermal/` (`mesh_geometry.cpp`, `mesh_solids.cpp`, `mesh_gas_validation.cpp`, `mesh_interfaces_boundaries.cpp`, `thermal_mesh.cpp`) |
+| Committed bench state on GPU (`state_a`, `compartments_a`, `electrical.state_a`, `shell_damage`) | `native/core/src/simulation/domains/` (`solid_domain.cuh`, `electrical_domain.cuh`, `gas_domain.cuh`, `mechanics_domain.cuh`, `step_control.cuh`) |
+| Substep execution order (`SelectDt → Propose → Gather → Validate → Commit`) | `native/core/src/simulation/cuda_step.cuh`, `mass_step.cuh`, `mass_transfer_stages.cuh` |
+| CUDA memory allocation & error checking | `native/core/src/gpu/device_buffer.cuh` |
+| Datasheet → physics parameter compiler | `native/run/src/contracts/datasheet/datasheet_builder.cpp` |
+| Worker CLI (`--dump-catalog`, `--build-pack`, `--validate`, 3D & lifecycle runs) | `native/job/src/` (`preflight.cpp`, `catalog_export.cpp`, `scene_serializer.cpp`, `lifecycle_phase.cpp`, `runner.cpp`) |
+| 3D geometry, shaders & ray picking (Desktop OpenGL + WebGL2 WASM) | `native/visualization/src/render/` (`shaders.cpp`, `mesh_primitives.cpp`, `camera_picking.cpp`, `renderer.cpp`) |
 
-```sh
-./scripts/ide-cmake.sh --preset server
-./scripts/ide-cmake.sh --build --preset server
-python3 scripts/check_minimal_build.py --build build/server --mode server
+---
 
-./scripts/ide-cmake.sh --preset core
-./scripts/ide-cmake.sh --build --preset core
-python3 scripts/check_minimal_build.py --build build/core --mode core
-```
+## 3. Non-Negotiable Performance & Correctness Rules
 
-Три переключателя: `BATTERY_SIM_BUILD_RUNTIME`, `BATTERY_SIM_BUILD_VIEWER`,
-`BATTERY_SIM_BUILD_TOOLS`. У core-only также выключен `BUILD_TESTING`:
-существующий набор интеграционных тестов использует runtime. Для headless-тестов
-можно включить `BUILD_TESTING` при VIEWER=OFF — вернутся CPU-адаптеры визуальных
-данных и исследовательские тестовые библиотеки, но не графический стек.
-
-Будущий HTTP/gRPC-сервис — отдельная обвязка над `battery::job` либо процессом
-`battery_sim_worker` ([контракт](job-contract.md)): авторизация, очередь, квоты,
-выбор GPU и доставка результатов не относятся к ядру. Сейчас это **не HTTP-сервер**.
-Удалённый UI будет получать сериализованные снимки/артефакты, а не указатели GPU
-из локального renderer. Текущий UI остаётся локальным frontend; сетевой клиент
-ещё не реализован. Редактор опыта теперь находится в `native/ui/src/editor`:
-документ/файлы, панели свойств и 3D-предпросмотр разделены. Его снимок проходит
-через тот же run-adapter, а не редактирует состояние работающего ядра.
-
-Управление локальным расчётом и записью вынесено в `ViewerSession`: библиотека
-`battery_viewer_session` не зависит от ImGui/OpenGL. Окно `ViewerWindow` получает
-снимки и вызывает команды сессии; шаги солвера не живут в панелях. `DesktopHost`
-отвечает за lifecycle графической платформы. Редактор разделён на состояние,
-команды, представления, панели, формы и preview. [Карта UI](../native/ui/README.md)
-объясняет ответственность классов и места расширения в терминах, привычных C#.
-
-## Один физический шаг
-
-Точка входа: `native/core/src/simulation/simulation.cpp`, метод `Simulation::step`.
-
-1. Проверить параметры времени, ограничить шаг ближайшей границей наблюдения,
-   конца расчёта или заданного события; подготовить команду нагревателя.
-2. Вызвать `CudaSolver::step`. Сначала строится кандидат следующего состояния;
-   подтверждённое состояние не заменяется до успешной проверки.
-3. После принятия шага продвинуть часы, обновить макропараметры, события и историю.
-   Наблюдатели получают уже согласованное состояние.
-
-Для используемой раздельной тепловой/массовой схемы основная последовательность
-находится в `native/core/src/simulation/mass_step.cuh`:
-
-```text
-подбор допустимого dt
-  → предварительное разрушение оболочки и расход энергии на него
-  → переоценка открывшихся связей и допустимости шага
-  → теплообмен + локальная химия/электрический нагрев
-  → газообразование, локальное выравнивание смеси, фазовый обмен
-  → перенос массы/энергии/кислорода и R3 в газовой сети
-  → обновление повреждений и проверка состояния
-  → commit: замена подтверждённых буферов
-```
-
-Не всякий режим включает каждую стадию. Старые контрольные транспортные режимы
-сохранены, а не молча удалены. Порядок операций, ограничения шага и уравнения
-при структурном рефакторинге не меняются. Неудачная проба не должна оставлять
-половину нового теплового состояния рядом со старым газовым.
-
-## Где искать конкретную физику
-
-### Состояние, вычисление и диагностика — разные обязанности
-
-`simulation/state.hpp` содержит обычные структуры состояния и балансов, без
-класса солвера. Химия подключает эти данные, а не `CudaSolver`. Для читателя из
-C# это аналог моделей данных, не сервиса вычисления и не ViewModel.
-Порядок полей сохранён: структурный рефакторинг не меняет формат checkpoint.
-
-`simulation/cuda_solver.cu` — сборка CUDA-модуля и публичные команды шага.
-Остальные обязанности разнесены внутри `native/core/src/simulation`:
-
-| Папка / файл | Ответственность |
-| --- | --- |
-| `lifecycle/initialization.cuh` | Начальные запасы вещества, reset, явная команда зажигания |
-| `persistence/checkpoint.cuh` | Сохранение и проверка восстановленного состояния |
-| `persistence/rebase.cuh` | Явный консервативный перенос состояния на другую геометрию |
-| `diagnostics/observations.cuh` | Выгрузка подтверждённого состояния наблюдателям |
-| `diagnostics/energy_ledger.cuh` | Проверка балансов массы и энергии |
-| `diagnostics/failure.cuh` | Подробный снимок только при ошибке шага |
-| `solver_storage.cuh` | Владение GPU-буферами и подготовка расчётных структур |
-| `cuda_step.cuh`, `mass_step.cuh`, `device_batch.cuh` | Численный шаг и его пакетное исполнение |
-
-В газовом адаптере аналогичные служебные обязанности лежат в
-`gas/transport/adapter/{storage,checkpoint,failure,statistics}.cuh`.
-Сам `cuda_gas_transport.cu` связывает импорт смеси, выбор оператора и commit;
-законы переноса находятся в соседних численных модулях, а не в диагностике.
-Формулы расхода через отверстие и переносимой энтальпии принадлежат
-`gas/transport/orifice.hpp`, а не химическому `conversion.hpp`.
-
-Эти `.cuh` — приватные части одной CUDA-единицы компиляции, примерно как
-разделение обязанностей `partial class`, но **не отдельные runtime-объекты**.
-Они не предназначены для самостоятельного включения сторонним кодом.
-Так сохраняются инлайнинг, порядок вычислений и число GPU-вызовов; разделение
-файлов само по себе не добавляет обменов с CPU.
-
-Исследовательские и контрольные операторы пока сохранены: тесты используют их
-как независимые сравнения. Наличие такого файла не означает, что GUI исполняет
-его вместо MC. Удалять эталон только из-за его возраста нельзя; сначала нужно
-заменить использующие его проверки. Результаты опытов и пользовательские JSON
-не являются мусором и не удаляются при структурном рефакторинге.
-
-В `native/core/include/battery_native` лежат типы и законы, доступные тестам;
-в `native/core/src` — реализация и внутренние CUDA-фрагменты.
-
-Обе стороны разделены по подсистемам: `simulation`, `model`, `thermal`,
-`electrical`, `chemistry`, `mechanics`, `gas/transport`, `gas/mixing`, `io`.
-Header-only ограничения лежат в `numerics`, внешняя граница — в `gas/boundary`.
-Тесты повторяют это деление; инструменты разделены на `probes`, `gas`,
-`benchmarks`, `recording`. [Карта исходников с точками входа](../native/README.md).
-
-| Что нужно изменить/понять | Основные файлы |
-| --- | --- |
-| Состав состояния и коэффициенты | `model.hpp`, `cuda_solver.hpp` |
-| Теплоёмкость, R1, зарядочный химпотенциал, R2 | `conversion.hpp`, `joule.hpp`, `reaction.hpp` |
-| R3, кислород, газовая смесь | `gas_combustion.hpp`, `gas_local_reactor.hpp`, `reactive_transit.hpp` |
-| Направленная тепловая связность | `state_geometry.hpp`, `constitutive.hpp`, `gas_thermal_contact.hpp` |
-| Память направления газовых связей (опционально) | `gas_direction_memory.hpp`, `gas_direction_memory.cuh`; [закон и конфигурация](gas-direction-memory.md) |
-| Дискретизация твёрдых тел и контактов | `thermal_mesh.cpp`, `shell.cpp`, `aperture_geometry.cpp` |
-| Газовые объёмы и каналы | `mass_mesh.cpp`, `gas_mixing.hpp`, `gas_ambient.hpp` |
-| Повреждения и раскрытие | `shell_opening.hpp`, `deterministic_aperture.hpp`, `leading_shell_step.cuh` |
-| CUDA-теплоперенос | `solid_transport_kernels.cuh` |
-| CUDA-источники и сборка состояния | `solid_reaction_kernels.cuh`, `cuda_step.cuh`, `mass_transfer_stages.cuh` |
-| Газовый интегратор | `cuda_gas_transport.cu`, `batched_gas.cuh`, `averaged_gas.cuh`, `implicit_gas_mixing.cuh` |
-| Выделение GPU-памяти и загрузка топологии | `solver_storage.cuh` |
-| Сведение по батареям / наблюдения | `macro_reduction_kernels.cuh`, `observations.cpp` |
-| Продолжение сохранённого состояния | `checkpoint.cpp`, `checkpoint_io.hpp` |
-
-Общий адаптер называется `CudaGasTransport`; он обслуживает и Monte Carlo,
-и детерминированный сетевой backend. Старое имя `CudaKawasakiTransport`
-оставлено только alias для исходной совместимости. Численный метод задаётся
-настройками `Scenario::gas_model`; исторические вложенные флаги этого POD
-не переупакованы, чтобы не менять устройство GPU-состояния и checkpoint.
-
-Рабочие структуры газового интегратора собраны в `gas_work_types.cuh`.
-Четыре верхнеуровневых CUDA-модуля переноса/перемешивания сами объявляют namespace
-и подключают зависимости; больше не требуется включать их внутри чужого namespace.
-Внутренние фрагменты решателя давления и энтальпии пока остаются частями этих
-модулей. Это не отдельные GPU-запуски: один translation unit, прежние inline-функции,
-синхронизации и cooperative launch.
-
-## Подготовка сценария — отдельно от расчёта
-
-`native/run/src/scenario.cpp` задаёт порядок сборки, не содержит все парсеры:
-
-1. `scenario/cells.cpp` — объекты и их исходные параметры.
-2. `scenario/shells.cpp` — оболочки и обновление индексов объектов.
-3. `scenario/thermal_links.cpp` — порты, теплообмен, нагреватели и внешние границы.
-4. `scenario/gas_network.cpp` — газовые каналы и привязка химии к объёмам.
-
-Общие законы читаются в `scenario/material_laws.cpp`.
-Материальные ограничения ядра проверяются в `core/src/model/validation.cpp`:
-отдельные функции для R1/R2, электрики и legacy-механизмов.
-Эту проверку вызывают и JSON-загрузчик, и построитель сетки из прямого `Scenario`.
-Поэтому неподдерживаемая смесь механизмов отклоняется до запуска CUDA.
-Геометрические проверки остаются в построителе сетки; это не полная валидация
-всех аспектов сценария одним вызовом.
-
-Новый контракт собирается независимо: `contracts/experiment_contract.cpp` —
-порядок действий, `contract_validation.cpp` — поля/каталог/наблюдения,
-`contract_assembly.cpp` — экземпляры, электрические воздействия и газовые маршруты.
-Документные проверки не подменяют ограничения физической модели.
-
-## Минимальное использование
-
-```cpp
-#include "battery_native/run_configuration.hpp"
-#include "battery_native/simulation/simulation.hpp"
-
-auto scenario = battery::load_run("scenario.json");
-battery::Simulation simulation(std::move(scenario));
-while (simulation.step()) {
-    // Читать simulation.cells(), events(), process_diagnostics().
-    // Здесь нет ImGui, OpenGL или Python-интегратора.
-}
-```
-
-Приложение с JSON линкуется с `battery_run`; приложение, самостоятельно создающее
-`Scenario`, — только с `battery_native_core`. UI получает read-only снимок через
-`capture_visual_frame`; CUDA-поле в нём заимствованное и действительно лишь до
-изменения/уничтожения соответствующего состояния симуляции.
-
-`RunConfiguration` меняет только явно запрошенные настройки запуска. По умолчанию
-загруженные коэффициенты и сетка сохраняются. Для replay запрещено менять физику
-и топологию: интерполяция записи относится только к отображению.
-
-## Проверки и сборка
-
-Для будущей очереди задач добавлен отдельный `battery_sim_worker`, без изменения
-прежних CLI и UI. Формат задачи, статусы, отмена и продолжение описаны в
-[контракте worker v1](job-contract.md). Он зависит от `battery_run`/ядра, не от графики.
-
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j3
-ctest --test-dir build --output-on-failure
-
-# Headless: не загружает GLFW, ImGui, ImPlot или OpenGL.
-cmake -S . -B build-headless -DBATTERY_SIM_BUILD_VIEWER=OFF
-cmake --build build-headless --target battery_sim_headless -j3
-```
-
-`tests/test_native_architecture.py` проверяет направление зависимостей.
-`run_configuration` и `viewer_options` проверяют запуск без создания окна/GPU-контекста.
-`scripts/check_native_refactor.py` сравнивает старый и новый probe на одной и той же
-траектории, исключая только измеренное время исполнения. Число шагов, события,
-температуры, газовые запасы и балансы должны совпасть точно.
-
-Для проверки скорости используйте `--repeats 5 --warmups 1 --max-slowdown 0.05`.
-Скрипт чередует старый/новый бинарники, проверяет физику каждого запуска,
-считает медиану парных отношений времени. При большом разбросе возвращается
-`inconclusive_noise` (exit 2), при замедлении сверх допуска — ошибка (exit 1).
-Это измеренный допуск, не разрешение менять численный результат.
-Замеры выполняются без параллельной сборки или других GPU-прогонов.
-Регрессионный checkpoint не заменяет экспериментальную валидацию всей модели.
-
-C++/CUDA форматируется по корневому `.clang-format`. Калибровочные архивы,
-сценарии и бинарные записи не форматируются и не переписываются. Python-пакет
-`src/battery_sim` — отдельная справочная/историческая реализация; production-прогон
-и native UI используют `native/core`, не этот пакет.
-
-Результаты проверок и известные старые падения тестов:
-[исходный отчёт рефакторинга](refactor-checks-20261028.md) и
-[журнал: проверка читаемости и скорости от 2026-11-07](model-development-journal.md).
-
-Старые исследовательские отчёты описывают состояние модели на момент опыта.
-Их пути `native/src` и `native/include` исторические; текущая карта приведена
-здесь. Сами отчёты и происхождение калибровок при переносе не переписывались.
-
-
-## Запись эксперимента из визуализатора
-
-`ViewerSession` владеет расчётом или воспроизведением. Жизненный цикл остаётся
-в `viewer_session.cpp`, продвижение физического времени и replay — в
-`viewer_advance.cpp`, команды записи/открытия — в `viewer_recording.cpp`.
-`recording_panel.cpp` только показывает кнопки/список и вызывает команды сервиса.
-Ни UI-панель, ни архив не вызывают шаг физического решателя.
-
-`battery_visual_data` разделяет фоновый writer (`visual_recorder.cpp`),
-индексированный reader (`visual_recording.cpp`), кодек (`visual_frame_codec.hpp`)
-и пространственное приближение (`recording_spatial.hpp`). UI использует BATTVIEW4:
-собственный `scenario.json`, настройки mesh, индекс физических времён/смещений
-и поток независимо сжатых CBOR-кадров `frames.cbor.z`. Существующие BATTVIEW3
-читаются без потери исходной детализации; BATTVIEW1/2 — прежним адаптером.
-
-На UI-потоке выбираются ключевые кадры и копируются принадлежащие им данные;
-GPU-указатели в очередь не попадают. Фоновый поток сериализует и сжимает кадры,
-собирает блок до 30 секунд настенного времени или 32 MiB и только затем пишет
-на диск и атомарно публикует manifest. Первый кадр публикуется отдельно, чтобы
-сразу иметь восстанавливаемый префикс. Очередь ограничена 64 MiB: переполнение
-отключает запись с явной ошибкой вместо блокировки физики или скрытого пропуска.
-Остановка/закрытие дожидается записи очереди и финального кадра. После аварийного
-закрытия доступен последний опубликованный префикс; ещё не сброшенный блок теряется.
-
-Для раскраски BATTVIEW4 сохраняет восемь объёмно-взвешенных областей на объект
-(октанты по диапазону центров ячеек). Каждая сторона оболочки — самостоятельный
-объект. Квантование: температура 0.25 K, доли 1/255. При просмотре области
-разворачиваются на исходную сетку; подробные пиксели разрушения заменены
-отрисовкой принятых апертур газовых каналов. UI помечает пространственное
-приближение. Температуры объектов/сторон оболочки, заряд, химические запасы,
-состояния нагревателей и суммарные балансы в ключевых кадрах сохраняются без потерь.
-Газовые объёмы и каналы записываются упакованными float32-массивами с явной
-раскладкой полей; температура газа округляется до 0.25 K. Это визуальная
-аппроксимация, а не источник для пересчёта физических балансов.
-
-Ключевой кадр выбирается при изменении температуры объекта/его максимума
-на 2 K, повреждения на 0.01, смене режима, изменении заряда более чем на 0.5%
-(не менее 1 J), изменении максимума газа на 10 K или новом событии. В спокойной
-фазе предельный интервал — 2 физических секунды либо 1 настенная секунда;
-доступность кадров ограничена частотой наблюдений UI (до 10/настенную секунду).
-Начальное и финальное состояния сохраняются принудительно. Это не обещание
-обнаружить пик между наблюдениями UI. Физические шаги и события не меняются.
-При перемотке показывается последний ключевой кадр не позднее заданного времени,
-с его точным временем в панели. Запись не является checkpoint решателя.
-
-Ошибка фоновой записи сообщает об ошибке и отключает запись, не меняя
-траекторию. Невалидный открываемый архив не уничтожает текущий расчёт.
-Reader распаковывает один кадр по индексу; только индекс растёт с длительностью.
-
-Для модуля visual data требуется zlib development package (`zlib1g-dev` в Ubuntu);
-самостоятельное вычислительное ядро этой зависимости не получает.
+1. **Zero `virtual` calls in CUDA kernels or per-substep hot loops.** Physics laws stay `inline __host__ __device__` functions over POD/aggregate structs so NVCC inlines them into registers identically.
+2. **Domain sub-structs = zero runtime overhead.** Grouping GPU buffers into `SolidDomain`, `ElectricalDomain`, `GasDomain`, `MechanicsDomain`, and `StepWorkspace` inside `CudaSolver::Impl` compiles to identical pointer offsets and kernel arguments — zero extra indirections or allocations.
+3. **No `-rdc=true` across `.cu` units.** Keep hot CUDA kernels inside their optimized single-TU compilation boundary (preserving cross-function device inlining and respecting the workstation 4 GiB NVCC build RAM budget). Split host-side builders, lifecycle, serialization, and rendering into separate `.cpp` units.
+4. **Checkpoint ABI immutability.** Field order and defaults in `ThermalState`, `GasState`, `GasChannelState` (`simulation/state.hpp`) are binary checkpoint ABI and must never be reordered without a versioned checkpoint migration.
+5. **Measured verification gate.** Every refactoring phase must pass:
+   - Resource-guarded build (`scripts/build_limited.sh`) with zero warnings in touched files,
+   - Real CUDA unit/catalog tests via `scripts/performance/run_guarded.sh`,
+   - Benchmark comparison against `data/development/refactor-baseline-20261213.json` (`median_step_ms`, `relative_energy_residual < 1e-9`).

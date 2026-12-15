@@ -68,7 +68,11 @@ target_link_libraries(battery_sim_calibration_monitor PRIVATE implot_lib OpenGL:
 add_library(battery_cuda_visual STATIC native/visualization/src/render/cuda_gl_field.cu)
 battery_sim_limit_cuda_sources(battery_cuda_visual)
 target_link_libraries(battery_cuda_visual PUBLIC battery_visual_data OpenGL::GL)
-add_library(battery_renderer STATIC native/visualization/src/render/renderer.cpp)
+add_library(battery_renderer STATIC
+    native/visualization/src/render/shaders.cpp
+    native/visualization/src/render/mesh_primitives.cpp
+    native/visualization/src/render/camera_picking.cpp
+    native/visualization/src/render/renderer.cpp)
 target_include_directories(battery_renderer PRIVATE ${glm_SOURCE_DIR})
 target_compile_definitions(battery_renderer PRIVATE GL_GLEXT_PROTOTYPES GLM_ENABLE_EXPERIMENTAL)
 target_link_libraries(battery_renderer PUBLIC battery_cuda_visual PRIVATE glfw)
@@ -87,7 +91,8 @@ add_library(battery_viewer_session STATIC
     native/ui/src/application/viewer_session.cpp
     native/ui/src/application/viewer_advance.cpp
     native/ui/src/application/viewer_background.cpp
-    native/ui/src/application/viewer_recording.cpp)
+    native/ui/src/application/viewer_recording.cpp
+    native/ui/src/application/lifecycle_engine.cpp)
 target_include_directories(battery_viewer_session PUBLIC native/ui/include)
 target_link_libraries(battery_viewer_session PUBLIC battery_viewer_options battery_visual_data battery_run)
 target_link_libraries(battery_viewer_session PRIVATE Threads::Threads)
@@ -99,6 +104,7 @@ add_library(battery_ui STATIC
     native/ui/src/viewer/scene_view.cpp
     native/ui/src/viewer/panels/header_panel.cpp
     native/ui/src/viewer/panels/inspector_panel.cpp
+    native/ui/src/viewer/panels/lifecycle_panel.cpp
     native/ui/src/viewer/panels/transport_panel.cpp
     native/ui/src/viewer/panels/recording_panel.cpp
     native/ui/src/editor/experiment_editor.cpp

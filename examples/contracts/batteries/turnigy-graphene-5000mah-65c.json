@@ -2,20 +2,21 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "turnigy-graphene-5000mah-65c",
-  "revision": "preset-v3",
+  "revision": "preset-v4-lco-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 5-knot reversible Peltier entropy, 7-knot R(SOC) table, and exact slab through-plane/film thermal mapping). 25/40 C ultra-low 1-RC impedance (R0 = 1.56 mOhm, R1 = 2.72 mOhm, R_tot = 4.29 mOhm, alpha = 0.635194, tau = 4.31 s, temperature log-slope -0.0395/K, measured C/20 capacity 4.718 Ah) passed whole-drive electrical validation (5.7-7.7 mV RMSE) and cut 6-case 25/40 C 3D CUDA thermal RMSE from 1.06 K (R0-only) and 0.72 K (v2) down to ~0.24 K (Dis_0p5C: 0.14 K, US06: 0.23 K, Mixed2/3: 0.17 K, Dis_2C_40C: 0.19 K) with zero newly fitted parameters once core capacity (105.4 J/K), through-plane conductance (0.0317 W/K), and laminate film capacity (8.98 J/K) from turnigy-graphene-5000mah-65c-shell-response-v1 are mapped consistently onto the 3D pouch prism. Because Mendeley 4fx8cjprxm.1 does not measure single-cell dimensions (published specs are 3S packs), the 9 x 44 x 135 mm pouch prism, laminate rupture and R1/R2 abuse kinetics are disclosed engineering proxies.",
+    "notes": "Turnigy Graphene 5000mAh 65C pouch preset (candidate, preset-v4-lco-r1r2: Mendeley 25/40 C ultra-low 1-RC impedance R0=1.56 mOhm, R1=2.72 mOhm, R_tot=4.29 mOhm, tau=4.31 s, 5.7-7.7 mV V-RMSE, ~0.24 K 3D CUDA RMSE with 5-knot Peltier and 7-knot R(SOC); upgraded from generic FSRI proxy to scalable LCO-family R1/R2 thermal runaway law anchored to RWTH LCO n=108 + NREL Sanyo 18650-A calorimetry). Envelope and LCO-family abuse transfer remain disclosed mixed transfer.",
     "sources": [
       "examples/battery-models/turnigy-graphene-5000mah-65c-warm-electrical-validated-v1.json#sha256=95338f09724b2c177edf6b24baee38b51c64fad33355c799fbaf5a83a19bf585",
       "examples/battery-models/turnigy-graphene-5000mah-65c-shell-response-v1.json#sha256=6eebd3ed04785c53da9bc54d77670b2076e0566396ebaab840e9c0dcf72e258b",
       "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
       "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
-      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+      "data/calibration/wave2-nmc-lco-r1-r2-20261212-r1.json#sha256=c77d81c8530e31b083a567390b8b43ec5c410b86fdd5ea762bffb69754da1fc2",
+      "data/experiments/rwth-tr-database-2026/source-manifest.json#sha256=c7d26c77c0b370664892cff26ffe185774c00c553d3074b210baa7096a33612b"
     ]
   },
   "geometry": {
-    "kind": "prismatic",
+    "kind": "pouch",
     "dimensions_m": [
       0.009,
       0.044,
@@ -38,17 +39,17 @@
       "reactant_cp": 900.0,
       "activated_cp": 900.0,
       "residue_cp": 800.0,
-      "net_heat_j_per_kg": 1931999.9999999998,
-      "degradation_rate_per_s": 1e-06,
-      "degradation_reference_k": 400.0,
-      "degradation_activation_j_per_mol": 80000.0,
-      "reaction_rate_per_s": 0.00015594988490846484,
-      "reaction_reference_k": 450.0,
-      "reaction_activation_j_per_mol": 100000.0,
-      "precursor_yield": 0.42,
-      "gas_yield": 0.17325,
-      "gas_yield_max": 0.17325,
-      "gas_chemical_fraction": 0.5652173913043478,
+      "net_heat_j_per_kg": 771906.09,
+      "degradation_rate_per_s": 0.00021253838980533375,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 69711.95,
+      "reaction_rate_per_s": 0.004032091910409128,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 109571.86,
+      "precursor_yield": 0.70442,
+      "gas_yield": 0.165,
+      "gas_yield_max": 0.165,
+      "gas_chemical_fraction": 0.48,
       "residue_conductivity": [
         1.0,
         1.0,
@@ -65,7 +66,23 @@
         "relaxation_per_s": 10.0,
         "chemical_j_per_kg": 3500000.0
       },
-      "full_charge_energy_j": 68844.22665188216
+      "full_charge_energy_j": 68844.22665188216,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.00205,
+        "sei_exponent": 0.62,
+        "knee_cycles": 2400.0,
+        "knee_exponent": 3.2,
+        "activation_energy_j_per_mol": 29500.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.18,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 1.1,
+        "cold_plating_activation_j_per_mol": 34000.0,
+        "source": "family-prior: LCO-NMC pouch transfer from validated Kokam Oxford"
+      },
+      "charge_degradation_per_nominal_charge": 0.00028
     },
     "electrical": {
       "resistance_ohm": 0.00428804,
@@ -129,7 +146,8 @@
       ],
       "initial_soc_fraction": 1.0,
       "nominal_capacity_coulomb": 16986.13,
-      "charge_acceptance_fraction": 0.0
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.18
     }
   },
   "shell": {
@@ -173,12 +191,15 @@
         "strength_temperature_scale_k": 1000.0,
         "discharge_coefficient": 0.7,
         "damage_opening": {
-          "mode": "deterministic_aperture",
+          "mode": "stochastic_plate",
           "area_rate_per_s": 5.0,
           "pressure_exponent": 1.0,
           "max_damage_step": 0.005,
           "fracture_energy_j_per_m2": 500.0,
-          "whole_plate": true
+          "whole_plate": true,
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
         },
         "area_m2": 0.0003959999999999999
       }

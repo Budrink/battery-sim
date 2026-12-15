@@ -351,8 +351,12 @@ void ExperimentEditor::draw() {
     if (split) {
         ImGui::SameLine();
         ImGui::BeginChild("preview", {0, 0}, true);
-        p.update_preview();
-        p.draw_preview();
+        if (p.section == EditorSection::Models) {
+            p.draw_cell_designer_preview();
+        } else {
+            p.update_preview();
+            p.draw_preview();
+        }
         ImGui::EndChild();
     }
     if ((!p.selected.empty() || !p.case_opening_selection.id.empty()) &&

@@ -75,14 +75,41 @@ __device__ inline bool colored_mix_snapshot(cooperative_groups::grid_group grid,
     grid.sync();
     // Finite surface stars only. Gas counterexchange is fused into the single
     // Kawasaki pair traversal, so it is never repeated or double-counted here.
+    const int warps_per_block = int(blockDim.x) / 32;
     for (int pass = 0; pass < 2; ++pass) {
         if (joint)
-            for (int k = 0; k < films.stars.colors; ++k) {
-                const int color = pass ? films.stars.colors-1-k : k;
-                for (int j = films.stars.color_offsets[color]+tid/32;
-                     j < films.stars.color_offsets[color+1]; j += stride/32)
-                    film_star(films.stars.color_ids[j], nodes, settings, films, work, dt/2.);
+            for (int k = 0; k < films.stars.colors;) {
+                const int color = pass ? films.stars.colors - 1 - k : k;
+                // Consecutive sparse matchings fit in one block. Preserve the
+                // exact color order while replacing per-color grid barriers
+                // with block barriers (single-voxel walls/heaters create long tails).
+                if (films.stars.color_offsets[color + 1] - films.stars.color_offsets[color] <= warps_per_block) {
+                    int end = k + 1;
+                    while (end < films.stars.colors) {
+                        const int c = pass ? films.stars.colors - 1 - end : end;
+                        if (films.stars.color_offsets[c + 1] - films.stars.color_offsets[c] > warps_per_block)
+                            break;
+                        ++end;
+                    }
+                    if (blockIdx.x == 0) {
+                        const int warp = int(threadIdx.x) / 32;
+                        for (int at = k; at < end; ++at) {
+                            const int c = pass ? films.stars.colors - 1 - at : at;
+                            const int j = films.stars.color_offsets[c] + warp;
+                            if (j < films.stars.color_offsets[c + 1])
+                                film_star(films.stars.color_ids[j], nodes, settings, films, work, dt / 2.);
+                            __syncthreads();
+                        }
+                    }
+                    grid.sync();
+                    k = end;
+                    continue;
+                }
+                for (int j = films.stars.color_offsets[color] + tid / 32;
+                     j < films.stars.color_offsets[color + 1]; j += stride / 32)
+                    film_star(films.stars.color_ids[j], nodes, settings, films, work, dt / 2.);
                 grid.sync();
+                ++k;
             }
     }
     if (joint) {

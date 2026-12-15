@@ -25,6 +25,8 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
         hole.wall = int(wall - scenario.cells.begin());
         hole.id = h.at("id");
         hole.case_id = h.at("case_id");
+        hole.role = h.value("role", std::string("passive_vent"));
+        hole.opening_pressure_pa = h.value("opening_pressure_pa", 121325.);
         hole.axis = h.at("axis");
         hole.sign = h.at("sign");
         hole.circle = h.at("circle");
@@ -32,6 +34,36 @@ VisualGeometry visual_geometry_from_json(const nlohmann::json& root, const Scena
         hole.center = {p[0], p[1], p[2]};
         hole.size = h.at("size_m").get<std::array<double, 2>>();
         result.case_openings.push_back(hole);
+    }
+    const auto enc_flows = meta.value("enclosure_flow", nlohmann::json::object());
+    if (enc_flows.is_object() && !enc_flows.empty()) {
+        const auto& ef = enc_flows.contains("case") ? enc_flows.at("case") : enc_flows.begin().value();
+        if (ef.is_object()) {
+            auto& fv = result.enclosure_flow;
+            fv.present = true;
+            const auto med = ef.value("medium", nlohmann::json::object());
+            fv.is_liquid = med.value("kind", std::string("gas")) == "dielectric_liquid";
+            fv.forced_active = ef.value("forced_active", false);
+            fv.effective_flow_l_min = float(ef.value("effective_flow_l_min", 0.));
+            fv.inlet_temperature_k = float(ef.value("inlet_temperature_k", 298.15));
+            fv.has_flow_direction = ef.value("has_flow_direction", false);
+            if (ef.contains("inlet_centroid_m") && ef.at("inlet_centroid_m").size() == 3) {
+                const auto c = ef.at("inlet_centroid_m").get<std::array<double, 3>>();
+                fv.inlet_centroid = {c[0], c[1], c[2]};
+            }
+            if (ef.contains("outlet_centroid_m") && ef.at("outlet_centroid_m").size() == 3) {
+                const auto c = ef.at("outlet_centroid_m").get<std::array<double, 3>>();
+                fv.outlet_centroid = {c[0], c[1], c[2]};
+            }
+            if (ef.contains("flow_dir") && ef.at("flow_dir").size() == 3) {
+                const auto d = ef.at("flow_dir").get<std::array<double, 3>>();
+                fv.flow_dir = {d[0], d[1], d[2]};
+            }
+            if (med.contains("tint_rgb") && med.at("tint_rgb").size() == 3) {
+                for (int i = 0; i < 3; ++i)
+                    fv.tint_rgb[i] = float(med.at("tint_rgb")[i].get<double>());
+            }
+        }
     }
     result.solid_proxies = scenario.cells;
     result.hidden_planar_shells.resize(scenario.cells.size(), false);

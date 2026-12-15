@@ -3,6 +3,7 @@
 #include "battery_native/io/checkpoint_io.hpp"
 #include "battery_native/thermal/state_geometry.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -16,7 +17,9 @@ void balance(const ProcessDiagnostics& d) {
 }
 Scenario fixture(double temperature=500.) {
     Scenario s;s.settings={.duration_s=2.,.max_dt_s=.01,.output_interval_s=.1,.stability_factor=.4};s.gas_model.reference_temperature_k=300.;
-    s.gas_model.split_transport=true;s.gas_model.cuda_network_transport=true;
+    s.gas_model.split_transport=s.gas_model.cuda_kawasaki_transport=true;
+    s.gas_model.cuda_batched_transport=s.gas_model.cuda_network_transport=true;
+    s.gas_model.averaged_network_transport=true;
     CellConfig c;c.id="B";c.dimensions_m={.02,.02,.02};c.thermal_divisions={1,1,1};
     c.heat_capacity_j_per_k=10.;c.initial_temperature_k=temperature;
     auto& p=c.conversion;p.enabled=true;p.mass_kg=.004;
@@ -143,7 +146,11 @@ void gas_yield_and_mesh() {
         require(std::abs(sim.cells()[0].temperature_k-300.)<1e-10,"Neutral chain creates heat");
     }
 }
-void rupture_and_oxygen() {
+void rupture_and_oxygen(bool diagnose_step=false) {
+    auto progress=[](const char* phase,const Simulation& sim){
+        std::cout << "rupture_and_oxygen: " << phase << " t=" << sim.time_s()
+                  << " steps=" << sim.step_count() << '\n';
+    };
     auto scene=fixture();ShellConfig sh;sh.contents_id="B";sh.material_id="test-polymer";
     sh.thickness_m=.001;sh.density_kg_m3=1200.;sh.specific_heat_j_kg_k=1000.;
     sh.conductivity_w_per_m_k={.2,.2,.2};sh.contents_contact_h=2.;sh.seam_contact_h=5.;add_physical_shell(scene,sh);
@@ -151,8 +158,44 @@ void rupture_and_oxygen() {
     outer.initial_mass_kg=101325*.001/(287*300.);outer.initial_oxidizer_mass_fraction=.232;outer.reaction_rate_per_s=5.;
     scene.gas_compartments.push_back(outer);
     GasChannel ch;ch.id="rupture";ch.from=0;ch.to=1;ch.shell_object=6;ch.port_id="B:case:+z:outer";
-    ch.area_m2=1e-7;ch.opening_pressure_pa=1e12;ch.rupture=true;scene.gas_channels={ch};
-    Simulation sealed(scene);sealed.run_to_end();auto d=sealed.process_diagnostics();balance(d);
+    ch.opening_pressure_pa=1e12;ch.rupture=true;ch.shell_thermal_volume=0;
+    ch.opening.enabled=ch.opening.whole_plate=ch.opening.stochastic_front=true;
+    ch.opening.area_rate_per_s=10000.;ch.opening.front_fragment_fraction=1.;
+    ch.discharge_coefficient*=1e-7/gas_channel_area(scene,ch);scene.gas_channels={ch};
+    if(diagnose_step) {
+        scene.gas_channels[0].opening_pressure_pa=10000.;scene.settings.duration_s=.5;
+        // Sample away from output boundaries: an aligned final step is shorter
+        // than the physical accuracy bound and cannot identify that bound.
+        Simulation diagnostic(scene);double next_report=.100037;
+        while(!diagnostic.finished()) {
+            diagnostic.step();balance(diagnostic.process_diagnostics());
+            if(diagnostic.time_s()<next_report && !diagnostic.finished())continue;
+            const auto state=diagnostic.thermal_states()[0];
+            const auto gases=diagnostic.process_diagnostics().gas;
+            const auto& c=scene.cells[0].conversion;
+            const double source=(completion_rate(c,state.temperature_k)*available_precursor_mass(state)+
+                precursor_branch(c,state.temperature_k)*degradation_rate(c,state.temperature_k)*healthy_mass(state))*
+                maximum_gas_yield(c)*scene.gas_model.cv_j_per_kg_k*std::abs(state.temperature_k-gases[0].temperature_k);
+            const double injection_limit=source>0. ? scene.gas_model.max_temperature_step_k*gases[0].mass_kg*
+                scene.gas_model.cv_j_per_kg_k/source : 1e300;
+            const double combustion_power=5.*std::min(gases[1].chemical_j,gases[1].oxidizer_kg*13.1e6);
+            const double combustion_limit=combustion_power>0. ? scene.gas_model.max_temperature_step_k*gases[1].mass_kg*
+                scene.gas_model.cv_j_per_kg_k/combustion_power : 1e300;
+            std::cout << "step diagnostic: t=" << diagnostic.time_s() << " actual_dt=" << diagnostic.last_dt_s()
+                      << " gas_source_temperature_bound=" << injection_limit
+                      << " gas_combustion_temperature_bound=" << combustion_limit << '\n';
+            next_report+=.1;
+        }
+        return;
+    }
+    Simulation sealed(scene);progress("sealed begin",sealed);
+    auto last_report=std::chrono::steady_clock::now();
+    while(sealed.advance()) {
+        if(std::chrono::steady_clock::now()-last_report>std::chrono::seconds(10)) {
+            progress("sealed",sealed);last_report=std::chrono::steady_clock::now();
+        }
+    }
+    progress("sealed complete",sealed);auto d=sealed.process_diagnostics();balance(d);
     require(sealed.cells()[0].released_energy_j>0 && d.gas[0].mass_kg>scene.gas_compartments[0].initial_mass_kg,"Sealed R2 produces no heat/gas");
     require(d.gas[0].chemical_j>0 && d.gas[0].released_energy_j==0,"R3 burned inside oxygen-free cell");
     require(d.gas[1].released_energy_j==0 && !d.channels[0].open,"External flame crossed intact casing");
@@ -161,7 +204,15 @@ void rupture_and_oxygen() {
         auto refined=scene;const double scale=level?.5:1.;refined.settings.max_dt_s*=scale;
         refined.cells[0].conversion.max_fraction_per_step*=scale;refined.cells[0].conversion.max_temperature_step_k*=scale;
         refined.gas_model.max_fraction_per_step*=scale;refined.gas_model.max_temperature_step_k*=scale;
-        Simulation opened(refined);while(!opened.finished()){opened.step();balance(opened.process_diagnostics());}
+        Simulation opened(refined);std::cout << "rupture refinement level=" << level << '\n';
+        progress("opened begin",opened);last_report=std::chrono::steady_clock::now();
+        while(!opened.finished()) {
+            opened.step();balance(opened.process_diagnostics());
+            if(std::chrono::steady_clock::now()-last_report>std::chrono::seconds(10)) {
+                progress("opened",opened);last_report=std::chrono::steady_clock::now();
+            }
+        }
+        progress("opened complete",opened);
         d=opened.process_diagnostics();require(d.channels[0].transferred_kg>0 && d.gas[1].released_energy_j>0,"Released gas cannot burn outside");
         require(d.gas[0].released_energy_j==0,"Internal R3 found nonexistent oxygen");
         temperature[level]=opened.cells()[0].temperature_k;
@@ -375,12 +426,26 @@ void shared_short_charging_cuda() {
 }
 #include "degradation_short_checks.hpp"
 int main(int argc,char** argv){try {
+    std::cout << std::unitbuf;
+    if(argc==2 && std::string(argv[1])=="--step-selection-diagnostic") {
+        rupture_and_oxygen(true);return 0;
+    }
+    auto check=[](const char* name,auto test){std::cout << "reaction_chain: " << name << '\n';test();};
+    std::cout << "reaction_chain: degradation-limited stochastic short\n";
     degradation_short_cuda();
     if(argc==2 && std::string(argv[1])=="--degradation-short-only")return 0;
-    shared_short_charging_cuda();
-    localized_shared_short_cuda();
-    independent_short_cuda();
+    check("shared short charging",shared_short_charging_cuda);
+    check("localized shared short",localized_shared_short_cuda);
+    check("independent short",independent_short_cuda);
     if(argc==2 && std::string(argv[1])=="--short-only")return 0;
-    initially_charged_is_not_aged();charged_r1_gate_cuda();exact_neutral_r1();gas_yield_and_mesh();rupture_and_oxygen();initial_capacity_and_tiles();r1_byproduct_branch();tensor_without_length();volatile_full_solver();
+    check("initial charge",initially_charged_is_not_aged);
+    check("R1 gate",charged_r1_gate_cuda);
+    check("neutral R1",exact_neutral_r1);
+    check("gas yield and mesh",gas_yield_and_mesh);
+    check("stochastic rupture and oxygen",[]{rupture_and_oxygen();});
+    check("initial capacity and tiles",initial_capacity_and_tiles);
+    check("R1 byproduct",r1_byproduct_branch);
+    check("tensor geometry",tensor_without_length);
+    check("volatile full solver",volatile_full_solver);
     std::cout<<"R1/R2/R3: analytic chain, balances, oxygen/casing, density, refinement and CUDA tiles pass\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

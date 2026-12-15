@@ -2,17 +2,22 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "a123-anr26650m1-b",
-  "revision": "preset-v3",
+  "revision": "preset-v4-lfp-r1r2-uccs-temp",
   "provenance": {
-    "status": "mixed",
-    "notes": "A123 ANR26650M1-B 2.5 Ah LFP 26650 cylinder preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation, 5-knot LFP Peltier entropy, and 7-knot R(SOC) table). 25 C 2-RC impedance from Borealis 23MFNE characterization is reduced to an optimal DC-preserving 1-RC law (R_tot = 42.47 mOhm, R0_eff = 5.80 mOhm, R1_eff = 36.67 mOhm, alpha = 0.863431, tau = 70.37 s) with physical 550 W/(m^2 K) shell contact and 1.0x radial conductivity, cutting 3D CUDA shell RMSE across Cap_1Ca/Cap_1Cb/HPPC from 1.59 K (R0-only) and 0.49 K (v2) down to ~0.14 K; WLTP aging retained separately. High-temperature R1/R2 parameters use a disclosed conservative lower-specific-heat LFP proxy prior, not a measured ANR26650M1-B ARC/FTRC test.",
+    "status": "calibrated",
+    "notes": "A123 ANR26650M1-B 2.5 Ah LFP 26650 cylinder preset (preset-v4-lfp-r1r2-uccs-temp). Electrical 1-RC + 5-knot LFP Peltier + 7-knot R(SOC) from Borealis 23MFNE (3D CUDA RMSE ~0.14 K) augmented with UCCS Plett/Trimboli A123 ANR26650M1-B multi-temperature DYN (-25..+45 C, temperature_log_slope_per_k = -0.0213 /K over +5..+45 C, rel_RMSE 11.0%). Scalable intensive LFP R1/R2 thermal runaway law calibrated across Bugryniec & Brown Sheffield LFP 18650 ARC (0/33/66/100% SOC) + Oven (180/200/220 C) and Ohneseit 2025 KIT ES-ARC LFP 18650 (cell1 train / cell2 holdout: T_max 358.3 vs 363.6 C; Oven 220 C holdout T_max 393-400 vs 394-421 C; 0%/33% SOC holdout no runaway; 66% SOC holdout T_1C/m 192.3 vs 187.3 C). Intensive R1/R2 + R(T,SOC) laws scale cleanly to arbitrary client LFP geometry/shell.",
     "sources": [
       "examples/battery-models/a123-anr26650m1-b-electrical-v1.json#sha256=147858e7170d3bf8c7f12dbd9f63dbe062c912cbde7259b991b5aa751cd6c91c",
       "examples/battery-models/a123-anr26650m1-b-shell-response-v1.json#sha256=50262dbba796cd2598d49afef6dcacd26a725584d47a639ed55e6980a14983b8",
       "examples/battery-models/a123-anr26650m1-b-aging-v3.json#sha256=5234567c785d0c7d7cb164245553c9cf42bb423e1e53d757da5c2c8dcf3d7b06",
       "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
       "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
-      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4",
+      "data/experiments/sheffield-lfp-18650-bugryniec-2025/raw/29604494.zip#sha256=70eba293f56be2a86ef6a48c527c4029df9718d1a37ad8b8e5c5eb947b82e096",
+      "data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_LFP_18650_cell1.EXO#sha256=3ee57ab58d1e7849c3c0833ad32d96f28403deb09854e2d815be7c648b022fcc",
+      "data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_LFP_18650_cell2.EXO#sha256=8861077c7bd3c29a54d2d3b39ffc01b275c9d30ef26c0452045fc5c9d5355a17",
+      "data/experiments/uccs-a123-anr26650m1b-v1/raw/p8kf893yv3-1.zip#sha256=5f758b8dae788d63569a982a04c3cd87e8bc940481a5fc69d569e25f1f3732ff",
+      "data/calibration/lfp-r1-r2-scalable-20261212-r1.json#sha256=15cd427ee15de3a07e94d7656be2031f23260e76973b232b94f3374adf8bf8fb"
     ]
   },
   "geometry": {
@@ -38,17 +43,17 @@
       "reactant_cp": 900.0,
       "activated_cp": 900.0,
       "residue_cp": 800.0,
-      "net_heat_j_per_kg": 1062600.0,
-      "degradation_rate_per_s": 1e-06,
+      "net_heat_j_per_kg": 252308.58,
+      "degradation_rate_per_s": 3.19730251572912e-05,
       "degradation_reference_k": 430.0,
-      "degradation_activation_j_per_mol": 80000.0,
-      "reaction_rate_per_s": 0.00015594988490846484,
+      "degradation_activation_j_per_mol": 86050.9,
+      "reaction_rate_per_s": 0.050279723471468085,
       "reaction_reference_k": 480.0,
-      "reaction_activation_j_per_mol": 100000.0,
-      "precursor_yield": 0.42,
+      "reaction_activation_j_per_mol": 106583.1,
+      "precursor_yield": 0.8027,
       "gas_yield": 0.17325,
       "gas_yield_max": 0.17325,
-      "gas_chemical_fraction": 0.5652173913043478,
+      "gas_chemical_fraction": 0.55,
       "residue_conductivity": [
         1.0,
         1.0,
@@ -65,14 +70,30 @@
         "relaxation_per_s": 10.0,
         "chemical_j_per_kg": 3500000.0
       },
-      "full_charge_energy_j": 29708.537866431336
+      "full_charge_energy_j": 29708.537866431336,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.001479,
+        "sei_exponent": 0.55,
+        "knee_cycles": 11000.0,
+        "knee_exponent": 3.4092,
+        "activation_energy_j_per_mol": 31500.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 0.5,
+        "c_rate_exponent": 0.08,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 0.85,
+        "cold_plating_activation_j_per_mol": 32000.0,
+        "source": "calibrated: Wang et al. (2011) JPS 196:3942 A123 LFP (15-60 C, z=0.55, Ea=31.5 kJ/mol) + Kollmeyer A123 v3 knee (p=3.409)"
+      },
+      "charge_degradation_per_nominal_charge": 0.00016
     },
     "electrical": {
       "resistance_ohm": 0.04247062,
       "polarization_resistance_fraction": 0.8634314,
       "polarization_tau_s": 70.3739,
       "reference_temperature_k": 298.15,
-      "temperature_log_slope_per_k": -0.018,
+      "temperature_log_slope_per_k": -0.0213,
       "min_resistance_ohm": 0.002,
       "max_resistance_ohm": 0.3,
       "entropic_soc_response": [
@@ -129,7 +150,8 @@
       ],
       "initial_soc_fraction": 1.0,
       "nominal_capacity_coulomb": 9000.0,
-      "charge_acceptance_fraction": 0.0
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.25
     }
   },
   "shell": {
@@ -184,7 +206,7 @@
         "strength_temperature_scale_k": 1000.0,
         "discharge_coefficient": 0.7,
         "damage_opening": {
-          "mode": "deterministic_aperture",
+          "mode": "stochastic_plate",
           "area_rate_per_s": 5.0,
           "pressure_exponent": 1.0,
           "max_damage_step": 0.005,
@@ -197,7 +219,10 @@
             ],
             "radius_m": 0.0015,
             "pressure_factor": 0.4
-          }
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
         },
         "area_m2": 0.0005107051557491906
       }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Partial-area stochastic rupture: bounded destruction-only calibration.
+"""Stochastic plate fragment-size sweep: bounded destruction-only calibration.
 
 Thermal inputs, chemistry, mass paths, discharge coefficient and fracture work
 are frozen. Python orchestrates experiments; all state evolution is CUDA.
@@ -12,14 +12,14 @@ import calibrate_upv_stochastic as old
 import compare_upv_shell_mesh as mesh
 from calibrate_upv import save
 
-OUT=old.geometry.ROOT/'data/calibration/upv-stochastic-area-v24'
-BASE=dict(pressure_pa=1e6,rate_per_s=20.,fragment_area_m2=1e-5)
+OUT=old.geometry.ROOT/'data/calibration/upv-stochastic-plate-fragments-v1'
+BASE=dict(pressure_pa=1e6,rate_per_s=20.,front_fragment_fraction=.005)
 CASES=[('baseline',BASE),
-       ('strong-slow',dict(pressure_pa=5e6,rate_per_s=.02,fragment_area_m2=1e-5)),
-       ('weak-fast',dict(pressure_pa=2e5,rate_per_s=2000.,fragment_area_m2=1e-5)),
-       ('small-fragments',dict(BASE,fragment_area_m2=1e-7)),
-       ('large-fragments',dict(BASE,fragment_area_m2=1e-4))]
-BOUNDS=dict(pressure_pa=(2e5,5e6),rate_per_s=(.02,2000.),fragment_area_m2=(1e-7,1e-4))
+       ('strong-slow',dict(pressure_pa=5e6,rate_per_s=.02,front_fragment_fraction=.005)),
+       ('weak-fast',dict(pressure_pa=2e5,rate_per_s=2000.,front_fragment_fraction=.005)),
+       ('small-fragments',dict(BASE,front_fragment_fraction=.001)),
+       ('large-fragments',dict(BASE,front_fragment_fraction=.05))]
+BOUNDS=dict(pressure_pa=(2e5,5e6),rate_per_s=(.02,2000.),front_fragment_fraction=(.001,.05))
 REFINEMENT=.5
 SEEDS=(17,29,43)
 
@@ -30,7 +30,7 @@ def build(scene,p,seed,size_mm=32.):
     s=old.build(scene,dict(pressure_pa=p['pressure_pa'],rate_per_s=p['rate_per_s'],pressure_exponent=1.),seed,
                 grid=mesh.grid_for_size(scene,size_mm))
     for c in s['gas_network']['channels']:
-        if c['kind']=='rupture':c['damage_opening'].update(mode='stochastic_area',fragment_mean_area_m2=p['fragment_area_m2'])
+        if c['kind']=='rupture':c['damage_opening'].update(front_fragment_fraction=p['front_fragment_fraction'])
     s['metadata']['area_rupture_trial']=dict(parameters=p,seed=seed,size_mm=size_mm)
     return s
 

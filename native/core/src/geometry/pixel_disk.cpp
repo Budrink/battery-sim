@@ -1,5 +1,5 @@
 #include "battery_native/geometry/control_volume_geometry.hpp"
-#include "battery_native/mechanics/deterministic_aperture.hpp"
+#include "battery_native/mechanics/opening_geometry.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>

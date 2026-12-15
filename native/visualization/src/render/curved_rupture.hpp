@@ -52,7 +52,11 @@ void append_curved_rupture(const Scenario& scene, const Frame& frame, int object
         return;
     const rupture_ink::Sampler ink(sites);
     for (const auto* f : faces) {
+#ifdef __EMSCRIPTEN__
+        constexpr unsigned subdivisions = 3;
+#else
         constexpr unsigned subdivisions = 6;
+#endif
         const auto base = unsigned(vertices.size());
         for (unsigned j = 0; j <= subdivisions; ++j)
             for (unsigned i = 0; i <= subdivisions; ++i) {

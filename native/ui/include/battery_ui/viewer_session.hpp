@@ -49,6 +49,10 @@ class ViewerSession {
     double start_time() const { return replay_ ? replay_->times().front() : 0.; }
     void advance(double elapsed_wall_s, double wall_budget_ms = -1);
     bool start_snapshot(const nlohmann::json&); // stop old solver before validating/allocating new one
+    bool load_preview_document(const nlohmann::json&); // stop old solver and restore clean CPU preview state
+    bool load_scenario_file(const std::string& path, bool preview_only = false);
+    void apply_external_frame(const VisualFrame& frame);
+    const nlohmann::json& document() const { return document_; }
     void stop(); // release CUDA state; retain only the last CPU display snapshot
     void pause_for_editor();
     bool has_session() const { return bool(simulation_) || bool(replay_); }

@@ -2,10 +2,10 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "panasonic-ncr18650b",
-  "revision": "preset-v4",
+  "revision": "preset-v4-stochastic-v1",
   "provenance": {
     "status": "mixed",
-    "notes": "Panasonic NCR18650B 18650 unified preset (candidate, preset-v4: 3D-CUDA-verified 1-RC relaxation, 15..45 C RTP multi-temperature table, reversible Peltier entropy, low-SOC impedance response, AND single-cell native CUDA runaway chemistry). Electro-thermal: 0.79 K held-out RMSE (2_010) with C = 59.08 J/K, 500 W/(m^2 K) shell contact, 0.2 mm steel can. Runaway chemistry calibrated directly on native CUDA against NREL BFD v2 Panasonic 18650-BE (Run050 fit 62.13 vs 62.36 kJ; Run051 holdout 58.41 kJ, 6.4%) and UL FSRI Table 2 (T_vent 135.4 vs 130 C, T_runaway 203.5 vs 204 C, T_shell_max 765.4 C, gas+vapor 8.08 g, cal fade 1.06%/yr). Fixed-protocol aging validated on L03/L214/L217.",
+    "notes": "Panasonic NCR18650B 18650 unified preset (candidate, preset-v4: 3D-CUDA-verified 1-RC relaxation, 15..45 C RTP multi-temperature table, reversible Peltier entropy, low-SOC impedance response, AND single-cell native CUDA runaway chemistry). Electro-thermal: 0.79 K held-out RMSE (2_010) with C = 59.08 J/K, 500 W/(m^2 K) shell contact, 0.2 mm steel can. Runaway chemistry calibrated directly on native CUDA against NREL BFD v2 Panasonic 18650-BE and UL FSRI Table 2. Historical verification metadata is not bound to the current exported parameters/core and must not be treated as a current peak/timing qualification. The hybrid FSRI059/Panasonic fixture is a different cell-law profile; FSRI module transfer remains unqualified. Fixed-protocol aging evidence on L03/L214/L217 is separate from runaway qualification. Sole stochastic plate operator; mechanics migration requires fresh qualification.",
     "sources": [
       "examples/battery-models/panasonic-ncr18650b-fresh-electrical-v1.json#sha256=c6f6c10c7d4780281e8f77b6ad6ec49766f0787d97dd3da9fd7c5df03a2ba950",
       "examples/battery-models/panasonic-ncr18650b-shell-response-v1.json#sha256=99432c6c53853ff17eb4fdafb3a1a7d72eb85a8ed5a9f9cdabcb650ef1c46504",
@@ -71,7 +71,23 @@
       "precursor_temperature_ref_k": 392.0,
       "precursor_yield_temperature_per_k": 0.045,
       "gas_yield_reference_k": 455.0,
-      "gas_yield_temperature_per_k": 0.08
+      "gas_yield_temperature_per_k": 0.08,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.0013525,
+        "sei_exponent": 0.589267,
+        "knee_cycles": 4500.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 28500.0,
+        "reference_temperature_k": 313.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.2,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 1.2,
+        "cold_plating_activation_j_per_mol": 35000.0,
+        "source": "validated: panasonic-ncr18650b-l03-aging-validated-v1 (Galijatovic et al., 40 C); multi-T Ea from Zenodo 7896429"
+      },
+      "charge_degradation_per_nominal_charge": 0.00032
     },
     "electrical": {
       "resistance_ohm": 0.08792413,
@@ -144,7 +160,8 @@
       ],
       "initial_soc_fraction": 1.0,
       "nominal_capacity_coulomb": 11326.41,
-      "charge_acceptance_fraction": 0.0
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.15
     }
   },
   "shell": {
@@ -199,7 +216,7 @@
         "strength_temperature_scale_k": 1000.0,
         "discharge_coefficient": 0.7,
         "damage_opening": {
-          "mode": "deterministic_aperture",
+          "mode": "stochastic_plate",
           "area_rate_per_s": 5.0,
           "pressure_exponent": 1.0,
           "max_damage_step": 0.005,
@@ -212,7 +229,10 @@
             ],
             "radius_m": 0.001,
             "pressure_factor": 0.4
-          }
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
         },
         "area_m2": 0.0002432849350939935
       }

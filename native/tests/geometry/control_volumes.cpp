@@ -244,7 +244,7 @@ int main(int argc, char**) {
                     ch.rupture = true;
                     ch.opening_pressure_pa = 50000.;
                     ch.discharge_coefficient = .7;
-                    ch.opening.enabled = ch.opening.deterministic_aperture = ch.opening.whole_plate =
+                    ch.opening.enabled = ch.opening.stochastic_front = ch.opening.whole_plate =
                         ch.opening.stochastic_front = true;
                     ch.opening.area_rate_per_s = 20.;
                     ch.opening.fracture_energy_j_per_m2 = 500.;
@@ -344,7 +344,7 @@ int main(int argc, char**) {
                         ch.rupture = true;
                         ch.opening_pressure_pa = 50000.;
                         ch.discharge_coefficient = 1e-20;
-                        ch.opening.enabled = ch.opening.deterministic_aperture = ch.opening.whole_plate =
+                        ch.opening.enabled = ch.opening.stochastic_front = ch.opening.whole_plate =
                             ch.opening.stochastic_front = true;
                         ch.opening.area_rate_per_s = 20.;
                         ch.opening.neighbor_weakening = .5;

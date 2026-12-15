@@ -37,10 +37,12 @@ uniform int uPlateAxis;
 uniform float uCut;
 uniform int uHoleCount;
 uniform int uHoleAxis;
+uniform int uVolumeSteps;
 uniform vec3 uDimensions;
 uniform vec4 uHoles[64]; // local centre (m), radius (m)
 uniform vec2 uHoleBounds[64];
 bool opening(vec3 p) {
+    if(uHoleCount<=0)return false;
     int u=(uHoleAxis+1)%3,v=(uHoleAxis+2)%3;
     vec3 physical=p*uDimensions;
     for(int k=0;k<uHoleCount;++k) {
@@ -72,10 +74,24 @@ vec4 field(vec3 p) {
     }
     if(!uCylindricalGrid)q=clamp(q,vec3(0),vec3(uGrid-1));
     ivec3 a=ivec3(floor(q));vec3 f=fract(q);
-    vec4 c=mix(mix(mix(sampleAt(a),sampleAt(a+ivec3(1,0,0)),f.x),
-                   mix(sampleAt(a+ivec3(0,1,0)),sampleAt(a+ivec3(1,1,0)),f.x),f.y),
-               mix(mix(sampleAt(a+ivec3(0,0,1)),sampleAt(a+ivec3(1,0,1)),f.x),
-                   mix(sampleAt(a+ivec3(0,1,1)),sampleAt(a+ivec3(1,1,1)),f.x),f.y),f.z);
+    vec4 c;
+    if(uGrid.x==1 && uGrid.y==1 && uGrid.z==1) {
+        c=sampleAt(ivec3(0));
+    } else if(uGrid.z==1) {
+        c=mix(mix(sampleAt(a),sampleAt(a+ivec3(1,0,0)),f.x),
+              mix(sampleAt(a+ivec3(0,1,0)),sampleAt(a+ivec3(1,1,0)),f.x),f.y);
+    } else if(uGrid.x==1) {
+        c=mix(mix(sampleAt(a),sampleAt(a+ivec3(0,1,0)),f.y),
+              mix(sampleAt(a+ivec3(0,0,1)),sampleAt(a+ivec3(0,1,1)),f.y),f.z);
+    } else if(uGrid.y==1) {
+        c=mix(mix(sampleAt(a),sampleAt(a+ivec3(1,0,0)),f.x),
+              mix(sampleAt(a+ivec3(0,0,1)),sampleAt(a+ivec3(1,0,1)),f.x),f.z);
+    } else {
+        c=mix(mix(mix(sampleAt(a),sampleAt(a+ivec3(1,0,0)),f.x),
+                  mix(sampleAt(a+ivec3(0,1,0)),sampleAt(a+ivec3(1,1,0)),f.x),f.y),
+              mix(mix(sampleAt(a+ivec3(0,0,1)),sampleAt(a+ivec3(1,0,1)),f.x),
+                  mix(sampleAt(a+ivec3(0,1,1)),sampleAt(a+ivec3(1,1,1)),f.x),f.y),f.z);
+    }
     // Destruction is categorical, not another point on either scalar palette.
     c.z=uCylindricalGrid?sampleAt(ivec3(floor(q+.5))).z:sampleAt(ivec3(floor(vec3(1)+(physical-uFirstCut)/uGridSpacing))).z;
     return c;
@@ -89,7 +105,7 @@ void main() {
     float entry=max(0.0,max(lo.x,max(lo.y,lo.z)));
     float exit=min(hi.x,min(hi.y,hi.z));
     if(exit<=entry)discard;
-    const int steps=24;
+    int steps=clamp(uVolumeSteps>0?uVolumeSteps:24,2,24);
     float ds=(exit-entry)/float(steps);
     float alpha=1.0-exp(log(max(1.0-uOpacity,1e-5))*ds);
     vec4 sum=vec4(0);
@@ -115,6 +131,7 @@ void main() {
         if(uLayer!=0 && s.z>0.5)rgb=uDestroyed;
         sum.rgb+=(1.0-sum.a)*alpha*rgb;
         sum.a+=(1.0-sum.a)*alpha;
+        if(sum.a>0.96)break;
     }
     fragColor=vec4(sum.rgb/max(sum.a,1e-8),sum.a);
 }

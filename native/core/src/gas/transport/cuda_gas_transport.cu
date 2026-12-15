@@ -18,33 +18,14 @@
 #include <sstream>
 #include <map>
 #include <nlohmann/json.hpp>
+#include "../../gpu/device_buffer.cuh"
 #include "global_endpoint/adapter.cuh"
 
 namespace battery {
 namespace {
 namespace kg = kawasaki;
-void checked(cudaError_t error) {
-    if (error != cudaSuccess)
-        throw std::runtime_error(cudaGetErrorString(error));
-}
-template <class T> struct DeviceArray {
-    T* p = nullptr;
-    std::size_t n;
-    explicit DeviceArray(std::size_t count) : n(count) {
-        if (n)
-            checked(cudaMalloc(&p, n * sizeof(T)));
-    }
-    ~DeviceArray() {
-        if (p)
-            cudaFree(p);
-    }
-    void upload(const std::vector<T>& v) {
-        if (v.size() != n)
-            throw std::logic_error("CUDA gas upload size");
-        if (n)
-            checked(cudaMemcpy(p, v.data(), n * sizeof(T), cudaMemcpyHostToDevice));
-    }
-};
+inline void checked(cudaError_t error) { gpu::check(error); }
+template <class T> using DeviceArray = gpu::DeviceBuffer<T>;
 struct Binding {
     int solid = -1;
     double capacity = 0, fraction = 0;

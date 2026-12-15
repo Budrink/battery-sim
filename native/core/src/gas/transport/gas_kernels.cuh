@@ -93,17 +93,9 @@ __global__ void gas_channel_kernel(int count, const DeviceChannel* channels, con
     s = old[i];
     const auto& a = gas[c.from];
     const double pb = c.to < 0 ? c.outside_pressure : gas[c.to].pressure_pa;
-    double strength = c.threshold;
-    if (c.rupture) {
-        const auto& shell = solid[c.shell];
-        strength *=
-            fmax(.01, 1 - shell.max_damage) *
-            exp(fmax(-80., -fmax(0., shell.max_temperature_k - c.strength_reference) / c.strength_scale));
-    }
-    if (!c.opening.enabled) {
-        const bool unobstructed = model.split_transport && !c.rupture && c.threshold == 0;
-        const double load = c.rupture ? shell_pressure_difference(c, gas, shell_pressure) : a.pressure_pa - pb;
-        if (!s.open && (unobstructed || load >= strength)) {
+    if (!c.rupture) {
+        const bool unobstructed = model.split_transport && c.threshold == 0;
+        if (!s.open && (unobstructed || a.pressure_pa - pb >= c.threshold)) {
             s.open = true;
             s.opened_s = time;
         }

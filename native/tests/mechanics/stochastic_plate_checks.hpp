@@ -1,6 +1,6 @@
 #pragma once
 #include "battery_native/mechanics/stochastic_plate.hpp"
-#include "battery_native/mechanics/area_rupture.hpp"
+#include "battery_native/mechanics/rupture_random.hpp"
 #include <array>
 
 struct RandomPlate {

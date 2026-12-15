@@ -157,7 +157,7 @@ def build(duration=3600., heater_power=6.):
                             shell_thermal_volume=patch,
                             opening_pressure_pa=6e5,strength_reference_k=ambient,strength_temperature_scale_k=1000.,
                             discharge_coefficient=.7,mixing_length_m=CASE_T,mixing_axis=2,
-                            damage_opening=dict(mode='deterministic_aperture',area_rate_per_s=5.,pressure_exponent=1.,
+                            damage_opening=dict(mode='stochastic_plate',area_rate_per_s=5.,pressure_exponent=1.,
                                 max_damage_step=.005,fracture_energy_j_per_m2=500.,
                                 **({'valve':dict(radius_m=.001,center_m=[0.,0.],pressure_factor=.2)} if patch==4 else {}))))
         # Outer ports added by shell builder. Matching panel dimensions are

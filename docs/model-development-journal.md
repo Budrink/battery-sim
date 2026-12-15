@@ -1,5 +1,207 @@
 # Журнал модели и расчётов
 
+### 11 декабря, 23:05 CET — Внедрено `O₂`-лимитированное тление остатка (п. 1) + снижено паразитное остывание в газ (п. 3): обе волны FSRI-30 уложены в `≤ 2.0 с`
+
+1. **Физика (п. 1 — `residue_oxidation`)**: добавлен опциональный механизм медленного `O₂`-лимитированного окисления твёрдого остатка после разгона ([residue_oxidation.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/chemistry/residue_oxidation.hpp), `model.hpp`, `material_inventory.hpp`, `conversion.hpp`, `mixture_kernels.cuh`, `mass_transfer_stages.cuh`, `energy_ledger.cuh`, `contract_validation.cpp`, `gas_network.cpp`). При `rate_per_s = 0` или `O₂ = 0` (инертная/герметичная одиночная ячейка) тождественно равен `0`.
+   - Изолированная аналитическая регрессия (`residue_oxidation_check.cpp`): `rel_o2_err = 0`, `mass_res = 6.9e-18 kg`, `o2_res = 2.7e-20 kg`, `chem_res = 2.3e-10 J`, `therm_res = 2.2e-11 J`.
+   - Сборка `battery_sim_chemistry_calibration_probe` через `scripts/build_limited.sh` (`d82facc2da9509fb6364612fc874e42116b4c88a7f3bf4cde94fb29962fe706e`).
+   - Свежий прогон одиночной ячейки Panasonic NCR18650B (`b11/single-cell`, `2400 с`): совпадение бит-в-бит (`net_incell_kj = 61.589 kJ`, `T_shell_peak = 663.871 C`, `oxygen_residual = 0.0`).
+2. **Результат FSRI-30 (`b15/trial-000`, `h_scale = 1.35`, `c4_gas = 0.05`, `ε_can = 0.844` на 69 парах, `residue_ox`: `k(700 K) = 0.15 /с`, `Ea = 80 кДж/моль`, `Q = 32.8 МДж/кг C`, `o2_per_kg = 2.667`, `0..2350 с` за `461.4 с`):**
+   - **1-я волна (`B10`)**: `1765.0 с` против `1763.0 с` (**`+2.0 с`**, arrival `1765.0` vs `1765.0` = **`0.0 с`**).
+   - **2-я волна (`B09, B11`)**: `2135.0 с` против `2134.0 с` (**`+1.0 с`**, arrival `2135.0` vs `2136.0` = **`-1.0 с`**).
+   - **`pulse_match.target_met = true` (`worst_offset_s = 2.0 с`), `arrival_match.target_met = true` (`worst_offset_s = 1.0 с`)**, **ноль** преждевременных взрывов между `1765` и `2135 с`, далее симметричные кольца (`B03/B17/B18`, `B02/B12/B19`, `B01/B04/B08/B16/B25`, `19/30` к `2350 с`).
+   - **Все 4 баланса пройдены**: тепло `8.54e-7 J`, химия `4.88e-7 J`, масса `6.11e-14 kg`, O₂ `8.52e-14 kg`, `dt_min = 0.005 s`.
+   - **Устойчивость к масштабированию**: между `ε_can = 0.82` (`b13/trial-001`, 2-я волна `2208 с`) и `ε_can = 0.85` (`b14/trial-000`, 2-я волна `2114 с`, `+3.7%`) плавная чувствительность `~27 с / 1%` вместо прежних `1200 с / 1%` (рост устойчивости ~в 45 раз) без стохастических переворотов.
+   - Защищённые файлы не трогались: `module-4x4.json` (`0d5c5063...`), `panasonic-ncr18650b.json` (`15f42f8f...`). Статус: `burst-qualified candidate` первых двух каскадов (`independent_validation=false`, не повышен в каталог автоматически).
+
+### 11 декабря, 21:27 CET — Прямое излучение корпус–корпус (`b1..b7`) и физическая причина бифуркации задержки `1763 → 2134 с`
+
+1. В `scripts/calibrate_panasonic_fsri_stochastic.py` добавлен режим `--can-coupling` с нативными радиационными интерфейсами корпус–корпус (`thermal_mesh.cpp` reciprocal `radiation`, все 69 соседних пар гексагональной пачки 18 мм: `7.85e-4 м²` по `±y` из `fsri30-direct-can-view-v1`, `4.20e-4 м²` по `±x`, сумма `Σ A_ex < A_port` на каждой грани). Ячейка Panasonic NCR18650B и `module-4x4.json` не менялись.
+2. **Результат `b3..b7` (`c4_gas = 0.25–0.30`):**
+   - Прямое излучение корпус–корпус полностью убрало стохастическую асимметрию первых соседей: на `b3/trial-001` (`2.2:0.30:0.85`) `B09` и `B11` сработали синхронно `1894.9 / 1894.9 с`, `B17/B18` — `1936.0 / 1936.0 с`, `B02/B03` — `1963.8 / 1964.8 с`.
+   - На `b6/trial-000` (`1.35:0.25:0.78`): `B10 = 1771.9 с`, `B11/B09 = 1985.4 / 2031.4 с` (`Δt = 213.5 с`), каскад развивается детерминированно.
+   - На `b7/trial-000` (`1.25:0.25:0.765`): `B10 = 1768.3 с`, `B09/B11` вышли на плато `121.5 / 121.1 °C` (затухание).
+3. **Вскрыта фундаментальная физическая причина порога около `Δt ≈ 215 с`:** сравнение с сырыми данными UL FSRI (`T1..T5`) показало, что в реальном эксперименте после 1-й волны `T5` держится на **`623 → 550 °C`** все 300 с (`1850..2100 с`, падение всего ~`70 °C`, т.к. идёт догорание/тление и слабый теплоотвод), а в модели `B10` остывает с **`1074 °C` до `478 °C`** (`1800 → 2100 с`, потеря ~`600 °C`, падение потока `T⁴` на >80% уже к `t = 2000 с`). Поэтому любая чисто радиационная связь без учёта медленного остывания/догорания после 1-й волны имеет физический потолок устойчивой задержки ~`210–230 с`.
+
+### 11 декабря, 17:50 CET — Восстановлена скорость GPU (`--Ofast-compile=min`, ~6–8.5×) и откалиброваны первые два каскада FSRI-30 на замороженной Panasonic NCR18650B
+
+1. **Ускорение сборки `sm_89`**: в `cmake/core.cmake` флаг `cuda_gas_transport.cu` переведён с `--Ofast-compile=max` на `--Ofast-compile=min`. Сборка `battery_sim_chemistry_calibration_probe` через `scripts/build_limited.sh` (`battery-heavy-1797001524-37249.service`) прошла за 46.5 с при пике cgroup RAM `1.26 GiB` (<4 GiB, swap=0). Новый SHA256 probe: `455a7762c85855b2cb806b3189d9c34a062ec0a30ba1908f3ae3fe23076b31f0`. Скорость прогрева выросла с `~2.0×` до `~6.3–8.5×` от реалтайма (`25 с` за `4.9 с` CPU; полный прогон FSRI до `2350 с` за ~6–7.5 мин). Одиночная ячейка Panasonic NCR18650B заново пересчитана с нуля до `2400 с` (`calibration-sm89-ofc-min-r5/single-cell`, `71.9 с`, `status=complete`).
+
+2. **Двухпараметрическая настройка стендового газо-оболочечного теплообмена `(h_scale, c4_scale)`** (ячейка Panasonic NCR18650B, клапан и топология газа заморожены, SHA256 `15f42f8fdf496b6892b8770d62b38a5277c7767be9bc0b9a4b81ee4b2f906f11`; рабочий `module-4x4.json` не менялся, SHA256 `0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d`). По тепловому балансу найдена изолиния `B10 = 1763 с`, вдоль которой исследована граница каскада до `2350 с` (`r5..r13`, все префиксы сохранены):
+   - `(2.01, 0.565)` (`r13/trial-000`): `B10 = 1763.5 с`, `B17 = 111.1 °C` — каскад затухает (`1/30`).
+   - **`(1.99, 0.572)` (`r13/trial-001`)**: `B10 = 1763.4 с` (импульс `1766 с`, `+3 с`, arrival `0.0 с`), `B18 = 2028.8 с` (импульс `2057 с`), `B17 = 2098.5 с` (импульс `2103 с`, `-31 с`), `B11/B09 = 2203–2214 с`, `B16/B19 = 2328–2330 с` (`7/30` к `2350 с`, нет взрывов в окне `1766..2028 с`). Невязки: тепло `4.34e-7 J`, химия `7.92e-8 J`, масса `7.88e-14 kg`, O₂ `8.60e-14 kg`, `dt_min = 0.005 s`.
+   - **`(1.97, 0.580)` (`r12/trial-001`)**: полный каскад `30/30` к `2350 с`; `B10 = 1763.3 с` (импульс `1766 с`, `+3 с`, arrival `0.0 с`), `B17/B18 = 1984–1994 с`, `B09/B11 = 2114 с` (`-20 с` от `2134 с`, arrival `-21 с`). Невязки: тепло `1.11e-6 J`, химия `7.68e-8 J`, масса `1.10e-13 kg`, O₂ `1.29e-13 kg`, `dt_min = 0.005 s`.
+   - `(1.92, 0.600)` (`r12/trial-000`): `B10 = 1763.2 с` (импульс `1765 с`, `+2 с`, arrival `0.0 с`), `B18/B17 = 2004/2072 с`, `B09/B11 = 2171 с` (`+37 с`), `14/30` к `2350 с`.
+
+   Статус: `candidate` (первых двух каскадов `0..2350 с`, `calibrated=false`, `independent_validation=false`; коэффициенты `h_scale/c4_scale` относятся строго к стенду FSRI-30, не к материалу ячейки).
+
+### 11 декабря, 14:49 CET — Остановлено по команде пользователя; результат принят
+
+Пользователь: «останови. приемлемо». Unit
+`battery-heavy-1796994428-14600.service` остановлен, cgroup пуст, продолжение
+и следующие кандидаты не запускать без новой команды. Systemd exit-code 125
+здесь означает намеренную остановку guard, а не физический провал или таймаут.
+
+Финальный сохранённый префикс trial-000: t=2387 s, в разгон вступили 30/30
+ячеек по критерию R2 >=10% начального запаса. Проверенные тепловые волны:
+первый фронт +1 s, максимальное отклонение 11 s. Минимальный обычный шаг
+0.005 s соблюдён. Максимальные невязки: тепло 1.6061e-6 J, химия
+7.6834e-8 J, масса 7.5495e-14 kg, O2 1.0103e-13 kg — ограничения соблюдены.
+
+Принятие пользователем зафиксировано в
+`data/development/sole-stochastic-20261211-r1/calibration-sm89-no-timeout/accepted-result.json`:
+SHA полного контракта, траектории, native binary через manifest, оценка
+префикса и точная область принятия. `trial-000/status.json` отмечен
+`stopped_by_user`, первоначальный interrupted-status сохранён отдельно.
+Сырой эксперимент, траектория, контракт, параметры и бинарник сохранены.
+Горизонт 3600 s не завершён; independent_validation/calibrated не присваиваются
+по неполному прогону. Рабочий `module-4x4.json` не менялся:
+SHA256 `0d5c50637ba8b64c71b072a1d692ecd4e4960149e5d1d64f6cae73d63125399d`.
+
+### 11 декабря, 14:07 CET — FSRI перезапущен без ограничения длительности
+
+Новая кампания: `data/development/sole-stochastic-20261211-r1/calibration-sm89-no-timeout/`,
+unit `battery-heavy-1796994428-14600.service`. Фактически проверены
+RuntimeMaxUSec=infinity, MemoryMax=4294967296, MemorySwapMax=0,
+CPUQuotaPerSecUSec=1s. Guard следит за резервом RAM/VRAM; одновременно
+работает только эта тяжёлая задача. На старте cgroup RAM ~573 MB,
+доступно ~7.3 GB хоста, swap задачи=0.
+
+FSRI trial-000 заново стартовал с t=0 на том же архивированном native core.
+Сохранён полный одиночный расчёт: его состояние не переносилось в FSRI;
+результат заново оценён после проверки идентичности бинарника, полного
+входа и горизонта. SHA исходной одиночной траектории
+`390ab60d8d513f36ba7ea41a67703e3c0a847a0916a1230a5c642ff6b9aaf2ec`.
+Происхождение записано в `single-cell-reassessment.json` новой кампании.
+Заморожены Panasonic contents/shell/vent, сохранён совместимый trial-004
+как источник параметров стенда, минимум шага 5 ms и строгие балансы.
+Все 12 выбранных проверок пройдены; experimental boundary qualification
+и итог FSRI пока ожидаются. Никакого повышения профиля до calibrated нет.
+
+### 11 декабря — Измерен источник микрошагов в эталонном тесте
+
+Короткий CUDA-запуск `battery_sim_reaction_chain_test --step-selection-diagnostic`
+измерил выбранный шаг вдали от границ записи истории и независимо пересчитал
+два температурных газовых ограничителя по выгруженному состоянию. При
+t=0.100082 s фактический dt=8.18461e-5 s, ограничитель нагрева малого газа
+входящими продуктами R2=8.18372e-5 s; ограничитель R3=0.0111928 s. При
+t=0.200077 s: dt=7.70666e-5 s против источникового предела 7.70657e-5 s.
+Причина микрошагов подтверждена: явное ограничение изменения температуры
+малой отдельной газовой теплоёмкости при поступлении горячих продуктов,
+а не дискретизация стохастического события вскрытия. На границах истории
+возникают дополнительные короткие шаги выравнивания, поэтому первый прогон
+с измерениями ровно в 0.1/0.2 s сохранён отдельно и не использован как
+доказательство выбора физического ограничителя.
+
+Доказательства: `step-selection-offset.log`,
+`step-selection-offset-resources.jsonl`; исходное измерение сохранено в
+`step-selection-aligned-samples.log`. Ограничения/химические коэффициенты
+теста не ослаблялись, рабочий `module-4x4.json` не менялся. Этот эталон
+не заменяет обязательный FSRI replay на минимальном шаге 5 ms.
+
+### 11 декабря — Закрыты два теста после преждевременного таймаута
+
+`cuda_reaction_chain` реально завершился за 371.28 s. В синтетическом
+`rupture_and_oxygen` minimum_dt_s=0, coupled_gas_films=false и отдельная
+теплоёмкость газа без LTE: 40557 и 81089 шагов на 2 s для двух уровней
+численных допусков. Разница конечной температуры содержимого 2.04137e-5 K.
+Это проверка сходимости эталонной конфигурации, не доказательство точности
+FSRI на минимуме 5 ms. В рабочем 4×4 и FSRI минимум 5 ms, coupled_gas_films=true,
+а поровый газ связан с содержимым через local_equilibrium. Нельзя путать
+эти режимы и приписывать число микрошагов закону стохастического вскрытия.
+Причина выбора малого шага проверяется отдельным диагностическим запуском.
+
+Первый повтор `cuda_process_network` завершился ошибкой на 222.59 s:
+последний подтест направлял поток в to=-1, чего CUDA-адаптер не принимает.
+Переход CTest к следующему тесту ошибочно был назван успехом; утверждение
+отозвано, preflight исправлен. В последнем подтесте теперь два разных
+стохастических выхода направлены в конечный принимающий объём. Сохраняются
+проверки общего запаса донора, переноса химической энергии, обеих ветвей
+и всех балансов. Полный повтор ПРОШЁЛ за 323.84 s.
+
+Сейчас прошли все 12 выбранных механических, численных, контрактных и
+транзакционных проверок. Доказательства: `reaction-diagnostic.log`,
+`process-finite-receiver.log`, `preflight.json` в
+`data/development/sole-stochastic-20261211-r1/`.
+Исправлены только тестовые условия/диагностика, native core и архивный probe
+`afbe985244f619bf…` не менялись. Калиброванного FSRI-профиля ещё нет.
+
+### 11 декабря — Исправление ограничений длительности и сохранённый результат Panasonic
+
+Сборка sm_89 завершена: обычный `-O2 -DNDEBUG`; `--Ofast-compile=max`
+применён только к большому `cuda_gas_transport.cu`, чтобы удержать компилятор
+в 4 GiB. Архивированный probe SHA256:
+`afbe985244f619bfb73bff4f3e51653d5bfd21ff36162b26d9188fa541babc38`.
+Физические параметры при смене флагов не менялись; старые траектории не переносились.
+
+Десять обязательных механических/контрактных/транзакционных CUDA-проверок
+прошли; `cuda_process_network` и `cuda_reaction_chain` были остановлены
+внешним `ctest --timeout 120`, поэтому не считаются пройденными.
+Для диагностики добавлен вывод этапов, повтор идёт последовательно под guard.
+
+Кампания `data/development/sole-stochastic-20261211-r1/calibration-sm89-guarded/`
+свежим расчётом с нуля завершила одиночную ячейку до 2400 s: net_incell
+61.589 kJ (Run050 1.230%, Run051 5.452%), газ+пар 8.101 g, открытие
+131.763 C, пик оболочки 663.871 C, пик содержимого 1112.603 C. Балансы:
+тепло 2.48e-8 J, химия 1.09e-9 J, масса 3.39e-14 kg, O2=0;
+минимальный обычный шаг 0.005 s. Первый shell dT/dt>=1 K/s при 127.169 C
+попадает в ранний тепловой переход и НЕ подтверждает химическое начало разгона.
+
+FSRI trial-000 прерван около 1910 s по ошибочному общему RuntimeMaxSec=1800,
+а не по физике или памяти: unit `battery-heavy-1796984477-8816.service`,
+пик cgroup RAM 713998336 bytes, swap=0. Префикс и бинарник сохранены;
+этот префикс не завершён и не квалифицирован. Wrapper теперь позволяет
+явно `BATTERY_JOB_RUNTIME_SEC=infinity` для долгого расчёта, сохраняя
+MemoryMax=4 GiB, swap=0, CPU=1, общий lock и резерв хоста/VRAM.
+
+Повтор FSRI должен заново стартовать с нуля. Полный одиночный расчёт можно
+переоценить без повтора ТОЛЬКО при совпадении SHA бинарника, полного контракта,
+горизонта и завершённой монотонной траектории от t=0; источник и SHA траектории
+явно записываются. Новый core требует нового одиночного расчёта. Никакой
+результат этой кампании пока не повышен до калиброванного профиля.
+
+### 11 декабря — Компилятор остановлен лимитом, безопасная сборка sm_89
+
+Обе попытки ptxas (обычная оптимизация и -O1) превысили жёсткий предел
+4 GiB; cgroup остановил только задачу. Журналы ресурсов сохранены:
+`build-resources-1796982412-6367.jsonl`, `build-resources-1796982977-6966.jsonl`.
+После остановок доступно ~11 GiB RAM, swap=0. Предел не повышался.
+Новая попытка: sm_89, `-O2 -DNDEBUG -Xptxas=-O0`; исходные законы и параметры
+не меняются, численные проверки и скорость требуют свежего подтверждения.
+MemoryHigh приведён к тому же жёсткому пределу 4 GiB: более низкий soft-limit
+вызывал постоянное внутреннее вытеснение у компилятора. CPUQuota=100%,
+общая блокировка и резерв хоста 5 GiB сохранены. Guard также наблюдает VRAM
+и останавливает задачу при остатке менее max(1 GiB,10% полной VRAM).
+
+### 11 декабря — Возобновление по команде пользователя под обязательным guard
+
+Пользователь подтвердил продолжение. Сначала возобновлена только sm_89-сборка
+через `scripts/build_limited.sh`; unit `battery-heavy-1796982412-6367.service`,
+ресурсный журнал `data/development/build-resources-1796982412-6367.jsonl`.
+Лимиты проверены через systemd: MemoryMax=4294967296, MemorySwapMax=0,
+CPUQuotaPerSecUSec=1s. Проверки и новый запуск калибровки выполняются строго
+после освобождения общей блокировки предыдущей стадией. Прерванная серия
+`sole-stochastic-20261211-r1/calibration/` сохраняется; новый прогон получит
+отдельную директорию и заново вычислит всё состояние на новом бинарнике.
+
+### 11 декабря — Остановка после нарушения ресурсных ограничений
+
+Сборка и CUDA-проверки/калибровка были ошибочно запущены напрямую и одновременно,
+в обход существующих `build_limited.sh` / `performance/run_guarded.sh`.
+Пользователь сообщил о зависании системы. После сообщения тяжёлых процессов
+уже нет; доступно около 10 GiB RAM из 15 GiB, swap 0. Прерванный одиночный
+прогон дошёл только до t=0; он не является результатом калибровки.
+Артефакты и префиксы сохранены в `data/development/sole-stochastic-20261211-r1/`.
+Смена архитектуры на sm_89 не завершена/не подтверждена проверками; старые
+тайм-ауты резервной архитектуры нельзя считать проверкой физики.
+
+Сборка теперь проходит через общий guard без неограниченного fallback:
+одна тяжёлая задача под общей блокировкой, `-j1`, MemoryHigh=3G,
+MemoryMax=4G, MemorySwapMax=0, CPUQuota=100%, Nice=10, резерв памяти хоста
+5 GiB с проверкой до запуска и каждые 2 s. Новый драйвер калибровки отклоняет
+запуск вне ограниченного cgroup/guard. Тяжёлые задачи не возобновлялись.
+Исходный `module-4x4.json` не изменялся.
+
 ### 24 ноября — Ускорение нативного CUDA-ядра (Этапы 1–3a) с полным 2220-секундным подтверждением на `selected-059`
 
 - **Реализованные оптимизации (без изменения физических законов и балансов)**:
@@ -23520,3 +23722,86 @@ enthalpy mean + IFPEN HWS-ARC literature markers. No module-4x4 / FSRI059 edits.
   - Turnigy LA92 10/0 °C: **`1.266 / 10.710 K`** — 0 °C still fails; no chamber column, ~23 K measured rise vs isothermal 10 °C sibling under similar `∫I²`, prior cold-shell 0 °C objective already ~10 K → **boundary unqualified**, not a PF-style window bug.
 - **Artifacts**: `data/calibration/catalog-3d-cuda-final-validation-20261122-r3/report.json`, `data/model-registry/reports/catalog-3d-cuda-final-validation-20261122-r3.json` (`sha256 bc2c9cd3…`), `assessment:catalog-3d-cuda-final-validation-20261122-r3`. `parameters_refitted=false`; protected contracts untouched.
 
+
+### 12 декабря — масштабируемая калибровка химии LFP (`R1/R2` + `R(T)` для `a123-anr26650m1-b`)
+
+- **Импортированы и верифицированы сырые датасеты (с `source-manifest.json` и SHA256)**:
+  - `data/experiments/sheffield-lfp-18650-bugryniec-2025/raw/29604494.zip` (DOI `10.15131/shef.data.29604494`, CC-BY-4.0, Bugryniec & Brown): ENix LFP 18650 1.5 Ah, 23 ARC-теста (`0/33/66/100/110/115/120% SOC`) + 12 oven-тестов (`180/200/220 °C`, `100% SOC`).
+  - `data/experiments/kit-arc-18650-ohneseit-2025/raw/LIB_LFP_18650_cell1.EXO` и `cell2.EXO` (DOI `10.5281/zenodo.14956641`, CC-BY-4.0, Ohneseit et al. 2025): ES-ARC LFP 18650 `100% SOC` (`cell1` train, `cell2` independent holdout).
+  - `data/experiments/uccs-a123-anr26650m1b-v1/raw/p8kf893yv3-1.zip` (DOI `10.17632/p8kf893yv3.1`, UCCS Plett & Trimboli): `A123 ANR26650M1-B` OCV + DYN (`-25…+45 °C`) + `PeriodicPulseData` / `UDDS` + независимая ячейка `A003`.
+- **Масштабируемый закон `R1/R2` LFP (`scripts/calibrate_lfp_r1_r2.py` → `data/calibration/lfp-r1-r2-scalable-20261212-r1.json`)**:
+  - Заменил прежний прокси-приор `net_heat_j_per_kg = 1.0626 MJ/kg` на откалиброванный интенсивный закон LFP: `net_heat_j_per_kg = 252.31 kJ/kg` (плюс `full_charge_energy_j = Q_nom * U_nom`, масштабируемая по ёмкости), `degradation_rate_per_s = 3.197e-5 /s @ 430 K`, `Ea1 = 86.05 kJ/mol`, `reaction_rate_per_s = 5.028e-2 /s @ 480 K`, `Ea2 = 106.58 kJ/mol`, `precursor_yield = 0.8027`, `gas_chemical_fraction = 0.55`.
+  - Независимый holdout:
+    - KIT ES-ARC `cell2`: `T_max = 358.3` vs `363.6 °C` (`-5.3 °C`);
+    - Sheffield Oven `180 °C` (`R4, R5`): корректно субкритический (`196.8–199.8` vs `223.6–224.6 °C`);
+    - Sheffield Oven `200 °C` (`R1`): `366.1` vs `376.2 °C`;
+    - Sheffield Oven `220 °C` (`R4–R6`): `393.4–399.6` vs `394.4–420.7 °C`, `max dT/dt = 8.0–9.9` vs `7.8–14.1 °C/s`;
+    - Sheffield ARC SOC holdout: `0%` и `33% SOC` — без разгона (совпадает с экспериментом); `66% SOC` — `T_1C/m = 192.3` vs `187.3 °C` (`+5.0 °C`), `max_rate = 3.56` vs `3.70 °C/min`.
+- **Температурная электрика `A123 ANR26650M1-B` (UCCS `-25…+45 °C`)**:
+  - В рабочем окне `+5…+45 °C`: `temperature_log_slope_per_k = -0.0213 /K` (`rel_RMSE = 11.0%`), заменил приор `-0.018 /K`.
+- **Пресет и 3D CUDA верификация**:
+  - Обновлён `examples/contracts/batteries/a123-anr26650m1-b.json` (`preset-v4-lfp-r1r2-uccs-temp`, `status: calibrated`) и Docker-образ `tungar-core:latest`.
+  - 3D CUDA прогон через `scripts/performance/run_guarded.sh` (`a123-cuda-verify`, `900 s`, `46 069` шагов, `45.4 s` wall): `energy_balance_residual_j = -3.07e-8 J`, `chemical_balance_residual_j = 1.61e-8 J`.
+
+### 12 декабря, 22:30 CET — Волна 1: масштабируемые законы `NMC811`, `NCA` и `Na-ion` + конструктор ячейки из даташита
+
+- **Импортированы и верифицированы сырые датасеты (с `source-manifest.json`, MD5 и SHA256)**:
+  - `data/experiments/kit-arc-18650-ohneseit-2025` (`10.5281/zenodo.14956641`, CC-BY-4.0): докачаны `SIB_18650_cell1.EXO` и `SIB_18650_cell2.EXO` (все 6 файлов верифицированы).
+  - `data/experiments/kit-arc-21700-ohneseit-2023` (`10.5281/zenodo.7707929`, CC-BY-4.0): все 55 HWS-ARC файлов (`NCA_HP`, `NCA_HEI`, `NCA_HEII`, `NMC`, `LFP` по `0/30/60/80/100% SOC`).
+  - `data/experiments/rwth-tr-database-2026` (`10.5281/zenodo.18232447`, CC-BY-4.0): `Thermal_Runaway_Experiments_Database.csv`.
+  - `data/experiments/mendeley-naion-3200mah-v1` (`10.17632/8m52sfrmpz.1`): `Data_for_3.2Ah_sodium-ion_batteries.zip` (`129 MB`, 10 Гц импульсы `bat1/bat2` и динамические циклы `bat5` при `-5…+45 °C`).
+- **Масштабируемый закон `NMC811` (`scripts/calibrate_nmc811_nca_r1_r2.py` → `data/calibration/nmc811-r1-r2-scalable-20261212-r1.json`)**:
+  - `k1(430 K) = 1.185e-4 /s`, `Ea1 = 92.95 kJ/mol`, `k2(480 K) = 0.3547 /s`, `Ea2 = 92.01 kJ/mol`, `net_heat_j_per_kg = 1095.1 kJ/kg`, `precursor_yield = 0.6281`, `gas_chemical_fraction = 0.56`.
+  - Независимый holdout (`KIT18 cell2` + `KIT21 NMC M2` 0..100% SOC): `KIT18 cell2` `T_10C/m = 175.1` vs `174.2 °C` (`T_max = 691.2 °C`), `KIT21 M2 100%` `T_10C/m = 175.4` vs `173.1 °C`, `80%` `178.9` vs `180.3 °C`, `0% SOC` субкритический (`33` vs `20 °C/min`).
+- **Масштабируемый закон `NCA` (`data/calibration/nca-r1-r2-scalable-20261212-r1.json`)**:
+  - `k1(430 K) = 4.770e-5 /s`, `Ea1 = 95.93 kJ/mol`, `k2(480 K) = 9.447e-2 /s`, `Ea2 = 86.06 kJ/mol`, `net_heat_j_per_kg = 981.0 kJ/kg`, `precursor_yield = 0.8446`, `gas_chemical_fraction = 0.56`.
+  - Независимый holdout на невидимой ячейке `KIT21 NCA_HEII`: `100%` `T_1C/m = 150.6` vs `148.2 °C` (`T_max = 713.5 °C`), `80%` `153.2` vs `148.7 °C`, `60%` `155.5` vs `157.5 °C`, `30%` `maxR = 2358` vs `2698 °C/min`.
+- **Масштабируемый закон `Na-ion` (`scripts/calibrate_naion.py` → `data/calibration/naion-r1-r2-electrical-20261212-r1.json`)**:
+  - `R1/R2` (`KIT SIB_18650_cell1` train / `cell2` holdout): `k1(430 K) = 5.851e-4 /s`, `Ea1 = 78.15 kJ/mol`, `k2(480 K) = 4.195e-4 /s`, `Ea2 = 148.49 kJ/mol`, `net_heat_j_per_kg = 522.5 kJ/kg`, `precursor_yield = 0.6128`, `gas_chemical_fraction = 0.55`. Holdout `cell2`: `T_1C/m = 187.9` vs `184.9 °C` (`+3.0 °C`), `T_10C/m = 221.9` vs `226.2 °C` (`-4.3 °C`), `0% SOC` без разгона (`134.6 °C`).
+  - Электрика `1-RC + R(T) + R(SOC)` (`Mendeley 3.2 Ah`, `bat1` train / `bat2` holdout `-5…+45 °C`): `R0 = 32.46 mOhm`, `R_DC = 35.93 mOhm`, `alpha = 0.15`, `tau = 3.1 s`, `U_nom = 3.033 V`, `temperature_log_slope_per_k = -0.02947 /K`, `holdout bat2 rel_RMSE = 12.5%`.
+- **Пресеты каталога, конструктор из даташита и 3D CUDA верификация**:
+  - Добавлен новый донор `examples/contracts/batteries/na-ion-3200mah-26700.json` (`preset-v1-naion-r1r2-1rc`, `status: calibrated`).
+  - Прокси-приоры разгона заменены на откалиброванные законы семейства в `panasonic-ncr18650pf.json` (`preset-v4-nca-r1r2`), `samsung-inr21700-30t.json` (`preset-v4-nca-r1r2`), `lg-e66.json` (`preset-v4-nmc811-r1r2`), `status: mixed` (честная пометка chemistry-family transfer).
+  - Реализован общий C++ конструктор ячейки из даташита (`datasheet_builder.cpp` в `native/run`, `pack_builder.cpp`, `WasmViewer` `tungar_renderer.{js,wasm}`, десктопный `models_panel.cpp` и браузерный `tungar-cloud/web` `CellDesignerView.tsx` + `syncBatteryPoreVolumes`).
+  - Проверки: `tests/test_battery_catalog.py` (2/2 OK), `battery_sim_datasheet_builder_test` (OK), `tungar-cloud` Playwright `test_builder_contract.py` (12/12 OK), реальный 3D CUDA прогон `battery_sim_battery_catalog_test` под `run_guarded.sh` (`battery-heavy-1797111037-521379.service`, `data/development/catalog-wave1-cuda-20261212.jsonl`) — **все 10 пресетов пройдены на CUDA**. Защищённый `examples/contracts/module-4x4.json` не изменялся.
+
+
+### 12 декабря, 22:55 CET — Волна 2: завершено покрытие всех семейств химии (`NMC111`, `NMC532`, `NMC622`, `LCO`, `LTO`) + 3D CUDA верификация 15 пресетов каталога
+
+- **Импортированы и верифицированы сырые датасеты (с `source-manifest.json`, MD5 и SHA256)**:
+  - `data/experiments/hannover-scib-23ah-lto-2025` (`10.5281/zenodo.14214783`, CC-BY-4.0, Wiegelmann 2024): `battery_performance_characterization_data.zip` (`236 MB`, две независимые физические ячейки `Toshiba SCiB-23Ah-01` и `SCiB-23Ah-02`, C/20 OCV + 113 разрядов постоянной мощности до `-259 W` / `100 A` + 60-мин релаксации).
+  - `data/experiments/kit-arc-4680-ohneseit-2025` (`10.5281/zenodo.14956635`, CC-BY-4.0): 5 ES-ARC файлов 4680 (`LIB_LFP_4680_cell1/2/3.EXO`, `LIB_NMC_4680_cell1/2.EXO`) для кросс-форматной проверки.
+  - `data/experiments/kit-arc-21700-tmax-ohneseit-2023` (`10.5281/zenodo.7867730`, CC-BY-4.0): точные измеренные `T_max` по всем 21700 ячейкам и SOC.
+  - `data/experiments/elsner-nmc622-prismatic-2025` (`10.5281/zenodo.15438359`, CC-BY-4.0): `STA_results.json` (DSC/TGA выбросов призматической NMC622).
+- **Масштабируемые законы `R1/R2` для `NMC111`, `NMC532`, `NMC622` и `LCO` (`scripts/calibrate_wave2_nmc_lco.py` → `data/calibration/wave2-nmc-lco-r1-r2-20261212-r1.json`)**:
+  - Калибровка на 50/50 train/holdout сплите `RWTH Global TR DB` (`10.5281/zenodo.18232447`) + калориметрия `NREL FTRC v2` (`BatteryFailureDatabankV2.xlsx`) + кросс-форматная сверка с `KIT 4680 NMC` (`T_1 = 137.4–140.1 °C`, `T2_10 = 170.6–171.4 °C`).
+  - Получена строго физически монотонная шкала термической стабильности (`100% SOC` `T2_mid` / `T_max` / `E_tot`, `0% SOC` субкритический):
+    - **`NMC622`**: `k1=2.135e-4`, `Ea1=83.56`, `k2=1.419e-2`, `Ea2=112.47`, `Q=1150.0 kJ/kg`, `py=0.78`, `gcf=0.53` → `T_1=142.8 °C`, `T2_10=173.3 °C`, `T2_mid=188.4 °C` (holdout ALL `192.0 °C`), `T_max=669.8 °C` (holdout `687.0 °C`), `E_tot=1271 kJ/kg`.
+    - **`NMC532`**: `k1=1.088e-4`, `Ea1=96.61`, `k2=1.207e-2`, `Ea2=118.19`, `Q=1103.0 kJ/kg`, `py=0.78`, `gcf=0.52` → `T_1=152.9 °C`, `T2_10=183.6 °C`, `T2_mid=197.2 °C`, `T_max=676.2 °C` (holdout `678.5 °C`), `E_tot=1246 kJ/kg`.
+    - **`NMC111`**: `k1=6.103e-5`, `Ea1=92.47`, `k2=1.626e-2`, `Ea2=110.28`, `Q=1150.0 kJ/kg`, `py=0.78`, `gcf=0.50` → `T_1=156.2 °C`, `T2_10=190.1 °C`, `T2_mid=207.0 °C`, `T_max=665.2 °C`, `E_tot=1164 kJ/kg`.
+    - **`LCO`**: `k1=2.125e-4`, `Ea1=69.71`, `k2=4.032e-3`, `Ea2=109.57`, `Q=771.9 kJ/kg`, `py=0.7044`, `gcf=0.48` → `T1=115.6 °C` (holdout `127 °C`), `T_1=150.0 °C`, `T2_mid=195.3 °C` (holdout ARC `188.0 °C`), `T_max=665.9 °C`, `E_tot=1077 kJ/kg`, `0% SOC T_max=297.1 °C (44.7 °C/min)`.
+- **Калибровка `Toshiba SCiB 23 Ah LTO` (`scripts/calibrate_lto.py` → `data/calibration/lto-scib-23ah-20261212-r1.json`)**:
+  - Электрика `1-RC + R(SOC) + OCV` (`SCiB-23Ah-01` train → слепой holdout `SCiB-23Ah-02` по 16 блокам `-24.5…-238 W` до `100 A`): `Q_C20 = 24.35 Ah`, `U_nom = 2.265 V`, `R_DC = 1.970 mOhm` (`R0 = 0.433 mOhm`, `R1 = 1.537 mOhm`, `alpha = 0.78`, `tau = 4.87 s`), ошибка в рабочем диапазоне `SOC >= 12%` `16.02 mV` train / **`16.29 mV` holdout** (`0.7%` от `2.3 V`). Температурный наклон `-0.022 /K` и консервативный закон `R1/R2` (`k1=6.858e-5`, `Ea1=70.0`, `k2=2.186e-3`, `Ea2=91.6`, `Q=650.0 kJ/kg`, `py=0.699`, `gcf=0.52`: `100% SOC T1=127 °C, T2_10=221.5 °C, T_max=387.5 °C @ 69.2 °C/min`; `0% SOC` без разгона `1.4 °C/min`) привязаны к записям LTO в `RWTH Global TR DB` и честно помечены `status: mixed`.
+- **Обновление каталога (`scripts/apply_wave2_presets.py`) и верификация**:
+  - Прокси-разгон в `kokam-slpb533459h4.json` и `turnigy-graphene-5000mah-65c.json` заменён на калиброванный закон `LCO R1/R2` (`preset-v4-lco-r1r2`, `status: mixed`).
+  - Добавлены 5 новых доноров семейств химии: `lto-scib-23ah-prismatic.json`, `nmc111-18650-2200mah.json`, `nmc532-18650-2600mah.json`, `nmc622-prismatic-50ah.json`, `lco-18650-2600mah.json`. Каталог `examples/contracts/batteries/catalog.json` синхронизирован (15 моделей, все SHA256 обновлены, закрыты все семейства: `LFP`, `NMC111`, `NMC532`, `NMC622`, `NMC811`, `NCA`, `LCO`, `LTO`, `Na-ion`).
+  - Проверки: `tests/test_battery_catalog.py` (2/2 OK), реальный 3D CUDA прогон `battery_sim_battery_catalog_test` под `scripts/performance/run_guarded.sh` (`battery-heavy-1797112403-528271.service`, `data/development/catalog-wave2-cuda-20261212.jsonl`, `32.0 s` CPU, пик RAM `67.8 MiB`, swap `0`) — **все 15 пресетов валидированы и прошаганы на CUDA**. Защищённый `examples/contracts/module-4x4.json` не изменялся (`0d5c5063...`).
+
+### 14 декабря, 10:22 CET — Полный аудит модели и унификация `CyclicAgingLaw` + единый `LifecycleSolver` (Вариант B)
+
+- **Нативный закон циклического старения (`CyclicAgingLaw`) встроен в ядро, контракты и схемы**:
+  - Расширены `native/core/include/battery_native/model/chemistry_spec.hpp`, `native/core/include/battery_native/electrical/charge_aging.hpp`, `native/core/src/model/validation.cpp`, `native/run/src/contracts/schema/contract_validation.cpp`, `native/run/src/scenario/gas_network.cpp`, `schemas/scenario-v0.schema.json`, `schemas/battery-v1.schema.json`.
+  - Точный path-integral `SOH = exp(-a_sei * x_sei^z - (x_knee / knee_cycles)^p_knee)` с температурным множителем Аррениуса `Ea_cyc(T)` (отдельно от высокотемпературного разложения R1) и низкотемпературным литий-плейтингом при заряде.
+  - Точно воспроизводит Wang et al. (2011) A123 LFP (`15..60 °C`, `z=0.55`, `Ea=31.5 kJ/mol`) + колено Kollmeyer A123 v3 (`p=3.409`), а также валидированные кривые `Samsung INR21700-30T` (`diff=0.0000%`), `Panasonic NCR18650B L03` (`diff=0.0000%`) и `Kokam Oxford`.
+- **Обновление каталога (`scripts/install_catalog_aging_laws.py`)**:
+  - Все 16 пресетов `examples/contracts/batteries/*.json` и демо-пак `examples/contracts/demos/pack-15s1p-lfp-314ah-immersion.json` получили нативный `cyclic_aging` (с явным указанием источника `calibrated` / `validated` / `family-prior`), `charge_degradation_per_nominal_charge` и `product_conductivity_ratio`; `catalog.json` SHA256 синхронизированы.
+  - Некалиброванный `internal_short` намеренно **не** добавлялся в ARC-пресеты (проверено CUDA-регрессом: инъекция `internal_short` на HG2 уводила электрический запас из R2 и роняла пик HWS-ARC с `627 °C` до `147 °C`).
+- **Единый `battery::LifecycleSolver` для облака и десктопа**:
+  - Вынесен в `native/run/include/battery_native/lifecycle/lifecycle_solver.hpp` и `native/run/src/lifecycle/lifecycle_solver.cpp`.
+  - Подключён в облачный `native/job/src/lifecycle_phase.cpp` и десктопный `native/ui/src/application/lifecycle_engine.cpp` (удалены все ручные эвристики: `sei_early`, `knee_accel(0.10)`, `Ea=45 kJ` от R1, `R*1.60`, фикс-Пельтье, ручной `hazard`).
+  - Используются нативные `R(T)`, `R(SOC)`, Пельтье `entropic_soc_response`, `CyclicAgingLaw`, высокотемпературный R1 (`> 80 °C`, без двойного учёта календарного старения при `<= 80 °C`) и `internal_short_exposure()`.
+- **Верификация**:
+  - `tests/test_battery_catalog.py`: 2/2 OK (JSON Schema + детерминированность).
+  - `battery_sim_battery_catalog_test` на реальной CUDA (`scripts/performance/run_guarded.sh`, `battery-heavy-1797240036-1091683.service`, `32.5 s` CPU): **все 15 пресетов валидированы и прошаганы на CUDA**, HG2 2C+1RC, HG2 HWS-ARC `T_peak=627.3 °C` (`E_res=2.20e-9 J`), HG2 NREL FTRC `64.44 kJ` (`E_res=7.80e-9 J`, `C_res=-1.63e-9 J`).
+  - `verify_unified_lifecycle` (`battery-heavy-1797239737-1089748.service`): 3 000 сессий BharatDC001 (`Nominal 29.2 °C -> SOH 92.7%`, `Hot Summer 45.3 °C -> SOH 87.4%`, `Pump Fault 40.0 °C -> SOH 89.0%`, `Pump+BMS Fault! -> runaway cyc 3`, `Busbar Fault 2mO -> SOH 90.6%`, `Cold Charge 2C -> SOH 94.4%, I_BMS 111.3 A`), точный паритет облако/десктоп (`dSOH=0.000000%`, `dT=0.000000 °C`), чистый сброс после 3D-эскалации.
+  - Защищённый `examples/contracts/module-4x4.json` не изменялся (`0d5c5063...`).

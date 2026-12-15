@@ -4,24 +4,25 @@
 void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vector<GasRemap>& map) {
     const auto& old = *source.impl_;
     auto& p = *impl_;
-    if (old.thermal_mc || p.thermal_mc)
+    if (old.solid.thermal_mc || p.solid.thermal_mc)
         throw std::runtime_error("MC thermal graph rebase requires an explicit random-stream remap");
     if (old.scenario.gas_model.directional_inertia || p.scenario.gas_model.directional_inertia)
         throw std::runtime_error("Gas graph rebase requires an explicit directional-memory remap");
-    if (old.prepared || p.prepared || old.prefix_inputs_active || old.cpu_gas || p.cpu_gas ||
-        !old.scenario.gas_model.cuda_network_transport || !p.scenario.gas_model.cuda_network_transport)
+    if (old.step.prepared || p.step.prepared || old.mechanics.prefix_inputs_active || old.gas.cpu_gas ||
+        p.gas.cpu_gas || !old.scenario.gas_model.cuda_network_transport ||
+        !p.scenario.gas_model.cuda_network_transport)
         throw std::runtime_error("Unvented rebase requires committed deterministic CUDA networks");
     std::vector<GasState> original;
-    old.gas_a.download(original);
+    old.gas.compartments_a.download(original);
     std::vector<GasChannelState> previous;
-    old.channel_state.download(previous);
+    old.gas.channel_state.download(previous);
     for (std::size_t i = 0; i < previous.size(); ++i)
         if (old.scenario.gas_channels[i].rupture &&
             (previous[i].open || previous[i].opening_fraction != 0. || previous[i].transferred_kg != 0.))
             throw std::runtime_error("Cannot rebase gas geometry after a rupture");
-    std::vector<GasState> gas(p.gas_a.n);
+    std::vector<GasState> gas(p.gas.compartments_a.n);
     std::vector<double> original_pressure, pressure(gas.size());
-    old.shell_pressure_a->download(original_pressure);
+    old.mechanics.shell_pressure_a->download(original_pressure);
     std::vector<double> fractions(original.size()), volumes(gas.size());
     for (const auto& e : map) {
         if (e.from >= original.size() || e.to >= gas.size() || !std::isfinite(e.fraction) ||
@@ -79,7 +80,7 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
             pressure[e.to] = original_pressure[e.from];
         }
     std::vector<GasChannelState> channels;
-    p.channel_state.download(channels);
+    p.gas.channel_state.download(channels);
     for (std::size_t j = 0; j < p.scenario.gas_channels.size(); ++j) {
         const auto& c = p.scenario.gas_channels[j];
         if (c.id.rfind("void-face-", 0) == 0)
@@ -124,52 +125,60 @@ void CudaSolver::rebase_unvented_from(const CudaSolver& source, const std::vecto
         buffer.download(v);
         w.vector(v);
     };
-    if (old.state_a.n != p.state_a.n)
+    if (old.solid.state_a.n != p.solid.state_a.n)
         throw std::runtime_error("Gas rebase changed solid mesh");
     if (peltier_mode)
-        copy(old.state_a, p.state_a.n);
+        copy(old.solid.state_a, p.solid.state_a.n);
     else if (stochastic) {
-        std::vector<ThermalState> field; old.state_a.download(field);
+        std::vector<ThermalState> field;
+        old.solid.state_a.download(field);
         std::vector<StochasticThermalBytes> v10(field.size());
-        for(std::size_t i=0;i<field.size();++i)std::memcpy(v10[i].data(),&field[i],v10[i].size());
+        for (std::size_t i = 0; i < field.size(); ++i)
+            std::memcpy(v10[i].data(), &field[i], v10[i].size());
         w.vector(v10);
     } else {
-        std::vector<ThermalState> field; old.state_a.download(field);
+        std::vector<ThermalState> field;
+        old.solid.state_a.download(field);
         std::vector<LegacyThermalBytes> legacy(field.size());
-        for(std::size_t i=0;i<field.size();++i)std::memcpy(legacy[i].data(),&field[i],legacy[i].size());
+        for (std::size_t i = 0; i < field.size(); ++i)
+            std::memcpy(legacy[i].data(), &field[i], legacy[i].size());
         w.vector(legacy);
     }
-    copy(old.edge_state, p.edge_state.n);
+    copy(old.solid.edge_state, p.solid.edge_state.n);
     w.vector(gas);
     w.vector(channels);
-    if (old.shell_damage && p.shell_damage)
-        copy(*old.shell_damage, p.shell_damage->n);
-    else if (!old.shell_damage && !p.shell_damage)
+    if (old.mechanics.shell_damage && p.mechanics.shell_damage)
+        copy(*old.mechanics.shell_damage, p.mechanics.shell_damage->n);
+    else if (!old.mechanics.shell_damage && !p.mechanics.shell_damage)
         w.vector(std::vector<ShellDamageState>{});
     else
         throw std::runtime_error("Gas rebase changed shell mesh");
-    if (old.electrical_a.n != p.electrical_a.n)
+    if (old.electrical.state_a.n != p.electrical.state_a.n)
         throw std::runtime_error("Gas rebase changed solid mesh");
     if (peltier_mode)
-        copy(old.electrical_a, p.electrical_a.n);
+        copy(old.electrical.state_a, p.electrical.state_a.n);
     else if (rc_mode) {
-        std::vector<ElectricalState> elec; old.electrical_a.download(elec);
+        std::vector<ElectricalState> elec;
+        old.electrical.state_a.download(elec);
         std::vector<RcElectricalBytes> v11(elec.size());
-        for(std::size_t i=0;i<elec.size();++i)std::memcpy(v11[i].data(),&elec[i],v11[i].size());
+        for (std::size_t i = 0; i < elec.size(); ++i)
+            std::memcpy(v11[i].data(), &elec[i], v11[i].size());
         w.vector(v11);
     } else {
-        std::vector<ElectricalState> elec; old.electrical_a.download(elec);
+        std::vector<ElectricalState> elec;
+        old.electrical.state_a.download(elec);
         std::vector<LegacyElectricalBytes> legacy_elec(elec.size());
-        for(std::size_t i=0;i<elec.size();++i)std::memcpy(legacy_elec[i].data(),&elec[i],legacy_elec[i].size());
+        for (std::size_t i = 0; i < elec.size(); ++i)
+            std::memcpy(legacy_elec[i].data(), &elec[i], legacy_elec[i].size());
         w.vector(legacy_elec);
     }
-    copy(old.electrical_potential_a, p.electrical_potential_a.n);
+    copy(old.electrical.potential_a, p.electrical.potential_a.n);
     // Deterministic network has no stochastic clocks to retain across new
     // edges. Fresh adapter clocks/caches are explicit; no hidden RNG re-seed.
-    w.text(p.cuda_gas ? p.cuda_gas->save_state() : std::string{});
-    w.pod(p.thermal_mc);
-    w.pod(p.heat_seed);
-    w.pod(p.heat_sequence);
+    w.text(p.gas.cuda_gas ? p.gas.cuda_gas->save_state() : std::string{});
+    w.pod(p.solid.thermal_mc);
+    w.pod(p.solid.heat_seed);
+    w.pod(p.solid.heat_sequence);
     w.vector(pressure);
     restore_state(w.finish());
 }

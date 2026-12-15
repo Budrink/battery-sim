@@ -39,7 +39,6 @@ int main(int argc, char** argv) {
             "kokam-slpb533459h4",
             "turnigy-graphene-5000mah-65c",
             "lg-e66",
-            "fsri30-18650-selfheat059",
             "kwak-inr21700-50e",
         };
         std::set<std::string> seen_ids;
@@ -52,8 +51,9 @@ int main(int argc, char** argv) {
             seen_ids.insert(entry.id);
             require(entry.model.at("format") == "battery-sim.battery" && entry.model.at("version") == 1,
                     "Invalid preset format for " + entry.id);
-            require(entry.model.at("provenance").at("status") == "mixed",
-                    "Preset provenance status must be mixed for " + entry.id);
+            const std::string status = entry.model.at("provenance").at("status").get<std::string>();
+            require(status == "mixed" || status == "calibrated",
+                    "Preset provenance status must be mixed or calibrated for " + entry.id);
             require(!entry.model.at("provenance").at("notes").get<std::string>().empty(),
                     "Preset provenance notes empty for " + entry.id);
             if (entry.id != "fsri30-18650-selfheat059") {
@@ -107,7 +107,7 @@ int main(int argc, char** argv) {
         auto base_1x1x1 = base_draft;
         base_1x1x1["numerics"]["batteries"]["B"]["divisions"] = {1, 1, 1};
         auto hg2_cycle_exp = battery::apply_battery_model_preset(base_1x1x1, hg2, 0);
-        require(hg2.at("revision") == "preset-v6", "Expected unified lifecycle + 1-RC + Peltier preset-v6 for HG2");
+        require(hg2.at("revision") == "preset-v6-stochastic-v1", "Expected unified lifecycle + 1-RC + Peltier preset-v6 for HG2");
         require(hg2.at("contents").at("electrical").contains("entropic_soc_response"),
                 "Expected SOC-dependent Peltier entropic_soc_response on HG2 preset-v6");
         require(s30t.at("contents").at("electrical").contains("soc_log_response"),

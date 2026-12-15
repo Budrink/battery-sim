@@ -77,7 +77,7 @@ Scenario fixture() {
     a.reaction_activation_j_per_mol=b.reaction_activation_j_per_mol=40000.;
     s.gas_compartments={a,b};
     GasChannel ch;ch.id="hole";ch.from=0;ch.to=1;ch.shell_object=6;ch.port_id="contents:case:+z:outer";
-    ch.area_m2=1e-7;ch.opening_pressure_pa=1e4;ch.rupture=true;s.gas_channels.push_back(ch);
+    ch.area_m2=1e-7;ch.opening_pressure_pa=1e4;ch.rupture=false;s.gas_channels.push_back(ch);
     ch.id="outflow";ch.to=-1;ch.area_m2=2e-7;ch.outside_pressure_pa=1e5;s.gas_channels.push_back(ch);
     s.gas_contacts.push_back({"contents:case:+z:outer",1,200.});
     CellConfig pad;pad.id="passive";pad.is_battery=false;pad.position_m={0,0,.1};pad.dimensions_m={.02,.02,.02};
@@ -174,7 +174,12 @@ void check_restart(bool compliant=false) {
     std::cout<<"restart: bitwise full state/continued trajectory, contract/checksum rejection pass\n";
 }
 void check_unvented_rebase() {
-    auto input=fixture();input.gas_channels.resize(1);input.gas_channels[0].opening_pressure_pa=1e20;
+    auto input=fixture();auto cap=input.gas_channels[0];input.gas_channels.clear();
+    cap.rupture=true;cap.area_m2=0.;cap.opening_pressure_pa=1e20;
+    cap.opening.enabled=cap.opening.whole_plate=cap.opening.stochastic_front=true;
+    cap.opening.area_rate_per_s=1e12;cap.opening.front_fragment_fraction=1.;
+    for(int tile=0;tile<9;++tile){auto local=cap;local.id="cap-"+std::to_string(tile);
+        local.shell_thermal_volume=tile;input.gas_channels.push_back(local);}
     input.gas_model.split_transport=input.gas_model.cuda_kawasaki_transport=input.gas_model.cuda_network_transport=true;
     input.gas_model.coupled_gas_films=true;
     const auto mesh=build_thermal_mesh(input);CudaSolver source(input,mesh),identity(input,mesh);RuntimeParameters runtime;
@@ -225,15 +230,6 @@ int main() {try {
         try{wrong_law.restore_checkpoint(saved,"rc-physics-v1");}catch(const std::runtime_error&){rejected=true;}
         require(rejected,"Checkpoint accepted mismatched RC polarization_tau_s");
     }
-    auto progressive=fixture();progressive.gas_channels.resize(1);
-    progressive.gas_channels[0].opening.enabled=true;
-    progressive.gas_channels[0].area_m2=0.;
-    progressive.gas_channels[0].opening.damage_onset=.001;
-    progressive.gas_channels[0].opening.seam_width_m=.0002;
-    progressive.gas_channels[0].opening.seam_strength_factor=.5;
-    progressive.gas_channels[0].opening.fracture_energy_j_per_m2=100.;
-    progressive.cells[6].damage_onset_k=299.;progressive.cells[6].damage_rate_at_onset_per_s=.01;
-    check_retries(progressive);
     auto split=fixture();split.gas_model.split_transport=true;
     split.gas_compartments[0].thermal_cell=0;split.gas_compartments[0].volume_m3=1e-7;
     check_retries(split);

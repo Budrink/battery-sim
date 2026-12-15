@@ -151,7 +151,7 @@ class CalibrationContract(unittest.TestCase):
         self.assertAlmostEqual(sum(n['volume_m3'] for n in gas['compartments'] if not n['id'].startswith('inside-')),.120)
         self.assertEqual(gas['mass_backend'],'cuda_network')
         self.assertEqual(sum(n['id'].startswith('inside-') for n in gas['compartments']),81)
-        self.assertTrue(all(q['damage_opening']['mode']=='deterministic_aperture' for q in gas['channels'] if q['kind']=='rupture'))
+        self.assertTrue(all(q['damage_opening']['mode']=='stochastic_plate' for q in gas['channels'] if q['kind']=='rupture'))
 
     def test_overcharge_is_explicit_and_local_to_source(self):
         cells={c['id']:c for c in self.scene['cells']}

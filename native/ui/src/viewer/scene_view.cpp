@@ -33,10 +33,13 @@ void ViewerWindow::draw_scene() {
     const int w = std::max(64, int(available.x)), h = std::max(64, int(available.y));
     const bool interaction = !scene_texture || rendered_w != w || rendered_h != h ||
         rendered_selected != selected || rendered_camera != orbit || rendered_settings != visual;
-    const bool animated = (visual.show_gas || visual.show_combustion) && rendered_animation_time != animation_time;
-    const double wall_time=ImGui::GetTime();
-    if (interaction || ((rendered_time != time || animated) &&
-        (session.playback.paused || wall_time-last_scene_wall_time >= 1./30.))) {
+    const bool immersion_anim = visual.show_immersion_flow && visual.immersion_flow_l_min > 0.05f;
+    const bool animated = (visual.show_gas || visual.show_combustion || immersion_anim) &&
+                          rendered_animation_time != animation_time;
+    const double wall_time = ImGui::GetTime();
+    const bool sim_paused = (state.mode == ViewerMode::LifecycleBms) ? !lifecycle_running : session.playback.paused;
+    const bool ready_for_frame = sim_paused || (wall_time - last_scene_wall_time >= 1. / 30.);
+    if (interaction || ((rendered_time != time || animated) && ready_for_frame)) {
         scene_texture = renderer.render(w, h, scenario, mesh, frame, geometry, orbit, visual, selected, {}, animation_time);
         if (hidden && glGetError() != GL_NO_ERROR)
             throw std::runtime_error("OpenGL error in hidden renderer verification");
@@ -61,18 +64,22 @@ void ViewerWindow::draw_scene() {
             editor.select_object(scenario.cells[hit].id);
         }
     }
-    auto* overlay = ImGui::GetWindowDrawList();
-    overlay->AddText({origin.x + 18, origin.y + 18}, IM_COL32(210, 224, 235, 255),
-                     replay ? "RECORDED FIELDS  /  presentation replay" : "LIVE FIELDS  /  CUDA");
-    overlay->AddText({origin.x + 18, origin.y + 42}, IM_COL32(133, 157, 178, 255),
-                     "Volumetric gas / colour: temperature / black spots: shell rupture");
-    if (!visual.show_far_gas)
-        overlay->AddText({origin.x + 18, origin.y + 66}, IM_COL32(133, 157, 178, 255),
-                         "Gas view: inside case only (outside gas hidden, physics unchanged)");
-    if (visual.show_gas && geometry.unresolved_gas_regions > 0) {
-        const auto warning = "Gas geometry missing: " + std::to_string(geometry.unresolved_gas_regions) +
-                             " volumes cannot be drawn";
-        overlay->AddText({origin.x + 18, origin.y + 90}, IM_COL32(255, 145, 70, 255), warning.c_str());
+    if (state.mode == ViewerMode::LifecycleBms) {
+        draw_lifecycle_hud(origin, {float(w), float(h)});
+    } else {
+        auto* overlay = ImGui::GetWindowDrawList();
+        overlay->AddText({origin.x + 18, origin.y + 18}, IM_COL32(210, 224, 235, 255),
+                         replay ? "RECORDED FIELDS  /  presentation replay" : "LIVE FIELDS  /  CUDA");
+        overlay->AddText({origin.x + 18, origin.y + 42}, IM_COL32(133, 157, 178, 255),
+                         "Volumetric gas / colour: temperature / black spots: shell rupture");
+        if (!visual.show_far_gas)
+            overlay->AddText({origin.x + 18, origin.y + 66}, IM_COL32(133, 157, 178, 255),
+                             "Gas view: inside case only (outside gas hidden, physics unchanged)");
+        if (visual.show_gas && geometry.unresolved_gas_regions > 0) {
+            const auto warning = "Gas geometry missing: " + std::to_string(geometry.unresolved_gas_regions) +
+                                 " volumes cannot be drawn";
+            overlay->AddText({origin.x + 18, origin.y + 90}, IM_COL32(255, 145, 70, 255), warning.c_str());
+        }
     }
     ImGui::End();
 }

@@ -2,20 +2,23 @@
   "format": "battery-sim.battery",
   "version": 1,
   "id": "lg-e66",
-  "revision": "preset-v3",
+  "revision": "preset-v4-nmc811-r1r2",
   "provenance": {
     "status": "mixed",
-    "notes": "LG E66 65 Ah EV pouch preset (candidate, preset-v3 with 3D-CUDA-verified 1-RC relaxation and 7-knot R(SOC) table). 25 C 2-RC impedance from Borealis SP3/7JP3NM donor-cell characterization inside a Porsche Taycan module is reduced to an optimal DC-preserving 1-RC law (R_tot = 2.83 mOhm, R0_eff = 0.81 mOhm, R1_eff = 2.02 mOhm, alpha = 0.712402, tau = 73.33 s; 4.79 mV overpotential RMSE and +0.21% Joule error vs full 2-RC) with 6-knot multi-temperature log-response (-20..+40 C), 7-knot low-SOC impedance curve, measured 61.20 Ah C/20 capacity and OCV midpoint. Single-cell physical dimensions, absolute heat capacity (950 J/K), pouch laminate and R1/R2 abuse kinetics are disclosed engineering proxy priors because the source tests the cell inside the vehicle module without cell teardown.",
+    "notes": "LG E66 65 Ah EV NMC pouch preset (preset-v4-nmc811-r1r2). Electro-thermal 1-RC + R(SOC)/R(T) from McMaster/Borealis (-20..+40 C, 2.83 mOhm DC, tau=73.3 s). High-temperature R1/R2 thermal runaway law upgraded from generic proxy to scalable high-Ni NMC law calibrated on KIT 18650 NMC811 + KIT 21700 NMC (0/30/60/80/100% SOC) + NREL LG M50/HG2/M36 FTRC & RWTH NMC811 (holdout KIT18 cell2 T_10C/m 175.1 vs 174.2 C, T_max 691 C; KIT21 M2 100/80% T_10C/m +2.3/-1.4 C; 0% SOC subcritical; chemistry-family transfer).",
     "sources": [
       "examples/battery-models/lg-e66-electrical-v4.json#sha256=1e9d67dffb289fb15d61010759ed4345bc330cd8cd57e50ff9cc435f43638ae4",
       "examples/calibration/lg-e66-module-response-candidate-v2.json#sha256=47b93aee3005e7347e3ae4067eb0483f67eef5ef481aebc02df68a6dae6492bc",
       "examples/battery-models/catalog-commercial-1rc-laws-v2.json#sha256=038ff51697484942f51155c5c70e610c7923710f98a1577f80dba80e90025042",
       "data/model-registry/reports/catalog-7cells-cuda-1rc-peltier-soc-20261122.json#sha256=08d570808c4f1ca25a1de01c5dad14e80615b976cd6c7f0ec04f14ad66b6af16",
-      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4"
+      "examples/contracts/fsri30-material-preset.json#sha256=92557f0e2bd6fe1ab1ddd65da387de83bcb7e0d7e6e50867034e50722a79b2d4",
+      "data/calibration/nmc811-r1-r2-scalable-20261212-r1.json#sha256=b4a77f4f5bb593bb2ca6d545d5ef8494a4fe633ac35a23f575e5158ffbb388ee",
+      "data/experiments/kit-arc-18650-ohneseit-2025/source-manifest.json#sha256=d1224c9e0b582c94b1455da64b0ee1e9aa8dc4af0d4d550408c91c1180cb2901",
+      "data/experiments/kit-arc-21700-ohneseit-2023/source-manifest.json#sha256=345d5e0c4282e4f1fbd476086dbdf8565b17e3a27430faf73cc55d9d241d4ef8"
     ]
   },
   "geometry": {
-    "kind": "prismatic",
+    "kind": "pouch",
     "dimensions_m": [
       0.0145,
       0.098,
@@ -38,17 +41,17 @@
       "reactant_cp": 900.0,
       "activated_cp": 900.0,
       "residue_cp": 800.0,
-      "net_heat_j_per_kg": 1931999.9999999998,
-      "degradation_rate_per_s": 1e-06,
-      "degradation_reference_k": 400.0,
-      "degradation_activation_j_per_mol": 80000.0,
-      "reaction_rate_per_s": 0.00015594988490846484,
-      "reaction_reference_k": 450.0,
-      "reaction_activation_j_per_mol": 100000.0,
-      "precursor_yield": 0.42,
+      "net_heat_j_per_kg": 1095070.25,
+      "degradation_rate_per_s": 0.00011849197616608101,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 92953.2,
+      "reaction_rate_per_s": 0.35474026896851074,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 92012.9,
+      "precursor_yield": 0.6281,
       "gas_yield": 0.17325,
       "gas_yield_max": 0.17325,
-      "gas_chemical_fraction": 0.5652173913043478,
+      "gas_chemical_fraction": 0.56,
       "residue_conductivity": [
         1.0,
         1.0,
@@ -65,7 +68,23 @@
         "relaxation_per_s": 10.0,
         "chemical_j_per_kg": 3500000.0
       },
-      "full_charge_energy_j": 859558.5620282816
+      "full_charge_energy_j": 859558.5620282816,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.00195,
+        "sei_exponent": 0.6,
+        "knee_cycles": 2800.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 30000.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.18,
+        "cold_plating_temp_k": 283.15,
+        "cold_plating_rate_per_c": 1.2,
+        "cold_plating_activation_j_per_mol": 35000.0,
+        "source": "family-prior: EV NMC pouch transfer from LG HG2 / Samsung 30T"
+      },
+      "charge_degradation_per_nominal_charge": 0.00028
     },
     "electrical": {
       "resistance_ohm": 0.00283009,
@@ -132,7 +151,8 @@
       ],
       "initial_soc_fraction": 1.0,
       "nominal_capacity_coulomb": 220332.24,
-      "charge_acceptance_fraction": 0.0
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.15
     }
   },
   "shell": {
@@ -176,12 +196,15 @@
         "strength_temperature_scale_k": 1000.0,
         "discharge_coefficient": 0.7,
         "damage_opening": {
-          "mode": "deterministic_aperture",
+          "mode": "stochastic_plate",
           "area_rate_per_s": 5.0,
           "pressure_exponent": 1.0,
           "max_damage_step": 0.005,
           "fracture_energy_j_per_m2": 500.0,
-          "whole_plate": true
+          "whole_plate": true,
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261112
         },
         "area_m2": 0.0014210000000000002
       }

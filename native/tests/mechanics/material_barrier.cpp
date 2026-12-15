@@ -1,6 +1,6 @@
 #include "battery_native/scenario_io.hpp"
 #include "battery_native/simulation/simulation.hpp"
-#include "battery_native/mechanics/deterministic_aperture.hpp"
+#include "battery_native/mechanics/opening_geometry.hpp"
 #include "battery_native/gas/transport/mass_mesh.hpp"
 #include <cmath>
 #include <iostream>
@@ -11,7 +11,7 @@ void require(bool ok,const char* message) {if(!ok)throw std::runtime_error(messa
 Scenario fixture(double pressure=200000.,double damage=0.,double cd=1e-20) {
     Scenario s;s.gas_model.split_transport=true;s.gas_model.reference_temperature_k=300.;
     CellConfig wall;wall.id="fixture-wall";wall.is_battery=false;wall.material_id="test-polymer";
-    wall.dimensions_m={.001,.02,.02};wall.thermal_divisions={1,2,2};
+    wall.dimensions_m={.001,.02,.02};wall.thermal_divisions={1,1,1};
     wall.heat_capacity_j_per_k=1.;wall.initial_temperature_k=300.;wall.initial_damage=damage;
     s.cells={wall};
     for(int sign:{-1,1}) {
@@ -27,7 +27,7 @@ Scenario fixture(double pressure=200000.,double damage=0.,double cd=1e-20) {
     GasChannel ch;ch.id="wall-opening";ch.port_id="wall:outer";ch.shell_object=0;
     ch.from=0;ch.to=1;ch.rupture=true;ch.shell_thermal_volume=0;
     ch.opening_pressure_pa=50000.;ch.discharge_coefficient=cd;
-    ch.opening.enabled=ch.opening.deterministic_aperture=true;
+    ch.opening.enabled=ch.opening.stochastic_front=ch.opening.whole_plate=true;
     ch.opening.area_rate_per_s=2.;ch.opening.fracture_energy_j_per_m2=100.;
     s.gas_channels={ch};return s;
 }
@@ -41,7 +41,7 @@ void validation() {
         if(variant==2)bad.gas_contacts[0].port_id="wall:outer";
         if(variant==3)bad.gas_contacts[0].thermal_volume=1;
         if(variant==4)bad.gas_channels[0].to=-1;
-        if(variant==5)bad.gas_channels[0].opening.deterministic_aperture=false;
+        if(variant==5)bad.gas_channels[0].opening.stochastic_front=false;
         if(variant==6)bad.gas_channels[0].shell_thermal_volume=-1;
         if(variant==7)bad.gas_contacts[0].h_w_per_m2_k=-1.;
         if(variant==8)bad.gas_contacts.push_back(bad.gas_contacts[0]);
@@ -89,7 +89,7 @@ int main(int argc,char** argv) {try {
     require(std::abs(a.channels[0].opening_fraction-b.channels[0].opening_fraction)<1e-10,
         "Time-integrated material opening changes with step partition");
     require(weak.channels[0].fracture_work_j>0.,"Material fracture costs no energy");
-    const auto flow=evolve(fixture(200000.,0.,.7),.0001,.00001);
+    const auto flow=evolve(fixture(200000.,0.,.7),.01,.001);
     require(flow.channels[0].transferred_kg>0.,"New material aperture carries no gas");
     std::cout<<"material barrier CUDA: pressure threshold, thermal weakening, local area, time law, fracture work, flow and ledgers pass\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

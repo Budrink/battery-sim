@@ -187,7 +187,8 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 for (const auto& item : a.items())
                     if (item.key() != "pressure_pa" && item.key() != "temperature_k" &&
                         item.key() != "oxidizer_mass_fraction" && item.key() != "area_m2" &&
-                        item.key() != "discharge_coefficient" && item.key() != "renewal_flow_m3_s")
+                        item.key() != "discharge_coefficient" && item.key() != "renewal_flow_m3_s" &&
+                        item.key() != "relief_pressure_pa")
                         throw std::runtime_error("Unknown ambient boundary property: " + item.key());
                 b.pressure_pa = a.at("pressure_pa");
                 b.temperature_k = a.at("temperature_k");
@@ -195,6 +196,7 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 b.area_m2 = a.at("area_m2");
                 b.discharge_coefficient = a.value("discharge_coefficient", .7);
                 b.renewal_flow_m3_s = a.value("renewal_flow_m3_s", 0.);
+                b.relief_pressure_pa = a.value("relief_pressure_pa", 0.);
             }
             if (g.reaction_rate_per_s > 0. &&
                 (!r3.contains("reaction_reference_k") || !r3.contains("reaction_activation_j_per_mol")))
@@ -298,7 +300,6 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     throw std::runtime_error("Unsupported legacy damage_opening mode '" + mode +
                                              "'; only 'stochastic_plate' is supported");
                 ch.opening.stochastic_front = true;
-                ch.opening.deterministic_aperture = true;
                 ch.opening.whole_plate = o.value("whole_plate", true);
                 if (!ch.opening.whole_plate)
                     throw std::runtime_error("stochastic_plate requires whole_plate=true");
@@ -322,10 +323,6 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     if (ch.opening.valve_radius_m <= 0)
                         throw std::runtime_error("Valve radius must be positive");
                 }
-                ch.opening.binary_pixels = false;
-                ch.opening.stochastic_pixels = false;
-                ch.opening.stochastic_area = false;
-                ch.opening.fixed_area_fraction = 0.;
                 if (o.contains("seed") && !o.at("seed").is_number_unsigned())
                     throw std::runtime_error("Shell seed must be an unsigned integer");
                 ch.opening.rupture_seed = o.value("seed", std::uint64_t{1});
@@ -335,6 +332,8 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 ch.opening.seam_strength_factor = o.value("seam_strength_factor", 1.);
                 ch.opening.fracture_energy_j_per_m2 = o.value("fracture_energy_j_per_m2", 0.);
             }
+            if (ch.rupture && !ch.opening.enabled)
+                throw std::runtime_error("Every rupture requires damage_opening with stochastic_plate");
             scenario.gas_channels.push_back(ch);
         }
         for (const auto& v : net.value("thermal_contacts", json::array())) {
@@ -427,6 +426,33 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 p.gas_yield_max = x.value("gas_yield_max", .95);
                 p.gas_yield = x.at("gas_yield");
                 p.gas_chemical_fraction = x.at("gas_chemical_fraction");
+                if (x.contains("residue_oxidation")) {
+                    const auto& q = x.at("residue_oxidation");
+                    auto& r = p.residue_oxidation;
+                    r.rate_per_s = q.at("rate_per_s");
+                    r.reference_k = q.value("reference_k", 700.);
+                    r.activation_j_per_mol = q.value("activation_j_per_mol", 80000.);
+                    r.heat_j_per_kg = q.at("heat_j_per_kg");
+                    r.o2_per_kg = q.value("o2_per_kg", 2.667);
+                    if (!(r.rate_per_s >= 0. && r.heat_j_per_kg >= 0. && r.o2_per_kg > 0. && r.reference_k > 0.))
+                        throw std::runtime_error("Invalid residue_oxidation parameters");
+                }
+                if (x.contains("cyclic_aging")) {
+                    const auto& q = x.at("cyclic_aging");
+                    auto& ca = p.cyclic_aging;
+                    ca.enabled = q.value("enabled", true);
+                    ca.sei_prefactor = q.at("sei_prefactor");
+                    ca.sei_exponent = q.value("sei_exponent", 0.55);
+                    ca.knee_cycles = q.value("knee_cycles", 0.);
+                    ca.knee_exponent = q.value("knee_exponent", 3.4);
+                    ca.activation_energy_j_per_mol = q.value("activation_energy_j_per_mol", 31500.);
+                    ca.reference_temperature_k = q.value("reference_temperature_k", 298.15);
+                    ca.reference_c_rate = q.value("reference_c_rate", 0.5);
+                    ca.c_rate_exponent = q.value("c_rate_exponent", 0.);
+                    ca.cold_plating_temp_k = q.value("cold_plating_temp_k", 283.15);
+                    ca.cold_plating_rate_per_c = q.value("cold_plating_rate_per_c", 0.);
+                    ca.cold_plating_activation_j_per_mol = q.value("cold_plating_activation_j_per_mol", 32000.);
+                }
                 if (x.contains("volatile_phase")) {
                     const auto& q = x.at("volatile_phase");
                     auto& v = p.volatile_phase;

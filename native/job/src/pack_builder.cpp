@@ -1,5 +1,6 @@
 #include "battery_job/job.hpp"
 #include "artifacts.hpp"
+#include "battery_native/contracts/datasheet_builder.hpp"
 #include "battery_native/contracts/experiment_contract.hpp"
 #include "battery_native/contracts/experiment_editing.hpp"
 #include "battery_native/geometry/control_volume_geometry.hpp"
@@ -75,12 +76,15 @@ std::array<double, 3> cell_footprint_m(const json& preset) {
     const auto& geom = preset.at("geometry");
     const std::string kind = geom.at("kind").get<std::string>();
     const auto dims = geom.at("dimensions_m").get<std::vector<double>>();
+    const double wall = preset.contains("shell") && preset.at("shell").is_object()
+                            ? std::max(0.0, preset.at("shell").value("thickness_m", 0.0))
+                            : 0.0;
     if (kind == "cylinder" && dims.size() >= 2) {
-        const double d = 2.0 * dims[0];
-        return {d, d, dims[1]};
+        const double d = 2.0 * (dims[0] + wall);
+        return {d, d, dims[1] + 2.0 * wall};
     }
     if (dims.size() >= 3) {
-        return {dims[0], dims[1], dims[2]};
+        return {dims[0] + 2.0 * wall, dims[1] + 2.0 * wall, dims[2] + 2.0 * wall};
     }
     return {0.018, 0.018, 0.065};
 }
@@ -204,7 +208,14 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
         const json spec = read_json(pack_path, 4u << 20);
         const std::string model_id = spec.at("cell_model_id").get<std::string>();
         const auto catalog_dir = locate_catalog_dir();
-        const json preset = load_preset_by_id(catalog_dir, model_id);
+        json preset = load_preset_by_id(catalog_dir, model_id);
+        json derived_cell;
+        if (spec.contains("cell_datasheet") && spec.at("cell_datasheet").is_object() &&
+            !spec.at("cell_datasheet").empty()) {
+            const json ds_res = build_battery_from_datasheet_with_summary(preset, spec.at("cell_datasheet"));
+            preset = ds_res.at("model");
+            derived_cell = ds_res.at("derived");
+        }
         const auto footprint = cell_footprint_m(preset);
         const auto positions = compute_positions(spec.value("layout", json::object()), footprint);
 
@@ -333,6 +344,19 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
             gn["thermal_stirring_coefficient"] = 0.0;
             gn["thermal_stirring_length_m"] = 0.02;
 
+            // Keep all initial gas compartment temperatures synchronized with cell initial_temp_k
+            // so LTE pore mixtures always satisfy the common initial temperature invariant.
+            if (gn.contains("compartments") && gn["compartments"].is_array()) {
+                for (auto& g : gn["compartments"]) {
+                    const double old_t = g.value("initial_temperature_k", 298.15);
+                    if (std::abs(old_t - initial_temp_k) > 1e-9) {
+                        g["initial_temperature_k"] = initial_temp_k;
+                        if (g.contains("initial_mass_kg") && old_t > 0.0 && initial_temp_k > 0.0)
+                            g["initial_mass_kg"] = g["initial_mass_kg"].get<double>() * (old_t / initial_temp_k);
+                    }
+                }
+            }
+
             if (enc.value("oxygen_free", false)) {
                 for (auto& g : e["assembly"]["gas_network"]["compartments"]) {
                     if (g.value("id", "") == "cavity") {
@@ -381,17 +405,18 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                                 static_cast<std::uint64_t>(std::max(1, c.thermal_divisions[2]));
         }
 
-        out << json{{"valid", true},
-                    {"build_id", build_id()},
-                    {"battery_ids", battery_ids},
-                    {"preflight",
-                     {{"battery_cells", battery_cells},
-                      {"total_objects", scenario.cells.size()},
-                      {"grid_voxels", voxels},
-                      {"duration_s", scenario.settings.duration_s}}},
-                    {"experiment", e}}
-                   .dump()
-            << '\n';
+        json response = {{"valid", true},
+                         {"build_id", build_id()},
+                         {"battery_ids", battery_ids},
+                         {"preflight",
+                          {{"battery_cells", battery_cells},
+                           {"total_objects", scenario.cells.size()},
+                           {"grid_voxels", voxels},
+                           {"duration_s", scenario.settings.duration_s}}},
+                         {"experiment", e}};
+        if (!derived_cell.is_null())
+            response["derived_cell"] = derived_cell;
+        out << response.dump() << '\n';
         return 0;
     } catch (const std::exception& ex) {
         out << json{{"valid", false}, {"build_id", build_id()}, {"error", ex.what()}}.dump() << '\n';

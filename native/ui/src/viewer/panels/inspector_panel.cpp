@@ -71,6 +71,11 @@ void ViewerWindow::draw_inspector() {
     if (ImGui::RadioButton("Shell damage", layer == 1))
         visual.field_layer = battery::FieldLayer::Degradation;
     ImGui::Checkbox("Gas mixture volumes", &visual.show_gas);
+    ImGui::Checkbox("Immersion coolant flow", &visual.show_immersion_flow);
+    if (visual.show_immersion_flow) {
+        ImGui::SetNextItemWidth(140);
+        ImGui::SliderFloat("Flow (L/min)", &visual.immersion_flow_l_min, 0.f, 30.f, "%.1f");
+    }
     ImGui::Checkbox("R3 flames", &visual.show_combustion);
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("Local R3 energy release per simulation interval, not temperature.\n"

@@ -8,6 +8,10 @@ namespace battery {
 // Coordinates on a case face use cyclic axes: X -> YZ, Y -> ZX, Z -> XY.
 struct EnclosureOpening {
     std::string id, face;
+    // Physical port role: "passive_vent" (default), "pressure_relief", "inlet", or "outlet".
+    std::string role = "passive_vent";
+    // Cracking threshold [Pa] for role == "pressure_relief" (default +20 kPa above 1 atm).
+    double opening_pressure_pa = 121325.;
     int axis = 2, sign = 1;
     bool circle = true;
     std::array<double, 2> center{}, size{};

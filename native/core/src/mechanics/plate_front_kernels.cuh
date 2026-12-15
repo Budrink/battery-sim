@@ -30,8 +30,7 @@ struct PlateFrontAccess {
         // Averaging rejects isolated MC pressure spikes, but stored load cannot
         // keep driving a crack after the actual gas has depressurized.
         const double averaged = shell_pressure_difference(c, gas, pressure);
-        const double dp = c.opening.stochastic_front
-                              ? fmin(averaged, shell_pressure_difference(c, gas, nullptr)) : averaged;
+        const double dp = fmin(averaged, shell_pressure_difference(c, gas, nullptr));
         const double factor = open(i) < p.weak_fraction ? p.weak_factor : 1.;
         double adjacent = 0.;
         if (c.opening.stochastic_front)
@@ -103,15 +102,6 @@ __global__ void stochastic_fracture_activity_kernel(int count, const DeviceShell
     if (c.fracture_pixels) return;
     const auto& p = patches[k];
     if (!(c.opening.area_rate_per_s > 0.)) return;
-    if (!c.opening.stochastic_front) {
-        if (c.opening.deterministic_aperture) {
-            const double dp = shell_pressure_difference(c, gas, pressure);
-            const double strength = c.threshold * shell_remaining_barrier(damage[k].thermal) *
-                                    (damage[k].bulk < p.weak_fraction ? p.weak_factor : 1.);
-            if (dp > strength) atomicOr(active, 3);
-        }
-        return;
-    }
     double adjacent = 0.;
     for (int n : p.neighbors)
         if (n >= 0) adjacent = fmax(adjacent, damage[n].bulk);
@@ -156,13 +146,10 @@ __global__ void plate_front_proposal_kernel(int count, const int* offsets, const
     if (begin == end || patches[begin].channel < 0 || channels[patches[begin].channel].fracture_pixels || !channels[patches[begin].channel].opening.whole_plate)
         return;
     PlateFrontAccess access{begin, end, patches, channels, damage, gas, delta, order, speed, pressure, clocks};
-    if (channels[patches[begin].channel].opening.stochastic_front)
-        advance_stochastic_plate(access, *step);
-    else
-        advance_plate_front(access, *step);
+    advance_stochastic_plate(access, *step);
 }
 // Every gas donor budgets ALL its outgoing fracture requests once, including
-// independent legacy patches. This prevents two plates spending the same gas U.
+// all plates. This prevents two plates spending the same gas U.
 __global__ void plate_fracture_budget_kernel(int count, DeviceRows rows, const DeviceChannel* channels,
                                              const int* offsets, const DeviceShellPatch* patches,
                                              const ShellDamageState* damage, const GasState* gas,
@@ -174,11 +161,11 @@ __global__ void plate_fracture_budget_kernel(int count, DeviceRows rows, const D
     double request = 0.;
     for (int j = rows.offsets[i]; j < rows.offsets[i + 1]; ++j) {
         const auto& c = channels[rows.ids[j]];
-        if (c.from != i || !c.opening.deterministic_aperture || c.fracture_pixels)
+        if (c.from != i || !c.opening.stochastic_front || c.fracture_pixels)
             continue;
         const int k = offsets[c.shell] + c.shell_thermal_volume;
         const double da =
-            c.opening.whole_plate ? delta[k] : leading_increment(c, patches[k], damage[k], gas, *step, speed, pressure);
+            delta[k];
         request += c.opening.fracture_energy_j_per_m2 * patches[k].area_m2 *
                    shell_remaining_barrier(damage[k].thermal) * da;
     }
@@ -211,15 +198,5 @@ __global__ void plate_front_afford_kernel(int count, const int* offsets, const D
         for (int i = 0; i < a.size(); ++i)
             clocks[begin+i].failure_hazard = fmin(a.threshold(i), a.hazard(i) + a.event_rate(i) * *step);
         return;
-    }
-    int cutoff = 2 * (end - begin) + 1;
-    for (int k = begin; k < end; ++k)
-        if (delta[k] > 0 && scales[channels[patches[k].channel].from] < 1.)
-            cutoff = min(cutoff, order[k]);
-    for (int k = begin; k < end; ++k) {
-        if (order[k] > cutoff)
-            delta[k] = 0.;
-        else if (order[k] == cutoff)
-            delta[k] *= scales[channels[patches[k].channel].from];
     }
 }

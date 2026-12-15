@@ -58,8 +58,12 @@ BN_HD inline double completion_rate(const ConversionLaw& p, double t) {
     return arrhenius_rate(p.reaction_rate_per_s, p.reaction_activation_j_per_mol, p.reaction_reference_k, t);
 }
 BN_HD inline double conversion_chemical(const ConversionLaw& p, const ThermalState& s) {
+    const double residue_ox =
+        p.residue_oxidation.rate_per_s > 0.
+            ? p.residue_oxidation.heat_j_per_kg * (s.reactant_kg + s.activated_kg + s.residue_kg)
+            : 0.;
     return p.net_heat_j_per_kg * (s.reactant_kg + s.activated_kg) + s.precursor_charge_energy_j +
-           s.liquid_kg * p.volatile_phase.chemical_j_per_kg;
+           s.liquid_kg * p.volatile_phase.chemical_j_per_kg + residue_ox;
 }
 BN_HD inline double healthy_mass(const ThermalState& s) {
     return s.reactant_kg + s.healthy_charged_kg;

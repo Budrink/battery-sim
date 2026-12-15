@@ -21,7 +21,7 @@ int run(int argc, char** argv) {
         auto& editor = editor_desktop.editor();
         editor.try_load(session.source_path());
         editor.open = options.editor;
-        ViewerWindow view(session, editor, options.hidden);
+        ViewerWindow view(session, editor, options.hidden, options.lifecycle, !options.paused);
         using Clock = std::chrono::steady_clock;
         auto tick = Clock::now();
         const auto started = tick;

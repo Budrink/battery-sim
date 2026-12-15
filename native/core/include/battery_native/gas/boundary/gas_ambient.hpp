@@ -26,6 +26,8 @@ AMBIENT_HD inline void pressure_exchange(kg::Node& n, const GasAmbientBoundary& 
     if (!(b.area_m2 > 0. && b.discharge_coefficient > 0. && dt > 0.))
         return;
     const double p = kg::pressure(n, s);
+    if (b.relief_pressure_pa > 0. && p <= b.relief_pressure_pa)
+        return;
     if (p == b.pressure_pa)
         return;
     const bool outward = p > b.pressure_pa;

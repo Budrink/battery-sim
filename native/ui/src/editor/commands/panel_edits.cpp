@@ -28,8 +28,8 @@ void ExperimentEditor::Impl::commit_panel_edits() {
     };
     commit("Opening", opening_dirty,
            J{case_opening_selection.owner, case_opening_selection.id, case_opening_face, case_opening_shape,
-             case_opening_size_mm[0], case_opening_size_mm[1], case_opening_center_mm[0],
-             case_opening_center_mm[1]},
+             case_opening_role, case_opening_relief_kpa, case_opening_size_mm[0], case_opening_size_mm[1],
+             case_opening_center_mm[0], case_opening_center_mm[1]},
            [&] {
                auto openings =
                    editable_enclosures(document.draft).at(case_opening_selection.owner).at("openings");
@@ -40,6 +40,11 @@ void ExperimentEditor::Impl::commit_panel_edits() {
                    throw std::runtime_error("The selected opening no longer exists.");
                (*found)["face"] = case_opening_face;
                (*found)["shape"] = case_opening_shape == 0 ? "circle" : "rectangle";
+               (*found)["role"] = case_opening_role;
+               if (case_opening_role == "pressure_relief")
+                   (*found)["opening_pressure_pa"] = 101325. + std::max(0., case_opening_relief_kpa) * 1000.;
+               else
+                   found->erase("opening_pressure_pa");
                (*found)["size_m"] = {case_opening_size_mm[0] / 1000, case_opening_size_mm[1] / 1000};
                (*found)["center_m"] = {case_opening_center_mm[0] / 1000, case_opening_center_mm[1] / 1000};
                document.replace(set_enclosure_openings(document.draft, case_opening_selection.owner, openings),
@@ -86,11 +91,11 @@ void ExperimentEditor::Impl::commit_panel_edits() {
     commit("Shell", shell_dirty,
            J{shell_owner, face_material, opening_kind, opening_pressure_kpa, area_rate, fracture_energy,
              weak_factor, weak_size_mm, valve_center_mm[0], valve_center_mm[1], gas_destination,
-             stochastic_shell, shell_neighbor_weakening, shell_fragment_percent, shell_seed},
+             shell_neighbor_weakening, shell_fragment_percent, shell_seed},
            [&] {
                if (shell_explicit_routes) {
                    document.replace(set_explicit_face_randomness(document.draft, shell_owner,
-                       shell_source.at(1).get<std::string>(), stochastic_shell, shell_neighbor_weakening,
+                       shell_source.at(1).get<std::string>(), shell_neighbor_weakening,
                        shell_fragment_percent / 100., shell_seed), "shell randomness");
                    message = "Selected face randomness updated; imported gas routes unchanged.";
                    return;
@@ -100,27 +105,21 @@ void ExperimentEditor::Impl::commit_panel_edits() {
                    channel = face_channel;
                    channel["opening_pressure_pa"] = opening_pressure_kpa * 1000;
                    J opening = channel.value("damage_opening", J::object());
-                   const J defaults = {{"mode", "deterministic_aperture"},
+                   const J defaults = {{"mode", "stochastic_plate"},
                                        {"whole_plate", true},
                                        {"pressure_exponent", 1},
                                        {"max_damage_step", .005}};
                    for (const auto& [key, value] : defaults.items())
                        if (!opening.contains(key))
                            opening[key] = value;
-                   opening["mode"] = stochastic_shell ? "stochastic_plate" : "deterministic_aperture";
+                   opening["mode"] = "stochastic_plate";
                    opening["whole_plate"] = true;
                    for (const auto* key : {"pixel_rate_per_s", "pixel_pressure_exponent", "fragment_mean_area_m2",
                                           "fixed_area_fraction", "damage_onset", "exponent", "pressure_damage_rate_per_s"})
                        opening.erase(key);
-                   if (stochastic_shell) {
-                       opening["neighbor_weakening"] = shell_neighbor_weakening;
-                       opening["front_fragment_fraction"] = shell_fragment_percent / 100.;
-                       opening["seed"] = shell_seed;
-                   } else {
-                       opening.erase("neighbor_weakening");
-                       opening.erase("front_fragment_fraction");
-                       opening.erase("seed");
-                   }
+                   opening["neighbor_weakening"] = shell_neighbor_weakening;
+                   opening["front_fragment_fraction"] = shell_fragment_percent / 100.;
+                   opening["seed"] = shell_seed;
                    opening["area_rate_per_s"] = area_rate;
                    opening["fracture_energy_j_per_m2"] = fracture_energy;
                    opening.erase("valve");

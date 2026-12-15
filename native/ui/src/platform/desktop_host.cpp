@@ -24,14 +24,36 @@ void style() {
     s.WindowBorderSize = 0;
     s.Colors[ImGuiCol_WindowBg] = {.035f, .046f, .060f, 1};
     s.Colors[ImGuiCol_ChildBg] = {.025f, .033f, .045f, 1};
+    s.Colors[ImGuiCol_PopupBg] = {.045f, .062f, .080f, .98f};
+    s.Colors[ImGuiCol_Border] = {.13f, .21f, .27f, .70f};
+    s.Colors[ImGuiCol_Separator] = {.13f, .21f, .27f, .75f};
     s.Colors[ImGuiCol_FrameBg] = {.08f, .105f, .135f, 1};
+    s.Colors[ImGuiCol_FrameBgHovered] = {.11f, .17f, .22f, 1};
+    s.Colors[ImGuiCol_FrameBgActive] = {.13f, .24f, .30f, 1};
     s.Colors[ImGuiCol_Button] = {.10f, .16f, .21f, 1};
     s.Colors[ImGuiCol_ButtonHovered] = {.13f, .29f, .36f, 1};
     s.Colors[ImGuiCol_ButtonActive] = {.12f, .42f, .46f, 1};
+    s.Colors[ImGuiCol_Header] = {.09f, .15f, .20f, 1};
+    s.Colors[ImGuiCol_HeaderHovered] = {.13f, .27f, .34f, 1};
+    s.Colors[ImGuiCol_HeaderActive] = {.12f, .40f, .44f, 1};
     s.Colors[ImGuiCol_CheckMark] = {.30f, .88f, .80f, 1};
     s.Colors[ImGuiCol_SliderGrab] = {.30f, .88f, .80f, 1};
+    s.Colors[ImGuiCol_SliderGrabActive] = {.44f, .95f, .88f, 1};
+    s.Colors[ImGuiCol_ScrollbarBg] = {.025f, .033f, .045f, 1};
+    s.Colors[ImGuiCol_ScrollbarGrab] = {.14f, .22f, .28f, 1};
+    s.Colors[ImGuiCol_ScrollbarGrabHovered] = {.19f, .32f, .39f, 1};
     s.Colors[ImGuiCol_Text] = {.88f, .92f, .95f, 1};
     s.Colors[ImGuiCol_TextDisabled] = {.46f, .57f, .66f, 1};
+
+    auto& ps = ImPlot::GetStyle();
+    ps.Colors[ImPlotCol_FrameBg] = {.035f, .046f, .060f, 1};
+    ps.Colors[ImPlotCol_PlotBg] = {.022f, .030f, .040f, 1};
+    ps.Colors[ImPlotCol_PlotBorder] = {.13f, .21f, .27f, .85f};
+    ps.Colors[ImPlotCol_LegendBg] = {.035f, .050f, .066f, .88f};
+    ps.Colors[ImPlotCol_LegendBorder] = {.15f, .24f, .31f, .80f};
+    ps.Colors[ImPlotCol_AxisGrid] = {.16f, .24f, .30f, .35f};
+    ps.Colors[ImPlotCol_AxisText] = {.62f, .72f, .80f, 1};
+    ps.Colors[ImPlotCol_TitleText] = {.84f, .90f, .94f, 1};
 }
 
 void screenshot(GLFWwindow* window, const std::string& path) {
