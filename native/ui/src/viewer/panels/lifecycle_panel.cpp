@@ -537,13 +537,14 @@ void ViewerWindow::draw_lifecycle_hud(ImVec2 origin, ImVec2 size) {
 
     // Top translucent KPI banner
     const float pad = 12.f;
-    const float bar_h = 56.f;
+    const float bar_h = has_rec ? 74.f : 56.f;
     const ImVec2 p0{origin.x + pad, origin.y + pad};
     const ImVec2 p1{origin.x + size.x - pad, origin.y + pad + bar_h};
     dl->AddRectFilled(p0, p1, IM_COL32(14, 20, 28, 215), 6.f);
     dl->AddRect(p0, p1, IM_COL32(62, 118, 130, 140), 6.f, 0, 1.2f);
 
-    char line1[256], line2[256];
+    char line1[256], line2[256], line3[256];
+    line3[0] = '\0';
     if (has_rec) {
         std::snprintf(line1, sizeof(line1),
                       "CYCLE %d / %d    |    SOH %.1f%%    |    R_int %.2fx    |    T_max %.1f C    |    I_BMS %.0f A (%.0f%%)",
@@ -553,6 +554,17 @@ void ViewerWindow::draw_lifecycle_hud(ImVec2 origin, ImVec2 size) {
                       "Immersion: %s @ %.1f L/min   |   Fluid %.1f -> %.1f C   |   Power %.2f kW   |   Risk %.0f%%",
                       fluid_spec(lifecycle_cfg.fluid).name, lifecycle_cfg.flow_rate_l_min, rec.t_fluid_in_c,
                       rec.t_fluid_out_c, rec.power_kw, rec.max_risk_pct);
+        if (rec.fluid_is_liquid) {
+            std::snprintf(line3, sizeof(line3),
+                          "Loss: SEI %.2f%% | Plating %.2f%% | Elec %.2f%% | LAM %.2f%%   |   Busbar +%.3f mOhm   |   Fluid %.1f%% (BDV %.1f kV, mu %.2fx)",
+                          rec.loss_sei_pct, rec.loss_plating_pct, rec.loss_electrolyte_pct, rec.loss_lam_pct,
+                          rec.max_busbar_ox_mohm, rec.fluid_health_pct, rec.fluid_bdv_kv, rec.fluid_viscosity_mult);
+        } else {
+            std::snprintf(line3, sizeof(line3),
+                          "Loss: SEI %.2f%% | Plating %.2f%% | Elec %.2f%% | LAM %.2f%%   |   Busbar +%.3f mOhm   |   Air cooled",
+                          rec.loss_sei_pct, rec.loss_plating_pct, rec.loss_electrolyte_pct, rec.loss_lam_pct,
+                          rec.max_busbar_ox_mohm);
+        }
     } else {
         std::snprintf(line1, sizeof(line1),
                       "READY  |  %dS1P  %.1f kWh  %.0f V  |  Press RUN CYCLES or pick a Quick Scenario on the left",
@@ -563,8 +575,10 @@ void ViewerWindow::draw_lifecycle_hud(ImVec2 origin, ImVec2 size) {
                       lifecycle_cfg.charge_current_a, lifecycle_cfg.station_power_kw,
                       lifecycle_cfg.bms_derating_enabled ? "ACTIVE" : "DISABLED");
     }
-    dl->AddText({p0.x + 14.f, p0.y + 9.f}, IM_COL32(232, 244, 250, 255), line1);
-    dl->AddText({p0.x + 14.f, p0.y + 32.f}, IM_COL32(150, 182, 198, 255), line2);
+    dl->AddText({p0.x + 14.f, p0.y + 8.f}, IM_COL32(232, 244, 250, 255), line1);
+    dl->AddText({p0.x + 14.f, p0.y + 29.f}, IM_COL32(150, 182, 198, 255), line2);
+    if (line3[0] != '\0')
+        dl->AddText({p0.x + 14.f, p0.y + 50.f}, IM_COL32(142, 212, 194, 240), line3);
 
     // Status pill on right side of banner (unified teal / amber / danger red palette)
     const char* badge_text = "STANDBY";
@@ -746,9 +760,10 @@ void ViewerWindow::draw_lifecycle_charts() {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("Transfer aged cell temperatures and SOH into the 3D CUDA thermal runaway solver (elevates culprit cell to internal-short onset to test pack cascade).");
 
-    // --- 3 Synchronized Telemetry Plots ---
+    // --- 4 Synchronized Telemetry Plots ---
     const auto& hist = lifecycle.history();
-    std::vector<float> cycles, t_max, t_sensor, t_fluid, i_chg, soh, risk;
+    std::vector<float> cycles, t_max, t_sensor, t_fluid, i_chg, soh, risk, fluid_hp;
+    std::vector<float> l_sei, l_plate, l_elec, l_lam;
     cycles.reserve(hist.size());
     t_max.reserve(hist.size());
     t_sensor.reserve(hist.size());
@@ -756,6 +771,12 @@ void ViewerWindow::draw_lifecycle_charts() {
     i_chg.reserve(hist.size());
     soh.reserve(hist.size());
     risk.reserve(hist.size());
+    fluid_hp.reserve(hist.size());
+    l_sei.reserve(hist.size());
+    l_plate.reserve(hist.size());
+    l_elec.reserve(hist.size());
+    l_lam.reserve(hist.size());
+    float max_mech_loss = 5.f;
     for (const auto& r : hist) {
         cycles.push_back(float(r.cycle));
         t_max.push_back(r.t_max_c);
@@ -764,6 +785,12 @@ void ViewerWindow::draw_lifecycle_charts() {
         i_chg.push_back(r.i_charge_a);
         soh.push_back(r.min_soh_pct);
         risk.push_back(r.max_risk_pct);
+        fluid_hp.push_back(r.fluid_health_pct);
+        l_sei.push_back(r.loss_sei_pct);
+        l_plate.push_back(r.loss_plating_pct);
+        l_elec.push_back(r.loss_electrolyte_pct);
+        l_lam.push_back(r.loss_lam_pct);
+        max_mech_loss = std::max({max_mech_loss, r.loss_sei_pct, r.loss_plating_pct, r.loss_electrolyte_pct, r.loss_lam_pct});
     }
 
     const float x_max = float(std::max(100, std::max(lifecycle_cfg.max_cycles, int(hist.size()))));
@@ -771,7 +798,7 @@ void ViewerWindow::draw_lifecycle_charts() {
                                  ? float(hist[lifecycle_view_index].cycle)
                                  : -1.f;
     const float plot_h = std::max(120.f, ImGui::GetContentRegionAvail().y - 4.f);
-    const float plot_w = (ImGui::GetContentRegionAvail().x - 16.f) / 3.f;
+    const float plot_w = (ImGui::GetContentRegionAvail().x - 24.f) / 4.f;
     const int n = int(cycles.size());
 
     // Plot 1: Temperatures & BMS Threshold
@@ -847,6 +874,11 @@ void ViewerWindow::draw_lifecycle_charts() {
             ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(0.32f, 0.88f, 0.52f, 1.f));
             ImPlot::PlotLine("SOH %", cycles.data(), soh.data(), n);
             ImPlot::PopStyleColor();
+            if (hist.back().fluid_is_liquid) {
+                ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(0.24f, 0.78f, 0.96f, 0.85f));
+                ImPlot::PlotLine("Fluid %", cycles.data(), fluid_hp.data(), n);
+                ImPlot::PopStyleColor();
+            }
             ImPlot::PushStyleColor(ImPlotCol_Fill, ImVec4(0.95f, 0.26f, 0.22f, 0.22f));
             ImPlot::PlotShaded("Risk %", cycles.data(), risk.data(), n, 0.0);
             ImPlot::PopStyleColor();
@@ -859,6 +891,37 @@ void ViewerWindow::draw_lifecycle_charts() {
             const float py[2] = {0.f, 105.f};
             ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(1.f, 1.f, 1.f, 0.55f));
             ImPlot::PlotLine("##ph3", px, py, 2);
+            ImPlot::PopStyleColor();
+        }
+        ImPlot::EndPlot();
+    }
+    ImGui::SameLine();
+
+    // Plot 4: Decomposed Degradation Sources (% Capacity Loss)
+    if (ImPlot::BeginPlot("Degradation Sources (% Loss)", {plot_w, plot_h}, ImPlotFlags_NoMenus)) {
+        ImPlot::SetupLegend(ImPlotLocation_NorthWest, ImPlotLegendFlags_Horizontal);
+        ImPlot::SetupAxes("Cycle", "% loss", ImPlotAxisFlags_None, ImPlotAxisFlags_None);
+        ImPlot::SetupAxisLimits(ImAxis_X1, 0.0, double(x_max), ImPlotCond_Always);
+        ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, double(max_mech_loss * 1.25f), ImPlotCond_Always);
+        if (n > 0) {
+            ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(0.32f, 0.88f, 0.64f, 1.f));
+            ImPlot::PlotLine("SEI", cycles.data(), l_sei.data(), n);
+            ImPlot::PopStyleColor();
+            ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(0.36f, 0.72f, 1.00f, 1.f));
+            ImPlot::PlotLine("Plating", cycles.data(), l_plate.data(), n);
+            ImPlot::PopStyleColor();
+            ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(1.00f, 0.54f, 0.24f, 1.f));
+            ImPlot::PlotLine("Elec", cycles.data(), l_elec.data(), n);
+            ImPlot::PopStyleColor();
+            ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(0.86f, 0.58f, 0.96f, 1.f));
+            ImPlot::PlotLine("LAM", cycles.data(), l_lam.data(), n);
+            ImPlot::PopStyleColor();
+        }
+        if (playhead_x > 0.f) {
+            const float px[2] = {playhead_x, playhead_x};
+            const float py[2] = {0.f, max_mech_loss * 1.3f};
+            ImPlot::PushStyleColor(ImPlotCol_Line, ImVec4(1.f, 1.f, 1.f, 0.55f));
+            ImPlot::PlotLine("##ph4", px, py, 2);
             ImPlot::PopStyleColor();
         }
         ImPlot::EndPlot();

@@ -84,6 +84,15 @@ struct CyclicAgingLaw {
     double cold_plating_temp_k = 283.15;
     double cold_plating_rate_per_c = 0.;
     double cold_plating_activation_j_per_mol = 32000.;
+    // Optional mechanism-level calibration parameters for decomposing cyclic aging into
+    // SEI growth, cold lithium plating, high-T electrolyte dry-out, and mechanical LAM.
+    // Defaults preserve exact calibrated total SOH while exposing physical channel shares.
+    double lam_base_fraction = 0.20;
+    double electrolyte_base_fraction = 0.08;
+    double electrolyte_activation_j_per_mol = 58000.;
+    double knee_electrolyte_fraction = 0.65;
+    double plating_short_hazard_gain = 4.0;
+    double electrolyte_r_growth_multiplier = 2.2;
 };
 
 struct ConversionLaw {

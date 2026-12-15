@@ -50,15 +50,113 @@ AGING_HD inline double evaluate_cyclic_aging_soh(const CyclicAgingLaw& law, doub
     return exp(-fmax(0., loss_log));
 }
 
-AGING_HD inline double advance_cyclic_aging(const CyclicAgingLaw& law, double& x_sei, double& x_knee,
-                                            double d_fec, double temp_k, double c_rate, bool charging) {
+struct DegradationBreakdown {
+    double sei = 0.;         // Anode SEI growth (LLI) capacity loss fraction [0..1]
+    double plating = 0.;     // Cold/high-C lithium plating capacity loss fraction [0..1]
+    double electrolyte = 0.; // High-T electrolyte decomposition / dry-out loss fraction [0..1]
+    double lam = 0.;         // Mechanical active material loss / cracking fraction [0..1]
+    AGING_HD double total() const { return sei + plating + electrolyte + lam; }
+};
+
+AGING_HD inline double advance_cyclic_aging_decomposed(const CyclicAgingLaw& law, double& x_sei, double& x_knee,
+                                                       DegradationBreakdown& bd, double d_fec, double temp_k,
+                                                       double c_rate, bool charging,
+                                                       double* plating_step_out = nullptr) {
+    if (plating_step_out) *plating_step_out = 0.;
     if (!law.enabled || !(d_fec > 0.))
         return evaluate_cyclic_aging_soh(law, x_sei, x_knee);
-    const double stress = cyclic_aging_stress(law, temp_k, c_rate, charging);
+
+    constexpr double kGasR = 8.314462618;
+    const double t_safe = fmax(220.0, temp_k);
+    const double t_ref = fmax(220.0, law.reference_temperature_k);
+    const double c_ref = fmax(0.05, law.reference_c_rate);
+    const double arg = fmin(5.0, fmax(-2.5, (law.activation_energy_j_per_mol / kGasR) * (1.0 / t_ref - 1.0 / t_safe)));
+    const double s_base = exp(arg) * pow(fmax(0.15, c_rate) / c_ref, law.c_rate_exponent);
+    double s_plate = 0.;
+    if (charging && law.cold_plating_rate_per_c > 0. && t_safe < law.cold_plating_temp_k && c_rate > 0.05) {
+        const double cold_arg = fmin(
+            4.0, (law.cold_plating_activation_j_per_mol / kGasR) * (1.0 / t_safe - 1.0 / law.cold_plating_temp_k));
+        s_plate = law.cold_plating_rate_per_c * (c_rate / c_ref) * exp(cold_arg);
+    }
+    const double stress = fmax(0., s_base + s_plate);
+
+    const double soh_before = evaluate_cyclic_aging_soh(law, x_sei, x_knee);
+    const double l_pre_before = (law.sei_prefactor > 0. && x_sei > 0.) ? law.sei_prefactor * pow(x_sei, law.sei_exponent) : 0.;
+    const double l_knee_before = (law.knee_cycles > 0. && law.knee_exponent > 0. && x_knee > 0.)
+                                     ? pow(x_knee / law.knee_cycles, law.knee_exponent)
+                                     : 0.;
+
     const double z = fmax(0.25, law.sei_exponent);
-    x_sei += d_fec * pow(fmax(0., stress), 1.0 / z);
+    x_sei += d_fec * pow(stress, 1.0 / z);
     x_knee += d_fec * stress;
-    return evaluate_cyclic_aging_soh(law, x_sei, x_knee);
+
+    const double soh_after = evaluate_cyclic_aging_soh(law, x_sei, x_knee);
+    const double d_loss = fmax(0., soh_before - soh_after);
+    if (d_loss <= 0.)
+        return soh_after;
+
+    const double l_pre_after = (law.sei_prefactor > 0. && x_sei > 0.) ? law.sei_prefactor * pow(x_sei, law.sei_exponent) : 0.;
+    const double l_knee_after = (law.knee_cycles > 0. && law.knee_exponent > 0. && x_knee > 0.)
+                                    ? pow(x_knee / law.knee_cycles, law.knee_exponent)
+                                    : 0.;
+    const double dl_pre = fmax(0., l_pre_after - l_pre_before);
+    const double dl_knee = fmax(0., l_knee_after - l_knee_before);
+    const double dl_sum = dl_pre + dl_knee;
+    const double frac_knee = dl_sum > 1e-18 ? fmin(1., fmax(0., dl_knee / dl_sum)) : 0.;
+
+    // 1. Plating share comes strictly from cold/high-C plating stress during charging.
+    const double w_plate = stress > 1e-18 ? fmin(1., fmax(0., s_plate / stress)) : 0.;
+    const double d_plate = d_loss * w_plate;
+    const double d_non_plate = d_loss - d_plate;
+
+    // 2. Non-plating pre-knee loss splits across SEI, high-T electrolyte dry-out, and mechanical LAM.
+    const double d_pre = d_non_plate * (1.0 - frac_knee);
+    const double d_knee = d_non_plate * frac_knee;
+
+    const double ea_diff = fmax(0., law.electrolyte_activation_j_per_mol - law.activation_energy_j_per_mol);
+    const double elec_t_boost = exp(fmin(4.5, fmax(-2.5, (ea_diff / kGasR) * (1.0 / t_ref - 1.0 / t_safe))));
+    const double lam_c_boost = pow(fmax(0.2, c_rate) / c_ref, 0.45);
+    const double w_elec_raw = fmax(0., law.electrolyte_base_fraction) * elec_t_boost;
+    const double w_lam_raw = fmax(0., law.lam_base_fraction) * lam_c_boost;
+    const double w_sei_raw = fmax(0.05, 1.0 - fmin(0.85, law.lam_base_fraction + law.electrolyte_base_fraction));
+    const double w_pre_sum = w_sei_raw + w_elec_raw + w_lam_raw;
+
+    const double d_sei = d_pre * (w_sei_raw / w_pre_sum);
+    const double d_elec_pre = d_pre * (w_elec_raw / w_pre_sum);
+    const double d_lam_pre = d_pre * (w_lam_raw / w_pre_sum);
+
+    // 3. Late-life knee splits between electrolyte dry-out and active material cracking (LAM).
+    const double f_knee_elec = fmin(1., fmax(0., law.knee_electrolyte_fraction));
+    const double d_elec = d_elec_pre + d_knee * f_knee_elec;
+    const double d_lam = d_lam_pre + d_knee * (1.0 - f_knee_elec);
+
+    bd.sei += d_sei;
+    bd.plating += d_plate;
+    bd.electrolyte += d_elec;
+    bd.lam += d_lam;
+    if (plating_step_out) *plating_step_out = d_plate;
+    return soh_after;
+}
+
+AGING_HD inline void initialize_degradation_breakdown(const CyclicAgingLaw& law, double initial_age_fraction,
+                                                      DegradationBreakdown& bd) {
+    bd = {};
+    if (!(initial_age_fraction > 1e-12))
+        return;
+    const double f_lam = fmin(0.5, fmax(0., law.lam_base_fraction));
+    const double f_elec = fmin(0.4, fmax(0., law.electrolyte_base_fraction));
+    const double f_sei = fmax(0.1, 1.0 - f_lam - f_elec);
+    const double s = f_sei + f_lam + f_elec;
+    bd.sei = initial_age_fraction * (f_sei / s);
+    bd.lam = initial_age_fraction * (f_lam / s);
+    bd.electrolyte = initial_age_fraction * (f_elec / s);
+    bd.plating = 0.;
+}
+
+AGING_HD inline double advance_cyclic_aging(const CyclicAgingLaw& law, double& x_sei, double& x_knee,
+                                            double d_fec, double temp_k, double c_rate, bool charging) {
+    DegradationBreakdown unused{};
+    return advance_cyclic_aging_decomposed(law, x_sei, x_knee, unused, d_fec, temp_k, c_rate, charging);
 }
 
 AGING_HD inline void initialize_cyclic_aging_dose(const CyclicAgingLaw& law, double initial_age_fraction,

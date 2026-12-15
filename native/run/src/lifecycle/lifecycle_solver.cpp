@@ -264,8 +264,14 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         rt.d1 = init_age;
         rt.soh = std::max(0.05, 1.0 - init_age);
         rt.d_th_cum = 0.;
-        if (rt.conv.cyclic_aging.enabled)
+        rt.busbar_ox_ohm = 0.;
+        if (rt.conv.cyclic_aging.enabled) {
             initialize_cyclic_aging_dose(rt.conv.cyclic_aging, init_age, rt.x_sei, rt.x_knee);
+            initialize_degradation_breakdown(rt.conv.cyclic_aging, init_age, rt.breakdown);
+        } else {
+            rt.breakdown = {};
+            rt.breakdown.sei = init_age;
+        }
         rt.hazard = 0.;
         rt.hazard_threshold = std::max(
             0.15, internal_short_threshold(
@@ -287,6 +293,10 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         if (g.owner_cell < 0) free_gas_vol += g.volume_m3;
     fluid_bath_volume_m3_ = free_gas_vol > 1e-4 ? free_gas_vol : std::max(0.002, total_cell_vol * 0.45);
     fluid_bath_temp_k_ = 273.15 + double(cfg.inlet_temp_c);
+    fluid_aging_fraction_ = 0.0;
+    fluid_bdv_fresh_kv_ = (cfg.fluid == FluidPreset::Fluoroketone) ? 45.0
+                        : (cfg.fluid == FluidPreset::SiliconeOil)  ? 55.0
+                                                                   : 65.0;
 
     flow_order_.resize(cells_.size());
     std::iota(flow_order_.begin(), flow_order_.end(), 0);
@@ -390,10 +400,12 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     const double bath_cap_j_k = std::max(500., double(fspec.density_kg_m3) * fluid_bath_volume_m3_ * fluid_cp);
 
     const double q_ref_l_min = is_gas_medium ? 180.0 : 12.0;
+    const double fluid_visc_mult = is_gas_medium ? 1.0 : (1.0 + 0.85 * fluid_aging_fraction_);
     const double h_base =
-        double(fspec.h_natural_w_m2_k) +
-        (double(fspec.h_forced_ref_w_m2_k) - double(fspec.h_natural_w_m2_k)) *
-            std::pow(flow_l_min / q_ref_l_min, 0.65);
+        (double(fspec.h_natural_w_m2_k) +
+         (double(fspec.h_forced_ref_w_m2_k) - double(fspec.h_natural_w_m2_k)) *
+             std::pow(flow_l_min / q_ref_l_min, 0.65)) /
+        std::pow(fluid_visc_mult, 0.25);
 
     const double t_charge_s = std::max(60., double(cfg.charge_window_min) * 60.0);
     const double t_rest_s = std::max(60., double(cfg.discharge_rest_min) * 60.0);
@@ -467,7 +479,7 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
         for (int idx : flow_order_) {
             auto& c = cells_[idx];
             const double r_cell = effective_resistance(c);
-            double q_joule = current_a * current_a * r_cell;
+            double q_joule = current_a * current_a * (r_cell + c.busbar_ox_ohm);
             if (cfg.busbar_fault_enabled && idx == cfg.busbar_fault_cell)
                 q_joule += current_a * current_a * (double(cfg.busbar_fault_mohm) * 1e-3);
 
@@ -613,10 +625,12 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
         }
     }
 
-    // Phase 3: Native calibrated aging & core internal-short exposure (zero ad-hoc heuristics)
+    // Phase 3: Native calibrated aging (decomposed by physical mechanism) & core internal-short exposure
     const double avg_i_chg = sum_i_chg / double(charge_steps);
     const double total_cycle_s = t_charge_s + t_rest_s;
     double min_soh = 1.0, max_r_ratio = 1.0, max_risk = 0.0, max_hazard_ratio = 0.0, sum_t_k = 0.0;
+    double max_busbar_ox_ohm = 0.0;
+    std::size_t worst_soh_idx = 0;
 
     for (std::size_t i = 0; i < cells_.size(); ++i) {
         auto& c = cells_[i];
@@ -627,37 +641,70 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
         const double d_fec = (avg_i_chg * t_charge_s) / std::max(1.0, c.q_nom_c);
         const double c_rate = avg_i_chg / std::max(0.1, c.q_nom_c / 3600.0);
 
-        // High-T R1 thermal decomposition from native ConversionLaw.
-        // When CyclicAgingLaw is enabled, it already captures operating-regime (<=80 C) calendar+cyclic aging
-        // (avoiding double-counting), so R1 thermal breakdown activates only in the abuse regime (>80 C).
+        // High-T R1 thermal decomposition from native ConversionLaw (>80 C abuse regime when cyclic_aging is active).
         double r_th = 0.;
+        double d_th_step = 0.;
         if (c.conv.enabled && (!c.conv.cyclic_aging.enabled || t_eval_k > 353.15)) {
             r_th = degradation_rate(c.conv, t_eval_k);
+            const double d_th_prev = c.d_th_cum;
             c.d_th_cum = std::min(0.95, c.d_th_cum + (1.0 - c.d_th_cum) * (-std::expm1(-r_th * total_cycle_s)));
+            d_th_step = std::max(0., c.d_th_cum - d_th_prev);
         }
 
+        double plating_step = 0.;
         if (c.conv.cyclic_aging.enabled) {
-            const double soh_cyc =
-                advance_cyclic_aging(c.conv.cyclic_aging, c.x_sei, c.x_knee, d_fec, t_eval_k, c_rate, avg_i_chg > 0.1);
+            const double soh_cyc = advance_cyclic_aging_decomposed(
+                c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown, d_fec, t_eval_k, c_rate, avg_i_chg > 0.1,
+                &plating_step);
+            if (d_th_step > 0.)
+                c.breakdown.electrolyte += d_th_step;
             c.d1 = std::clamp((1.0 - soh_cyc) + c.d_th_cum, 0., 0.95);
             c.soh = std::max(0.05, 1.0 - c.d1);
+            // Keep breakdown sum strictly equal to c.d1 even if clamped at 0.95
+            const double bd_sum = c.breakdown.total();
+            if (bd_sum > 1e-12 && std::abs(bd_sum - c.d1) > 1e-9) {
+                const double scale = c.d1 / bd_sum;
+                c.breakdown.sei *= scale;
+                c.breakdown.plating *= scale;
+                c.breakdown.electrolyte *= scale;
+                c.breakdown.lam *= scale;
+            }
         } else {
             // Exact native fallback when contract omits cyclic_aging
             const double r_chg = charge_degradation_rate(c.conv, c.elec, avg_i_chg);
             const double d_inc = h_prev * (-std::expm1(-(r_chg * t_charge_s + r_th * total_cycle_s)));
             c.d1 = std::clamp(d_prev + d_inc, 0., 0.95);
             c.soh = std::max(0.05, 1.0 - c.d1);
+            c.breakdown.sei += std::max(0., c.d1 - d_prev);
         }
 
-        // Exact native internal_short_exposure() from native/core/chemistry/internal_short.hpp
-        // Strictly zero until d1 crosses cell's onset_degradation (e.g. 0.30 = 70% SOH)
+        // Pack-level terminal / busbar oxidation growth (Arrhenius contact-film growth, accelerated by local hotspot & current)
+        {
+            constexpr double kGasR = 8.314462618;
+            const double i_rms = std::sqrt(0.5 * (avg_i_chg * avg_i_chg + double(cfg.discharge_current_a) * double(cfg.discharge_current_a)));
+            const double i_ref = std::max(10.0, c.q_nom_c / 3600.0 * 0.65);
+            const double local_fault_dt =
+                (cfg.busbar_fault_enabled && int(i) == cfg.busbar_fault_cell)
+                    ? std::min(45.0, i_rms * i_rms * (double(cfg.busbar_fault_mohm) * 1e-3) * 0.25)
+                    : 0.0;
+            const double t_term_k = std::clamp(t_eval_k + local_fault_dt, 240.0, 500.0);
+            const double arr_ox = std::exp(std::clamp((52000.0 / kGasR) * (1.0 / 303.15 - 1.0 / t_term_k), -3.0, 5.0));
+            const double curr_fac = 1.0 + 0.35 * std::pow(i_rms / i_ref, 2.0);
+            // ~0.03 mOhm over 3000 cycles at nominal 30 C; grows markedly on hot/faulted joints
+            const double dr_ox = 1.0e-8 * (total_cycle_s / 7200.0) * arr_ox * curr_fac;
+            c.busbar_ox_ohm = std::min(0.015, c.busbar_ox_ohm + dr_ox);
+            max_busbar_ox_ohm = std::max(max_busbar_ox_ohm, c.busbar_ox_ohm);
+        }
+
+        // Exact native internal_short_exposure() + metallic lithium-plating dendrite hazard contribution
         if (c.conv.enabled && c.conv.internal_short_enabled) {
             const double d_delta = std::max(0., c.d1 - d_prev);
             const double r_eff = (h_prev > 1e-6 && total_cycle_s > 0.) ? (d_delta / (h_prev * total_cycle_s)) : 0.;
-            // Scale exposure across cycling horizon; gate is 0 while d1 < internal_short_onset
             const double exp_step = internal_short_exposure(c.conv, d_prev, h_prev, r_eff, total_cycle_s);
-            // Weight stochastic breakdown rate by degradation margin above onset
             c.hazard += exp_step * 1e-4;
+            if (plating_step > 0. && c.breakdown.plating > 0.015) {
+                c.hazard += plating_step * c.conv.cyclic_aging.plating_short_hazard_gain;
+            }
             const double h_ratio = c.hazard / std::max(1e-12, c.hazard_threshold);
             max_hazard_ratio = std::max(max_hazard_ratio, h_ratio);
             if (cfg.stop_on_runaway && !runaway_triggered_ && c.hazard >= c.hazard_threshold) {
@@ -665,25 +712,43 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
                 trigger_cycle_ = completed_cycles_ + 1;
                 trigger_cell_index_ = static_cast<int>(i);
                 trigger_cell_id_ = c.id;
-                trigger_reason_ = "internal_short";
+                trigger_reason_ =
+                    (c.breakdown.plating > 0.015 && c.d1 < c.conv.internal_short_onset) ? "lithium_plating_short"
+                                                                                        : "internal_short";
             }
         }
 
-        min_soh = std::min(min_soh, c.soh);
+        if (c.soh < min_soh) {
+            min_soh = c.soh;
+            worst_soh_idx = i;
+        }
         const double prod_cond = std::clamp(c.elec.product_conductivity_ratio, 0.05, 0.95);
-        const double d_deg = std::clamp(c.d1, 0., 0.90);
+        const double elec_extra =
+            c.conv.cyclic_aging.enabled
+                ? std::max(0., c.conv.cyclic_aging.electrolyte_r_growth_multiplier - 1.0) * c.breakdown.electrolyte
+                : 0.0;
+        const double d_deg = std::clamp(c.d1 + 0.5 * elec_extra, 0., 0.90);
         const double eff_cond = std::max(prod_cond, (1.0 - d_deg) + d_deg * prod_cond);
-        max_r_ratio = std::max(max_r_ratio, 1.0 / eff_cond);
-        // Smooth C1 thermal-runaway proximity above 55 C (328.15 K) toward 140 C (413.15 K) onset,
-        // combined with exact native internal-short hazard ratio (zero while SOH > 70% / d1 < onset).
+        max_r_ratio = std::max(max_r_ratio, (1.0 / eff_cond) + c.busbar_ox_ohm / std::max(1e-5, c.r0_ohm));
         const double t_norm = std::clamp((t_eval_k - 328.15) / (413.15 - 328.15), 0., 1.);
         const double temp_risk = t_norm * t_norm;
         const double isc_risk = std::clamp(c.hazard / std::max(1e-12, c.hazard_threshold), 0., 1.);
         max_risk = std::max(max_risk, std::max(temp_risk, isc_risk));
     }
 
+    // Dielectric immersion fluid thermo-oxidative aging (Arrhenius Montsinger law, Ea ~ 65 kJ/mol)
+    if (!is_gas_medium && !use_explicit_0d) {
+        constexpr double kGasR = 8.314462618;
+        const double t_fluid_eff_k = std::clamp(0.5 * (peak_fluid_out_k + fluid_bath_temp_k_), 240.0, 550.0);
+        const double arr_fl = std::exp(std::clamp((65000.0 / kGasR) * (1.0 / 303.15 - 1.0 / t_fluid_eff_k), -3.0, 6.0));
+        // ~2.5% aging over 3000 nominal cycles at 30 C; ~10-12% over 3000 cycles at 48 C summer
+        const double d_fl = 8.3e-6 * (total_cycle_s / 7200.0) * arr_fl;
+        fluid_aging_fraction_ = std::min(1.0, fluid_aging_fraction_ + (1.0 - fluid_aging_fraction_) * d_fl);
+    }
+
     ++completed_cycles_;
 
+    const auto& worst_bd = cells_[worst_soh_idx].breakdown;
     LifecycleCycleRecord rec;
     rec.cycle = completed_cycles_;
     rec.t_max_c = float(peak_t_k - 273.15);
@@ -698,6 +763,15 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     rec.max_r_ratio = float(max_r_ratio);
     rec.max_risk_pct = float(max_risk * 100.0);
     rec.max_short_hazard_ratio = float(max_hazard_ratio);
+    rec.loss_sei_pct = float(worst_bd.sei * 100.0);
+    rec.loss_plating_pct = float(worst_bd.plating * 100.0);
+    rec.loss_electrolyte_pct = float(worst_bd.electrolyte * 100.0);
+    rec.loss_lam_pct = float(worst_bd.lam * 100.0);
+    rec.max_busbar_ox_mohm = float(max_busbar_ox_ohm * 1000.0);
+    rec.fluid_is_liquid = !is_gas_medium;
+    rec.fluid_health_pct = float((1.0 - fluid_aging_fraction_) * 100.0);
+    rec.fluid_viscosity_mult = float(is_gas_medium ? 1.0 : (1.0 + 0.85 * fluid_aging_fraction_));
+    rec.fluid_bdv_kv = float(fluid_bdv_fresh_kv_ * (1.0 - 0.55 * fluid_aging_fraction_));
     rec.derating_active = any_derating;
     rec.cutoff_active = any_cutoff;
     rec.runaway_triggered = runaway_triggered_;

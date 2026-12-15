@@ -66,6 +66,13 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const LifecycleConfig& l
                             {"min_soh", double(rec.min_soh_pct) * 0.01},
                             {"max_temperature_k", double(rec.t_max_c) + 273.15},
                             {"max_short_hazard_ratio", double(rec.max_short_hazard_ratio)},
+                            {"loss_sei_pct", double(rec.loss_sei_pct)},
+                            {"loss_plating_pct", double(rec.loss_plating_pct)},
+                            {"loss_electrolyte_pct", double(rec.loss_electrolyte_pct)},
+                            {"loss_lam_pct", double(rec.loss_lam_pct)},
+                            {"max_busbar_ox_mohm", double(rec.max_busbar_ox_mohm)},
+                            {"fluid_health_pct", double(rec.fluid_health_pct)},
+                            {"fluid_bdv_kv", double(rec.fluid_bdv_kv)},
                             {"triggered", rec.runaway_triggered}})
                           .dump()
                    << '\n';

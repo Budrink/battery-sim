@@ -161,7 +161,10 @@ void model(const J& m) {
                {"enabled", "sei_prefactor", "sei_exponent", "knee_cycles", "knee_exponent",
                 "activation_energy_j_per_mol", "reference_temperature_k", "reference_c_rate",
                 "c_rate_exponent", "cold_plating_temp_k", "cold_plating_rate_per_c",
-                "cold_plating_activation_j_per_mol", "source"},
+                "cold_plating_activation_j_per_mol", "lam_base_fraction",
+                "electrolyte_base_fraction", "electrolyte_activation_j_per_mol",
+                "knee_electrolyte_fraction", "plating_short_hazard_gain",
+                "electrolyte_r_growth_multiplier", "source"},
                {"sei_prefactor", "sei_exponent"});
     }
     if (c.at("conversion").contains("internal_short")) {

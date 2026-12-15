@@ -1,5 +1,6 @@
 #pragma once
 #include "battery_native/contracts/enclosure_medium.hpp"
+#include "battery_native/electrical/charge_aging.hpp"
 #include "battery_native/model/model.hpp"
 #include <array>
 #include <cstdint>
@@ -92,6 +93,17 @@ struct LifecycleCycleRecord {
     float max_r_ratio = 1.f;
     float max_risk_pct = 0.f;
     float max_short_hazard_ratio = 0.f;
+    // Decomposed degradation channels (cell worst-SOH loss_sei + loss_plating + loss_electrolyte + loss_lam == 100 - min_soh_pct)
+    float loss_sei_pct = 0.f;
+    float loss_plating_pct = 0.f;
+    float loss_electrolyte_pct = 0.f;
+    float loss_lam_pct = 0.f;
+    // External pack / medium degradation channels
+    float max_busbar_ox_mohm = 0.f;
+    float fluid_health_pct = 100.f;
+    float fluid_viscosity_mult = 1.f;
+    float fluid_bdv_kv = 65.f;
+    bool fluid_is_liquid = false;
     bool derating_active = false;
     bool cutoff_active = false;
     bool runaway_triggered = false;
@@ -117,6 +129,8 @@ struct LifecycleCellState {
     double x_sei = 0.0;
     double x_knee = 0.0;
     double d_th_cum = 0.0;
+    DegradationBreakdown breakdown{};
+    double busbar_ox_ohm = 0.0;
     double hazard = 0.0;
     double hazard_threshold = 1.0;
     double soc_mean_log_r = 0.0;
@@ -175,6 +189,8 @@ class LifecycleSolver {
     std::vector<LifecycleCycleRecord> history_;
     double fluid_bath_temp_k_ = 301.15;
     double fluid_bath_volume_m3_ = 0.018;
+    double fluid_aging_fraction_ = 0.0;
+    double fluid_bdv_fresh_kv_ = 65.0;
     double pack_energy_kwh_ = 0.;
     double pack_nominal_v_ = 48.;
     double cell_capacity_ah_ = 0.;

@@ -452,6 +452,12 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     ca.cold_plating_temp_k = q.value("cold_plating_temp_k", 283.15);
                     ca.cold_plating_rate_per_c = q.value("cold_plating_rate_per_c", 0.);
                     ca.cold_plating_activation_j_per_mol = q.value("cold_plating_activation_j_per_mol", 32000.);
+                    ca.lam_base_fraction = q.value("lam_base_fraction", 0.20);
+                    ca.electrolyte_base_fraction = q.value("electrolyte_base_fraction", 0.08);
+                    ca.electrolyte_activation_j_per_mol = q.value("electrolyte_activation_j_per_mol", 58000.);
+                    ca.knee_electrolyte_fraction = q.value("knee_electrolyte_fraction", 0.65);
+                    ca.plating_short_hazard_gain = q.value("plating_short_hazard_gain", 4.0);
+                    ca.electrolyte_r_growth_multiplier = q.value("electrolyte_r_growth_multiplier", 2.2);
                 }
                 if (x.contains("volatile_phase")) {
                     const auto& q = x.at("volatile_phase");
