@@ -30,6 +30,14 @@ struct LifecycleConfig {
     double runaway_window_s = 600.;
     double max_runaway_window_s = 2400.;
     double relaxation_hold_s = 30.;
+    // Batch manufacturing-spread ensemble (1 = single pack; >1 = N packs with per-cell tolerances)
+    std::uint64_t ensemble_runs = 1;
+    double capacity_spread_pct = 0.;
+    double dcir_spread_pct = 0.;
+    double cooling_spread_pct = 0.;
+    double busbar_fault_prob = 0.;
+    double busbar_fault_mohm = 2.0;
+    std::uint64_t seed = 0;
 };
 
 struct Request {

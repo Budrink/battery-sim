@@ -12,16 +12,21 @@ namespace battery::ui {
 namespace {
 
 constexpr const char* kDemoPackPath = "examples/contracts/demos/pack-15s1p-lfp-314ah-immersion.json";
+constexpr const char* kDemo4x4Path = "examples/contracts/demos/demo-4x4-ev-module-immersion.json";
 
 std::vector<DeratingPoint> default_derating_curve() {
     return {{0.f, 0.45f}, {10.f, 1.00f}, {42.f, 1.00f}, {50.f, 0.55f}, {56.f, 0.20f}, {60.f, 0.00f}};
 }
 
-std::string resolve_demo_pack_path() {
-    if (std::filesystem::exists(kDemoPackPath)) return kDemoPackPath;
-    const auto parent = std::filesystem::path("..") / kDemoPackPath;
+std::string resolve_repo_path(const char* rel) {
+    if (std::filesystem::exists(rel)) return rel;
+    const auto parent = std::filesystem::path("..") / rel;
     if (std::filesystem::exists(parent)) return parent.string();
-    return kDemoPackPath;
+    return rel;
+}
+
+std::string resolve_demo_pack_path() {
+    return resolve_repo_path(kDemoPackPath);
 }
 
 void draw_section_label(const char* title) {
@@ -146,10 +151,17 @@ void ViewerWindow::escalate_lifecycle_to_3d(int index) {
         lifecycle_session_escalated = true;
         state.mode = ViewerMode::Runaway3D;
         state.visual.temperature_min_k = 293.15f;
-        state.visual.temperature_max_k = 923.15f; // 650 C ceiling: LFP runaway (~300-450 C) and flames (~650+ C) render vividly
+        state.visual.temperature_max_k = 923.15f; // 650 C ceiling: LFP/NMC runaway and flames render vividly
         state.visual.show_gas = true;
+        state.visual.show_combustion = true;
+        const bool is_liq = lifecycle_cfg.use_custom_medium ? lifecycle_cfg.medium_spec.is_liquid()
+                                                            : (lifecycle_cfg.fluid != FluidPreset::AirOnly);
+        state.visual.immersion_is_liquid = is_liq;
+        state.visual.show_immersion_flow = is_liq;
         session.playback.paused = false;
-        lifecycle_status_msg = "Escalated aged state to live 3D CUDA thermal runaway solver.";
+        lifecycle_status_msg = is_liq
+            ? "3D CUDA active (Immersed Dielectric Fluid — testing containment)."
+            : "3D CUDA active (Drained Air 23% O2 — testing fire & thermal cascade!).";
     } else {
         lifecycle_status_msg = "3D escalation error: " + session.error();
     }
@@ -158,22 +170,47 @@ void ViewerWindow::escalate_lifecycle_to_3d(int index) {
 void ViewerWindow::load_demo_15s1p_pack() {
     const std::string path = resolve_demo_pack_path();
     lifecycle_running = false;
+    lifecycle_session_escalated = false;
+    lifecycle_batch_summary.clear();
     if (session.load_scenario_file(path, /*preview_only=*/true)) {
         new_snapshot();
         editor.try_load(path);
-        // Frame the 5x3 prismatic pack cleanly from an isometric front-top angle
         state.orbit.yaw = -0.68f;
         state.orbit.pitch = 0.56f;
         state.orbit.distance = 1.32f;
         state.initial_camera = state.orbit;
         lifecycle_cfg = LifecycleTestConfig{};
+        sync_lifecycle_from_enclosure();
         lifecycle.bind_scenario(session.scenario(), session.mesh(), lifecycle_cfg);
-        lifecycle_view_index = -1;
-        lifecycle_rendered_index = -1;
+        reset_lifecycle_view(/*randomize_seed=*/false);
         lifecycle_active_preset = 0;
         lifecycle_status_msg = "Loaded 15S1P LFP 314Ah Immersion Pack (15.1 kWh, 48 V).";
     } else {
         lifecycle_status_msg = "Cannot load demo pack (" + path + "): " + session.error();
+    }
+}
+
+void ViewerWindow::load_demo_4x4_pack() {
+    const std::string path = resolve_repo_path(kDemo4x4Path);
+    lifecycle_running = false;
+    lifecycle_session_escalated = false;
+    lifecycle_batch_summary.clear();
+    if (session.load_scenario_file(path, /*preview_only=*/true)) {
+        new_snapshot();
+        editor.try_load(path);
+        state.orbit.yaw = -0.78f;
+        state.orbit.pitch = 0.48f;
+        state.orbit.distance = 0.34f;
+        state.initial_camera = state.orbit;
+        lifecycle_cfg = LifecycleTestConfig{};
+        sync_lifecycle_from_enclosure();
+        lifecycle_cfg.max_cycles = 1500;
+        lifecycle.bind_scenario(session.scenario(), session.mesh(), lifecycle_cfg);
+        reset_lifecycle_view(/*randomize_seed=*/false);
+        lifecycle_active_preset = 0;
+        lifecycle_status_msg = "Loaded 4x4 EV Module (16x NCR18650B, Immersion / Air Demo).";
+    } else {
+        lifecycle_status_msg = "Cannot load 4x4 demo pack (" + path + "): " + session.error();
     }
 }
 
@@ -187,26 +224,169 @@ void ViewerWindow::draw_lifecycle_controls() {
     ImGui::SetNextWindowSize({side, io.DisplaySize.y - top - bottom});
     ImGui::Begin("lifecycle_controls", nullptr, fixed);
 
-    // --- Pack Summary & 1-click Demo Stand Loader ---
-    const bool is_demo_pack = session.source_path().find("pack-15s1p-lfp-314ah") != std::string::npos;
+    // --- Pack Summary & 1-Click 2-Pack Demo Switcher ---
+    const bool is_15s_pack = session.source_path().find("pack-15s1p-lfp-314ah") != std::string::npos;
+    const bool is_4x4_pack = session.source_path().find("demo-4x4-ev-module") != std::string::npos;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.025f, 0.033f, 0.045f, 1.0f));
-    ImGui::BeginChild("pack_card", {0, is_demo_pack ? 60.f : 90.f}, true, ImGuiWindowFlags_NoScrollbar);
-    ImGui::TextColored({0.88f, 0.92f, 0.95f, 1.f}, "%dS1P Pack  |  %.1f kWh  |  %.0f V",
+    ImGui::BeginChild("pack_card", {0, 88.f}, true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::TextColored({0.88f, 0.92f, 0.95f, 1.f}, "%d Cells  |  %.2f kWh  |  %.0f V",
                        lifecycle_cfg.series_count, lifecycle.pack_energy_kwh(), lifecycle.pack_nominal_v());
-    ImGui::TextDisabled("%.0f Ah/cell  |  %s", lifecycle.cell_capacity_ah(),
+    ImGui::TextDisabled("%.1f Ah/cell  |  %s", lifecycle.cell_capacity_ah(),
                         fluid_spec(lifecycle_cfg.fluid).name);
-    if (!is_demo_pack) {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.42f, 0.46f, 1.f));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.50f, 0.55f, 1.f));
-        if (ImGui::Button("Load 15S1P LFP 314Ah (BharatDC001)", {-1.f, 0.f}))
-            load_demo_15s1p_pack();
-        ImGui::PopStyleColor(2);
-    }
+    ImGui::Spacing();
+    const float sw_w = (side - 38.f) * 0.5f;
+    ImGui::PushStyleColor(ImGuiCol_Button, is_4x4_pack ? ImVec4(0.12f, 0.42f, 0.46f, 1.f) : ImVec4(0.10f, 0.16f, 0.21f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.16f, 0.52f, 0.56f, 1.f));
+    if (ImGui::Button("4x4 EV (16x 18650)", {sw_w, 24.f}))
+        load_demo_4x4_pack();
+    ImGui::PopStyleColor(2);
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Button, is_15s_pack ? ImVec4(0.12f, 0.42f, 0.46f, 1.f) : ImVec4(0.10f, 0.16f, 0.21f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.16f, 0.52f, 0.56f, 1.f));
+    if (ImGui::Button("15S1P LFP (15 kWh)", {sw_w, 24.f}))
+        load_demo_15s1p_pack();
+    ImGui::PopStyleColor(2);
     ImGui::EndChild();
     ImGui::PopStyleColor();
 
-    // --- 1-Click Live Demo Scenarios (Unified slate + teal + danger red palette) ---
-    draw_section_label("QUICK SCENARIOS (1-CLICK DEMO)");
+    // --- Guided 4-Step Live Presentation Storyboard ---
+    draw_section_label("LIVE DEMO FLOW (1-CLICK STORY)");
+    const float half_btn = (side - 26.f) * 0.5f;
+    // Step 1: Fast Immersion Aging (~2-3 s)
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.40f, 0.45f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.16f, 0.50f, 0.56f, 1.f));
+    if (ImGui::Button("1. Fast Age (Immersed)", {half_btn, 26.f})) {
+        restore_clean_lifecycle_session();
+        sync_lifecycle_from_enclosure();
+        lifecycle_cfg.bms_derating_enabled = true;
+        lifecycle_cfg.busbar_fault_enabled = false;
+        lifecycle_cfg.initial_aging_pct = 0.f;
+        lifecycle_cfg.dcir_spread_pct = 8.f;
+        lifecycle_cfg.capacity_spread_pct = 2.f;
+        lifecycle_cfg.cooling_spread_pct = 12.f;
+        lifecycle_cfg.max_cycles = is_4x4_pack ? 1200 : 2500;
+        lifecycle_speed_cps = 450.f;
+        reset_lifecycle_view(/*randomize_seed=*/true);
+        lifecycle_running = true;
+        lifecycle_active_preset = 0;
+        lifecycle_status_msg = "Fast aging with realistic cell tolerances & immersion cooling...";
+    }
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Ages the pack in ~2-3 seconds with dielectric immersion cooling and cell tolerances.");
+    ImGui::SameLine();
+
+    // Step 2: Instant 50-Pack Spread (~0.3 s)
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.20f, 0.44f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.30f, 0.27f, 0.56f, 1.f));
+    if (ImGui::Button("2. 50-Pack Spread", {half_btn, 26.f})) {
+        restore_clean_lifecycle_session();
+        LifecycleSolver batch_solver;
+        LifecycleSolverConfig bcfg = lifecycle_cfg;
+        bcfg.dcir_spread_pct = std::max(8.f, bcfg.dcir_spread_pct);
+        bcfg.capacity_spread_pct = std::max(2.f, bcfg.capacity_spread_pct);
+        bcfg.cooling_spread_pct = std::max(12.f, bcfg.cooling_spread_pct);
+        bcfg.busbar_fault_prob = std::max(0.10f, bcfg.busbar_fault_prob);
+        lifecycle_cfg.dcir_spread_pct = bcfg.dcir_spread_pct;
+        lifecycle_cfg.capacity_spread_pct = bcfg.capacity_spread_pct;
+        lifecycle_cfg.cooling_spread_pct = bcfg.cooling_spread_pct;
+        lifecycle_cfg.busbar_fault_prob = bcfg.busbar_fault_prob;
+        const int n_runs = 50;
+        int safe_n = 0, isc_n = 0, run_n = 0;
+        std::vector<double> final_sohs, eol80s;
+        std::uint64_t worst_seed = 42ULL;
+        double worst_soh = 1e9;
+        int earliest_run = 1000000000;
+        std::string culprit_id;
+        for (int r = 0; r < n_runs; ++r) {
+            const std::uint64_t seed = 42ULL + static_cast<std::uint64_t>(r) * 0x9E3779B97F4A7C15ULL;
+            batch_solver.set_seed_nonce(seed);
+            batch_solver.reset(session.scenario(), bcfg);
+            int eol = -1, isc = -1, tr_c = -1;
+            double f_soh = 100.0;
+            while (batch_solver.step_cycle(bcfg)) {
+                const auto& rec = batch_solver.history().back();
+                f_soh = double(rec.min_soh_pct);
+                if (eol < 0 && rec.min_soh_pct <= 80.f) eol = rec.cycle;
+                if (isc < 0 && rec.max_short_hazard_ratio >= 1.f) isc = rec.cycle;
+                if (rec.runaway_triggered) { tr_c = rec.cycle; break; }
+            }
+            final_sohs.push_back(f_soh);
+            if (eol > 0) eol80s.push_back(double(eol));
+            if (tr_c > 0) {
+                run_n++;
+                if (tr_c < earliest_run) { earliest_run = tr_c; worst_seed = seed; culprit_id = batch_solver.trigger_cell_id(); }
+            } else if (isc > 0) { isc_n++; } else { safe_n++; }
+            if (run_n == 0 && f_soh < worst_soh) { worst_soh = f_soh; worst_seed = seed; }
+        }
+        std::sort(final_sohs.begin(), final_sohs.end());
+        std::sort(eol80s.begin(), eol80s.end());
+        const auto pct = [](const std::vector<double>& v, double p) {
+            return v.empty() ? 0.0 : v[std::min(v.size() - 1, std::size_t(std::round(p * double(v.size() - 1))))];
+        };
+        char buf[384];
+        std::snprintf(buf, sizeof(buf),
+                      "50-Pack Spread: Safe %d%% | ISC %d%% | Runaway %d%% | SOH P5/P50/P95: %.1f/%.1f/%.1f%%",
+                      (100 * safe_n) / n_runs, (100 * isc_n) / n_runs, (100 * run_n) / n_runs,
+                      pct(final_sohs, 0.05), pct(final_sohs, 0.50), pct(final_sohs, 0.95));
+        lifecycle_batch_summary = buf;
+        lifecycle_batch_worst_seed = worst_seed;
+        // Immediately display the worst pack in 3D!
+        lifecycle_running = false;
+        lifecycle.set_seed_nonce(worst_seed);
+        lifecycle.reset(session.scenario(), session.mesh(), lifecycle_cfg);
+        while (lifecycle.step_cycle(lifecycle_cfg)) {}
+        if (!lifecycle.history().empty())
+            apply_lifecycle_frame(int(lifecycle.history().size()) - 1);
+        lifecycle_status_msg = buf;
+    }
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Runs 50 packs with OEM cell tolerances in <0.5 s and loads the worst-case aged pack into 3D.");
+
+    // Step 3: 3D CUDA Immersed (Contained / No Cascade)
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.10f, 0.36f, 0.28f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.14f, 0.48f, 0.36f, 1.f));
+    if (ImGui::Button("3. 3D: Immersed (Safe)", {half_btn, 26.f})) {
+        restore_clean_lifecycle_session();
+        sync_lifecycle_from_enclosure();
+        if (lifecycle.history().empty()) {
+            reset_lifecycle_view(/*randomize_seed=*/false);
+            const int target = std::min(lifecycle_cfg.max_cycles, 800);
+            for (int k = 0; k < target && lifecycle.step_cycle(lifecycle_cfg); ++k) {}
+        }
+        const int idx = std::max(0, int(lifecycle.history().size()) - 1);
+        escalate_lifecycle_to_3d(idx);
+    }
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Launches live 3D CUDA thermal runaway WITH dielectric immersion fluid (quenched, zero flames, no cascade).");
+    ImGui::SameLine();
+
+    // Step 4: 3D CUDA Drained Air (Full Fire & Thermal Cascade!)
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.62f, 0.16f, 0.14f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.76f, 0.21f, 0.18f, 1.f));
+    if (ImGui::Button("4. 3D: Air (CASCADE!)", {half_btn, 26.f})) {
+        restore_clean_lifecycle_session();
+        sync_lifecycle_from_enclosure();
+        lifecycle_cfg.use_custom_medium = false;
+        lifecycle_cfg.fluid = FluidPreset::AirOnly;
+        lifecycle_cfg.flow_rate_l_min = 0.0f;
+        lifecycle_cfg.bms_derating_enabled = false;
+        if (lifecycle.history().empty()) {
+            reset_lifecycle_view(/*randomize_seed=*/false);
+            const int target = std::min(lifecycle_cfg.max_cycles, 400);
+            for (int k = 0; k < target && lifecycle.step_cycle(lifecycle_cfg); ++k) {}
+        }
+        const int idx = std::max(0, int(lifecycle.history().size()) - 1);
+        escalate_lifecycle_to_3d(idx);
+    }
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Drains dielectric fluid to Air (23% O2) and launches live 3D CUDA -> full flames, venting & cell-to-cell cascade!");
+
+    // --- Extra Quick Fault Presets ---
+    draw_section_label("WHAT-IF FAULT SCENARIOS");
     auto preset_btn = [&](int id, const char* label, const char* tip, auto apply_fn, bool is_danger = false) {
         const bool active = (lifecycle_active_preset == id);
         const ImVec4 bg = active ? (is_danger ? ImVec4(0.58f, 0.18f, 0.16f, 1.f) : ImVec4(0.12f, 0.42f, 0.46f, 1.f))
@@ -518,6 +698,115 @@ void ViewerWindow::draw_lifecycle_controls() {
             ImGui::SliderFloat("Fault R (mOhm)", &lifecycle_cfg.busbar_fault_mohm, 0.2f, 5.0f, "%.2f mO");
         }
         ImGui::PopItemWidth();
+    }
+
+    // --- Section 4: Batch Manufacturing Spread (Cell Tolerances, parity with Cloud) ---
+    if (ImGui::CollapsingHeader("4. Batch Spread (Cell Tolerances)")) {
+        ImGui::PushItemWidth(-130.f);
+        ImGui::SliderInt("Packs (N)", &lifecycle_batch_runs, 10, 100);
+        ImGui::SliderFloat("DCIR Spread (%)", &lifecycle_cfg.dcir_spread_pct, 0.f, 25.f, "+/- %.1f%%");
+        ImGui::SliderFloat("Cap Spread (%)", &lifecycle_cfg.capacity_spread_pct, 0.f, 10.f, "+/- %.1f%%");
+        ImGui::SliderFloat("Cool Spread (%)", &lifecycle_cfg.cooling_spread_pct, 0.f, 30.f, "+/- %.1f%%");
+        ImGui::SliderFloat("Tab Defect (%)", &lifecycle_cfg.busbar_fault_prob, 0.f, 0.25f, "%.2f");
+        ImGui::PopItemWidth();
+
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.42f, 0.46f, 1.f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.16f, 0.52f, 0.56f, 1.f));
+        if (ImGui::Button("Run Batch Spread", {-1.f, 26.f})) {
+            LifecycleSolver batch_solver;
+            LifecycleSolverConfig bcfg = lifecycle_cfg;
+            if (bcfg.dcir_spread_pct <= 0.f && bcfg.capacity_spread_pct <= 0.f && bcfg.cooling_spread_pct <= 0.f) {
+                bcfg.dcir_spread_pct = 8.f;
+                bcfg.capacity_spread_pct = 2.f;
+                lifecycle_cfg.dcir_spread_pct = 8.f;
+                lifecycle_cfg.capacity_spread_pct = 2.f;
+            }
+            const int n_runs = std::clamp(lifecycle_batch_runs, 10, 100);
+            int safe_n = 0, isc_n = 0, run_n = 0;
+            std::vector<double> final_sohs, eol80s;
+            std::uint64_t worst_seed = 42ULL;
+            double worst_soh = 1e9;
+            int earliest_run = 1000000000;
+            std::string culprit_id;
+            for (int r = 0; r < n_runs; ++r) {
+                const std::uint64_t seed = 42ULL + static_cast<std::uint64_t>(r) * 0x9E3779B97F4A7C15ULL;
+                batch_solver.set_seed_nonce(seed);
+                batch_solver.reset(session.scenario(), bcfg);
+                int eol = -1, isc = -1, tr_c = -1;
+                double f_soh = 100.0;
+                while (batch_solver.step_cycle(bcfg)) {
+                    const auto& rec = batch_solver.history().back();
+                    f_soh = double(rec.min_soh_pct);
+                    if (eol < 0 && rec.min_soh_pct <= 80.f) eol = rec.cycle;
+                    if (isc < 0 && rec.max_short_hazard_ratio >= 1.f) isc = rec.cycle;
+                    if (rec.runaway_triggered) {
+                        tr_c = rec.cycle;
+                        break;
+                    }
+                }
+                final_sohs.push_back(f_soh);
+                if (eol > 0) eol80s.push_back(double(eol));
+                if (tr_c > 0) {
+                    run_n++;
+                    if (tr_c < earliest_run) {
+                        earliest_run = tr_c;
+                        worst_seed = seed;
+                        culprit_id = batch_solver.trigger_cell_id();
+                    }
+                } else if (isc > 0) {
+                    isc_n++;
+                } else {
+                    safe_n++;
+                }
+                if (run_n == 0 && f_soh < worst_soh) {
+                    worst_soh = f_soh;
+                    worst_seed = seed;
+                }
+            }
+            std::sort(final_sohs.begin(), final_sohs.end());
+            std::sort(eol80s.begin(), eol80s.end());
+            const auto pct = [](const std::vector<double>& v, double p) {
+                if (v.empty()) return 0.0;
+                return v[std::min(v.size() - 1, std::size_t(std::round(p * double(v.size() - 1))))];
+            };
+            char buf[384];
+            if (!eol80s.empty()) {
+                std::snprintf(buf, sizeof(buf),
+                              "N=%d packs | Safe %d%% | ISC %d%% | Runaway %d%%\n"
+                              "SOH P5/P50/P95: %.1f%% / %.1f%% / %.1f%%\n"
+                              "EOL80 P5/P50/P95: %.0f / %.0f / %.0f cyc%s%s",
+                              n_runs, (100 * safe_n) / n_runs, (100 * isc_n) / n_runs, (100 * run_n) / n_runs,
+                              pct(final_sohs, 0.05), pct(final_sohs, 0.50), pct(final_sohs, 0.95),
+                              pct(eol80s, 0.05), pct(eol80s, 0.50), pct(eol80s, 0.95),
+                              culprit_id.empty() ? "" : "\nEarliest trigger: ", culprit_id.c_str());
+            } else {
+                std::snprintf(buf, sizeof(buf),
+                              "N=%d packs | Safe %d%% | ISC %d%% | Runaway %d%%\n"
+                              "SOH P5/P50/P95: %.1f%% / %.1f%% / %.1f%%\n"
+                              "EOL80: >%d cyc%s%s",
+                              n_runs, (100 * safe_n) / n_runs, (100 * isc_n) / n_runs, (100 * run_n) / n_runs,
+                              pct(final_sohs, 0.05), pct(final_sohs, 0.50), pct(final_sohs, 0.95),
+                              bcfg.max_cycles,
+                              culprit_id.empty() ? "" : "\nEarliest trigger: ", culprit_id.c_str());
+            }
+            lifecycle_batch_summary = buf;
+            lifecycle_batch_worst_seed = worst_seed;
+        }
+        ImGui::PopStyleColor(2);
+
+        if (!lifecycle_batch_summary.empty()) {
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s", lifecycle_batch_summary.c_str());
+            if (lifecycle_batch_worst_seed != 0 && ImGui::SmallButton("Inspect Worst / Triggered Pack in 3D")) {
+                restore_clean_lifecycle_session();
+                lifecycle_running = false;
+                lifecycle.set_seed_nonce(lifecycle_batch_worst_seed);
+                lifecycle.reset(session.scenario(), session.mesh(), lifecycle_cfg);
+                while (lifecycle.step_cycle(lifecycle_cfg)) {}
+                if (!lifecycle.history().empty())
+                    apply_lifecycle_frame(int(lifecycle.history().size()) - 1);
+            }
+        }
     }
 
     if (!lifecycle_status_msg.empty()) {

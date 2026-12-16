@@ -118,6 +118,12 @@ int execute(const std::filesystem::path& request_path, const std::filesystem::pa
                                 {{"scene", "scene.json"},
                                  {"cycles", "cycles.ndjson"},
                                  {"provenance", "provenance.json"}}}});
+                if (lifecycle_res.has_ensemble) {
+                    result["lifecycle"]["ensemble"] = lifecycle_res.ensemble_summary;
+                    result["artifacts"]["ensemble"] = "ensemble.json";
+                    if (lifecycle_res.ensemble_summary.value("runaway_count", 0) > 0)
+                        result["safety_outcome"] = "ensemble_runaway_detected";
+                }
                 atomic_json(output_directory / "result.json", result);
                 try {
                     emit({{"type", "terminal"},
@@ -336,6 +342,10 @@ int execute(const std::filesystem::path& request_path, const std::filesystem::pa
                                    {"trigger_cell", lifecycle_res.trigger_cell_id},
                                    {"trigger_reason", lifecycle_res.trigger_reason},
                                    {"peak_cycle_temperature_k", lifecycle_res.peak_cycle_temperature_k}};
+            if (lifecycle_res.has_ensemble) {
+                result["lifecycle"]["ensemble"] = lifecycle_res.ensemble_summary;
+                result["artifacts"]["ensemble"] = "ensemble.json";
+            }
         }
         atomic_json(output_directory / "result.json", result);
         try {

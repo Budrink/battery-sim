@@ -45,6 +45,8 @@ struct LifecycleResult {
     bool fluid_is_liquid = false;
     double final_fluid_health_pct = 100.;
     double final_fluid_bdv_kv = 0.;
+    bool has_ensemble = false;
+    nlohmann::json ensemble_summary;
 };
 
 // Preflight accounting & limit enforcement (preflight.cpp)

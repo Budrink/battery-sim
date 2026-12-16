@@ -270,6 +270,37 @@ int main(int argc, char** argv) {
                     "expected escalation cycle");
             require(fs::exists(root / "mixed-escalated/cycles.ndjson"), "escalated cycles.ndjson missing");
             require(fs::exists(root / "mixed-escalated/observations.ndjson"), "escalated observations.ndjson missing");
+
+            // 5. Batch manufacturing-spread ensemble (N=8 packs) + per-cell cycle records
+            auto ens_req = request;
+            ens_req["mode"] = "lifecycle_only";
+            ens_req["save_final_checkpoint"] = false;
+            ens_req["lifecycle"] = {{"max_cycles", 12},
+                                    {"charge_current_a", 0.5},
+                                    {"cycle_duration_s", 10.0},
+                                    {"ambient_temperature_k", 295.0},
+                                    {"heat_transfer_w_per_k", 25.0},
+                                    {"ensemble_runs", 8},
+                                    {"capacity_spread_pct", 3.0},
+                                    {"dcir_spread_pct", 10.0},
+                                    {"cooling_spread_pct", 15.0},
+                                    {"seed", 77}};
+            require(run("lifecycle-ensemble", ens_req) == 0, "Lifecycle ensemble failed");
+            const auto ens_res = read(root / "lifecycle-ensemble/result.json");
+            require(ens_res.at("artifacts").at("ensemble") == "ensemble.json", "ensemble artifact missing");
+            require(ens_res.at("lifecycle").at("ensemble").at("runs").get<int>() == 8, "ensemble run count mismatch");
+            const auto ens_doc = read(root / "lifecycle-ensemble/ensemble.json");
+            require(ens_doc.at("runs").size() == 8, "ensemble runs table mismatch");
+            require(!ens_doc.at("bands").empty(), "ensemble bands empty");
+            require(!ens_doc.at("cell_hotspots").empty(), "ensemble cell_hotspots empty");
+            require(!ens_doc.at("worst_soh_cycles").empty(), "ensemble worst_soh_cycles empty");
+            std::ifstream cyc_in(root / "lifecycle-ensemble/cycles.ndjson");
+            std::string first_cyc_line;
+            require(bool(std::getline(cyc_in, first_cyc_line)), "cycles.ndjson empty");
+            const auto first_cyc = json::parse(first_cyc_line);
+            require(first_cyc.contains("cell_ids") && first_cyc.contains("cell_temps_c") &&
+                        first_cyc.contains("cell_soh"),
+                    "cycles.ndjson missing per-cell lifecycle telemetry");
         }
 
         std::cout << "Worker contract: exact direct/resume trajectories, cancellation, limits, provenance,\n"

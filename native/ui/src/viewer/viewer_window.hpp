@@ -52,6 +52,7 @@ class ViewerWindow {
     void apply_lifecycle_frame(int index);
     void escalate_lifecycle_to_3d(int index);
     void load_demo_15s1p_pack();
+    void load_demo_4x4_pack();
     void draw_lifecycle_controls();
     void draw_lifecycle_charts();
     void draw_lifecycle_hud(ImVec2 origin, ImVec2 size);
@@ -72,6 +73,9 @@ class ViewerWindow {
     nlohmann::json lifecycle_clean_document;
     std::string lifecycle_csv_path = "bms_derating_curve.csv";
     std::string lifecycle_status_msg;
+    int lifecycle_batch_runs = 50;
+    std::string lifecycle_batch_summary;
+    std::uint64_t lifecycle_batch_worst_seed = 0;
 
     ViewerSession& session;
     ExperimentEditor& editor;

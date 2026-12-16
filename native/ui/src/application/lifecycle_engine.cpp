@@ -1,4 +1,5 @@
 #include "battery_ui/lifecycle_engine.hpp"
+#include "battery_native/contracts/enclosure_medium.hpp"
 #include "battery_native/contracts/experiment_contract.hpp"
 #include "battery_native/contracts/experiment_editing.hpp"
 #include <algorithm>
@@ -187,6 +188,29 @@ nlohmann::json LifecycleEngine::build_3d_escalation_document(const nlohmann::jso
                 }
             }
         }
+        // Sync 3D CUDA enclosure medium with active lifecycle fluid state (e.g. Air when drained vs Dielectric Liquid)
+        const std::string cid = primary_enclosure_id(raw_exp);
+        if (!cid.empty()) {
+            try {
+                CavityMediumSpec med = cfg.use_custom_medium
+                                           ? cfg.medium_spec
+                                           : cavity_medium_preset(
+                                                 cfg.fluid == FluidPreset::AirOnly           ? "air"
+                                                 : cfg.fluid == FluidPreset::SiliconeOil     ? "silicone_oil"
+                                                 : cfg.fluid == FluidPreset::DielectricEster ? "dielectric_ester"
+                                                 : cfg.fluid == FluidPreset::Fluoroketone    ? "fluoroketone"
+                                                                                             : "synthetic_pao");
+                med.initial_temperature_k = t_cavity_k;
+                raw_exp = set_enclosure_medium(raw_exp, cid, cavity_medium_to_json(med));
+                if (!med.is_liquid()) {
+                    auto circ = parse_enclosure_circulation(raw_exp, cid);
+                    circ.mode = "passive";
+                    circ.flow_rate_l_min = 0.0;
+                    raw_exp = set_enclosure_circulation(raw_exp, cid, circulation_to_json(circ));
+                }
+            } catch (...) {
+            }
+        }
         for (auto& b : raw_exp["assembly"]["batteries"]) {
             const auto* t = find_target(b.value("id", ""));
             if (!t) continue;
@@ -220,15 +244,19 @@ nlohmann::json LifecycleEngine::build_3d_escalation_document(const nlohmann::jso
                                     raw_exp["conditions"].contains("heating_protocols") &&
                                     !raw_exp["conditions"]["heating_protocols"].empty();
             if (!has_heater) {
+                // Scale escalation heater cleanly to cell thermal mass (~180 W for 18650, ~4500 W for 314 Ah prismatic)
+                const double c_j_k = !cells.empty() ? cells.front().capacity_j_k : 100.0;
+                const double heater_w = (c_j_k > 1000.0) ? 4500.0 : 180.0;
+                const std::string face = (c_j_k > 1000.0) ? "+z" : "wrap";
                 try {
-                    raw_exp = add_external_heater(raw_exp, target_id, "+z", 4500.0, 1200.0, 2.0, false, 0.0,
+                    raw_exp = add_external_heater(raw_exp, target_id, face, heater_w, 600.0, 2.0, false, 0.0,
                                                   773.15, 8.0, true);
                 } catch (...) {
                 }
             }
         }
         if (raw_exp.contains("numerics") && raw_exp["numerics"].contains("simulation"))
-            raw_exp["numerics"]["simulation"]["duration_s"] = 1200.0;
+            raw_exp["numerics"]["simulation"]["duration_s"] = 600.0;
         (void)cfg;
         return compile_experiment(raw_exp);
     }

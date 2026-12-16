@@ -33,6 +33,7 @@ class LifecycleEngine {
         solver_.reset(scenario, cfg);
     }
     void randomize_seed() { solver_.randomize_seed(); }
+    void set_seed_nonce(std::uint64_t nonce) { solver_.set_seed_nonce(nonce); }
     std::uint64_t active_seed() const { return solver_.active_seed(); }
     bool step_cycle(const LifecycleTestConfig& cfg) { return solver_.step_cycle(cfg); }
 

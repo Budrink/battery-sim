@@ -8,6 +8,7 @@
 #include <cmath>
 #include <fstream>
 #include <numeric>
+#include <random>
 #include <sstream>
 
 namespace battery {
@@ -242,6 +243,10 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
     double total_cell_vol = 0.;
     double xmin = 1e9, xmax = -1e9;
     const double init_age = std::clamp(double(cfg.initial_aging_pct) * 0.01, 0., 0.5);
+    const bool has_spread = (cfg.capacity_spread_pct > 0.f) || (cfg.dcir_spread_pct > 0.f) ||
+                            (cfg.cooling_spread_pct > 0.f) || (cfg.busbar_fault_prob > 0.f);
+    std::mt19937_64 spread_rng(seed_nonce_ != 0 ? (seed_nonce_ ^ 0xA5A55A5AF0F00F0FULL) : 0x51A7BEEF12345678ULL);
+    std::normal_distribution<double> std_norm(0.0, 1.0);
 
     for (std::size_t i = 0; i < scenario.cells.size(); ++i) {
         const auto& c = scenario.cells[i];
@@ -256,6 +261,20 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         rt.wetted_area_m2 = cell_wetted_area(c);
         rt.r0_ohm = (c.electrical.enabled && c.electrical.resistance_ohm > 1e-6) ? c.electrical.resistance_ohm : 0.00025;
         rt.q_nom_c = (c.electrical.nominal_capacity_coulomb > 10.) ? c.electrical.nominal_capacity_coulomb : 1.13e6;
+        if (has_spread) {
+            if (cfg.capacity_spread_pct > 0.f) {
+                const double m_q = std::clamp(1.0 + std_norm(spread_rng) * (double(cfg.capacity_spread_pct) * 0.01), 0.70, 1.30);
+                rt.q_nom_c *= m_q;
+            }
+            if (cfg.dcir_spread_pct > 0.f) {
+                const double m_r = std::clamp(1.0 + std_norm(spread_rng) * (double(cfg.dcir_spread_pct) * 0.01), 0.50, 2.00);
+                rt.r0_ohm *= m_r;
+            }
+            if (cfg.cooling_spread_pct > 0.f) {
+                const double m_h = std::clamp(1.0 + std_norm(spread_rng) * (double(cfg.cooling_spread_pct) * 0.01), 0.45, 1.65);
+                rt.wetted_area_m2 *= m_h;
+            }
+        }
         rt.thickness_m = !c.dimensions_m.empty() ? std::max(0.005, c.dimensions_m[0]) : 0.05;
         rt.conv = c.conversion;
         rt.elec = c.electrical;
@@ -279,6 +298,10 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
             for (const auto& b : scenario.boundaries)
                 if (b.cell_index == i) g_amb += b.conductance_w_per_k;
             rt.explicit_g_amb_w_k = g_amb;
+        }
+        if (has_spread && cfg.cooling_spread_pct > 0.f && rt.explicit_g_amb_w_k > 0.) {
+            const double m_g = std::clamp(1.0 + std_norm(spread_rng) * (double(cfg.cooling_spread_pct) * 0.01), 0.45, 1.65);
+            rt.explicit_g_amb_w_k *= m_g;
         }
 
         // Strictly initialize aging from cfg.initial_aging_pct (never inherit stale escalated damage)
@@ -306,6 +329,15 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         cells_.push_back(std::move(rt));
     }
     if (cells_.empty()) return;
+
+    // Optional probabilistic latent busbar/tab contact defect across the pack
+    if (cfg.busbar_fault_prob > 0.f && !cfg.busbar_fault_enabled && cfg.busbar_fault_mohm > 0.f) {
+        std::uniform_real_distribution<double> uni01(0.0, 1.0);
+        if (uni01(spread_rng) < std::clamp(double(cfg.busbar_fault_prob), 0.0, 1.0)) {
+            std::uniform_int_distribution<std::size_t> pick(0, cells_.size() - 1);
+            cells_[pick(spread_rng)].busbar_ox_ohm += double(cfg.busbar_fault_mohm) * 1e-3;
+        }
+    }
 
     x_min_ = xmin;
     x_max_ = (xmax > xmin + 1e-6) ? xmax : (xmin + 1.0);

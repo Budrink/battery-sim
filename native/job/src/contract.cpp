@@ -130,7 +130,8 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
         fields(lc, {"max_cycles", "charge_current_a", "discharge_current_a", "cycle_duration_s", "dod_fraction",
                     "ambient_temperature_k", "heat_transfer_w_per_k", "use_enclosure_cooling", "bms_preset",
                     "cold_ramp_enabled", "bms_cutoff_c", "bms_resume_c", "stop_on_runaway", "runaway_window_s",
-                    "max_runaway_window_s", "relaxation_hold_s"});
+                    "max_runaway_window_s", "relaxation_hold_s", "ensemble_runs", "capacity_spread_pct",
+                    "dcir_spread_pct", "cooling_spread_pct", "busbar_fault_prob", "busbar_fault_mohm", "seed"});
         r.lifecycle.max_cycles = uinteger(lc, "max_cycles", 0);
         if (r.lifecycle.max_cycles == 0)
             throw std::invalid_argument("lifecycle.max_cycles must be >= 1");
@@ -166,6 +167,23 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
         if (r.lifecycle.max_runaway_window_s < r.lifecycle.runaway_window_s)
             throw std::invalid_argument("lifecycle.max_runaway_window_s must be >= runaway_window_s");
         r.lifecycle.relaxation_hold_s = number(lc, "relaxation_hold_s", 30., false);
+        r.lifecycle.ensemble_runs = uinteger(lc, "ensemble_runs", 1);
+        if (r.lifecycle.ensemble_runs < 1 || r.lifecycle.ensemble_runs > 200)
+            throw std::invalid_argument("lifecycle.ensemble_runs must be in [1, 200]");
+        r.lifecycle.capacity_spread_pct = number(lc, "capacity_spread_pct", 0., true);
+        if (r.lifecycle.capacity_spread_pct > 25.)
+            throw std::invalid_argument("lifecycle.capacity_spread_pct must be <= 25");
+        r.lifecycle.dcir_spread_pct = number(lc, "dcir_spread_pct", 0., true);
+        if (r.lifecycle.dcir_spread_pct > 50.)
+            throw std::invalid_argument("lifecycle.dcir_spread_pct must be <= 50");
+        r.lifecycle.cooling_spread_pct = number(lc, "cooling_spread_pct", 0., true);
+        if (r.lifecycle.cooling_spread_pct > 50.)
+            throw std::invalid_argument("lifecycle.cooling_spread_pct must be <= 50");
+        r.lifecycle.busbar_fault_prob = number(lc, "busbar_fault_prob", 0., true);
+        if (r.lifecycle.busbar_fault_prob > 1.0)
+            throw std::invalid_argument("lifecycle.busbar_fault_prob must be in [0, 1]");
+        r.lifecycle.busbar_fault_mohm = number(lc, "busbar_fault_mohm", 2.0, true);
+        r.lifecycle.seed = uinteger(lc, "seed", 0);
     } else if (value.contains("lifecycle")) {
         throw std::invalid_argument("lifecycle is only allowed in lifecycle_only or mixed_lifecycle_to_3d mode");
     }
@@ -210,7 +228,14 @@ json effective_request(const Request& r) {
                                {"stop_on_runaway", r.lifecycle.stop_on_runaway},
                                {"runaway_window_s", r.lifecycle.runaway_window_s},
                                {"max_runaway_window_s", r.lifecycle.max_runaway_window_s},
-                               {"relaxation_hold_s", r.lifecycle.relaxation_hold_s}};
+                               {"relaxation_hold_s", r.lifecycle.relaxation_hold_s},
+                               {"ensemble_runs", r.lifecycle.ensemble_runs},
+                               {"capacity_spread_pct", r.lifecycle.capacity_spread_pct},
+                               {"dcir_spread_pct", r.lifecycle.dcir_spread_pct},
+                               {"cooling_spread_pct", r.lifecycle.cooling_spread_pct},
+                               {"busbar_fault_prob", r.lifecycle.busbar_fault_prob},
+                               {"busbar_fault_mohm", r.lifecycle.busbar_fault_mohm},
+                               {"seed", r.lifecycle.seed}};
     }
     return result;
 }

@@ -113,6 +113,26 @@ class WasmViewer {
             frame_cache_.clear();
             active_frame_ = &frame_;
             has_scenario_ = true;
+
+            // Initialize immersion medium & flow visuals directly from enclosure contract (parity with Desktop)
+            const std::string cid = battery::primary_enclosure_id(doc);
+            if (!cid.empty()) {
+                const auto flow = battery::analyze_enclosure_flow(doc, cid);
+                settings_.immersion_is_liquid = flow.medium.is_liquid();
+                settings_.show_immersion_flow =
+                    flow.medium.is_liquid() || (flow.forced_active && flow.effective_flow_l_min > 0.05);
+                settings_.immersion_flow_l_min = flow.forced_active ? static_cast<float>(flow.effective_flow_l_min) : 0.f;
+                settings_.immersion_tint_rgb = flow.medium.tint_rgb;
+                settings_.immersion_flow_dir = {static_cast<float>(flow.flow_dir[0]),
+                                                static_cast<float>(flow.flow_dir[1]),
+                                                static_cast<float>(flow.flow_dir[2])};
+                settings_.immersion_inlet_k = static_cast<float>(flow.inlet_temperature_k);
+                settings_.immersion_outlet_k = static_cast<float>(flow.inlet_temperature_k + 2.5);
+            } else {
+                settings_.immersion_is_liquid = false;
+                settings_.show_immersion_flow = false;
+                settings_.immersion_flow_l_min = 0.f;
+            }
             return "";
         } catch (const std::exception& e) {
             return e.what();
@@ -275,6 +295,162 @@ class WasmViewer {
         settings_.cutaway_fraction = cutaway_fraction;
         settings_.battery_surface_opacity = 0.94f;
         settings_.show_interfaces = false;
+    }
+
+    void setTemperatureRange(float temp_min_k, float temp_max_k) {
+        settings_.temperature_min_k = temp_min_k;
+        settings_.temperature_max_k = std::max(temp_min_k + 1.f, temp_max_k);
+    }
+
+    // Pure visual frame synthesizer for server-computed lifecycle cycle records (no solver physics in WASM)
+    std::string applyLifecycleCycle(double t_fluid_in_k, double t_fluid_out_k,
+                                    const std::string& cell_ids_json,
+                                    const std::string& cell_temps_c_json,
+                                    const std::string& cell_soh_json,
+                                    const std::string& culprit_id) {
+        if (!has_scenario_)
+            return "Scenario not loaded";
+        try {
+            const json j_ids = json::parse(cell_ids_json);
+            const json j_t = json::parse(cell_temps_c_json);
+            const json j_s = json::parse(cell_soh_json);
+            std::unordered_map<std::string, std::pair<float, float>> state_by_id;
+            const std::size_t n = std::min({j_ids.size(), j_t.size(), j_s.size()});
+            for (std::size_t i = 0; i < n; ++i) {
+                state_by_id[j_ids[i].get<std::string>()] = {j_t[i].get<float>(), j_s[i].get<float>()};
+            }
+
+            frame_.temperature_window_s = 1.0;
+            frame_.temperature_coverage_s = 1.0;
+            frame_.process.fracture_pixels.clear();
+            frame_.process.channels.assign(scenario_.gas_channels.size(), battery::GasChannelState{});
+            if (frame_.samples.size() != mesh_.volumes.size())
+                frame_.samples.resize(mesh_.volumes.size(), {298.15f, 0.f, 0.f, 0.f});
+
+            double x_min = 1e9, x_max = -1e9;
+            for (const auto& sc : scenario_.cells) {
+                if (sc.is_battery) {
+                    x_min = std::min(x_min, sc.position_m.x);
+                    x_max = std::max(x_max, sc.position_m.x);
+                }
+            }
+            const float fin_k = static_cast<float>(t_fluid_in_k);
+            const float fout_k = static_cast<float>(t_fluid_out_k);
+            const float wall_k = 0.5f * (fin_k + fout_k);
+
+            for (std::size_t obj = 0; obj < scenario_.cells.size(); ++obj) {
+                const auto& sc = scenario_.cells[obj];
+                const int begin = mesh_.object_offsets[obj];
+                const int end = mesh_.object_offsets[obj + 1];
+                const bool is_shell = !sc.shell_contents_id.empty();
+                const std::string& lookup_id = is_shell ? sc.shell_contents_id : sc.id;
+                auto it = state_by_id.find(lookup_id);
+                float base_t_k = wall_k;
+                float dmg = 0.f;
+                const float fx = static_cast<float>(
+                    std::clamp((sc.position_m.x - x_min) / std::max(1e-4, x_max - x_min), 0.0, 1.0));
+                const float local_fluid_k = fin_k + fx * (fout_k - fin_k);
+
+                if (it != state_by_id.end()) {
+                    const float cell_t_k = 273.15f + it->second.first;
+                    const float cell_soh = it->second.second;
+                    base_t_k = is_shell ? (0.72f * cell_t_k + 0.28f * local_fluid_k) : cell_t_k;
+                    // Map SOH 100% -> 0.0, 60% -> 1.0 so aging spread renders vividly on degradation palette
+                    dmg = std::clamp((100.f - cell_soh) / 40.f, 0.f, 1.f);
+                    frame_.cells[obj].temperature_k = base_t_k;
+                    frame_.cells[obj].min_temperature_k = local_fluid_k;
+                    frame_.cells[obj].max_temperature_k = base_t_k;
+                    frame_.cells[obj].damage = dmg;
+                    frame_.cells[obj].max_damage = dmg;
+                    frame_.cells[obj].mode = (!culprit_id.empty() && lookup_id == culprit_id)
+                                                 ? battery::CellMode::Runaway
+                                                 : battery::CellMode::Healthy;
+                } else {
+                    base_t_k = local_fluid_k;
+                    frame_.cells[obj].temperature_k = base_t_k;
+                    frame_.cells[obj].min_temperature_k = base_t_k;
+                    frame_.cells[obj].max_temperature_k = base_t_k;
+                    frame_.cells[obj].damage = 0.f;
+                    frame_.cells[obj].max_damage = 0.f;
+                    frame_.cells[obj].mode = battery::CellMode::Healthy;
+                }
+
+                const double half_x = !sc.dimensions_m.empty() ? std::max(1e-4, 0.5 * sc.dimensions_m[0]) : 0.02;
+                const double half_y = sc.dimensions_m.size() >= 2 ? std::max(1e-4, 0.5 * sc.dimensions_m[1]) : 0.02;
+                const double half_z = sc.dimensions_m.size() >= 3 ? std::max(1e-4, 0.5 * sc.dimensions_m[2]) : 0.05;
+                for (int v = begin; v < end; ++v) {
+                    const auto& lc = mesh_.volumes[v].local_center_m;
+                    float dt_local = 0.f;
+                    if (it != state_by_id.end() && !is_shell) {
+                        const float rx = static_cast<float>(std::clamp(std::abs(lc.x) / half_x, 0.0, 1.0));
+                        const float ry = static_cast<float>(std::clamp(std::abs(lc.y) / half_y, 0.0, 1.0));
+                        const float rz = static_cast<float>(std::clamp(lc.z / half_z, -1.0, 1.0));
+                        const float r2 = 0.5f * (rx * rx + ry * ry);
+                        dt_local = (1.f - r2) * std::max(0.8f, 0.08f * (base_t_k - fin_k)) + 0.5f * (rz + 1.f) * 1.2f;
+                    }
+                    frame_.samples[v] = {base_t_k + dt_local, dmg, 0.f, 0.f};
+                }
+            }
+
+            for (std::size_t g = 0; g < scenario_.gas_compartments.size() && g < frame_.process.gas.size(); ++g) {
+                const auto& gc = scenario_.gas_compartments[g];
+                auto& gs = frame_.process.gas[g];
+                if (gc.owner_cell >= 0 && gc.owner_cell < static_cast<int>(frame_.cells.size()))
+                    gs.temperature_k = frame_.cells[gc.owner_cell].temperature_k;
+                else
+                    gs.temperature_k = wall_k;
+            }
+            settings_.immersion_inlet_k = fin_k;
+            settings_.immersion_outlet_k = fout_k;
+            active_frame_ = &frame_;
+            return "";
+        } catch (const std::exception& e) {
+            return e.what();
+        }
+    }
+
+    // Paints each cell by its normalized [0..1] ensemble failure/weakest hotspot score
+    std::string applyHotspotScores(const std::string& cell_ids_json, const std::string& scores_json) {
+        if (!has_scenario_)
+            return "Scenario not loaded";
+        try {
+            const json j_ids = json::parse(cell_ids_json);
+            const json j_sc = json::parse(scores_json);
+            std::unordered_map<std::string, float> score_by_id;
+            const std::size_t n = std::min(j_ids.size(), j_sc.size());
+            for (std::size_t i = 0; i < n; ++i)
+                score_by_id[j_ids[i].get<std::string>()] = std::clamp(j_sc[i].get<float>(), 0.f, 1.f);
+
+            frame_.process.fracture_pixels.clear();
+            if (frame_.samples.size() != mesh_.volumes.size())
+                frame_.samples.resize(mesh_.volumes.size(), {298.15f, 0.f, 0.f, 0.f});
+            const float lo_k = 273.15f;
+            const float hi_k = 373.15f;
+            settings_.temperature_min_k = lo_k;
+            settings_.temperature_max_k = hi_k;
+
+            for (std::size_t obj = 0; obj < scenario_.cells.size(); ++obj) {
+                const auto& sc = scenario_.cells[obj];
+                const int begin = mesh_.object_offsets[obj];
+                const int end = mesh_.object_offsets[obj + 1];
+                const std::string& lookup_id = !sc.shell_contents_id.empty() ? sc.shell_contents_id : sc.id;
+                auto it = score_by_id.find(lookup_id);
+                const float s = (it != score_by_id.end()) ? it->second : 0.f;
+                const float mapped_k = lo_k + s * (hi_k - lo_k);
+                frame_.cells[obj].temperature_k = mapped_k;
+                frame_.cells[obj].min_temperature_k = mapped_k;
+                frame_.cells[obj].max_temperature_k = mapped_k;
+                frame_.cells[obj].damage = s;
+                frame_.cells[obj].max_damage = s;
+                frame_.cells[obj].mode = battery::CellMode::Healthy;
+                for (int v = begin; v < end; ++v)
+                    frame_.samples[v] = {mapped_k, s, 0.f, 0.f};
+            }
+            active_frame_ = &frame_;
+            return "";
+        } catch (const std::exception& e) {
+            return e.what();
+        }
     }
 
     void setSelectedCell(int idx) { selected_cell_ = idx; }
@@ -543,6 +719,9 @@ EMSCRIPTEN_BINDINGS(tungar_renderer) {
         .function("loadFrameCborZ", &WasmViewer::loadFrameCborZ)
         .function("setCamera", &WasmViewer::setCamera)
         .function("setVisualSettings", &WasmViewer::setVisualSettings)
+        .function("setTemperatureRange", &WasmViewer::setTemperatureRange)
+        .function("applyLifecycleCycle", &WasmViewer::applyLifecycleCycle)
+        .function("applyHotspotScores", &WasmViewer::applyHotspotScores)
         .function("setSelectedCell", &WasmViewer::setSelectedCell)
         .function("setSelectedCellById", &WasmViewer::setSelectedCellById)
         .function("pickCell", &WasmViewer::pickCell)

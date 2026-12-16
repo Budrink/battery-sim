@@ -75,6 +75,12 @@ struct LifecycleSolverConfig {
     int busbar_fault_cell = 7;
     float busbar_fault_mohm = 2.0f;
 
+    // Optional manufacturing cell-to-cell tolerances (0 = ideal uniform pack)
+    float capacity_spread_pct = 0.f;  // 1-sigma % on cell nominal capacity
+    float dcir_spread_pct = 0.f;      // 1-sigma % on fresh cell DCIR
+    float cooling_spread_pct = 0.f;   // 1-sigma % on per-cell cooling conductance / wetted area
+    float busbar_fault_prob = 0.f;    // [0..1] per-pack probability of a latent loose tab (+busbar_fault_mohm)
+
     // External pack / cooling-medium aging contracts (Layer 1 POD specs)
     BusbarOxidationLaw busbar_law{};
     DielectricAgingLaw dielectric_law{};
