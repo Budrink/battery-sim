@@ -172,6 +172,7 @@ struct SceneRenderer::Impl {
     bool cached_overlay_ruptures = false;
     std::size_t cached_overlay_channels = 0;
     std::size_t cached_overlay_pixels = 0;
+    std::uint64_t cached_overlay_geometry_hash = 0;
     // Reusable per-frame scratch buffers (zero heap churn on orbit)
     std::vector<std::size_t> scratch_order;
     std::vector<const GasVisualRegion*> scratch_gas_order;
@@ -917,6 +918,25 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     // Cyan outlines are reserved for the case holes and still-closed valves.
     // Cache both overlay meshes across frames so camera orbiting does ZERO CPU work & ZERO GL allocs.
     if (profile) stage(1);
+    std::uint64_t overlay_geom_hash = 14695981039346656037ULL;
+    auto mix_hash = [&](std::uint64_t v) {
+        overlay_geom_hash ^= v;
+        overlay_geom_hash *= 1099511628211ULL;
+    };
+    mix_hash(geometry.case_openings.size());
+    mix_hash(scenario.cells.size());
+    mix_hash(scenario.gas_channels.size());
+    for (const auto& h : geometry.case_openings) {
+        mix_hash(static_cast<std::uint64_t>(h.axis + 16));
+        mix_hash(static_cast<std::uint64_t>(h.sign + 16));
+        mix_hash(h.circle ? 1ULL : 2ULL);
+        mix_hash(static_cast<std::uint64_t>(std::llround(h.center.x * 1e6)));
+        mix_hash(static_cast<std::uint64_t>(std::llround(h.center.y * 1e6)));
+        mix_hash(static_cast<std::uint64_t>(std::llround(h.center.z * 1e6)));
+        mix_hash(static_cast<std::uint64_t>(std::llround(h.size[0] * 1e6)));
+        mix_hash(static_cast<std::uint64_t>(std::llround(h.size[1] * 1e6)));
+        for (unsigned char ch : h.role) mix_hash(ch);
+    }
     const bool rebuild_overlays =
         animation_time_s < 0 || impl_->cached_overlay_frame != &state ||
         impl_->cached_overlay_time != state.time_s ||
@@ -924,7 +944,8 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         impl_->cached_overlay_ports != settings.show_ports ||
         impl_->cached_overlay_ruptures != settings.show_ruptures ||
         impl_->cached_overlay_channels != state.process.channels.size() ||
-        impl_->cached_overlay_pixels != state.process.fracture_pixels.size();
+        impl_->cached_overlay_pixels != state.process.fracture_pixels.size() ||
+        impl_->cached_overlay_geometry_hash != overlay_geom_hash;
     if (rebuild_overlays) {
         impl_->cached_aperture_mesh.destroy();
         impl_->cached_rupture_mesh.destroy();
@@ -1086,6 +1107,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         impl_->cached_overlay_ruptures = settings.show_ruptures;
         impl_->cached_overlay_channels = state.process.channels.size();
         impl_->cached_overlay_pixels = state.process.fracture_pixels.size();
+        impl_->cached_overlay_geometry_hash = overlay_geom_hash;
     }
     if (impl_->cached_aperture_mesh.index_count > 0) {
         glLineWidth(1.0f);
