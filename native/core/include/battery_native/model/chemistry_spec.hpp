@@ -116,6 +116,9 @@ struct ConversionLaw {
     bool internal_short_degradation_limited = false; // stochastic onset, R1-accessible charge only
     std::uint64_t internal_short_seed = 20261116ULL; // numerical ensemble seed, not a material fit
     double internal_short_time_s = 3.;               // full-conductance charge-energy decay time
+    // Optional pre-accumulated internal-short hazard fraction (0 = fresh, (0,1) = stochastic clock seed,
+    // >=1 = already-latched separator puncture e.g. dendrite/post-knee ISC from Aging).
+    double initial_short_hazard_ratio = 0.;
     double initial_precursor_fraction = 0.;
     // Pre-existing protected charged Bc (not available to R2 until R1), distinct from aged Bd. Fractions
     // refer to the original reactive mass and their sum must not exceed one.

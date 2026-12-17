@@ -73,12 +73,18 @@ BN_HD inline double healthy_mass(const ThermalState& s) {
 BN_HD inline double available_precursor_mass(const ThermalState& s) {
     return fmax(0., s.activated_kg - s.healthy_charged_kg);
 }
+BN_HD inline bool internal_short_pre_latched(const ConversionLaw& p) {
+    return p.initial_short_hazard_ratio >= 1.;
+}
+BN_HD inline bool internal_short_active(const ConversionLaw& p) {
+    return p.internal_short_enabled || internal_short_pre_latched(p);
+}
 BN_HD inline double available_charge_energy(const ConversionLaw& p, const ThermalState& s) {
     // This helper is the reserve accessible to R2, NOT the independent ISC reserve.
     // With no R1 precursor there is no R2-accessible electrical energy.
     // Guard before subtracting paid reserves: FMA roundoff in q*Bc must not
     // become apparent power when multiplied by a very fast R2 rate.
-    if (p.internal_short_enabled || !(available_precursor_mass(s)>0.)) return 0.;
+    if (internal_short_active(p) || !(available_precursor_mass(s)>0.)) return 0.;
     return fmax(0., s.precursor_charge_energy_j - charge_energy_per_kg(p) * s.healthy_charged_kg);
 }
 BN_HD inline double charge_capacity_fraction(const ConversionLaw& p, const ThermalState& s, double fraction) {
@@ -160,17 +166,17 @@ BN_HD inline MaterialTransfers advance_material_inventory(const ConversionLaw& p
     const double price = charge_energy_per_kg(p), charge_work = price * charged;
     // Every healthy Bc owns exactly q of paid charge energy per kg. R1 may
     // retain it in Bd or make it inaccessible in S, but never release it as heat.
-    const double sterile_extra = p.internal_short_enabled ? 0. : price * (1 - phi) * r1_c;
+    const double sterile_extra = internal_short_active(p) ? 0. : price * (1 - phi) * r1_c;
     // Accessible electrical reserve E obeys E'=phi*q*r*Bc-b*E.
     // Integrate together with R1/R2, so feed can burn within this same step.
     const double before_accessible = available_charge_energy(p, s);
     const double charge_feed = before_c * decay_feed(r, b, dt) +
                                before_a * fmax(0., decay_feed(r, b, dt) - decay_feed(a, b, dt));
     const double new_accessible = before_accessible * decay + price * phi * r * charge_feed;
-    const double new_extra = p.internal_short_enabled ? s.precursor_charge_energy_j + charge_work
+    const double new_extra = internal_short_active(p) ? s.precursor_charge_energy_j + charge_work
                                   : b > 0 ? price * new_c + new_accessible
                                   : fmax(0., s.precursor_charge_energy_j + charge_work - sterile_extra);
-    const double extra_released = !p.internal_short_enabled && b > 0
+    const double extra_released = !internal_short_active(p) && b > 0
         ? fmax(0., before_accessible + price * phi * r1_c - new_accessible) : 0.;
     const double sterile = p.net_heat_j_per_kg * inert + sterile_extra;
     const double released = p.net_heat_j_per_kg * reacted + extra_released;

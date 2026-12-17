@@ -20,7 +20,7 @@ __global__ void shared_short_reserve_kernel(const int* ids, const int* offsets,
         maximum_charging_current(m.electrical,m.current,time_input,double(time_input)+horizon),
         runtime.modules);
     for(int i=offsets[object]+lane;i<offsets[object+1];i+=128)
-        q+=c.internal_short_degradation_limited
+        q+=(c.internal_short_degradation_limited && !internal_short_pre_latched(c))
             ?internal_short_accessible_bound(c,state[i],horizon,speed,charge_aging)
             :state[i].precursor_charge_energy_j;
     __shared__ double sums[128];sums[lane]=q;__syncthreads();
@@ -35,6 +35,31 @@ __device__ void degradation_short_stage(int object, int lane, const int* offsets
     const DeviceVolume* volumes, const Material& m, const ThermalState* old,
     ThermalState* local, double* heat, double dt, double speed) {
     const auto& c=m.conversion;
+    if (internal_short_pre_latched(c)) {
+        double reserve=0.;
+        for(int i=offsets[object]+lane;i<offsets[object+1];i+=128)
+            reserve+=(Leading?old[i]:local[i]).precursor_charge_energy_j;
+        __shared__ double qs[128];
+        qs[lane]=reserve;__syncthreads();
+        for(int stride=64;stride;stride/=2) {
+            if(lane<stride) qs[lane]+=qs[lane+stride];
+            __syncthreads();
+        }
+        const double exposure=speed*(.5*dt)/c.internal_short_time_s;
+        const double released=qs[0]*(-expm1(-exposure));
+        for(int i=offsets[object]+lane;i<offsets[object+1];i+=128) {
+            auto s=Leading?old[i]:local[i];
+            const double f=volumes[i].capacity_j_per_k/m.capacity;
+            discharge_internal_short(s,exposure);
+            const double q=released*f;
+            s.released_energy_j+=q;
+            if (s.internal_short_threshold > 0.)
+                s.internal_short_hazard=s.internal_short_threshold;
+            local[i]=s;
+            heat[i]=q+(Leading?0.:heat[i]);
+        }
+        return;
+    }
     double reserve=0.,conductance=0.,rate=0.;
     for(int i=offsets[object]+lane;i<offsets[object+1];i+=128) {
         const auto& s=Leading?old[i]:local[i];

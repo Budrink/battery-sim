@@ -61,9 +61,11 @@ nlohmann::json serialize_cycle_record(const LifecycleCycleRecord& rec, double fe
     json temps = json::array();
     json sohs = json::array();
     json rmohms = json::array();
+    json hazards = json::array();
     for (float t : rec.cell_temps_c) temps.push_back(round_dec(double(t), 100.0));
     for (float s : rec.cell_soh) sohs.push_back(round_dec(double(s), 100.0));
     for (float r : rec.cell_r_ohm) rmohms.push_back(round_dec(double(r) * 1000.0, 1000.0));
+    for (float h : rec.cell_hazard_ratio) hazards.push_back(round_dec(double(h), 10000.0));
 
     json j = {{"cycle", rec.cycle},
               {"cum_fec", round_dec(fec_val, 100.0)},
@@ -88,6 +90,7 @@ nlohmann::json serialize_cycle_record(const LifecycleCycleRecord& rec, double fe
               {"cell_temps_c", std::move(temps)},
               {"cell_soh", std::move(sohs)},
               {"cell_r_mohm", std::move(rmohms)},
+              {"cell_hazard_ratio", std::move(hazards)},
               {"triggered", rec.runaway_triggered}};
     if (include_cell_ids)
         j["cell_ids"] = cell_ids;
@@ -104,10 +107,16 @@ LifecycleSolverConfig build_solver_config(LifecycleSolver& solver, const Scenari
     if (lc.charge_current_a > 0.) cfg.charge_current_a = float(lc.charge_current_a);
     if (lc.discharge_current_a > 0.) cfg.discharge_current_a = float(lc.discharge_current_a);
     else cfg.discharge_current_a = cfg.charge_current_a;
-    cfg.station_power_kw = 0.f;
+    cfg.station_power_kw = float(std::max(0., lc.station_power_kw));
+    cfg.initial_aging_pct = float(std::clamp(lc.initial_aging_pct, 0., 50.));
 
     const double cell_ah = std::max(0.1, solver.cell_capacity_ah());
-    if (lc.dod_fraction > 0.) {
+    if (lc.charge_window_min > 0. || lc.discharge_rest_min > 0.) {
+        cfg.charge_window_min =
+            lc.charge_window_min > 0. ? float(std::clamp(lc.charge_window_min, 1.0, 600.0)) : 30.f;
+        cfg.discharge_rest_min =
+            lc.discharge_rest_min > 0. ? float(std::clamp(lc.discharge_rest_min, 1.0, 600.0)) : 60.f;
+    } else if (lc.dod_fraction > 0.) {
         const double i_chg = std::max(0.5, double(cfg.charge_current_a));
         const double i_dis = std::max(0.5, double(cfg.discharge_current_a));
         cfg.charge_window_min = float(std::clamp((lc.dod_fraction * cell_ah / i_chg) * 60.0, 2.0, 600.0));
@@ -118,15 +127,30 @@ LifecycleSolverConfig build_solver_config(LifecycleSolver& solver, const Scenari
         cfg.discharge_rest_min = float(half_cycle_min);
     }
 
-    const bool enable_bms = (lc.bms_preset != "off") || lc.cold_ramp_enabled;
+    const bool has_custom_curve = !lc.derating_curve.empty();
+    const bool enable_bms = (lc.bms_preset != "off") || lc.cold_ramp_enabled || has_custom_curve;
     cfg.bms_derating_enabled = enable_bms;
+    cfg.sensor_mode = lc.bms_sensor_mode == "pack_mean"   ? BmsSensorMode::PackMean
+                    : lc.bms_sensor_mode == "inlet_cell"  ? BmsSensorMode::InletCell
+                    : lc.bms_sensor_mode == "outlet_cell" ? BmsSensorMode::OutletCell
+                                                          : BmsSensorMode::Hotspot;
     cfg.bms_cutoff_c = float(lc.bms_cutoff_c);
-    cfg.bms_resume_c = float(lc.bms_resume_c);
+    cfg.bms_resume_c = float(std::min(lc.bms_resume_c, lc.bms_cutoff_c));
     if (enable_bms) {
-        cfg.derating_curve = build_bms_curve(lc.bms_preset == "off" ? "flat_60c" : lc.bms_preset,
-                                             lc.cold_ramp_enabled);
+        if (has_custom_curve) {
+            cfg.derating_curve.clear();
+            cfg.derating_curve.reserve(lc.derating_curve.size());
+            for (const auto& [t_c, frac] : lc.derating_curve)
+                cfg.derating_curve.push_back({float(t_c), float(std::clamp(frac, 0., 1.))});
+        } else {
+            const std::string eff_preset =
+                (lc.bms_preset == "off" || lc.bms_preset == "custom") ? "flat_60c" : lc.bms_preset;
+            cfg.derating_curve = build_bms_curve(eff_preset, lc.cold_ramp_enabled);
+        }
     }
-    cfg.busbar_fault_enabled = false;
+    cfg.busbar_fault_enabled = lc.busbar_fault_enabled;
+    if (lc.busbar_fault_cell >= 0)
+        cfg.busbar_fault_cell = lc.busbar_fault_cell;
     cfg.busbar_fault_mohm = float(lc.busbar_fault_mohm);
     cfg.capacity_spread_pct = float(lc.capacity_spread_pct);
     cfg.dcir_spread_pct = float(lc.dcir_spread_pct);
@@ -172,7 +196,7 @@ LifecycleSolverConfig build_solver_config(LifecycleSolver& solver, const Scenari
     for (const auto& c : scenario.cells)
         if (c.is_battery)
             max_init_age = std::max(max_init_age, std::clamp(c.initial_damage + c.aging_fraction, 0., 0.5));
-    cfg.initial_aging_pct = float(max_init_age * 100.0);
+    cfg.initial_aging_pct = float(std::max<double>(cfg.initial_aging_pct, max_init_age * 100.0));
     return cfg;
 }
 
@@ -328,6 +352,9 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& sc
     };
     std::vector<CellHotspotAccum> hotspots;
     bool hotspots_init = false;
+    std::vector<json> all_pack_traces;
+    all_pack_traces.reserve(static_cast<std::size_t>(n_runs));
+    const std::size_t per_pack_cap = (n_runs <= 25) ? 80 : 48;
 
     // For batch spread, detect runaway even in lifecycle_only if stop_on_runaway was not explicitly disabled,
     // so users can see the exact fleet runaway probability.
@@ -442,6 +469,23 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& sc
                     hotspots[ti].runaway_count++;
             }
         }
+        // Capture compact decimated trace for per-pack inspection in UI (zero extra solver work)
+        json trace_arr = json::array();
+        const auto& hist = solver.history();
+        if (!hist.empty()) {
+            const std::size_t step_stride = std::max<std::size_t>(1, hist.size() / per_pack_cap);
+            const double cell_ah_ens = std::max(0.1, solver.cell_capacity_ah());
+            double fec_acc = 0.0;
+            for (std::size_t hi = 0; hi < hist.size(); ++hi) {
+                const auto& hrec = hist[hi];
+                fec_acc += (double(hrec.i_charge_a) * (double(ens_cfg.charge_window_min) / 60.0)) / cell_ah_ens;
+                const bool keep = (hi == 0) || (hi + 1 == hist.size()) || (hi % step_stride == 0) || hrec.runaway_triggered;
+                if (keep) {
+                    trace_arr.push_back(serialize_cycle_record(hrec, fec_acc, cids, trace_arr.empty()));
+                }
+            }
+        }
+        all_pack_traces.push_back(std::move(trace_arr));
         runs.push_back(std::move(rs));
     }
 
@@ -608,6 +652,35 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& sc
         {"earliest_event_run_index", earliest_event_idx >= 0 ? json(earliest_event_idx) : json(nullptr)},
     };
 
+    // Select which individual pack traces to include in ensemble.json (all packs up to 50;
+    // for larger batches up to 200, include 40 quantile-spaced packs + all runaway/ISC packs).
+    json pack_traces_obj = json::object();
+    std::vector<int> trace_indices;
+    if (completed_runs <= 50) {
+        trace_indices = order_by_soh;
+    } else {
+        std::vector<bool> picked(static_cast<std::size_t>(completed_runs), false);
+        const int target_q = 40;
+        for (int q = 0; q < target_q; ++q) {
+            const int pos = (q * (completed_runs - 1)) / (target_q - 1);
+            picked[static_cast<std::size_t>(order_by_soh[static_cast<std::size_t>(pos)])] = true;
+        }
+        picked[static_cast<std::size_t>(worst_idx)] = true;
+        picked[static_cast<std::size_t>(median_idx)] = true;
+        if (earliest_event_idx >= 0) picked[static_cast<std::size_t>(earliest_event_idx)] = true;
+        for (int i = 0; i < completed_runs; ++i) {
+            if (runs[static_cast<std::size_t>(i)].runaway_cycle > 0 || runs[static_cast<std::size_t>(i)].isc_cycle > 0)
+                picked[static_cast<std::size_t>(i)] = true;
+        }
+        for (int i : order_by_soh) {
+            if (picked[static_cast<std::size_t>(i)]) trace_indices.push_back(i);
+        }
+    }
+    for (int idx : trace_indices) {
+        if (idx >= 0 && idx < int(all_pack_traces.size()))
+            pack_traces_obj[std::to_string(idx)] = std::move(all_pack_traces[static_cast<std::size_t>(idx)]);
+    }
+
     json ensemble_doc = {
         {"schema_version", 1},
         {"spread",
@@ -622,6 +695,7 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& sc
         {"bands", std::move(bands_json)},
         {"cell_hotspots", std::move(cell_hotspots_json)},
         {"runs", std::move(runs_table)},
+        {"pack_traces", std::move(pack_traces_obj)},
         {"worst_soh_cycles", std::move(worst_records)},
         {"earliest_event_cycles", std::move(earliest_records)},
     };

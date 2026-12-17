@@ -402,6 +402,7 @@ class WasmViewer {
             }
             settings_.immersion_inlet_k = fin_k;
             settings_.immersion_outlet_k = fout_k;
+            frame_.time_s += 1.0; // advance sample cache key so GPU uploads updated per-cycle T/SOH texture
             active_frame_ = &frame_;
             return "";
         } catch (const std::exception& e) {
@@ -446,6 +447,7 @@ class WasmViewer {
                 for (int v = begin; v < end; ++v)
                     frame_.samples[v] = {mapped_k, s, 0.f, 0.f};
             }
+            frame_.time_s += 1.0; // advance sample cache key so GPU uploads updated hotspot texture
             active_frame_ = &frame_;
             return "";
         } catch (const std::exception& e) {

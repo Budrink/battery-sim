@@ -261,10 +261,12 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
             const double rb = completion_rate_bound(kb, available_precursor_mass(s), ra, horizon);
             // Even newly charged material must pass through R1. Bound its
             // electrical feed by treating all healthy stock as fully charged.
-            const double charge_power = c.internal_short_enabled ? 0. : completion_rate_bound(
+            const bool short_active = internal_short_active(c);
+            const bool pre_latched = internal_short_pre_latched(c);
+            const double charge_power = short_active ? 0. : completion_rate_bound(
                 kb, available_charge_energy(c, s), charge_energy_per_kg(c) * ra, horizon);
             double short_power=0.;
-            if (c.internal_short_enabled && runtime.modules.internal_short && runtime.runaway_power_scale>0.) {
+            if (short_active && runtime.modules.internal_short && runtime.runaway_power_scale>0.) {
                 const double m0=c.mass_kg*fraction;
                 const double end_damage=(s.degraded_mass_kg+healthy_mass(s)*(-expm1(-r1*horizon)))/m0;
                 // Common-reservoir heating can exceed the LOCAL residual charge.
@@ -277,8 +279,8 @@ __global__ void stability_kernel(int count, const ThermalState* state, const Dev
                         charge_energy_per_kg(c)*common_charge_rate*c.mass_kg*horizon)
                     : s.precursor_charge_energy_j+
                         charge_energy_per_kg(c)*charge_rate*s.reactant_kg*horizon;
-                short_power=reserve*runtime.runaway_power_scale/c.internal_short_time_s*
-                    internal_short_gate(c,end_damage);
+                const double gate=pre_latched ? 1. : internal_short_gate(c,end_damage);
+                short_power=reserve*runtime.runaway_power_scale/c.internal_short_time_s*gate;
                 if (c.full_charge_energy_j < 0. && c.net_heat_j_per_kg>0.)
                     short_power*=1.+std::abs(c.activated_cp-c.reactant_cp)*
                         std::abs(s.temperature_k-g.reference_temperature_k)/c.net_heat_j_per_kg;

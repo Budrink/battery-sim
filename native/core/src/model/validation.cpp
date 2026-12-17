@@ -27,8 +27,9 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
         if (!std::isfinite(p.internal_short_onset) || !std::isfinite(p.internal_short_full) ||
             p.internal_short_onset<0. || p.internal_short_full>1. ||
             p.internal_short_full<=p.internal_short_onset ||
-            !std::isfinite(p.internal_short_time_s) || p.internal_short_time_s<=0.)
-            throw std::runtime_error("Internal short requires 0 <= onset < full <= 1 and positive discharge time");
+            !std::isfinite(p.internal_short_time_s) || p.internal_short_time_s<=0. ||
+            !std::isfinite(p.initial_short_hazard_ratio) || p.initial_short_hazard_ratio<0.)
+            throw std::runtime_error("Internal short requires 0 <= onset < full <= 1, positive discharge time and nonnegative hazard ratio");
         if (!c.is_battery || c.isothermal || c.runaway_energy_j != 0 ||
             c.runaway_pulse.profile != RunawayProfile::ConstantPower || c.heat_capacity_law.factor.count ||
             c.energy_outlet.enabled || c.reaction_structure.enabled || c.bulk_destruction_on_boundary ||

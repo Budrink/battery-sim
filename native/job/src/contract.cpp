@@ -1,5 +1,6 @@
 #include "battery_job/job.hpp"
 #include "battery_job_build.hpp"
+#include <algorithm>
 #include <cmath>
 #include <regex>
 #include <stdexcept>
@@ -127,16 +128,25 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
         if (!value.contains("lifecycle") || !value.at("lifecycle").is_object())
             throw std::invalid_argument(r.mode + " requires a lifecycle object");
         const auto& lc = value.at("lifecycle");
-        fields(lc, {"max_cycles", "charge_current_a", "discharge_current_a", "cycle_duration_s", "dod_fraction",
-                    "ambient_temperature_k", "heat_transfer_w_per_k", "use_enclosure_cooling", "bms_preset",
-                    "cold_ramp_enabled", "bms_cutoff_c", "bms_resume_c", "stop_on_runaway", "runaway_window_s",
-                    "max_runaway_window_s", "relaxation_hold_s", "ensemble_runs", "capacity_spread_pct",
-                    "dcir_spread_pct", "cooling_spread_pct", "busbar_fault_prob", "busbar_fault_mohm", "seed"});
+        fields(lc, {"max_cycles", "charge_current_a", "discharge_current_a", "station_power_kw",
+                    "charge_window_min", "discharge_rest_min", "initial_aging_pct", "cycle_duration_s",
+                    "dod_fraction", "ambient_temperature_k", "heat_transfer_w_per_k", "use_enclosure_cooling",
+                    "bms_preset", "bms_sensor_mode", "cold_ramp_enabled", "bms_cutoff_c", "bms_resume_c",
+                    "derating_curve", "busbar_fault_enabled", "busbar_fault_cell", "stop_on_runaway",
+                    "runaway_window_s", "max_runaway_window_s", "relaxation_hold_s", "ensemble_runs",
+                    "capacity_spread_pct", "dcir_spread_pct", "cooling_spread_pct", "busbar_fault_prob",
+                    "busbar_fault_mohm", "seed"});
         r.lifecycle.max_cycles = uinteger(lc, "max_cycles", 0);
         if (r.lifecycle.max_cycles == 0)
             throw std::invalid_argument("lifecycle.max_cycles must be >= 1");
         r.lifecycle.charge_current_a = number(lc, "charge_current_a", 0., true);
         r.lifecycle.discharge_current_a = number(lc, "discharge_current_a", 0., true);
+        r.lifecycle.station_power_kw = number(lc, "station_power_kw", 0., true);
+        r.lifecycle.charge_window_min = number(lc, "charge_window_min", 0., true);
+        r.lifecycle.discharge_rest_min = number(lc, "discharge_rest_min", 0., true);
+        r.lifecycle.initial_aging_pct = number(lc, "initial_aging_pct", 0., true);
+        if (r.lifecycle.initial_aging_pct > 50.)
+            throw std::invalid_argument("lifecycle.initial_aging_pct must be in [0, 50]");
         r.lifecycle.cycle_duration_s = number(lc, "cycle_duration_s", 3600., false);
         r.lifecycle.dod_fraction = number(lc, "dod_fraction", 0., true);
         if (r.lifecycle.dod_fraction > 1.0)
@@ -149,12 +159,46 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
                 throw std::invalid_argument("lifecycle.bms_preset must be a string");
             r.lifecycle.bms_preset = lc.at("bms_preset").get<std::string>();
             if (r.lifecycle.bms_preset != "off" && r.lifecycle.bms_preset != "flat_60c" &&
-                r.lifecycle.bms_preset != "moderate_42c" && r.lifecycle.bms_preset != "conservative_35c")
+                r.lifecycle.bms_preset != "moderate_42c" && r.lifecycle.bms_preset != "conservative_35c" &&
+                r.lifecycle.bms_preset != "custom")
                 throw std::invalid_argument("Invalid lifecycle.bms_preset: " + r.lifecycle.bms_preset);
+        }
+        if (lc.contains("bms_sensor_mode")) {
+            if (!lc.at("bms_sensor_mode").is_string())
+                throw std::invalid_argument("lifecycle.bms_sensor_mode must be a string");
+            r.lifecycle.bms_sensor_mode = lc.at("bms_sensor_mode").get<std::string>();
+            if (r.lifecycle.bms_sensor_mode != "hotspot" && r.lifecycle.bms_sensor_mode != "pack_mean" &&
+                r.lifecycle.bms_sensor_mode != "inlet_cell" && r.lifecycle.bms_sensor_mode != "outlet_cell")
+                throw std::invalid_argument("Invalid lifecycle.bms_sensor_mode: " + r.lifecycle.bms_sensor_mode);
         }
         r.lifecycle.cold_ramp_enabled = boolean(lc, "cold_ramp_enabled", false);
         r.lifecycle.bms_cutoff_c = number(lc, "bms_cutoff_c", 60., false);
         r.lifecycle.bms_resume_c = number(lc, "bms_resume_c", 52., false);
+        if (lc.contains("derating_curve") && !lc.at("derating_curve").is_null()) {
+            const auto& arr = lc.at("derating_curve");
+            if (!arr.is_array() || arr.size() > 64)
+                throw std::invalid_argument("lifecycle.derating_curve must be an array of at most 64 points");
+            for (const auto& pt : arr) {
+                fields(pt, {"temp_c", "current_fraction"});
+                if (!pt.contains("temp_c") || !pt.at("temp_c").is_number() ||
+                    !pt.contains("current_fraction") || !pt.at("current_fraction").is_number())
+                    throw std::invalid_argument("lifecycle.derating_curve point requires numeric temp_c and current_fraction");
+                const double t_c = pt.at("temp_c").get<double>();
+                const double frac = pt.at("current_fraction").get<double>();
+                if (!std::isfinite(t_c) || t_c < -60. || t_c > 150. ||
+                    !std::isfinite(frac) || frac < 0. || frac > 1.)
+                    throw std::invalid_argument("lifecycle.derating_curve point out of bounds");
+                r.lifecycle.derating_curve.emplace_back(t_c, frac);
+            }
+            std::sort(r.lifecycle.derating_curve.begin(), r.lifecycle.derating_curve.end(),
+                      [](const auto& a, const auto& b) { return a.first < b.first; });
+        }
+        r.lifecycle.busbar_fault_enabled = boolean(lc, "busbar_fault_enabled", false);
+        if (lc.contains("busbar_fault_cell") && !lc.at("busbar_fault_cell").is_null()) {
+            if (!lc.at("busbar_fault_cell").is_number_integer())
+                throw std::invalid_argument("lifecycle.busbar_fault_cell must be an integer");
+            r.lifecycle.busbar_fault_cell = lc.at("busbar_fault_cell").get<int>();
+        }
         if (lc.contains("stop_on_runaway")) {
             r.lifecycle.stop_on_runaway = boolean(lc, "stop_on_runaway", r.mode != "lifecycle_only");
             r.lifecycle.stop_on_runaway_set = true;
@@ -213,29 +257,43 @@ json effective_request(const Request& r) {
     if (!r.restart_from.empty())
         result["restart_from"] = r.restart_from.string();
     if (r.mode == "mixed_lifecycle_to_3d" || r.mode == "lifecycle_only") {
-        result["lifecycle"] = {{"max_cycles", r.lifecycle.max_cycles},
-                               {"charge_current_a", r.lifecycle.charge_current_a},
-                               {"discharge_current_a", r.lifecycle.discharge_current_a},
-                               {"cycle_duration_s", r.lifecycle.cycle_duration_s},
-                               {"dod_fraction", r.lifecycle.dod_fraction},
-                               {"ambient_temperature_k", r.lifecycle.ambient_temperature_k},
-                               {"heat_transfer_w_per_k", r.lifecycle.heat_transfer_w_per_k},
-                               {"use_enclosure_cooling", r.lifecycle.use_enclosure_cooling},
-                               {"bms_preset", r.lifecycle.bms_preset},
-                               {"cold_ramp_enabled", r.lifecycle.cold_ramp_enabled},
-                               {"bms_cutoff_c", r.lifecycle.bms_cutoff_c},
-                               {"bms_resume_c", r.lifecycle.bms_resume_c},
-                               {"stop_on_runaway", r.lifecycle.stop_on_runaway},
-                               {"runaway_window_s", r.lifecycle.runaway_window_s},
-                               {"max_runaway_window_s", r.lifecycle.max_runaway_window_s},
-                               {"relaxation_hold_s", r.lifecycle.relaxation_hold_s},
-                               {"ensemble_runs", r.lifecycle.ensemble_runs},
-                               {"capacity_spread_pct", r.lifecycle.capacity_spread_pct},
-                               {"dcir_spread_pct", r.lifecycle.dcir_spread_pct},
-                               {"cooling_spread_pct", r.lifecycle.cooling_spread_pct},
-                               {"busbar_fault_prob", r.lifecycle.busbar_fault_prob},
-                               {"busbar_fault_mohm", r.lifecycle.busbar_fault_mohm},
-                               {"seed", r.lifecycle.seed}};
+        json lc_out = {{"max_cycles", r.lifecycle.max_cycles},
+                       {"charge_current_a", r.lifecycle.charge_current_a},
+                       {"discharge_current_a", r.lifecycle.discharge_current_a},
+                       {"station_power_kw", r.lifecycle.station_power_kw},
+                       {"charge_window_min", r.lifecycle.charge_window_min},
+                       {"discharge_rest_min", r.lifecycle.discharge_rest_min},
+                       {"initial_aging_pct", r.lifecycle.initial_aging_pct},
+                       {"cycle_duration_s", r.lifecycle.cycle_duration_s},
+                       {"dod_fraction", r.lifecycle.dod_fraction},
+                       {"ambient_temperature_k", r.lifecycle.ambient_temperature_k},
+                       {"heat_transfer_w_per_k", r.lifecycle.heat_transfer_w_per_k},
+                       {"use_enclosure_cooling", r.lifecycle.use_enclosure_cooling},
+                       {"bms_preset", r.lifecycle.bms_preset},
+                       {"bms_sensor_mode", r.lifecycle.bms_sensor_mode},
+                       {"cold_ramp_enabled", r.lifecycle.cold_ramp_enabled},
+                       {"bms_cutoff_c", r.lifecycle.bms_cutoff_c},
+                       {"bms_resume_c", r.lifecycle.bms_resume_c},
+                       {"busbar_fault_enabled", r.lifecycle.busbar_fault_enabled},
+                       {"busbar_fault_cell", r.lifecycle.busbar_fault_cell},
+                       {"stop_on_runaway", r.lifecycle.stop_on_runaway},
+                       {"runaway_window_s", r.lifecycle.runaway_window_s},
+                       {"max_runaway_window_s", r.lifecycle.max_runaway_window_s},
+                       {"relaxation_hold_s", r.lifecycle.relaxation_hold_s},
+                       {"ensemble_runs", r.lifecycle.ensemble_runs},
+                       {"capacity_spread_pct", r.lifecycle.capacity_spread_pct},
+                       {"dcir_spread_pct", r.lifecycle.dcir_spread_pct},
+                       {"cooling_spread_pct", r.lifecycle.cooling_spread_pct},
+                       {"busbar_fault_prob", r.lifecycle.busbar_fault_prob},
+                       {"busbar_fault_mohm", r.lifecycle.busbar_fault_mohm},
+                       {"seed", r.lifecycle.seed}};
+        if (!r.lifecycle.derating_curve.empty()) {
+            json curve = json::array();
+            for (const auto& [t_c, frac] : r.lifecycle.derating_curve)
+                curve.push_back({{"temp_c", t_c}, {"current_fraction", frac}});
+            lc_out["derating_curve"] = std::move(curve);
+        }
+        result["lifecycle"] = std::move(lc_out);
     }
     return result;
 }

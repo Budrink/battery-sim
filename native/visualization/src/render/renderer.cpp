@@ -556,7 +556,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         const auto tint = material == VisualMaterialKind::Insulation ? glm::vec3{.65f, .32f, .12f}
                                                                      : glm::vec3{.92f, .92f, .89f};
         glUniform4f(vu.material_tint, tint.x, tint.y, tint.z, pad ? 1.f : 0.f);
-        const auto layer = shell ? settings.field_layer : FieldLayer::Temperature;
+        const auto layer = (shell || cell.is_battery) ? settings.field_layer : FieldLayer::Temperature;
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, impl_->palettes[layer == FieldLayer::Temperature ? 0 : 1]);
         glUniform1i(vu.layer, int(layer));
@@ -662,12 +662,14 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
         // The actual thin casing is already drawn, with holes, by the volume
         // pass. Never cover it with an intact optical box afterwards.
         if (((cell.is_battery && settings.battery_surface_opacity > 0) || (pad && settings.pad_opacity > 0)) && settings.cutaway_fraction > .999f) {
-            const auto surface_color =
-                field_rgb(FieldLayer::Temperature,
-                          float((cell_state.temperature_k - settings.temperature_min_k) /
-                                std::max(1.f, settings.temperature_max_k - settings.temperature_min_k)), false);
+            const auto surf_layer = cell.is_battery ? settings.field_layer : FieldLayer::Temperature;
+            const float surf_val = surf_layer == FieldLayer::Temperature
+                ? float((cell_state.temperature_k - settings.temperature_min_k) /
+                        std::max(1.f, settings.temperature_max_k - settings.temperature_min_k))
+                : float(cell_state.damage);
+            const auto surface_color = field_rgb(surf_layer, surf_val, false);
             glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_2D, impl_->palettes[0]);
+            glBindTexture(GL_TEXTURE_2D, impl_->palettes[surf_layer == FieldLayer::Temperature ? 0 : 1]);
             glActiveTexture(GL_TEXTURE0);
             // A readable macro silhouette, not another set of numerical
             // voxel surfaces. Back faces must not wash out the front face.
@@ -682,7 +684,7 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             glUniform3i(su.grid, cell.thermal_divisions[0], cell.thermal_divisions[1],
                         cell.thermal_divisions[2]);
             glUniform1i(su.offset, mesh.object_offsets[index]);
-            glUniform1i(su.layer, int(FieldLayer::Temperature));
+            glUniform1i(su.layer, int(surf_layer));
             glUniform2f(su.range, settings.temperature_min_k, settings.temperature_max_k);
             glUniform3fv(su.destroyed, 1, glm::value_ptr(destroyed_color));
             const auto tint = material == VisualMaterialKind::Insulation ? glm::vec3{.65f,.32f,.12f} : glm::vec3{.92f,.92f,.89f};

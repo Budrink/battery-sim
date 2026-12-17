@@ -713,12 +713,19 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
             max_busbar_ox_ohm = std::max(max_busbar_ox_ohm, c.busbar_ox_ohm);
         }
 
-        // Exact native internal_short_exposure() + metallic lithium-plating dendrite hazard contribution
-        if (c.conv.enabled && c.conv.internal_short_enabled) {
+        // Exact native internal_short_exposure() + metallic lithium-plating dendrite hazard contribution.
+        // Track ISC hazard for both explicitly short-enabled cells and cyclic-aging cells (plating / post-knee).
+        if (c.conv.enabled && (c.conv.internal_short_enabled || c.conv.cyclic_aging.enabled)) {
             const double d_delta = std::max(0., c.d1 - d_prev);
             const double r_eff = (h_prev > 1e-6 && total_cycle_s > 0.) ? (d_delta / (h_prev * total_cycle_s)) : 0.;
-            const double exp_step = internal_short_exposure(c.conv, d_prev, h_prev, r_eff, total_cycle_s);
-            c.hazard += exp_step * 1e-4;
+            if (c.conv.internal_short_enabled) {
+                const double exp_step = internal_short_exposure(c.conv, d_prev, h_prev, r_eff, total_cycle_s);
+                c.hazard += exp_step * 1e-4;
+            } else if (c.d1 > 0.35 && d_delta > 0.) {
+                // Post-knee separator wear hazard for cyclic-aging models without an explicit thermal ISC curve
+                const double gate = std::clamp((c.d1 - 0.35) / 0.20, 0., 1.);
+                c.hazard += (gate * total_cycle_s / std::max(0.5, c.conv.internal_short_time_s)) * 1e-4;
+            }
             if (plating_step > 0. && c.breakdown.plating > 0.015) {
                 c.hazard += plating_step * c.conv.cyclic_aging.plating_short_hazard_gain;
             }
@@ -729,9 +736,10 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
                 trigger_cycle_ = completed_cycles_ + 1;
                 trigger_cell_index_ = static_cast<int>(i);
                 trigger_cell_id_ = c.id;
+                const double isc_onset = c.conv.internal_short_enabled ? c.conv.internal_short_onset : 0.35;
                 trigger_reason_ =
-                    (c.breakdown.plating > 0.015 && c.d1 < c.conv.internal_short_onset) ? "lithium_plating_short"
-                                                                                        : "internal_short";
+                    (c.breakdown.plating > 0.015 && c.d1 < isc_onset) ? "lithium_plating_short"
+                                                                      : "internal_short";
             }
         }
 
@@ -788,10 +796,13 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     rec.cell_temps_c.resize(cells_.size());
     rec.cell_soh.resize(cells_.size());
     rec.cell_r_ohm.resize(cells_.size());
+    rec.cell_hazard_ratio.resize(cells_.size());
     for (std::size_t i = 0; i < cells_.size(); ++i) {
         rec.cell_temps_c[i] = float(std::max(charge_end_temps_k[i], cells_[i].temp_k) - 273.15);
         rec.cell_soh[i] = float(cells_[i].soh * 100.0);
         rec.cell_r_ohm[i] = float(effective_resistance(cells_[i]));
+        rec.cell_hazard_ratio[i] = float(std::clamp(
+            cells_[i].hazard / std::max(1e-12, cells_[i].hazard_threshold), 0.0, 1.0));
     }
     history_.push_back(std::move(rec));
     return true;
@@ -804,6 +815,7 @@ void LifecycleSolver::apply_state_to_scenario(Scenario& scenario) const {
         auto& c = scenario.cells[st.scenario_index];
         c.initial_temperature_k = std::max(c.initial_temperature_k, st.temp_k);
         c.initial_temperature_field_k.clear();
+        c.aging_fraction = std::clamp(st.d1, 0., 0.95);
         for (auto& panel : scenario.cells) {
             if (!panel.is_battery && panel.shell_contents_id == c.id) {
                 panel.initial_temperature_k = std::max(panel.initial_temperature_k, c.initial_temperature_k);
@@ -815,9 +827,12 @@ void LifecycleSolver::apply_state_to_scenario(Scenario& scenario) const {
                 g.initial_temperature_k = c.initial_temperature_k;
         }
         if (c.conversion.enabled) {
-            const double max_precursor = std::max(0., 1. - c.conversion.initial_charged_fraction);
-            c.conversion.initial_precursor_fraction =
-                std::min(max_precursor, std::max(c.conversion.initial_precursor_fraction, st.d1));
+            const double target_precursor = std::clamp(std::max(c.conversion.initial_precursor_fraction, st.d1), 0., 0.95);
+            c.conversion.initial_precursor_fraction = target_precursor;
+            if (c.conversion.initial_precursor_fraction + c.conversion.initial_charged_fraction > 1.)
+                c.conversion.initial_charged_fraction = std::max(0., 1. - c.conversion.initial_precursor_fraction);
+            const double h_ratio = std::clamp(st.hazard / std::max(1e-12, st.hazard_threshold), 0., 1.);
+            c.conversion.initial_short_hazard_ratio = std::max(c.conversion.initial_short_hazard_ratio, h_ratio);
         }
     }
 }

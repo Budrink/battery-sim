@@ -138,20 +138,22 @@ nlohmann::json LifecycleEngine::build_3d_escalation_document(const nlohmann::jso
         double temp_k = 301.15;
         double age = 0.;
         double precursor = 0.;
+        double short_hazard_ratio = 0.;
     };
     std::vector<TargetCellState> targets;
     targets.reserve(cells.size());
     for (std::size_t i = 0; i < cells.size(); ++i) {
-        double t_k = std::clamp(273.15 + double(rec.cell_temps_c[i]), 260., 560.);
+        const double t_k = std::clamp(273.15 + double(rec.cell_temps_c[i]), 260., 560.);
         const double age = std::clamp(1.0 - double(rec.cell_soh[i]) * 0.01, 0., 0.8);
-        double precursor = std::clamp(age, 0., 0.75);
-        if (cells[i].id == target_id) {
-            // Escalation stress-test: place culprit cell at internal-short runaway onset while retaining
-            // >=50% electrical charge reserve so 3D CUDA tests pack cascade under this aged state.
-            t_k = std::max(t_k, 520.0);
-            precursor = std::max(precursor, 0.46);
+        const double precursor = std::clamp(age, 0., 0.75);
+        double hazard_ratio = (i < rec.cell_hazard_ratio.size())
+                                  ? std::clamp(double(rec.cell_hazard_ratio[i]), 0., 1.)
+                                  : 0.;
+        if (rec.runaway_triggered && cells[i].id == target_id &&
+            (solver_.trigger_reason() == "lithium_plating_short" || solver_.trigger_reason() == "internal_short")) {
+            hazard_ratio = 1.0;
         }
-        targets.push_back({cells[i].id, t_k, age, precursor});
+        targets.push_back({cells[i].id, t_k, age, precursor, hazard_ratio});
     }
     auto find_target = [&](const std::string& id) -> const TargetCellState* {
         for (const auto& t : targets)
@@ -221,6 +223,10 @@ nlohmann::json LifecycleEngine::build_3d_escalation_document(const nlohmann::jso
             b["initial_state"]["aging_fraction"] = t->age;
             b["initial_state"]["precursor_fraction"] = t->precursor;
             b["initial_state"]["charged_fraction"] = new_charged;
+            if (t->short_hazard_ratio > 0.)
+                b["initial_state"]["short_hazard_ratio"] = t->short_hazard_ratio;
+            else
+                b["initial_state"].erase("short_hazard_ratio");
         }
         if (raw_exp["assembly"].contains("gas_network") &&
             raw_exp["assembly"]["gas_network"].contains("compartments")) {
@@ -277,6 +283,10 @@ nlohmann::json LifecycleEngine::build_3d_escalation_document(const nlohmann::jso
                     const double new_charged = std::clamp(orig_charged, 0., std::max(0., 0.96 - t->precursor));
                     cell["conversion"]["initial_precursor_fraction"] = t->precursor;
                     cell["conversion"]["initial_charged_fraction"] = new_charged;
+                    if (t->short_hazard_ratio > 0.)
+                        cell["conversion"]["initial_short_hazard_ratio"] = t->short_hazard_ratio;
+                    else
+                        cell["conversion"].erase("initial_short_hazard_ratio");
                 }
             }
         }

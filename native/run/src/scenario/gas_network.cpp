@@ -414,6 +414,7 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 p.degradation_activation_j_per_mol = x.at("degradation_activation_j_per_mol");
                 p.initial_precursor_fraction = x.value("initial_precursor_fraction", 0.);
                 p.initial_charged_fraction = x.value("initial_charged_fraction", 0.);
+                p.initial_short_hazard_ratio = x.value("initial_short_hazard_ratio", 0.);
                 p.charge_degradation_per_nominal_charge = x.value("charge_degradation_per_nominal_charge", 0.);
                 p.charge_conversion_per_nominal_charge = x.value("charge_conversion_per_nominal_charge", 0.);
                 p.precursor_yield = x.value("precursor_yield", 1.);

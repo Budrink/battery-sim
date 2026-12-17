@@ -7,6 +7,8 @@
 #include <nlohmann/json.hpp>
 #include <ostream>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace battery::job {
 // This protocol belongs to the process adapter, never to the numerical solver.
@@ -16,15 +18,23 @@ struct LifecycleConfig {
     std::uint64_t max_cycles = 0;
     double charge_current_a = 0.; // 0 = infer from scenario or 1C
     double discharge_current_a = 0.;
+    double station_power_kw = 0.;      // 0 = unlimited charger power
+    double charge_window_min = 0.;     // 0 = derive from dod_fraction / cycle_duration_s
+    double discharge_rest_min = 0.;    // 0 = derive from dod_fraction / cycle_duration_s
+    double initial_aging_pct = 0.;     // 0..35% pre-aged initial state
     double cycle_duration_s = 3600.;
     double dod_fraction = 0.;          // 0 = use cycle_duration_s/2; (0,1] = target DoD per cycle
     double ambient_temperature_k = 0.; // 0 = infer from scenario
     double heat_transfer_w_per_k = 0.; // >0 forces 0D mode; 0 = use enclosure cooling if present
     bool use_enclosure_cooling = true;
-    std::string bms_preset = "off";    // "off" | "flat_60c" | "moderate_42c" | "conservative_35c"
+    std::string bms_preset = "off";         // "off" | "flat_60c" | "moderate_42c" | "conservative_35c" | "custom"
+    std::string bms_sensor_mode = "hotspot"; // "hotspot" | "pack_mean" | "inlet_cell" | "outlet_cell"
     bool cold_ramp_enabled = false;
     double bms_cutoff_c = 60.;
     double bms_resume_c = 52.;
+    std::vector<std::pair<double, double>> derating_curve; // optional custom [{temp_c, current_fraction}]
+    bool busbar_fault_enabled = false; // deterministic single-cell tab/busbar contact fault
+    int busbar_fault_cell = -1;        // -1 = middle cell
     bool stop_on_runaway = true;
     bool stop_on_runaway_set = false;
     double runaway_window_s = 600.;

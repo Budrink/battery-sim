@@ -121,6 +121,7 @@ struct LifecycleCycleRecord {
     std::vector<float> cell_temps_c;
     std::vector<float> cell_soh;
     std::vector<float> cell_r_ohm;
+    std::vector<float> cell_hazard_ratio;
 };
 
 struct LifecycleCellState {

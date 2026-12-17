@@ -36,9 +36,16 @@ void CudaSolver::reset() {
         if (c.conversion.enabled) {
             const double fraction = v.capacity_j_per_k / c.heat_capacity_j_per_k;
             const double mass = c.conversion.mass_kg * fraction;
-            if (c.conversion.internal_short_degradation_limited)
+            if (c.conversion.internal_short_degradation_limited) {
                 s.internal_short_threshold = internal_short_threshold(
                     internal_short_cell_key(c.id, c.conversion.internal_short_seed));
+                if (c.conversion.initial_short_hazard_ratio > 0.)
+                    s.internal_short_hazard =
+                        s.internal_short_threshold * fmin(1., c.conversion.initial_short_hazard_ratio);
+            } else if (c.conversion.initial_short_hazard_ratio >= 1.) {
+                s.internal_short_threshold = 1.;
+                s.internal_short_hazard = 1.;
+            }
             s.healthy_charged_kg = mass * c.conversion.initial_charged_fraction;
             s.degraded_mass_kg = mass * c.conversion.initial_precursor_fraction;
             s.activated_kg = s.degraded_mass_kg + s.healthy_charged_kg;

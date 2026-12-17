@@ -117,5 +117,53 @@ void degradation_short_cuda() {
     Simulation charging(scene);charging.run_to_end();balance(charging.process_diagnostics());
     require(charging.process_diagnostics().electrical_chemical_input_j>1.,"No work supplied in stochastic charging test");
     for(const auto& v:charging.thermal_states())require(v.released_energy_j<1e-12 && v.internal_short_hazard<1e-12,"Charged intact matter bypassed R1");
-    std::cout<<"Stochastic CUDA: protected cold stock, paid charging, timestep/mesh convergence, restart/retry and ledgers pass\n";
+    // Pre-latched ISC handover from Aging (initial_short_hazard_ratio >= 1.0):
+    // discharges stored electrical energy proportional to SOC with exact mass/energy conservation,
+    // both on models with internal_short_enabled=false and on degradation-limited shared-cell models.
+    for (bool shared_deg : {false, true}) {
+        auto sc = fixture(310.); sc.settings.duration_s = 2.0; sc.settings.max_dt_s = .05;
+        auto& ip = sc.cells[0].conversion;
+        ip.initial_precursor_fraction = .1; ip.initial_charged_fraction = .8; ip.full_charge_energy_j = 1000.;
+        ip.net_heat_j_per_kg = ip.reaction_rate_per_s = ip.degradation_rate_per_s = ip.gas_yield = ip.gas_chemical_fraction = 0.;
+        ip.internal_short_enabled = shared_deg;
+        ip.internal_short_shared_cell = shared_deg;
+        ip.internal_short_degradation_limited = shared_deg;
+        ip.internal_short_onset = .45; ip.internal_short_full = .4505; ip.internal_short_time_s = .2;
+        ip.initial_short_hazard_ratio = 1.0;
+        Simulation latched(sc); latched.run_to_end(); balance(latched.process_diagnostics());
+        const double expected_q = 800. * (-std::expm1(-2.0 / .2));
+        double total_q = 0.;
+        for (const auto& v : latched.thermal_states()) total_q += v.released_energy_j;
+        require(std::abs(total_q - expected_q) < 1e-2, "Pre-latched ISC released energy deviates from exact SOC decay");
+        require(latched.thermal_states()[0].temperature_k > 310. + 1., "Pre-latched ISC failed to heat charged cell");
+    }
+    // Pre-latched ISC on a 0% SOC cell must release zero electrical energy and zero heat.
+    {
+        auto sc = fixture(310.); sc.settings.duration_s = 1.0; sc.settings.max_dt_s = .05;
+        auto& ip = sc.cells[0].conversion;
+        ip.initial_precursor_fraction = .1; ip.initial_charged_fraction = 0.; ip.full_charge_energy_j = 1000.;
+        ip.net_heat_j_per_kg = ip.reaction_rate_per_s = ip.degradation_rate_per_s = ip.gas_yield = ip.gas_chemical_fraction = 0.;
+        ip.internal_short_time_s = .2; ip.initial_short_hazard_ratio = 1.0;
+        Simulation dead_short(sc); dead_short.run_to_end(); balance(dead_short.process_diagnostics());
+        for (const auto& v : dead_short.thermal_states()) {
+            require(v.released_energy_j < 1e-12, "0% SOC pre-latched short created energy");
+            require(std::abs(v.temperature_k - 310.) < 1e-9, "0% SOC pre-latched short heated cell");
+        }
+    }
+    // Unlatched aged hazard (0 < ratio < 1) must seed the stochastic clock without bypassing R1.
+    {
+        auto sc = fixture(300.); sc.settings.duration_s = .2; sc.settings.max_dt_s = .05;
+        auto& ip = sc.cells[0].conversion;
+        ip.initial_precursor_fraction = .05; ip.initial_charged_fraction = .8; ip.full_charge_energy_j = 1000.;
+        ip.net_heat_j_per_kg = ip.reaction_rate_per_s = ip.degradation_rate_per_s = ip.gas_yield = ip.gas_chemical_fraction = 0.;
+        ip.internal_short_enabled = ip.internal_short_shared_cell = ip.internal_short_degradation_limited = true;
+        ip.internal_short_onset = .3; ip.internal_short_full = .5; ip.internal_short_time_s = .2;
+        ip.initial_short_hazard_ratio = .5;
+        Simulation seeded(sc); seeded.run_to_end(); balance(seeded.process_diagnostics());
+        for (const auto& v : seeded.thermal_states()) {
+            require(v.released_energy_j < 1e-12, "Unlatched aged hazard bypassed R1");
+            require(std::abs(v.internal_short_hazard - .5 * v.internal_short_threshold) < 1e-12, "Aged hazard clock was not seeded");
+        }
+    }
+    std::cout<<"Stochastic CUDA: protected cold stock, paid charging, pre-latched ISC handover, timestep/mesh convergence, restart/retry and ledgers pass\n";
 }

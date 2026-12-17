@@ -15,7 +15,9 @@ BN_HD inline double internal_short_gate(const ConversionLaw& p, double damage) {
 // D(t)=D0+h*(1-exp(-r*t)). No extra damage state or iteration/substeps.
 BN_HD inline double internal_short_exposure(const ConversionLaw& p, double d, double h,
                                            double r, double dt) {
-    if (!p.internal_short_enabled || !(dt>0.)) return 0.;
+    if (!internal_short_active(p) || !(dt>0.)) return 0.;
+    if (internal_short_pre_latched(p))
+        return dt/p.internal_short_time_s;
     if (!(r>0.) || !(h>0.) || d>=p.internal_short_full)
         return dt*internal_short_gate(p,d)/p.internal_short_time_s;
     const double end=d+h*(-expm1(-r*dt));
@@ -94,7 +96,7 @@ BN_HD inline double advance_short_hazard(double& hazard, double threshold, doubl
 }
 BN_HD inline double internal_short_released(const ConversionLaw& p, const ThermalState& s,
                                            double fraction) {
-    if (!p.internal_short_enabled) return 0.;
+    if (!internal_short_active(p)) return 0.;
     if (p.internal_short_shared_cell)
         return fmax(0.,s.released_energy_j-s.gross_reaction_energy_j);
     return fmax(0.,p.mass_kg*fraction*p.initial_charged_fraction*charge_energy_per_kg(p)+
@@ -102,7 +104,9 @@ BN_HD inline double internal_short_released(const ConversionLaw& p, const Therma
 }
 BN_HD inline double internal_short_power(const ConversionLaw& p, const ThermalState& s,
                                         double fraction, double speed) {
-    if (!p.internal_short_enabled) return 0.;
+    if (!internal_short_active(p)) return 0.;
+    if (internal_short_pre_latched(p))
+        return speed*s.precursor_charge_energy_j/p.internal_short_time_s;
     if (p.internal_short_degradation_limited &&
         (!(s.internal_short_threshold>0.) || s.internal_short_hazard<s.internal_short_threshold)) return 0.;
     const double reserve=p.internal_short_degradation_limited?internal_short_accessible_energy(p,s):s.precursor_charge_energy_j;
