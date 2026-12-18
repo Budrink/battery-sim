@@ -83,13 +83,21 @@
         "cold_plating_temp_k": 288.98,
         "cold_plating_rate_per_c": 0.552,
         "cold_plating_activation_j_per_mol": 52068.0,
-        "source": "family-prior: NCA/Si-C (Samsung 30T / Panasonic NCA transfer)",
+        "source": "family-prior: NCA/Si-C (Samsung 30T / Panasonic NCA transfer) + Si-C calendar transfer + C_crit(25C)=1.0C (high-energy 5Ah 21700)",
         "lam_base_fraction": 0.135,
         "electrolyte_base_fraction": 0.08,
         "electrolyte_activation_j_per_mol": 58000.0,
         "knee_electrolyte_fraction": 0.619,
         "plating_short_hazard_gain": 4.0,
-        "electrolyte_r_growth_multiplier": 2.2
+        "electrolyte_r_growth_multiplier": 2.2,
+        "calendar_prefactor": 0.00085,
+        "calendar_exponent": 0.75,
+        "calendar_activation_j_per_mol": 26000.0,
+        "high_c_plating_onset_c_ref": 1.0,
+        "high_c_plating_activation_j_per_mol": 36000.0,
+        "high_c_plating_rate": 4.0,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 3.0
       }
     },
     "electrical": {

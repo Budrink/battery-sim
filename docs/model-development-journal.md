@@ -1,5 +1,18 @@
 # Журнал модели и расчётов
 
+### 18 декабря, 13:15 CET — Калибровка календарного старения NMC/SiOx (48 ячеек KIT HG2), родной HPPC Morrow 104 Ah и апгрейд всего каталога (18/18 ячеек)
+
+1. **Календарное старение NMC/C-SiO (`data/experiments/hg2-kit-v2/raw/cell_eocv2.zip`, 48 календарных ячеек KIT LG HG2 на `0 / 10 / 25 / 40 °C`, `595` дней):**
+   - По 36 ячейкам (`SOC >= 50%`, split 12 train / 24 blind hold-out): `calendar_prefactor = 0.002728 / day^0.756`, `calendar_exponent = 0.7560`, `calendar_activation_j_per_mol = 13613.7 J/mol`.
+   - **Train med RMSE = `2.64 п.п.`**, **Blind Hold-Out (24 ячейки) med RMSE = `2.97 п.п.`** (`0°C: 2.66`, `10°C: 1.43`, `25°C: 3.75`, `40°C: 5.20 п.п.`, `End 63.7% vs 64.1%` при 40 °C).
+2. **Собственный HPPC Morrow 104 Ah LFP (`MORROW__TRFFC00329__IHPPC01__25degC__full_s005.bdf.parquet`, 101 импульс 30 с по всему SOC):**
+   - Измерено напрямую на `25 °C, 50% SOC`: `R_tot(30s) = 1.0776 мОм`, `R0 = 0.620 мОм`, `pol_frac = 0.424`, 8-узловой `R(SOC)` (`5..95% SOC`) установлен в `examples/contracts/batteries/morrow-104ah-prismatic-lfp.json`.
+3. **Иммерсионная корреляция щелевого канала (`immersion-cooling-channel-2026`, 43 open-channel прогона `2 / 6 / 10 мм`, `0.5..2.1 л/мин`):**
+   - $h(\text{gap}, \dot V) = \frac{4.97 \cdot k_{\text{oil}}}{2\cdot \text{gap}} + 257.7 \cdot \dot V^{0.387} / \text{gap}_{\text{mm}}^{0.527}$: Train RMSE **`10.25%`**, **Blind Hold-Out RMSE = `8.21%`**.
+4. **Единый апгрейд всего каталога (18/18 ячеек в `examples/contracts/batteries/` + [modern-2026-fleet-calibration.json](file:///home/konstantin/work/battery-sim/data/model-registry/modern-2026-fleet-calibration.json)):**
+   - Все 18 ячеек получили `calendar_prefactor / exponent / activation` (LFP по Morrow `IMISC01`, NMC/SiOx по KIT HG2, LTO ультранизкий ~1%/год + `cold_plating = 0`, `high_c_plating = 0` из-за 1.55 В анода) и температурно-зависимый высокотоковый Li-plating $C_{\text{crit}}(T)$ сообразно классу ячейки.
+   - Верификация: `tests/test_battery_catalog.py` (`2/2 OK`), **18/18 моделей** прошли нативную сборку и валидацию через `battery_sim_worker --build-pack`, `tungar-core:latest` обновлён (`18` моделей), `examples/contracts/module-4x4.json` не тронут.
+
 ### 18 декабря, 12:25 CET — Калибровка 3 призматических ячеек 2025–2026 в каталог + валидация иммерсии и жидкостного TR
 
 1. **Калибровка и установка 3 современных призматических ячеек в `examples/contracts/batteries/` (18 моделей в `catalog.json`, синхронизировано в `tungar-core:latest`, отчёт [prismatic-2026-calibration-report.json](file:///home/konstantin/work/battery-sim/data/model-registry/prismatic-2026-calibration-report.json)):**

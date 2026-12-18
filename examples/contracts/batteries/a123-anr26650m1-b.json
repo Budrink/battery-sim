@@ -84,13 +84,21 @@
         "cold_plating_temp_k": 288.98,
         "cold_plating_rate_per_c": 0.552,
         "cold_plating_activation_j_per_mol": 52068.0,
-        "source": "calibrated: Wang 2011 A123 LFP (15-60C) + Kollmeyer A123 OCV&R knee (R_elec=3.8x) + KIT HG2 228c cold-plating & R_10ms (61.9%) + Oxford DVA LAM (13.5% transfer)",
+        "source": "calibrated: Wang 2011 A123 LFP (15-60C) + Kollmeyer A123 OCV&R knee (R_elec=3.8x) + KIT HG2 228c cold-plating & R_10ms (61.9%) + Oxford DVA LAM (13.5% transfer) + Morrow LFP calendar (309d) + 3.5C high-C plating limit",
         "lam_base_fraction": 0.135,
         "electrolyte_base_fraction": 0.08,
         "electrolyte_activation_j_per_mol": 58000.0,
         "knee_electrolyte_fraction": 0.619,
         "plating_short_hazard_gain": 4.0,
-        "electrolyte_r_growth_multiplier": 3.8
+        "electrolyte_r_growth_multiplier": 3.8,
+        "calendar_prefactor": 0.0005,
+        "calendar_exponent": 0.75,
+        "calendar_activation_j_per_mol": 30500.0,
+        "high_c_plating_onset_c_ref": 3.5,
+        "high_c_plating_activation_j_per_mol": 36000.0,
+        "high_c_plating_rate": 3.5,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 2.5
       },
       "charge_degradation_per_nominal_charge": 0.00016
     },

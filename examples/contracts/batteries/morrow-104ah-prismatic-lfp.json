@@ -5,7 +5,7 @@
   "revision": "preset-v1-morrow-lfp-cal-cyc",
   "provenance": {
     "status": "mixed",
-    "notes": "Morrow Batteries IFpP45-173-115-B 104 Ah prismatic LFP/Graphite cell (45 x 173 x 115 mm, ~1.95 kg, 3.22 V). Cyclic + continuous calendar aging calibrated on the open 2026 Morrow 110-cell dataset (Zenodo CC-BY-4.0): Stage 1 calendar storage on IMISC01 (309 days at 25/45/60 C), Stage 2 cyclic SEI/knee on ICYCL02 (25/45 C) & ICYCL03 (1C/2C 25 C) (train RMSE 2.08 pp, blind hold-out ICYCL04 0.5C at 10/25/45 C RMSE 1.32 pp). Thermal runaway R1/R2 kinetics scaled from calibrated LFP family law; R(SOC)/dU/dT transferred from TEMPEST prismatic LFP.",
+    "notes": "Morrow Batteries IFpP45-173-115-B 104 Ah prismatic LFP/Graphite cell (45 x 173 x 115 mm, ~1.95 kg, 3.22 V). Cyclic + continuous calendar aging calibrated on the open 2026 Morrow 110-cell dataset (Zenodo CC-BY-4.0): Stage 1 calendar storage on IMISC01 (309 days at 25/45/60 C), Stage 2 cyclic SEI/knee on ICYCL02 (25/45 C) & ICYCL03 (1C/2C 25 C) (train RMSE 2.08 pp, blind hold-out ICYCL04 0.5C at 10/25/45 C RMSE 1.32 pp). Thermal runaway R1/R2 kinetics scaled from calibrated LFP family law; Electrical 1-RC (R_tot=1.078 mOhm, pol_frac=0.424, 8-knot R(SOC)) calibrated directly on Morrow IHPPC01 25 C (101 pulses); dU/dT transferred from TEMPEST LFP.",
     "sources": [
       "data/experiments/morrow-100ah-prismatic-lfp-2026/source-manifest.json#sha256=1683be40429504190fc5ab5e3ad2fa5fded32b87668199b1fe98d170515d2347",
       "data/experiments/tempest-280ah-prismatic-lfp-2026/source-manifest.json#sha256=ee3f5f4cba0e1e29ccea1a3a271dde8e960d7d034a82fb10a9d23e7bab7fc3a2"
@@ -95,45 +95,45 @@
       "charge_degradation_per_nominal_charge": 0.00016
     },
     "electrical": {
-      "resistance_ohm": 0.00085,
-      "polarization_resistance_fraction": 0.35,
-      "polarization_tau_s": 45.0,
+      "resistance_ohm": 0.001078,
+      "polarization_resistance_fraction": 0.4242,
+      "polarization_tau_s": 25.0,
       "reference_temperature_k": 298.15,
       "temperature_log_slope_per_k": -0.024,
-      "min_resistance_ohm": 0.000212,
-      "max_resistance_ohm": 0.0102,
+      "min_resistance_ohm": 0.000269,
+      "max_resistance_ohm": 0.01293,
       "soc_log_response": [
         [
           0.05,
-          0.10964
+          -0.1986
         ],
         [
           0.15,
-          0.05338
+          -0.33066
         ],
         [
           0.25,
-          0.03109
+          -0.17768
         ],
         [
-          0.45,
-          0.01046
+          0.4,
+          -0.22782
         ],
         [
-          0.55,
-          -0.01046
+          0.5,
+          0.0
         ],
         [
-          0.75,
-          -0.04609
+          0.65,
+          0.12767
         ],
         [
-          0.85,
-          -0.06582
+          0.8,
+          0.15584
         ],
         [
           0.95,
-          -0.10224
+          0.08679
         ]
       ],
       "initial_soc_fraction": 1.0,

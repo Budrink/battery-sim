@@ -80,13 +80,21 @@
         "cold_plating_temp_k": 288.98,
         "cold_plating_rate_per_c": 0.552,
         "cold_plating_activation_j_per_mol": 52068.0,
-        "source": "family-prior: NCA transfer from validated panasonic-ncr18650b-l03",
+        "source": "family-prior: NCA transfer from validated panasonic-ncr18650b-l03 + graphite-NCA calendar prior + C_crit(25C)=1.10C",
         "lam_base_fraction": 0.135,
         "electrolyte_base_fraction": 0.08,
         "electrolyte_activation_j_per_mol": 58000.0,
         "knee_electrolyte_fraction": 0.619,
         "plating_short_hazard_gain": 4.0,
-        "electrolyte_r_growth_multiplier": 2.2
+        "electrolyte_r_growth_multiplier": 2.2,
+        "calendar_prefactor": 0.0006,
+        "calendar_exponent": 0.75,
+        "calendar_activation_j_per_mol": 29500.0,
+        "high_c_plating_onset_c_ref": 1.1,
+        "high_c_plating_activation_j_per_mol": 36000.0,
+        "high_c_plating_rate": 3.8,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 2.8
       },
       "charge_degradation_per_nominal_charge": 0.0003
     },

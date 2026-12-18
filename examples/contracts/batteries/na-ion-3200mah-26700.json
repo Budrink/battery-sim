@@ -77,13 +77,21 @@
         "cold_plating_temp_k": 288.98,
         "cold_plating_rate_per_c": 0.552,
         "cold_plating_activation_j_per_mol": 52068.0,
-        "source": "family-prior: Na-ion NFM/Hard-C (~3000 FEC class, reduced cold plating)",
+        "source": "family-prior: Na-ion NFM/Hard-C (~3000 FEC class, reduced cold plating) + hard-carbon Na-ion calendar prior + C_crit(25C)=2.0C",
         "lam_base_fraction": 0.135,
         "electrolyte_base_fraction": 0.08,
         "electrolyte_activation_j_per_mol": 58000.0,
         "knee_electrolyte_fraction": 0.619,
         "plating_short_hazard_gain": 4.0,
-        "electrolyte_r_growth_multiplier": 2.2
+        "electrolyte_r_growth_multiplier": 2.2,
+        "calendar_prefactor": 0.00045,
+        "calendar_exponent": 0.75,
+        "calendar_activation_j_per_mol": 29000.0,
+        "high_c_plating_onset_c_ref": 2.0,
+        "high_c_plating_activation_j_per_mol": 34000.0,
+        "high_c_plating_rate": 3.0,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 2.5
       },
       "charge_degradation_per_nominal_charge": 0.0002
     },
