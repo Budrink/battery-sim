@@ -599,6 +599,14 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     };
 
     // Phase 1: Charge window with custom BMS thermal derating law I(T)
+    struct ChargeSubstepSample {
+        double i_chg = 0.;
+        std::vector<double> mid_temps_k;
+    };
+    std::vector<ChargeSubstepSample> charge_samples;
+    charge_samples.reserve(charge_steps);
+    std::vector<double> prev_temps_k(cells_.size(), t_inlet_k);
+
     for (int s = 0; s < charge_steps; ++s) {
         const double sensor_c = read_sensor_c();
         double frac = 1.0;
@@ -616,13 +624,19 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
         const double i_chg = i_station_cap * frac;
         sum_i_chg += i_chg;
         peak_derating_reduction = std::max(peak_derating_reduction, 1.0 - frac);
+        for (std::size_t i = 0; i < cells_.size(); ++i) prev_temps_k[i] = cells_[i].temp_k;
         advance_thermal_substep(dt_chg, i_chg, true);
+        ChargeSubstepSample sample;
+        sample.i_chg = i_chg;
+        sample.mid_temps_k.resize(cells_.size());
         for (std::size_t i = 0; i < cells_.size(); ++i) {
+            sample.mid_temps_k[i] = 0.5 * (prev_temps_k[i] + cells_[i].temp_k);
             if (cells_[i].temp_k > peak_t_k) {
                 peak_t_k = cells_[i].temp_k;
                 hottest_idx = static_cast<int>(i);
             }
         }
+        charge_samples.push_back(std::move(sample));
         if (runaway_triggered_) break;
     }
 
@@ -633,10 +647,20 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     const double charge_sensor_c = read_sensor_c();
 
     // Phase 2: Discharge & thermal rest window
+    std::vector<std::vector<double>> dis_mid_temps_k;
+    dis_mid_temps_k.reserve(rest_steps / 2 + 1);
     if (!runaway_triggered_) {
         for (int s = 0; s < rest_steps; ++s) {
-            const double i_dis = (s < rest_steps / 2) ? double(cfg.discharge_current_a) : 0.0;
+            const bool is_dis_step = (s < rest_steps / 2);
+            const double i_dis = is_dis_step ? double(cfg.discharge_current_a) : 0.0;
+            for (std::size_t i = 0; i < cells_.size(); ++i) prev_temps_k[i] = cells_[i].temp_k;
             advance_thermal_substep(dt_rest, i_dis, false);
+            if (is_dis_step) {
+                std::vector<double> mids(cells_.size());
+                for (std::size_t i = 0; i < cells_.size(); ++i)
+                    mids[i] = 0.5 * (prev_temps_k[i] + cells_[i].temp_k);
+                dis_mid_temps_k.push_back(std::move(mids));
+            }
             for (std::size_t i = 0; i < cells_.size(); ++i) {
                 if (cells_[i].temp_k > peak_t_k) {
                     peak_t_k = cells_[i].temp_k;
@@ -675,9 +699,45 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
 
         double plating_step = 0.;
         if (c.conv.cyclic_aging.enabled) {
-            const double soh_cyc = advance_cyclic_aging_decomposed(
-                c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown, d_fec, t_eval_k, c_rate, avg_i_chg > 0.1,
-                &plating_step);
+            double soh_cyc = evaluate_cyclic_aging_soh(c.conv.cyclic_aging, c.x_sei, c.x_knee);
+            const double q_ah_cell = std::max(0.1, c.q_nom_c / 3600.0);
+            const double c_dis_rate = double(cfg.discharge_current_a) / q_ah_cell;
+
+            // Integrate aging substep-by-substep across the actual charge and discharge thermal transients
+            // (0.5 FEC during charge with instantaneous I_chg & T(t), 0.5 FEC during discharge at c_dis).
+            if (!charge_samples.empty() && d_fec > 0.) {
+                const double sum_q_chg = std::max(1e-9, avg_i_chg * t_charge_s);
+                for (const auto& samp : charge_samples) {
+                    const double d_fec_sub = 0.5 * d_fec * ((samp.i_chg * dt_chg) / sum_q_chg);
+                    if (!(d_fec_sub > 0.)) continue;
+                    const double c_sub = samp.i_chg / q_ah_cell;
+                    double p_sub = 0.;
+                    soh_cyc = advance_cyclic_aging_decomposed(
+                        c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown,
+                        d_fec_sub, samp.mid_temps_k[i], c_sub, samp.i_chg > 0.1, &p_sub);
+                    plating_step += p_sub;
+                }
+                if (!dis_mid_temps_k.empty()) {
+                    const double d_fec_dis_sub = (0.5 * d_fec) / double(dis_mid_temps_k.size());
+                    for (const auto& mids : dis_mid_temps_k) {
+                        double p_sub = 0.;
+                        soh_cyc = advance_cyclic_aging_decomposed(
+                            c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown,
+                            d_fec_dis_sub, mids[i], c_dis_rate > 0.05 ? c_dis_rate : c_rate, false, &p_sub);
+                        plating_step += p_sub;
+                    }
+                } else {
+                    double p_sub = 0.;
+                    soh_cyc = advance_cyclic_aging_decomposed(
+                        c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown,
+                        0.5 * d_fec, t_eval_k, c_dis_rate > 0.05 ? c_dis_rate : c_rate, false, &p_sub);
+                    plating_step += p_sub;
+                }
+            } else {
+                soh_cyc = advance_cyclic_aging_decomposed(
+                    c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown, d_fec, t_eval_k, c_rate, avg_i_chg > 0.1,
+                    &plating_step);
+            }
             if (d_th_step > 0.)
                 c.breakdown.electrolyte += d_th_step;
             c.d1 = std::clamp((1.0 - soh_cyc) + c.d_th_cum, 0., 0.95);

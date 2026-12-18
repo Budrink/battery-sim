@@ -23840,3 +23840,16 @@ enthalpy mean + IFPEN HWS-ARC literature markers. No module-4x4 / FSRI059 edits.
   - Исправлен копипаст-баг в `kwak-inr21700-50e.json` (ранее электрика `3.03 Ah / 16.77 mOhm` была скопирована с `30T` при энергии `18 Wh`, давая `U_eff = 5.93 V`) → приведено к паспорту Samsung INR21700-50E (`5.00 Ah`, `3.60 V`, `R_tot = 38.0 mOhm`, `R0 = 20.1 mOhm`, `R1 = 17.9 mOhm`).
   - Поперечная теплопроводность `k_x` у паучей `turnigy-graphene-5000mah-65c` (`0.01 -> 0.45 W/m·K`, было ниже воздуха) и `kokam-slpb533459h4` (`0.05 -> 0.45 W/m·K`) поднята до физического минимума электродного стека.
   - Обновлены `catalog.json` (SHA-256), `scripts/export_battery_presets.py` и каталог внутри `tungar-core:latest`; 40/40 тестов OK.
+
+## 2026-12-18 — Апгрейд `CyclicAgingLaw`: температурно-зависимый высокотоковый Li-plating $C_{\text{crit}}(T)$ и пошаговое интегрирование заряда/разряда
+
+- **Проблема**: прежний `CyclicAgingLaw` включал Li-plating только ниже фиксированного порога `cold_plating_temp_k` (`15.8 °C`), оставляя `plating = 0%` при `25 °C` даже на 2C–3C сверхноминальной зарядке 1C-ячеек, а `LifecycleSolver` оценивал старение всего цикла по единственному пику температуры конца заряда.
+- **Изменения в ядре** (`chemistry_spec.hpp`, `charge_aging.hpp`, `validation.cpp`, `contract_validation.cpp`, `gas_network.cpp`, `lifecycle_solver.cpp`):
+  - Добавлены обратно совместимые опциональные поля (`high_c_plating_onset_c_ref = 0`, `high_c_plating_activation_j_per_mol = 36000`, `high_c_plating_rate = 0`, `high_c_plating_exponent = 1.5`, `plating_knee_gain = 1.0`): при `0` сохраняется побитовая идентичность со всеми старыми калибровками; при `> 0` активируется предел твердотельной диффузии лития в графите $C_{\text{crit}}(T) = C_{\text{crit,ref}} \exp\!\left[\frac{E_{a,\text{diff}}}{R}\left(\frac{1}{T_{\text{ref}}} - \frac{1}{T}\right)\right]$ с немонотонной $(C, T)$-чувствительностью (высокотоковый plating при 25 °C, подавление plating при 45 °C) и ускорением колена `x_knee`.
+  - В `LifecycleSolver::step_cycle` интегрирование `advance_cyclic_aging_decomposed` переведено на пошаговые полуциклы (0.5 FEC по подшагам заряда при фактическом $T(t)$ и $I_{\text{chg}}(t)$ + 0.5 FEC по подшагам разряда при `charging = false`).
+- **Верификация**:
+  - Сборка через `scripts/build_limited.sh` (`battery-heavy-1797586140-2667055.service`, `Result=success`).
+  - Аналитический регрессионный тест `battery_sim_charge_aging_test` (консервация `bd.total() == 1 - SOH`, старый профиль без регрессий + новая проверка $C_{\text{crit}}(T)$ на `1C/3C @ 25 °C` и `3C @ 45 °C`): **PASS**.
+  - Реальный CUDA-прогон `battery_sim_charge_aging_cuda_test` через `scripts/performance/run_guarded.sh` (`battery-heavy-1797586520-2669513.service`, лог `charge_aging_cuda_v2b.jsonl`): **PASS**.
+  - Обновлён `battery_sim_worker` внутри `tungar-core:latest` (`SHA256 MATCH OK`), пройдены `tests/test_battery_catalog.py` (`OK`).
+  - Пересчитан клиентский пакет `results/client-studies/fjh4c8-100ah-cell-benchmark-2026-12-18-v2` (исходный `2026-12-16` сохранён нетронутым). Защищённый `examples/contracts/module-4x4.json` не изменялся.

@@ -94,6 +94,45 @@ void analytical() {
         advance_cyclic_aging_decomposed(law, x_sei_c, x_knee_c, bd_c, 1.0, 275.15, 0.5, false, &plat_step);
         close(plat_step, 0., 0., "Cold discharging must not plate metallic lithium");
 
+        // Temperature-coupled high-C room-temperature lithium plating C > C_crit(T)
+        {
+            CyclicAgingLaw hi_c = law;
+            hi_c.activation_energy_j_per_mol = 22000.;
+            hi_c.knee_cycles = 13500.;
+            hi_c.knee_exponent = 3.0;
+            hi_c.high_c_plating_onset_c_ref = 1.15;
+            hi_c.high_c_plating_activation_j_per_mol = 36000.;
+            hi_c.high_c_plating_rate = 4.2;
+            hi_c.high_c_plating_exponent = 1.5;
+            hi_c.plating_knee_gain = 3.0;
+
+            double xs1 = 0., xk1 = 0., xs3_25 = 0., xk3_25 = 0., xs3_45 = 0., xk3_45 = 0.;
+            DegradationBreakdown bd1{}, bd3_25{}, bd3_45{};
+            double soh1 = 1., soh3_25 = 1., soh3_45 = 1.;
+            for (int k = 0; k < 500; ++k) {
+                double p1 = 0., p3_25 = 0., p3_45 = 0.;
+                soh1 = advance_cyclic_aging_decomposed(hi_c, xs1, xk1, bd1, 0.5, 298.15, 1.0, true, &p1);
+                soh1 = advance_cyclic_aging_decomposed(hi_c, xs1, xk1, bd1, 0.5, 298.15, 1.0, false, nullptr);
+                close(p1, 0., 0., "1C <= C_crit(25 C) must not trigger high-C plating");
+
+                soh3_25 = advance_cyclic_aging_decomposed(hi_c, xs3_25, xk3_25, bd3_25, 0.5, 298.15, 3.0, true, &p3_25);
+                double p_dis = 0.;
+                soh3_25 = advance_cyclic_aging_decomposed(hi_c, xs3_25, xk3_25, bd3_25, 0.5, 298.15, 3.0, false, &p_dis);
+                require(p3_25 > 0., "3C > C_crit(25 C) charging must trigger room-T high-C plating");
+                close(p_dis, 0., 0., "3C discharging must not trigger lithium plating");
+
+                soh3_45 = advance_cyclic_aging_decomposed(hi_c, xs3_45, xk3_45, bd3_45, 0.5, 318.15, 3.0, true, &p3_45);
+                soh3_45 = advance_cyclic_aging_decomposed(hi_c, xs3_45, xk3_45, bd3_45, 0.5, 318.15, 1.0, false, nullptr);
+            }
+            close(bd1.total(), 1.0 - soh1, 1e-12, "High-C 1C conservation");
+            close(bd3_25.total(), 1.0 - soh3_25, 1e-12, "High-C 3C @ 25C conservation");
+            close(bd3_45.total(), 1.0 - soh3_45, 1e-12, "High-C 3C @ 45C conservation");
+            require(bd3_25.plating > 0.05 && bd3_45.plating < bd3_25.plating * 0.1,
+                    "Elevated temperature (45 C) must suppress high-C lithium plating vs 25 C");
+            require(soh3_25 < soh1 && soh3_25 < soh3_45,
+                    "3C @ 25 C plating must produce non-monotonic U-shaped fast-charge SOH vs 45 C");
+        }
+
         // Electrolyte dry-out accelerates effective conductivity degradation consistently
         ConversionLaw conv;
         conv.cyclic_aging = law;

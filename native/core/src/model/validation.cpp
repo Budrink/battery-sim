@@ -58,12 +58,17 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
             const auto& ca = p.cyclic_aging;
             for (double x : {ca.sei_prefactor, ca.knee_cycles, ca.knee_exponent,
                              ca.activation_energy_j_per_mol, ca.cold_plating_rate_per_c,
-                             ca.cold_plating_activation_j_per_mol, ca.lam_base_fraction,
+                             ca.cold_plating_activation_j_per_mol, ca.high_c_plating_onset_c_ref,
+                             ca.high_c_plating_activation_j_per_mol, ca.high_c_plating_rate,
+                             ca.lam_base_fraction,
                              ca.electrolyte_base_fraction, ca.electrolyte_activation_j_per_mol,
                              ca.knee_electrolyte_fraction, ca.plating_short_hazard_gain,
                              ca.electrolyte_r_growth_multiplier})
                 if (!std::isfinite(x) || x < 0.)
                     throw std::runtime_error("Invalid negative/nonfinite cyclic_aging parameter");
+            if (!std::isfinite(ca.high_c_plating_exponent) || ca.high_c_plating_exponent <= 0. ||
+                !std::isfinite(ca.plating_knee_gain) || ca.plating_knee_gain < 1.0)
+                throw std::runtime_error("Invalid cyclic_aging high-C plating exponent/knee gain");
             if (ca.lam_base_fraction > 1. || ca.electrolyte_base_fraction > 1. ||
                 ca.knee_electrolyte_fraction > 1.)
                 throw std::runtime_error("Invalid cyclic_aging mechanism fraction (> 1)");

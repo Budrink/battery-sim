@@ -84,6 +84,15 @@ struct CyclicAgingLaw {
     double cold_plating_temp_k = 283.15;
     double cold_plating_rate_per_c = 0.;
     double cold_plating_activation_j_per_mol = 32000.;
+    // Temperature-dependent high-C lithium plating onset (graphite Li+ diffusion limit):
+    //   C_crit(T) = high_c_plating_onset_c_ref * exp((Ea_diff / R) * (1/T_ref - 1/T))
+    // When > 0 and charging above C_crit(T), over-rate lithium plating activates even at 25 C
+    // and vanishes at elevated T as solid-state diffusivity rises. Zero preserves exact legacy law.
+    double high_c_plating_onset_c_ref = 0.;
+    double high_c_plating_activation_j_per_mol = 36000.;
+    double high_c_plating_rate = 0.;
+    double high_c_plating_exponent = 1.5;
+    double plating_knee_gain = 1.0;
     // Optional mechanism-level calibration parameters for decomposing cyclic aging into
     // SEI growth, cold lithium plating, high-T electrolyte dry-out, and mechanical LAM.
     // Defaults preserve exact calibrated total SOH while exposing physical channel shares.

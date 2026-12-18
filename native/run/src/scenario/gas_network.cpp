@@ -453,6 +453,11 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     ca.cold_plating_temp_k = q.value("cold_plating_temp_k", 283.15);
                     ca.cold_plating_rate_per_c = q.value("cold_plating_rate_per_c", 0.);
                     ca.cold_plating_activation_j_per_mol = q.value("cold_plating_activation_j_per_mol", 32000.);
+                    ca.high_c_plating_onset_c_ref = q.value("high_c_plating_onset_c_ref", 0.);
+                    ca.high_c_plating_activation_j_per_mol = q.value("high_c_plating_activation_j_per_mol", 36000.);
+                    ca.high_c_plating_rate = q.value("high_c_plating_rate", 0.);
+                    ca.high_c_plating_exponent = q.value("high_c_plating_exponent", 1.5);
+                    ca.plating_knee_gain = q.value("plating_knee_gain", 1.0);
                     ca.lam_base_fraction = q.value("lam_base_fraction", 0.20);
                     ca.electrolyte_base_fraction = q.value("electrolyte_base_fraction", 0.08);
                     ca.electrolyte_activation_j_per_mol = q.value("electrolyte_activation_j_per_mol", 58000.);
