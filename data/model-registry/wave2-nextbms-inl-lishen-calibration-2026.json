@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-18",
+  "calb_l148n58a_nextbms_hppc_eis": {
+    "n_pulses": 162,
+    "r_tot_25c_ohm": 0.001993598410639878,
+    "r0_25c_ohm": 0.0012233069259847574,
+    "pol_frac_25c": 0.38638247329254394,
+    "soc_knots": [
+      [
+        0.25,
+        0.12023
+      ],
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.75,
+        0.0706
+      ],
+      [
+        0.9,
+        0.09813
+      ]
+    ],
+    "temp_r_tot_mohm": {
+      "5": 4.075,
+      "25": 2.023,
+      "45": 1.441
+    },
+    "slope_t_per_k_hppc": -0.025988335741886033,
+    "eis_r_01hz_mohm": {
+      "0": 4.169,
+      "5": 3.013,
+      "25": 1.32,
+      "45": 0.888
+    }
+  },
+  "inl_44cell_nmc532_nmc811_high_c_lam": {
+    "NMC532": {
+      "n_cells": 26,
+      "sei_prefactor": 8.018178894640144e-05,
+      "sei_exponent": 1.0510675949594166,
+      "high_c_plating_onset_c_ref": 0.8000000000014384,
+      "high_c_plating_rate": 0.1266614113487925,
+      "train_med_rmse_pp": 1.7911592084572368,
+      "holdout_med_rmse_pp": 1.74169639347429,
+      "measured_lam_pe_median_pct": 21.3
+    },
+    "NMC811": {
+      "n_cells": 18,
+      "sei_prefactor": 2.4204122830104226e-05,
+      "sei_exponent": 1.0999999999692311,
+      "high_c_plating_onset_c_ref": 2.138010000432445,
+      "high_c_plating_rate": 0.8731205624744306,
+      "train_med_rmse_pp": 0.445194172673051,
+      "holdout_med_rmse_pp": 0.7456179823321456,
+      "measured_lam_pe_median_pct": 4.54
+    }
+  },
+  "lishen_86cell_nmc532": {
+    "n_cells": 86,
+    "sei_prefactor": 0.008949888580539484,
+    "sei_exponent": 0.5708547513356467,
+    "knee_cycles": 9999.999999999998,
+    "knee_exponent": 5.999999999999999,
+    "train_med_rmse_pp": 6.319470717360592,
+    "holdout_med_rmse_pp": 6.0031526807307065
+  }
+}

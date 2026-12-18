@@ -1,5 +1,18 @@
 # Журнал модели и расчётов
 
+### 18 декабря, 13:35 CET — Волна 2 калибровок 2025–2026: CALB `L148N58A` Multi-T HPPC/EIS, INL 44-cell NMC532/811 High-C & `%LAM_PE`, Lishen 86-cell NMC532
+
+1. **NEXTBMS `CALB L148N58A` (58 Ah Prismatic NMC532, Zenodo `25019208`, CC-BY-4.0):**
+   - Извлечены заводской даташит (`26.66×148.24×105.9 мм`, `926 g`, `3.67 V`), **12-точечный EIS (`0 / 5 / 25 / 45 °C × 10/50/90% SOC`, `d(ln R)/dT = -0.0305 /K`)** и **162 импульса HPPC по 3 ячейкам (`5 / 25 / 45 °C`)**: `R_tot(25 °C, 50% SOC) = 1.994 мОм`, `R0 = 1.223 мОм`, `pol_frac = 0.394`, `d(ln R)/dT = -0.0260 /K` (`4.075 мОм @ 5 °C`, `1.441 мОм @ 45 °C`), 6-узловой `R(SOC)`.
+   - Установлено напрямую в `examples/contracts/batteries/calb-60ah-prismatic-nmc.json` (семейство CALB `L148N58/60A`), заменив прежние априорные значения импеданса.
+2. **Idaho National Lab 44-cell NMC532 & NMC811 High-C Plating (`1C–9C`) и прямо измеренный `%LAM_PE` (Zenodo `7250553`, CC-BY-4.0):**
+   - **NMC532 (26 ячеек, `1C..9C`):** Train med RMSE **`1.79 п.п.`**, **Blind Hold-Out med RMSE = `1.74 п.п.`**, экспериментальный `%LAM_PE` = **`18.6–21.3%`**.
+   - **NMC811 (18 ячеек, `1C..9C`):** Train med RMSE **`0.45 п.п.`**, **Blind Hold-Out med RMSE = `0.75 п.п.`**, экспериментальный `%LAM_PE` = **`4.5–7.7%`**.
+   - Дифференцирован `lam_base_fraction` по никелю в каталоге: `0.20` для `nmc532-18650-2600mah`, `0.18` для `calb-60ah-prismatic-nmc`, `0.08` для NMC811 (`lg-inr18650hg2`, `lg-e66`).
+3. **Lishen 86-cell NMC532 18650 (Zenodo `15350607`, CC-BY-4.0, 86 ячеек):**
+   - 50/50 split hold-out (43 train / 43 blind hold-out): `z_sei = 0.5709`, Train med RMSE **`6.32 п.п.`**, **Blind Hold-Out med RMSE = `6.00 п.п.`**; показатель формы `z = 0.5709` установлен в `nmc532-18650-2600mah.json`.
+4. **Верификация:** `tests/test_battery_catalog.py` (`2/2 OK`), **18/18 моделей** прошли нативную сборку `--build-pack`, `tungar-core:latest` обновлён, отчёт сохранён в [wave2-nextbms-inl-lishen-calibration-2026.json](file:///home/konstantin/work/battery-sim/data/model-registry/wave2-nextbms-inl-lishen-calibration-2026.json). `examples/contracts/module-4x4.json` не тронут.
+
 ### 18 декабря, 13:15 CET — Калибровка календарного старения NMC/SiOx (48 ячеек KIT HG2), родной HPPC Morrow 104 Ah и апгрейд всего каталога (18/18 ячеек)
 
 1. **Календарное старение NMC/C-SiO (`data/experiments/hg2-kit-v2/raw/cell_eocv2.zip`, 48 календарных ячеек KIT LG HG2 на `0 / 10 / 25 / 40 °C`, `595` дней):**

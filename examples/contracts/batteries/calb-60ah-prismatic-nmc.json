@@ -5,9 +5,10 @@
   "revision": "preset-v1-calb-nmc-5temp-aging",
   "provenance": {
     "status": "mixed",
-    "notes": "CALB 60 Ah EV prismatic NMC/Graphite cell (27 x 148 x 102 mm, ~0.98 kg, 3.75 V). Multi-temperature cycling & cold lithium-plating kinetics calibrated on 30 real cells from BatteryLife 2025 (-10, 0, 25, 35, 45 C up to 2,328 cycles / 386 days): blind 35 C temperature hold-out (14 cells) median RMSE 1.66 pp; 50/50 cell-split hold-out (15 cells) median RMSE 2.15 pp; captures severe 0 C lithium plating (T_onset=13.9 C, rate=5.51/C). Thermal runaway R1/R2 kinetics scaled from calibrated RWTH NMC622 prismatic family law.",
+    "notes": "CALB L148N58/60A 60 Ah EV prismatic NMC/Graphite cell (26.7 x 148.2 x 105.9 mm datasheet family, ~0.98 kg, 3.75 V). Electrical 1-RC (R_tot=1.994 mOhm, pol_frac=0.386, dlnR/dT=-0.0260/K, R(SOC)) calibrated directly on NEXTBMS CALB L148N58A 3-cell multi-T HPPC (162 pulses, 5/25/45 C) & EIS (0..45 C). Multi-temperature cycling & cold lithium-plating kinetics calibrated on 30 real CALB 60 Ah cells (BatteryLife 2025, -10..45 C up to 2,328 cyc): blind 35 C hold-out (14 cells) median RMSE 1.66 pp; 50/50 cell-split hold-out 2.15 pp. Thermal runaway R1/R2 scaled from RWTH NMC622 prismatic family law.",
     "sources": [
-      "data/experiments/calb-prismatic-lfp-batterylife-2025/source-manifest.json#sha256=6271a6477965ddc1ee77d8846a073147573653f9b5a8057f48ffbb2143878735"
+      "data/experiments/calb-prismatic-lfp-batterylife-2025/source-manifest.json#sha256=6271a6477965ddc1ee77d8846a073147573653f9b5a8057f48ffbb2143878735",
+      "data/experiments/nextbms-58ah-prismatic-nmc532-2026/source-manifest.json#sha256=1f19932257a5b955daa96634f1bb9008f2c29eb90967e54c85a04da3ee927863"
     ]
   },
   "geometry": {
@@ -83,7 +84,7 @@
         "high_c_plating_rate": 3.5,
         "high_c_plating_exponent": 1.5,
         "plating_knee_gain": 2.8,
-        "lam_base_fraction": 0.135,
+        "lam_base_fraction": 0.18,
         "electrolyte_base_fraction": 0.08,
         "electrolyte_activation_j_per_mol": 58000.0,
         "knee_electrolyte_fraction": 0.619,
@@ -94,41 +95,37 @@
       "charge_degradation_per_nominal_charge": 0.00024
     },
     "electrical": {
-      "resistance_ohm": 0.00125,
-      "polarization_resistance_fraction": 0.45,
-      "polarization_tau_s": 30.0,
+      "resistance_ohm": 0.001994,
+      "polarization_resistance_fraction": 0.3864,
+      "polarization_tau_s": 28.0,
       "reference_temperature_k": 298.15,
-      "temperature_log_slope_per_k": -0.03,
-      "min_resistance_ohm": 0.00015,
-      "max_resistance_ohm": 0.05,
+      "temperature_log_slope_per_k": -0.02599,
+      "min_resistance_ohm": 0.000498,
+      "max_resistance_ohm": 0.02392,
       "soc_log_response": [
         [
           0.0,
-          0.45
+          0.30023
         ],
         [
-          0.05,
-          0.3
-        ],
-        [
-          0.1,
-          0.18
-        ],
-        [
-          0.2,
-          0.06
+          0.25,
+          0.12023
         ],
         [
           0.5,
           0.0
         ],
         [
-          0.8,
-          -0.03
+          0.75,
+          0.0706
+        ],
+        [
+          0.9,
+          0.09813
         ],
         [
           1.0,
-          0.02
+          0.13813
         ]
       ],
       "initial_soc_fraction": 1.0,
