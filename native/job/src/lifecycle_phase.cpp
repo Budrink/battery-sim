@@ -297,7 +297,7 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& sc
         LifecycleResult res = execute_single_trace(solver, scenario, cfg, lc.seed, 1000, nullptr, &cycles_out, stop);
         cycles_out.close();
         if (res.triggered)
-            solver.apply_state_to_scenario(scenario);
+            solver.apply_state_to_scenario(scenario, lc.open_contactor_on_3d);
         return res;
     }
 
@@ -538,7 +538,7 @@ LifecycleResult run_lifecycle_phase(Scenario& scenario, const nlohmann::json& sc
         runaway_res = execute_single_trace(solver, scenario, ens_cfg, runs[earliest_event_idx].seed, 300,
                                            &earliest_records, nullptr, stop);
         if (mode == "mixed_lifecycle_to_3d" && runaway_res.triggered) {
-            solver.apply_state_to_scenario(scenario);
+            solver.apply_state_to_scenario(scenario, lc.open_contactor_on_3d);
         }
     }
 

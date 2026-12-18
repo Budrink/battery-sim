@@ -132,7 +132,8 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
                     "charge_window_min", "discharge_rest_min", "initial_aging_pct", "cycle_duration_s",
                     "dod_fraction", "ambient_temperature_k", "heat_transfer_w_per_k", "use_enclosure_cooling",
                     "bms_preset", "bms_sensor_mode", "cold_ramp_enabled", "bms_cutoff_c", "bms_resume_c",
-                    "derating_curve", "busbar_fault_enabled", "busbar_fault_cell", "stop_on_runaway",
+                    "derating_curve", "busbar_fault_enabled", "busbar_fault_cell", "open_contactor_on_3d",
+                    "stop_on_runaway",
                     "runaway_window_s", "max_runaway_window_s", "relaxation_hold_s", "ensemble_runs",
                     "capacity_spread_pct", "dcir_spread_pct", "cooling_spread_pct", "busbar_fault_prob",
                     "busbar_fault_mohm", "seed"});
@@ -199,6 +200,7 @@ Request parse_request(const json& value, const std::filesystem::path& base) {
                 throw std::invalid_argument("lifecycle.busbar_fault_cell must be an integer");
             r.lifecycle.busbar_fault_cell = lc.at("busbar_fault_cell").get<int>();
         }
+        r.lifecycle.open_contactor_on_3d = boolean(lc, "open_contactor_on_3d", true);
         if (lc.contains("stop_on_runaway")) {
             r.lifecycle.stop_on_runaway = boolean(lc, "stop_on_runaway", r.mode != "lifecycle_only");
             r.lifecycle.stop_on_runaway_set = true;

@@ -35,6 +35,7 @@ struct LifecycleConfig {
     std::vector<std::pair<double, double>> derating_curve; // optional custom [{temp_c, current_fraction}]
     bool busbar_fault_enabled = false; // deterministic single-cell tab/busbar contact fault
     int busbar_fault_cell = -1;        // -1 = middle cell
+    bool open_contactor_on_3d = true;  // BMS opens external charger contactor upon 3D escalation
     bool stop_on_runaway = true;
     bool stop_on_runaway_set = false;
     double runaway_window_s = 600.;

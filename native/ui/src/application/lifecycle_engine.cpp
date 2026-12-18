@@ -261,6 +261,32 @@ nlohmann::json LifecycleEngine::build_3d_escalation_document(const nlohmann::jso
                 }
             }
         }
+        // BMS opens external charger contactor upon 3D thermal escalation (no continuous charger feed into runaway)
+        if (raw_exp.contains("conditions") && raw_exp["conditions"].is_object()) {
+            auto& cond = raw_exp["conditions"];
+            bool has_vsrc = false;
+            if (cond.contains("source_drives") && cond["source_drives"].is_array()) {
+                for (const auto& d : cond["source_drives"])
+                    if (d.contains("voltage_v") || d.contains("voltage_profile_v")) has_vsrc = true;
+                if (has_vsrc) {
+                    cond["source_drives"] = nlohmann::json::array();
+                    if (raw_exp["assembly"].contains("electrical_circuit"))
+                        raw_exp["assembly"]["electrical_circuit"] = {
+                            {"mode", "unmapped_drives"}, {"nodes", nlohmann::json::array()}, {"branches", nlohmann::json::array()}};
+                } else {
+                    for (auto& d : cond["source_drives"]) {
+                        if (d.contains("current_a")) d["current_a"] = 0.0;
+                        d.erase("current_profile_a");
+                    }
+                }
+            }
+            if (cond.contains("electrical_drives") && cond["electrical_drives"].is_array()) {
+                for (auto& d : cond["electrical_drives"]) {
+                    if (d.contains("current_a")) d["current_a"] = 0.0;
+                    d.erase("current_profile_a");
+                }
+            }
+        }
         if (raw_exp.contains("numerics") && raw_exp["numerics"].contains("simulation"))
             raw_exp["numerics"]["simulation"]["duration_s"] = 600.0;
         (void)cfg;

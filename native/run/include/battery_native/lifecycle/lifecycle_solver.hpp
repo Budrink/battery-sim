@@ -166,7 +166,7 @@ class LifecycleSolver {
     std::uint64_t active_seed() const { return seed_nonce_; }
     bool step_cycle(const LifecycleSolverConfig& cfg);
     // Project final lifecycle cell temperatures & aging state onto a 3D Scenario for escalation.
-    void apply_state_to_scenario(Scenario& scenario) const;
+    void apply_state_to_scenario(Scenario& scenario, bool open_contactor = true) const;
 
     static float evaluate_derating(const std::vector<DeratingPoint>& curve, float temp_c);
     static bool load_derating_csv(const std::string& path, std::vector<DeratingPoint>& out, std::string& error);

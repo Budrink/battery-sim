@@ -808,7 +808,7 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     return true;
 }
 
-void LifecycleSolver::apply_state_to_scenario(Scenario& scenario) const {
+void LifecycleSolver::apply_state_to_scenario(Scenario& scenario, bool open_contactor) const {
     for (const auto& st : cells_) {
         if (st.scenario_index < 0 || st.scenario_index >= int(scenario.cells.size()))
             continue;
@@ -833,6 +833,23 @@ void LifecycleSolver::apply_state_to_scenario(Scenario& scenario) const {
                 c.conversion.initial_charged_fraction = std::max(0., 1. - c.conversion.initial_precursor_fraction);
             const double h_ratio = std::clamp(st.hazard / std::max(1e-12, st.hazard_threshold), 0., 1.);
             c.conversion.initial_short_hazard_ratio = std::max(c.conversion.initial_short_hazard_ratio, h_ratio);
+        }
+        if (open_contactor && c.electrical.enabled) {
+            c.electrical.current_a = 0.;
+            c.current_profile_a.clear();
+        }
+    }
+    if (open_contactor && !scenario.electrical_circuit.branches.empty()) {
+        bool has_voltage_source = false;
+        for (const auto& b : scenario.electrical_circuit.branches)
+            if (b.kind == CircuitKind::VoltageSource) has_voltage_source = true;
+        if (has_voltage_source) {
+            // Setting a voltage source to 0 V would dead-short the bus; open the contactor by isolating the bus.
+            scenario.electrical_circuit.branches.clear();
+            scenario.electrical_circuit.nodes = 0;
+        } else {
+            for (auto& b : scenario.electrical_circuit.branches)
+                if (b.kind == CircuitKind::CurrentSource) b.value = 0.;
         }
     }
 }
