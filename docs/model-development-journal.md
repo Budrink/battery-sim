@@ -1,5 +1,19 @@
 # Журнал модели и расчётов
 
+### 18 декабря, 14:15 CET — Волна 3: Щелевая корреляция иммерсионного охлаждения в `LifecycleSolver` + 4680 (NMC811 & LFP) + Molicel INR21700-P45B (21 модель в каталоге)
+
+1. **Интеграция безразмерной щелевой корреляции иммерсионного охлаждения $h(\text{gap}, Q, k, \mu)$ в `enclosure_medium` и `LifecycleSolver`:**
+   - Калибровка на 43 стационарных open-channel прогонах (`data/experiments/immersion-cooling-channel-2026/`, зазоры `2 / 6 / 10 мм`, `0.5–2.0 л/мин`):
+     $$\mathrm{Nu}_{\text{slot}} = \frac{\mathrm{Gz}}{\mathrm{Gz}+1}\,2.3514 + 1.9007\,\mathrm{Gz}^{1/3},\quad h_{\text{slot}} = \frac{k}{2\,\text{gap}}\,\mathrm{Nu}_{\text{slot}}\left(\frac{\mu_{\text{ref}}}{\mu_{\text{eff}}}\right)^{0.25},\quad h = \left(h_{\text{nat}}^3 + h_{\text{slot}}^3\right)^{1/3}$$
+   - Точность: Train relRMSE **`5.93%`**, **Blind Hold-Out relRMSE = `7.38%`**, все 43 прогона **`6.44%`** (против **`100.3%`** у прежней gap-blind модели `h_ref * (Q/12)^0.65`).
+   - В `LifecycleSolver::reset` геометрия канала (`gap_m`, `channel_width_m`, `channel_length_m`, `parallel_channels`) вычисляется автоматически из 3D-координат и размеров ячеек; при `Q = 0` плавно сводится к `h_natural_w_m2_k`; при `explicit_cell_conductance_w_k > 0` и одиночных ячейках сохранена полная обратная совместимость.
+   - Регрессионные проверки (собраны через `scripts/build_limited.sh`): `battery_sim_immersion_convection_test` **PASS** (`2 мм = 411.5`, `6 мм = 186.3`, `10 мм = 130.6 Вт/(м²·К)`; `T_max` на 4-ячеечном 58 Ah паке при 150 A: `29.52 °C` при 2 мм vs `36.89 °C` при 10 мм), `battery_sim_charge_aging_test` **PASS**, guarded CUDA `battery_sim_charge_aging_cuda_test` **PASS**.
+2. **Новые современные пресеты в каталоге (`examples/contracts/batteries/`, всего 21 модель, отчёт [wave3-immersion-4680-p45b-calibration-2026.json](file:///home/konstantin/work/battery-sim/data/model-registry/wave3-immersion-4680-p45b-calibration-2026.json)):**
+   - **`ev-4680-nmc811-23ah`** (`46×80 мм`, `23 Ah`, `3.67 V`, `355 g`, tabless `6.0 мОм`): **zero-shot** валидация масштабируемого R1/R2 закона NMC811 на KIT 2025 4680 NMC ARC (`Zenodo 14956635`, CC-BY-4.0, 2 ячейки) — `cell1`: `T_02 = 117.0 vs 118.3 °C (-1.3 °C)`, `T_1 = 141.6 vs 137.4 °C (+4.2 °C)`; `cell2`: `T_02 = 116.9 vs 122.1 °C (-5.2 °C)`, `T_1 = 141.4 vs 140.1 °C (+1.3 °C)`.
+   - **`ev-4680-lfp-15ah`** (`46×80 мм`, `15 Ah`, `3.22 V`, `360 g`, tabless `5.5 мОм`): калибровка R1/R2 на KIT 2025 4680 LFP ARC (`LIB_LFP_4680_cell1.EXO`: `T_02 = 176.1 vs 174.4 °C`, `T_1 = 197.2 vs 196.5 °C`, `T_10 = 234.7 vs 236.8 °C`, `T_60 = 268.5 vs 267.9 °C`; **blind hold-out `cell2`**: `T_02 = 176.1 vs 176.4 °C (-0.3 °C)`, `T_1 = 197.3 vs 200.4 °C (-3.1 °C)`, `T_10 = 234.8 vs 237.8 °C (-3.0 °C)`), безопасный фон при 60 °C (`k1 = 5.8e-11 /s`).
+   - **`molicel-inr21700-p45b`** (`21.55×70.15 мм`, `4.5 Ah`, `45 A / 10C`, `70 g`): омический ACIR откалиброван на **598 ячейках FreeTwinEV 2025** (`Zenodo 17242656`, CC-BY-4.0: `R_1kHz = 6.436 ± 0.046 мОм`, $\sigma = 0.72\%$) → `12.20 мОм` 1-RC (`pol_frac = 0.472`), zero-shot KIT 21700 `NCA_HP` ARC (`T_1 = 153.3 vs 148.5–148.9 °C`), повышенный порог плетинга `C_crit(25 °C) = 3.0 C`.
+3. **Верификация:** `tests/test_battery_catalog.py` (`2/2 OK`), **21/21 моделей** прошли `--dump-catalog` и `--build-pack`, пересобран `tungar-core:latest`, `examples/contracts/module-4x4.json` не тронут.
+
 ### 18 декабря, 13:35 CET — Волна 2 калибровок 2025–2026: CALB `L148N58A` Multi-T HPPC/EIS, INL 44-cell NMC532/811 High-C & `%LAM_PE`, Lishen 86-cell NMC532
 
 1. **NEXTBMS `CALB L148N58A` (58 Ah Prismatic NMC532, Zenodo `25019208`, CC-BY-4.0):**

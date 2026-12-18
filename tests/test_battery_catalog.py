@@ -152,6 +152,9 @@ class BatteryCatalogTests(unittest.TestCase):
                 "morrow-104ah-prismatic-lfp",
                 "tempest-280ah-prismatic-lfp",
                 "calb-60ah-prismatic-nmc",
+                "molicel-inr21700-p45b",
+                "ev-4680-nmc811-23ah",
+                "ev-4680-lfp-15ah",
             ):
                 self.assertTrue(model["revision"].startswith("preset-v1-"))
                 self.assertIn("polarization_resistance_fraction", elec)

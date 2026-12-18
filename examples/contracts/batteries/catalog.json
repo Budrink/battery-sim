@@ -298,6 +298,54 @@
       "qualification_summary": "Calibrated CALB L148N58/60A: 162-pulse multi-T HPPC & EIS (0..45 C, 2.0 mOhm) + 30-cell -10..45 C cycling & cold Li-plating (blind 35 C hold-out 1.66 pp) + NMC622 R1/R2.",
       "path": "examples/contracts/batteries/calb-60ah-prismatic-nmc.json",
       "sha256": "89b4c2ba171748dc8a8af9a7e90934fe5c5b8fccdda4af315142688b4e58bb53"
+    },
+    {
+      "id": "molicel-inr21700-p45b",
+      "revision": "preset-v1-p45b-acir598-arc21700",
+      "label": "Molicel INR21700-P45B (21700, 4.5 Ah 45A High-Power)",
+      "chemistry_family": "NMC811/Si-C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.01055,
+        0.0697
+      ],
+      "nominal_capacity_ah": 4.5,
+      "nominal_voltage_v": 3.6,
+      "qualification_summary": "Calibrated 598-cell ACIR (6.44 mOhm, 0.72% sigma) -> 12.2 mOhm 1-RC + KIT 21700 NCA_HP ARC zero-shot (+4.6 C T_1) + 3C high-power plating & INL NMC811 LAM.",
+      "path": "examples/contracts/batteries/molicel-inr21700-p45b.json",
+      "sha256": "c954414cfb5ac9360420b8a35cd44fe5f99c64c78d74ceea4e7ffb38d6364dd1"
+    },
+    {
+      "id": "ev-4680-nmc811-23ah",
+      "revision": "preset-v1-4680-nmc811-kit-arc",
+      "label": "EV 4680 Cylindrical NMC811 (4680, 23 Ah NMC811)",
+      "chemistry_family": "NMC811/SiOx-C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.0225,
+        0.079
+      ],
+      "nominal_capacity_ah": 23.0,
+      "nominal_voltage_v": 3.67,
+      "qualification_summary": "KIT 2025 4680 NMC ARC zero-shot validated R1/R2 (cell1/cell2 T_02 -1.3/-5.2 C, T_1 +4.2/+1.3 C) + tabless 6.0 mOhm 1-RC + NMC811/SiOx calendar/cyclic & INL LAM.",
+      "path": "examples/contracts/batteries/ev-4680-nmc811-23ah.json",
+      "sha256": "45ba20c5157629b494446779c771d29cc7c8bffa5fd5cc96ea30f5f80c42e9fb"
+    },
+    {
+      "id": "ev-4680-lfp-15ah",
+      "revision": "preset-v1-4680-lfp-kit-arc",
+      "label": "EV 4680 Cylindrical LFP (4680, 15 Ah LFP)",
+      "chemistry_family": "LFP/C",
+      "geometry_kind": "cylinder",
+      "dimensions_m": [
+        0.0225,
+        0.079
+      ],
+      "nominal_capacity_ah": 15.0,
+      "nominal_voltage_v": 3.22,
+      "qualification_summary": "KIT 2025 4680 LFP ARC calibrated R1/R2 (blind cell2 hold-out T_02 -0.3 C, T_1 -3.1 C, T_10 -3.0 C) + tabless 5.5 mOhm 1-RC + 2026 LFP calendar/cyclic & Peltier dU/dT.",
+      "path": "examples/contracts/batteries/ev-4680-lfp-15ah.json",
+      "sha256": "f0d862282f998c07ed36fd40fd36d2a5173aa298cddc4d735039d0a73195e2f4"
     }
   ]
 }

@@ -1,0 +1,240 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "ev-4680-nmc811-23ah",
+  "revision": "preset-v1-4680-nmc811-kit-arc",
+  "provenance": {
+    "status": "mixed",
+    "notes": "Commercial 4680 large-format EV cylindrical NMC811/SiOx-C cell (46.0 x 80.0 mm, 355 g, 23 Ah, 3.67 V, 84.4 Wh, tabless jelly-roll). Thermal runaway R1/R2 verified ZERO-SHOT on KIT 2025 4680 NMC ARC (Zenodo 14956635, CC-BY-4.0, 2 cells): cell1 T_02=117.0 vs 118.3 C (-1.3 C), T_1=141.6 vs 137.4 C (+4.2 C); cell2 T_02=116.9 vs 122.1 C (-5.2 C), T_1=141.4 vs 140.1 C (+1.3 C). Aging combines KIT NMC811/SiOx calendar & cyclic kinetics + INL NMC811 LAM (0.08). Tabless 4680 1-RC electrical resistance scaled to 6.0 mOhm (pol_frac 0.45) with LG E66/NMC811 R(T), R(SOC), and Peltier dU/dT.",
+    "sources": [
+      "data/experiments/kit-arc-4680-ohneseit-2025/source-manifest.json#sha256=d3915526db4a20a00c225a7d5e5aa2dc1911f7954144003bbd1b5f47e61752ec",
+      "data/calibration/nmc811-r1-r2-scalable-20261212-r1.json#sha256=b4a77f4f5bb593bb2ca6d545d5ef8494a4fe633ac35a23f575e5158ffbb388ee",
+      "data/experiments/nmc-aging-modes-across-chemistries/source-manifest.json#sha256=32bdb790fd4d67b3a3e2ba514a26ca5dcc7c1022c322e6cd6646bb3acd77056b"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.0225,
+      0.079
+    ]
+  },
+  "contents": {
+    "material_id": "ev-4680-nmc811-23ah-contents",
+    "thermal": {
+      "heat_capacity_j_per_k": 300.0,
+      "conductivity_w_per_m_k": [
+        1.1,
+        1.1,
+        24.0
+      ]
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.206,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1095070.2496727372,
+      "degradation_rate_per_s": 0.00011849197616608101,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 92953.17492478079,
+      "reaction_rate_per_s": 0.35474026896851074,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 92012.93028087782,
+      "precursor_yield": 0.6280981660995226,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.56,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.026,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 303876.0,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.00195,
+        "sei_exponent": 0.6,
+        "knee_cycles": 2800.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 30000.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 1.0,
+        "c_rate_exponent": 0.18,
+        "cold_plating_temp_k": 288.98,
+        "cold_plating_rate_per_c": 0.552,
+        "cold_plating_activation_j_per_mol": 52068.0,
+        "source": "mixed: NMC811/SiOx EV aging family (LG E66 / KIT calendar / INL NMC811 LAM=0.08) + KIT 2025 4680 NMC ARC zero-shot validated R1/R2",
+        "lam_base_fraction": 0.08,
+        "electrolyte_base_fraction": 0.08,
+        "electrolyte_activation_j_per_mol": 58000.0,
+        "knee_electrolyte_fraction": 0.619,
+        "plating_short_hazard_gain": 4.0,
+        "electrolyte_r_growth_multiplier": 2.2,
+        "calendar_prefactor": 0.0008,
+        "calendar_exponent": 0.75,
+        "calendar_activation_j_per_mol": 27000.0,
+        "high_c_plating_onset_c_ref": 1.3,
+        "high_c_plating_activation_j_per_mol": 36000.0,
+        "high_c_plating_rate": 3.8,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 2.8
+      },
+      "charge_degradation_per_nominal_charge": 0.00025
+    },
+    "electrical": {
+      "resistance_ohm": 0.006,
+      "polarization_resistance_fraction": 0.45,
+      "polarization_tau_s": 22.0,
+      "reference_temperature_k": 298.15,
+      "temperature_log_response": [
+        [
+          253.15,
+          1.468208
+        ],
+        [
+          263.15,
+          1.105762
+        ],
+        [
+          273.15,
+          0.538949
+        ],
+        [
+          283.15,
+          0.294573
+        ],
+        [
+          298.15,
+          0.0
+        ],
+        [
+          313.15,
+          -0.132296
+        ]
+      ],
+      "min_resistance_ohm": 0.0015,
+      "max_resistance_ohm": 0.12,
+      "soc_log_response": [
+        [
+          0.0,
+          0.168592
+        ],
+        [
+          0.05,
+          0.234425
+        ],
+        [
+          0.1,
+          0.189154
+        ],
+        [
+          0.2,
+          0.037697
+        ],
+        [
+          0.5,
+          -0.038933
+        ],
+        [
+          0.8,
+          -0.035595
+        ],
+        [
+          1.0,
+          0.016085
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 82800.0,
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.15
+    }
+  },
+  "shell": {
+    "material_id": "steel-can-prior",
+    "thickness_m": 0.0005,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1200000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "stochastic_plate",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.003,
+            "pressure_factor": 0.4
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261219
+        },
+        "area_m2": 0.0015904312808798329
+      }
+    }
+  ]
+}

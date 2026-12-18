@@ -117,6 +117,54 @@ bool opening_overlaps_any(const EnclosureOpening& cand, const std::vector<Enclos
 
 } // namespace
 
+double compute_immersion_convection_h(const CavityMediumSpec& medium, double pack_flow_l_min,
+                                      const ImmersionChannelGeometry& geom, double viscosity_multiplier) {
+    const double h_nat = std::max(0.5, medium.h_natural_w_m2_k);
+    if (!medium.is_liquid() || !(pack_flow_l_min > 1e-9))
+        return h_nat;
+
+    // Calibrated Graetz-Leveque parallel-slot Nusselt correlation:
+    //   Nu_slot = (Gz / (Gz + 1)) * Nu_0 + C * Gz^(1/3)
+    // fitted on 43 steady-state open-channel immersion runs (2/6/10 mm x 0.5-2.0 L/min):
+    //   Nu_0 = 2.3514, C = 1.9007 (theoretical Leveque C = 1.85), blind hold-out relRMSE 7.38%.
+    constexpr double kNu0 = 2.3514;
+    constexpr double kLevequeC = 1.9007;
+    constexpr double kRefViscosityPaS = 0.0085; // Synthetic PAO reference dynamic viscosity
+
+    const double gap_m = clamp_finite(geom.gap_m, 0.001, 0.030, 0.0025);
+    const double dh_m = 2.0 * gap_m;
+    const double width_m = clamp_finite(geom.channel_width_m, 0.015, 2.0, 0.10);
+    const double length_m = clamp_finite(geom.channel_length_m, 0.015, 2.0, 0.15);
+    const double n_ch = clamp_finite(geom.parallel_channels, 1.0, 256.0, 8.0);
+
+    const double k_f = std::max(0.01, medium.conductivity_w_m_k);
+    const double rho_f = std::max(100.0, medium.density_kg_m3);
+    const double cp_f = std::max(200.0, medium.specific_heat_j_kg_k);
+    const double q_ch_m3_s = (pack_flow_l_min / n_ch) / 60000.0;
+
+    // In a flat slot Dh = 2*gap and u = Q_ch / (W*gap), so u*Dh = 2*Q_ch / W.
+    const double pe = rho_f * cp_f * (2.0 * q_ch_m3_s / width_m) / k_f;
+    const double gz = std::max(0.0, pe * (dh_m / length_m));
+    const double f_flow = gz / (gz + 1.0);
+    const double nu = f_flow * kNu0 + kLevequeC * std::cbrt(gz);
+
+    const double visc_mult = clamp_finite(viscosity_multiplier, 0.2, 20.0, 1.0);
+    const double mu_eff = std::max(1e-5, medium.viscosity_pa_s * visc_mult);
+    const double visc_factor = std::clamp(std::pow(kRefViscosityPaS / mu_eff, 0.25), 0.55, 2.2);
+
+    // Preserve explicit user scaling when h_forced_ref_w_m2_k is customized away from its preset baseline.
+    double user_scale = 1.0;
+    for (const auto& preset : cavity_medium_presets()) {
+        if (preset.is_liquid() && preset.preset == medium.preset && preset.h_forced_ref_w_m2_k > 1.0) {
+            user_scale = std::clamp(medium.h_forced_ref_w_m2_k / preset.h_forced_ref_w_m2_k, 0.2, 4.0);
+            break;
+        }
+    }
+
+    const double h_slot = std::min(1800.0, (k_f / dh_m) * nu * visc_factor * user_scale);
+    return std::cbrt(h_nat * h_nat * h_nat + h_slot * h_slot * h_slot);
+}
+
 std::vector<CavityMediumSpec> cavity_medium_presets() {
     return {
         {"gas", "air", "Air (23.2% O2)", 1.18, 1005., 0.026, 1.85e-5, 999., 0.232, 298.15, 9., 32., 0.,

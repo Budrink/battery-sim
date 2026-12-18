@@ -74,6 +74,21 @@ struct EnclosureFlowAnalysis {
     CirculationSpec circulation;
 };
 
+struct ImmersionChannelGeometry {
+    double gap_m = 0.0025;          // effective fluid gap between adjacent cells [m]
+    double channel_width_m = 0.10;  // wetted span perpendicular to flow and gap [m]
+    double channel_length_m = 0.15; // characteristic flow path length along cell [m]
+    double parallel_channels = 8.0; // number of parallel flow lanes sharing pack flow
+};
+
+// Calibrated dimensionless Graetz-Leveque + Churchill-Usagi mixed convection law for
+// dielectric immersion cooling channels (calibrated on 43 steady-state open-slot runs
+// spanning 2/6/10 mm gaps and 0.5-2.0 L/min, blind hold-out relRMSE 7.38%).
+// Returns medium.h_natural_w_m2_k smoothly at zero flow.
+double compute_immersion_convection_h(const CavityMediumSpec& medium, double pack_flow_l_min,
+                                      const ImmersionChannelGeometry& geom,
+                                      double viscosity_multiplier = 1.0);
+
 // Catalog of built-in gas & dielectric liquid presets.
 std::vector<CavityMediumSpec> cavity_medium_presets();
 CavityMediumSpec cavity_medium_preset(const std::string& preset_id);

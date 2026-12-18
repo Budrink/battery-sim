@@ -61,6 +61,8 @@ struct LifecycleSolverConfig {
     // Optional explicit per-cell ambient conductance override [W/K] (> 0 uses 0D fixed-conductance mode
     // matching legacy cloud LifecycleConfig::heat_transfer_w_per_k).
     float explicit_cell_conductance_w_k = 0.f;
+    // Optional immersion inter-cell channel gap override [m] (0 = auto-derived from 3D pack geometry).
+    float immersion_channel_gap_m = 0.f;
 
     // Custom BMS thermal derating law I(T_sensor)
     bool bms_derating_enabled = true;
@@ -195,12 +197,14 @@ class LifecycleSolver {
     const std::string& material_aging_label() const { return material_aging_label_; }
     double x_min() const { return x_min_; }
     double x_max() const { return x_max_; }
+    const ImmersionChannelGeometry& channel_geometry() const { return channel_geom_; }
 
   private:
     std::vector<LifecycleCellState> cells_;
     std::vector<int> flow_order_;
     std::vector<std::string> cell_ids_;
     std::vector<LifecycleCycleRecord> history_;
+    ImmersionChannelGeometry channel_geom_{};
     double fluid_bath_temp_k_ = 301.15;
     double fluid_bath_volume_m3_ = 0.018;
     double fluid_aging_fraction_ = 0.0;

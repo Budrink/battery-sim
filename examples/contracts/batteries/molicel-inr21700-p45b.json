@@ -1,0 +1,263 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "molicel-inr21700-p45b",
+  "revision": "preset-v1-p45b-acir598-arc21700",
+  "provenance": {
+    "status": "mixed",
+    "notes": "Molicel INR21700-P45B 4.5 Ah / 45 A ultra-high-power 21700 cylindrical cell (21.55 x 70.15 mm, 70 g, 3.60 V). Ohmic ACIR calibrated directly on 598 fresh P45B cells from FreeTwinEV 2025 (Zenodo 17242656, CC-BY-4.0): R_1kHz = 6.436 +/- 0.046 mOhm (0.72% batch 1-sigma), combined with datasheet DCIR <=15 mOhm -> R_dc = 12.20 mOhm (R0 = 6.44 mOhm, pol_frac = 0.472). R(T), R(SOC) and Peltier dU/dT transferred from high-power 21700 Samsung 30T. Thermal runaway R1/R2 verified zero-shot on KIT 21700 NCA_HP SOC100 ARC (T_1 = 153.3 vs 148.5-148.9 C, T_10 = 194.9 vs 186.8-188.2 C). Aging combines high-C 21700 Si-C cycling, KIT calendar aging, INL NMC811 LAM (0.08), and high-power plating threshold C_crit(25C)=3.0C.",
+    "sources": [
+      "data/experiments/molicel-p45b-dcir-2025/source-manifest.json#sha256=ab3ccb0ab4778112e9405b62e6e805634cca94af85ab0017faf3c6d2c707c8a9",
+      "data/experiments/kit-arc-21700-ohneseit-2023/source-manifest.json#sha256=345d5e0c4282e4f1fbd476086dbdf8565b17e3a27430faf73cc55d9d241d4ef8",
+      "data/experiments/nmc-aging-modes-across-chemistries/source-manifest.json#sha256=32bdb790fd4d67b3a3e2ba514a26ca5dcc7c1022c322e6cd6646bb3acd77056b",
+      "data/calibration/nca-r1-r2-scalable-20261212-r1.json#sha256=b9302de7822560a613424cfbfe3d00d5cca26253a4e5571092270f05aa6d7a87"
+    ]
+  },
+  "geometry": {
+    "kind": "cylinder",
+    "dimensions_m": [
+      0.01055,
+      0.0697
+    ]
+  },
+  "contents": {
+    "material_id": "molicel-inr21700-p45b-contents",
+    "thermal": {
+      "heat_capacity_j_per_k": 62.3,
+      "conductivity_w_per_m_k": [
+        0.6485884949638098,
+        0.6485884949638098,
+        7.783061939565718
+      ]
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.036,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 981010.14,
+      "degradation_rate_per_s": 4.7696936556368e-05,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 95928.5,
+      "reaction_rate_per_s": 0.09447421606537575,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 86060.0,
+      "precursor_yield": 0.8446,
+      "gas_yield": 0.17325,
+      "gas_yield_max": 0.17325,
+      "gas_chemical_fraction": 0.56,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.0044,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 58320.0,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 8.07e-05,
+        "sei_exponent": 1.128753,
+        "knee_cycles": 3200.0,
+        "knee_exponent": 3.0,
+        "activation_energy_j_per_mol": 28000.0,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 2.8,
+        "c_rate_exponent": 0.25,
+        "cold_plating_temp_k": 288.98,
+        "cold_plating_rate_per_c": 0.552,
+        "cold_plating_activation_j_per_mol": 52068.0,
+        "source": "mixed: high-power 21700 cycling + KIT NMC/SiOx calendar + INL NMC811 LAM (0.08) + high-power P45B plating threshold C_crit(25C)=3.0C; batch ACIR sigma=0.72% (FreeTwinEV 598 cells)",
+        "lam_base_fraction": 0.08,
+        "electrolyte_base_fraction": 0.08,
+        "electrolyte_activation_j_per_mol": 58000.0,
+        "knee_electrolyte_fraction": 0.619,
+        "plating_short_hazard_gain": 4.0,
+        "electrolyte_r_growth_multiplier": 2.2,
+        "calendar_prefactor": 0.00095,
+        "calendar_exponent": 0.75,
+        "calendar_activation_j_per_mol": 24000.0,
+        "high_c_plating_onset_c_ref": 3.0,
+        "high_c_plating_activation_j_per_mol": 36000.0,
+        "high_c_plating_rate": 3.0,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 2.5
+      },
+      "charge_degradation_per_nominal_charge": 0.00025
+    },
+    "electrical": {
+      "resistance_ohm": 0.0122,
+      "polarization_resistance_fraction": 0.4721,
+      "polarization_tau_s": 20.5263,
+      "reference_temperature_k": 297.2313,
+      "temperature_log_response": [
+        [
+          263.15,
+          1.963776
+        ],
+        [
+          273.15,
+          1.557948
+        ],
+        [
+          283.15,
+          0.160118
+        ],
+        [
+          297.2313,
+          0.0
+        ],
+        [
+          298.15,
+          -0.010446
+        ],
+        [
+          313.15,
+          -0.21767
+        ]
+      ],
+      "min_resistance_ohm": 0.0025,
+      "max_resistance_ohm": 0.25,
+      "entropic_soc_response": [
+        [
+          0.0,
+          -0.000273186
+        ],
+        [
+          0.25,
+          -0.000278387
+        ],
+        [
+          0.5,
+          0.000111265
+        ],
+        [
+          0.75,
+          -0.000138526
+        ],
+        [
+          1.0,
+          7.5413e-05
+        ]
+      ],
+      "soc_log_response": [
+        [
+          0.0,
+          0.454177
+        ],
+        [
+          0.05,
+          0.400519
+        ],
+        [
+          0.1,
+          0.31556
+        ],
+        [
+          0.2,
+          0.132508
+        ],
+        [
+          0.5,
+          -0.010464
+        ],
+        [
+          0.8,
+          0.0
+        ],
+        [
+          1.0,
+          0.036892
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 16200.0,
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.15
+    }
+  },
+  "shell": {
+    "material_id": "steel-can-prior",
+    "thickness_m": 0.0002,
+    "density_kg_m3": 7850.0,
+    "specific_heat_j_kg_k": 500.0,
+    "conductivity_w_per_m_k": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "contents_contact_h": 550.0,
+    "seam_contact_h": 1000.0,
+    "damage_onset_k": 900.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "cylinder-top-cap-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 450.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      },
+      "-z": {
+        "material_id": "cylinder-bottom-can-proxy",
+        "conductivity_w_per_m_k": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "damage_onset_k": 900.0,
+        "damage_rate_per_s": 0.0,
+        "damage_scale_k": 40.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 1200000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "stochastic_plate",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.0012,
+            "pressure_factor": 0.4
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261218
+        },
+        "area_m2": 0.000349667116326178
+      }
+    }
+  ]
+}
