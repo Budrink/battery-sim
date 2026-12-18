@@ -57,6 +57,7 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
         if (p.cyclic_aging.enabled) {
             const auto& ca = p.cyclic_aging;
             for (double x : {ca.sei_prefactor, ca.knee_cycles, ca.knee_exponent,
+                             ca.calendar_prefactor, ca.calendar_activation_j_per_mol,
                              ca.activation_energy_j_per_mol, ca.cold_plating_rate_per_c,
                              ca.cold_plating_activation_j_per_mol, ca.high_c_plating_onset_c_ref,
                              ca.high_c_plating_activation_j_per_mol, ca.high_c_plating_rate,
@@ -66,13 +67,15 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
                              ca.electrolyte_r_growth_multiplier})
                 if (!std::isfinite(x) || x < 0.)
                     throw std::runtime_error("Invalid negative/nonfinite cyclic_aging parameter");
-            if (!std::isfinite(ca.high_c_plating_exponent) || ca.high_c_plating_exponent <= 0. ||
+            if (!std::isfinite(ca.calendar_exponent) || ca.calendar_exponent < 0.25 || ca.calendar_exponent > 3.)
+                throw std::runtime_error("Invalid cyclic_aging calendar_exponent");
+            if (!std::isfinite(ca.high_c_plating_exponent) || ca.high_c_plating_exponent < 0.5 ||
                 !std::isfinite(ca.plating_knee_gain) || ca.plating_knee_gain < 1.0)
                 throw std::runtime_error("Invalid cyclic_aging high-C plating exponent/knee gain");
             if (ca.lam_base_fraction > 1. || ca.electrolyte_base_fraction > 1. ||
                 ca.knee_electrolyte_fraction > 1.)
                 throw std::runtime_error("Invalid cyclic_aging mechanism fraction (> 1)");
-            if (!std::isfinite(ca.sei_exponent) || ca.sei_exponent <= 0. || ca.sei_exponent > 3. ||
+            if (!std::isfinite(ca.sei_exponent) || ca.sei_exponent < 0.25 || ca.sei_exponent > 3. ||
                 !std::isfinite(ca.reference_temperature_k) || ca.reference_temperature_k <= 0. ||
                 !std::isfinite(ca.reference_c_rate) || ca.reference_c_rate <= 0. ||
                 !std::isfinite(ca.c_rate_exponent) ||

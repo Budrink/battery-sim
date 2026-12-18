@@ -59,14 +59,31 @@ AGING_HD inline double cyclic_aging_stress(const CyclicAgingLaw& law, double tem
     return fmax(0., stress);
 }
 
-AGING_HD inline double evaluate_cyclic_aging_soh(const CyclicAgingLaw& law, double x_sei, double x_knee) {
-    if (!law.enabled) return 1.0;
-    double loss_log = 0.;
+struct CyclicLogLosses {
+    double sei = 0.;
+    double knee = 0.;
+    double cal = 0.;
+    AGING_HD double total() const { return sei + knee + cal; }
+};
+
+AGING_HD inline CyclicLogLosses evaluate_cyclic_aging_log_losses(const CyclicAgingLaw& law, double x_sei,
+                                                                 double x_knee, double x_cal = 0.) {
+    CyclicLogLosses l{};
+    if (!law.enabled) return l;
     if (law.sei_prefactor > 0. && x_sei > 0.)
-        loss_log += law.sei_prefactor * pow(x_sei, law.sei_exponent);
+        l.sei = law.sei_prefactor * pow(x_sei, fmax(0.25, law.sei_exponent));
     if (law.knee_cycles > 0. && law.knee_exponent > 0. && x_knee > 0.)
-        loss_log += pow(x_knee / law.knee_cycles, law.knee_exponent);
-    return exp(-fmax(0., loss_log));
+        l.knee = pow(x_knee / law.knee_cycles, law.knee_exponent);
+    if (law.calendar_prefactor > 0. && x_cal > 0.)
+        l.cal = law.calendar_prefactor * pow(x_cal, fmax(0.25, law.calendar_exponent));
+    return l;
+}
+
+AGING_HD inline double evaluate_cyclic_aging_soh(const CyclicAgingLaw& law, double x_sei, double x_knee,
+                                                 double x_cal = 0.) {
+    if (!law.enabled) return 1.0;
+    const auto l = evaluate_cyclic_aging_log_losses(law, x_sei, x_knee, x_cal);
+    return exp(-fmax(0., l.total()));
 }
 
 struct DegradationBreakdown {
@@ -80,51 +97,70 @@ struct DegradationBreakdown {
 AGING_HD inline double advance_cyclic_aging_decomposed(const CyclicAgingLaw& law, double& x_sei, double& x_knee,
                                                        DegradationBreakdown& bd, double d_fec, double temp_k,
                                                        double c_rate, bool charging,
-                                                       double* plating_step_out = nullptr) {
+                                                       double* plating_step_out = nullptr,
+                                                       double* x_cal_io = nullptr,
+                                                       double dt_s = 0.) {
     if (plating_step_out) *plating_step_out = 0.;
-    if (!law.enabled || !(d_fec > 0.))
-        return evaluate_cyclic_aging_soh(law, x_sei, x_knee);
+    const double x_cal_init = x_cal_io ? *x_cal_io : 0.;
+    const bool has_cyclic = d_fec > 0.;
+    const bool has_cal = (x_cal_io != nullptr) && (dt_s > 0.) && (law.calendar_prefactor > 0.);
+    if (!law.enabled || (!has_cyclic && !has_cal))
+        return evaluate_cyclic_aging_soh(law, x_sei, x_knee, x_cal_init);
 
     constexpr double kGasR = 8.314462618;
     const double t_safe = fmax(220.0, temp_k);
     const double t_ref = fmax(220.0, law.reference_temperature_k);
     const double c_ref = fmax(0.05, law.reference_c_rate);
-    const double arg = fmin(5.0, fmax(-2.5, (law.activation_energy_j_per_mol / kGasR) * (1.0 / t_ref - 1.0 / t_safe)));
-    const double s_base = exp(arg) * pow(fmax(0.15, c_rate) / c_ref, law.c_rate_exponent);
-    const double s_plate = compute_plating_stress(law, t_safe, c_rate, charging);
-    const double stress = fmax(0., s_base + s_plate);
-    const double knee_plate = fmax(1.0, law.plating_knee_gain) * s_plate;
-    const double stress_knee = fmax(0., s_base + knee_plate);
 
-    const double soh_before = evaluate_cyclic_aging_soh(law, x_sei, x_knee);
-    const double l_pre_before = (law.sei_prefactor > 0. && x_sei > 0.) ? law.sei_prefactor * pow(x_sei, law.sei_exponent) : 0.;
-    const double l_knee_before = (law.knee_cycles > 0. && law.knee_exponent > 0. && x_knee > 0.)
-                                     ? pow(x_knee / law.knee_cycles, law.knee_exponent)
-                                     : 0.;
+    const auto l_before = evaluate_cyclic_aging_log_losses(law, x_sei, x_knee, x_cal_init);
+    const double soh_before = exp(-fmax(0., l_before.total()));
 
-    const double z = fmax(0.25, law.sei_exponent);
-    x_sei += d_fec * pow(stress, 1.0 / z);
-    x_knee += d_fec * stress_knee;
+    double s_plate = 0.;
+    double stress = 0.;
+    double knee_plate = 0.;
+    double stress_knee = 0.;
+    if (has_cyclic) {
+        const double arg = fmin(5.0, fmax(-2.5, (law.activation_energy_j_per_mol / kGasR) * (1.0 / t_ref - 1.0 / t_safe)));
+        const double s_base = exp(arg) * pow(fmax(0.15, c_rate) / c_ref, law.c_rate_exponent);
+        s_plate = compute_plating_stress(law, t_safe, c_rate, charging);
+        stress = fmax(0., s_base + s_plate);
+        knee_plate = fmax(1.0, law.plating_knee_gain) * s_plate;
+        stress_knee = fmax(0., s_base + knee_plate);
 
-    const double soh_after = evaluate_cyclic_aging_soh(law, x_sei, x_knee);
+        const double z = fmax(0.25, law.sei_exponent);
+        x_sei += d_fec * pow(stress, 1.0 / z);
+        x_knee += d_fec * stress_knee;
+    }
+
+    if (has_cal) {
+        const double cal_arg =
+            fmin(5.0, fmax(-3.0, (law.calendar_activation_j_per_mol / kGasR) * (1.0 / t_ref - 1.0 / t_safe)));
+        const double s_cal = exp(cal_arg);
+        const double z_cal = fmax(0.25, law.calendar_exponent);
+        *x_cal_io += (dt_s / 86400.0) * pow(s_cal, 1.0 / z_cal);
+    }
+
+    const double x_cal_after = x_cal_io ? *x_cal_io : 0.;
+    const auto l_after = evaluate_cyclic_aging_log_losses(law, x_sei, x_knee, x_cal_after);
+    const double soh_after = exp(-fmax(0., l_after.total()));
     const double d_loss = fmax(0., soh_before - soh_after);
     if (d_loss <= 0.)
         return soh_after;
 
-    const double l_pre_after = (law.sei_prefactor > 0. && x_sei > 0.) ? law.sei_prefactor * pow(x_sei, law.sei_exponent) : 0.;
-    const double l_knee_after = (law.knee_cycles > 0. && law.knee_exponent > 0. && x_knee > 0.)
-                                    ? pow(x_knee / law.knee_cycles, law.knee_exponent)
-                                    : 0.;
-    const double dl_pre = fmax(0., l_pre_after - l_pre_before);
-    const double dl_knee = fmax(0., l_knee_after - l_knee_before);
-    const double dl_sum = dl_pre + dl_knee;
+    const double dl_pre = fmax(0., l_after.sei - l_before.sei);
+    const double dl_knee = fmax(0., l_after.knee - l_before.knee);
+    const double dl_cal = fmax(0., l_after.cal - l_before.cal);
+    const double dl_sum = dl_pre + dl_knee + dl_cal;
+    const double frac_pre = dl_sum > 1e-18 ? fmin(1., fmax(0., dl_pre / dl_sum)) : 0.;
     const double frac_knee = dl_sum > 1e-18 ? fmin(1., fmax(0., dl_knee / dl_sum)) : 0.;
+    const double frac_cal = fmax(0., 1.0 - frac_pre - frac_knee);
 
     // 1. Plating share comes strictly from cold/high-C plating stress during charging.
     const double w_plate_pre = stress > 1e-18 ? fmin(1., fmax(0., s_plate / stress)) : 0.;
     const double w_plate_knee = stress_knee > 1e-18 ? fmin(1., fmax(0., knee_plate / stress_knee)) : 0.;
-    const double d_loss_pre_tot = d_loss * (1.0 - frac_knee);
+    const double d_loss_pre_tot = d_loss * frac_pre;
     const double d_loss_knee_tot = d_loss * frac_knee;
+    const double d_loss_cal_tot = d_loss * frac_cal;
     const double d_plate = d_loss_pre_tot * w_plate_pre + d_loss_knee_tot * w_plate_knee;
 
     // 2. Non-plating pre-knee loss splits across SEI, high-T electrolyte dry-out, and mechanical LAM.
@@ -139,8 +175,10 @@ AGING_HD inline double advance_cyclic_aging_decomposed(const CyclicAgingLaw& law
     const double w_sei_raw = fmax(0.05, 1.0 - fmin(0.85, law.lam_base_fraction + law.electrolyte_base_fraction));
     const double w_pre_sum = w_sei_raw + w_elec_raw + w_lam_raw;
 
-    const double d_sei = d_pre * (w_sei_raw / w_pre_sum);
-    const double d_elec_pre = d_pre * (w_elec_raw / w_pre_sum);
+    // Calendar storage grows anode SEI and high-T electrolyte side-products (zero plating / zero LAM).
+    const double w_cal_sum = w_sei_raw + w_elec_raw;
+    const double d_sei = d_pre * (w_sei_raw / w_pre_sum) + d_loss_cal_tot * (w_sei_raw / w_cal_sum);
+    const double d_elec_pre = d_pre * (w_elec_raw / w_pre_sum) + d_loss_cal_tot * (w_elec_raw / w_cal_sum);
     const double d_lam_pre = d_pre * (w_lam_raw / w_pre_sum);
 
     // 3. Late-life knee splits between electrolyte dry-out and active material cracking (LAM).
@@ -154,6 +192,14 @@ AGING_HD inline double advance_cyclic_aging_decomposed(const CyclicAgingLaw& law
     bd.lam += d_lam;
     if (plating_step_out) *plating_step_out = d_plate;
     return soh_after;
+}
+
+AGING_HD inline double advance_calendar_aging_decomposed(const CyclicAgingLaw& law, double x_sei, double x_knee,
+                                                         double& x_cal, DegradationBreakdown& bd, double dt_s,
+                                                         double temp_k) {
+    double xs = x_sei;
+    double xk = x_knee;
+    return advance_cyclic_aging_decomposed(law, xs, xk, bd, 0., temp_k, 0., false, nullptr, &x_cal, dt_s);
 }
 
 AGING_HD inline void initialize_degradation_breakdown(const CyclicAgingLaw& law, double initial_age_fraction,
@@ -178,11 +224,22 @@ AGING_HD inline double advance_cyclic_aging(const CyclicAgingLaw& law, double& x
 }
 
 AGING_HD inline void initialize_cyclic_aging_dose(const CyclicAgingLaw& law, double initial_age_fraction,
-                                                  double& x_sei, double& x_knee) {
+                                                  double& x_sei, double& x_knee, double* x_cal_out = nullptr) {
     x_sei = 0.;
     x_knee = 0.;
+    if (x_cal_out) *x_cal_out = 0.;
     if (!law.enabled || !(initial_age_fraction > 1e-9)) return;
     const double target_soh = fmax(0.05, fmin(0.999999, 1.0 - initial_age_fraction));
+    const bool has_cyclic_term =
+        (law.sei_prefactor > 0.) || (law.knee_cycles > 0. && law.knee_exponent > 0.);
+    if (!has_cyclic_term) {
+        if (x_cal_out && law.calendar_prefactor > 0.) {
+            const double target_loss = -log(target_soh);
+            const double z_cal = fmax(0.25, law.calendar_exponent);
+            *x_cal_out = pow(target_loss / law.calendar_prefactor, 1.0 / z_cal);
+        }
+        return;
+    }
     double lo = 0., hi = 100.0;
     for (int k = 0; k < 20 && evaluate_cyclic_aging_soh(law, hi, hi) > target_soh; ++k)
         hi *= 2.0;

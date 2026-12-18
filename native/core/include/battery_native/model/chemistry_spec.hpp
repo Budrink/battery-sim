@@ -67,16 +67,24 @@ struct ResidueOxidationLaw {
 };
 
 // Calibrated multi-stage electrochemical cyclic capacity-aging law.
-// Path-integral doses (x_sei, x_knee) give:
-//   SOH = exp(-sei_prefactor * x_sei^sei_exponent - (x_knee / knee_cycles)^knee_exponent)
+// Path-integral doses (x_sei, x_knee, x_cal) give:
+//   SOH = exp(-sei_prefactor * x_sei^sei_exponent - (x_knee / knee_cycles)^knee_exponent
+//             - calendar_prefactor * x_cal^calendar_exponent)
 // Exact for Wang (2011) A123 LFP (15..60 C), Kollmeyer A123 v3 knee, Samsung 30T,
-// Kokam Oxford, and Panasonic NCR18650B validated capacity-aging curves.
+// Kokam Oxford, Panasonic NCR18650B, and Morrow 104Ah LFP calendar storage curves.
 struct CyclicAgingLaw {
     bool enabled = false;
     double sei_prefactor = 0.;
     double sei_exponent = 0.55;
     double knee_cycles = 0.;
     double knee_exponent = 3.4;
+    // Continuous time- and temperature-driven calendar aging (advances even at I = 0 rest/storage):
+    //   dx_cal = (dt_s / 86400) * exp((Ea_cal / R) * (1/T_ref - 1/T))^(1 / z_cal)
+    //   L_cal  = calendar_prefactor * x_cal^calendar_exponent
+    // Zero preserves exact legacy cyclic-only profiles.
+    double calendar_prefactor = 0.;
+    double calendar_exponent = 0.75;
+    double calendar_activation_j_per_mol = 30500.;
     double activation_energy_j_per_mol = 31500.;
     double reference_temperature_k = 298.15;
     double reference_c_rate = 0.5;

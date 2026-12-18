@@ -446,6 +446,9 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     ca.sei_exponent = q.value("sei_exponent", 0.55);
                     ca.knee_cycles = q.value("knee_cycles", 0.);
                     ca.knee_exponent = q.value("knee_exponent", 3.4);
+                    ca.calendar_prefactor = q.value("calendar_prefactor", 0.);
+                    ca.calendar_exponent = q.value("calendar_exponent", 0.75);
+                    ca.calendar_activation_j_per_mol = q.value("calendar_activation_j_per_mol", 30500.);
                     ca.activation_energy_j_per_mol = q.value("activation_energy_j_per_mol", 31500.);
                     ca.reference_temperature_k = q.value("reference_temperature_k", 298.15);
                     ca.reference_c_rate = q.value("reference_c_rate", 0.5);

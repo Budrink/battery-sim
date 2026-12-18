@@ -1,5 +1,23 @@
 # Журнал модели и расчётов
 
+### 18 декабря, 11:40 CET — Непрерывное календарное старение (`CyclicAgingLaw`) + A/B сравнение Clean Electric FJH4C8-100Ah (`v2` vs `v3`)
+
+1. **Физика ядра (`chemistry_spec.hpp`, `charge_aging.hpp`, `validation.cpp`, `contract_validation.cpp`, `gas_network.cpp`, `schemas/scenario-v0.schema.json`, `lifecycle_solver.hpp/.cpp`):**
+   - В `CyclicAgingLaw` добавлены опциональные параметры непрерывного календарного старения: `calendar_prefactor` (по умолчанию `0.0` — 100% обратная совместимость со старыми контрактами), `calendar_exponent` (`0.75`), `calendar_activation_j_per_mol` (`30500.0`).
+   - Доза календарного старения $x_{\text{cal}}$ интегрируется инвариантно к разбиению шага по времени: $\Delta x_{\text{cal}} = (\Delta t / 86400) \cdot \exp\big(\frac{E_{a,\text{cal}}}{R}(1/T_{\text{ref}} - 1/T)\big)^{1/z_{\text{cal}}}$, $L_{\text{cal}} = A_{\text{cal}} x_{\text{cal}}^{z_{\text{cal}}}$, $\text{SOH} = \exp(-L_{\text{sei}} - L_{\text{knee}} - L_{\text{cal}})$.
+   - Календарный вклад работает даже при нулевом токе (`I = 0`, простой / хранение / BMS cutoff), раскладывается по каналам `SEI` + высокотемпературного `Electrolyte` (ноль `Plating` и `LAM`) с точным сохранением `bd.total() == 1 - SOH` до `1e-12`. В `LifecycleSolver` проинтегрирован по всем подшагам заряда, разряда, отсечки BMS и теплового отдыха (`rest_mid_temps_k`).
+2. **Калибровка на открытых данных 2026 года:**
+   - Календарный закон откалиброван по 309-дневному хранению **Morrow 104 Ah prismatic LFP (`IMISC01`, `25 / 45 / 60 °C`)**: за вычетом ~50 checkup RPT-циклов принято `calendar_prefactor = 5.0e-4 day^-0.75`, `calendar_exponent = 0.75`, `calendar_activation_j_per_mol = 30500 J/mol` (чистое хранение `I = 0`: `309 дн → 96.38% / 92.32% / 87.44%`; `3 года → 90.92% / 81.36% / 70.71%`).
+   - Циклический базис `1C/1C @ 25 °C` перепривязан (`sei_prefactor: 0.00145 → 0.00118`) во избежание двойного счёта SEI и сверен с **TEMPEST 280 Ah prismatic LFP (2026)**: модель `SOH@500 = 94.30%`, `SOH@700 = 93.06%` против эксперимента `93.94%` и `92.93%` (`Δ ≤ 0.36 п.п.`).
+3. **Сборка, верификация и синхронизация Docker:**
+   - Сборка через `scripts/build_limited.sh` (`battery-heavy-1797589815-2686102.service`, `61/61` без предупреждений).
+   - CPU аналитическая регрессия (`battery_sim_charge_aging_test`, включая инвариантность разбиения `1×309d == 309×1d`, монотонность `60°C < 45°C < 25°C` и баланс `1e-12`): **PASS**.
+   - Guarded CUDA регрессия (`scripts/performance/run_guarded.sh`, `battery-heavy-1797590167-2687913.service`, `data/development/charge-aging-cuda-calendar-20261218.jsonl`): **PASS**.
+   - `tests/test_battery_catalog.py`: `2/2 OK`. Обновлён образ `tungar-core:latest` (`SHA256 = 896a2459...043`, `MATCH OK`). `examples/contracts/module-4x4.json` не тронут.
+4. **A/B сравнение Clean Electric `FJH4C8-100Ah` (`v2` без календаря vs `v2+cal raw` vs `v3` перепривязанный):**
+   - Прямой аддитивный эффект (без смены `sei_prefactor`): максимальный на длительных/горячих режимах (`45°C 1C/1C`: `-446 / -476` циклов, `-25%`; `25°C 1C/1C`: `-680 / -731` циклов, `-18%`), минимальный на быстром `25°C 3C/1C` Pumped (`-28` циклов, `-4.5%`, т.к. EOL80 достигается всего за ~39 суток).
+   - Перепривязанный пакет `v3` (`results/client-studies/fjh4c8-100ah-cell-benchmark-2026-12-18-v3/`, архив `Tungar-FJH4C8-100Ah-Cell-Benchmark-v3-2026-12-18.zip`, `103` файла, `testzip OK`; `v1` и `v2` сохранены нетронутыми). Статус для `FJH4C8-100Ah`: `uncalibrated blind baseline` (требует 2–3 кривые клиента для прямой подгонки).
+
 ### 15 декабря, 12:15 CET — Калибровка разложенных каналов деградации по открытым датасетам (`feat/degradation-mechanisms`)
 
 1. **Калибровка внутренних каналов (`scripts/calibrate_degradation_mechanisms.py`, отчёт `data/model-registry/degradation-mechanisms-calibration.json`):**

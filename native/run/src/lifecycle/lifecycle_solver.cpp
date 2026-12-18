@@ -308,9 +308,10 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         rt.d1 = init_age;
         rt.soh = std::max(0.05, 1.0 - init_age);
         rt.d_th_cum = 0.;
+        rt.x_cal = 0.;
         rt.busbar_ox_ohm = 0.;
         if (rt.conv.cyclic_aging.enabled) {
-            initialize_cyclic_aging_dose(rt.conv.cyclic_aging, init_age, rt.x_sei, rt.x_knee);
+            initialize_cyclic_aging_dose(rt.conv.cyclic_aging, init_age, rt.x_sei, rt.x_knee, &rt.x_cal);
             initialize_degradation_breakdown(rt.conv.cyclic_aging, init_age, rt.breakdown);
         } else {
             rt.breakdown = {};
@@ -648,18 +649,22 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
 
     // Phase 2: Discharge & thermal rest window
     std::vector<std::vector<double>> dis_mid_temps_k;
+    std::vector<std::vector<double>> rest_mid_temps_k;
     dis_mid_temps_k.reserve(rest_steps / 2 + 1);
+    rest_mid_temps_k.reserve(rest_steps - rest_steps / 2 + 1);
     if (!runaway_triggered_) {
         for (int s = 0; s < rest_steps; ++s) {
             const bool is_dis_step = (s < rest_steps / 2);
             const double i_dis = is_dis_step ? double(cfg.discharge_current_a) : 0.0;
             for (std::size_t i = 0; i < cells_.size(); ++i) prev_temps_k[i] = cells_[i].temp_k;
             advance_thermal_substep(dt_rest, i_dis, false);
+            std::vector<double> mids(cells_.size());
+            for (std::size_t i = 0; i < cells_.size(); ++i)
+                mids[i] = 0.5 * (prev_temps_k[i] + cells_[i].temp_k);
             if (is_dis_step) {
-                std::vector<double> mids(cells_.size());
-                for (std::size_t i = 0; i < cells_.size(); ++i)
-                    mids[i] = 0.5 * (prev_temps_k[i] + cells_[i].temp_k);
                 dis_mid_temps_k.push_back(std::move(mids));
+            } else {
+                rest_mid_temps_k.push_back(std::move(mids));
             }
             for (std::size_t i = 0; i < cells_.size(); ++i) {
                 if (cells_[i].temp_k > peak_t_k) {
@@ -699,44 +704,50 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
 
         double plating_step = 0.;
         if (c.conv.cyclic_aging.enabled) {
-            double soh_cyc = evaluate_cyclic_aging_soh(c.conv.cyclic_aging, c.x_sei, c.x_knee);
+            double soh_cyc = evaluate_cyclic_aging_soh(c.conv.cyclic_aging, c.x_sei, c.x_knee, c.x_cal);
             const double q_ah_cell = std::max(0.1, c.q_nom_c / 3600.0);
             const double c_dis_rate = double(cfg.discharge_current_a) / q_ah_cell;
 
-            // Integrate aging substep-by-substep across the actual charge and discharge thermal transients
-            // (0.5 FEC during charge with instantaneous I_chg & T(t), 0.5 FEC during discharge at c_dis).
-            if (!charge_samples.empty() && d_fec > 0.) {
-                const double sum_q_chg = std::max(1e-9, avg_i_chg * t_charge_s);
+            // Integrate cyclic + continuous calendar aging substep-by-substep across the actual
+            // charge, discharge, and thermal rest temperature transients (0.5 FEC charge, 0.5 FEC discharge,
+            // plus calendar time across every substep including BMS cutoff and rest intervals).
+            if (!charge_samples.empty()) {
+                const double sum_q_chg = avg_i_chg * t_charge_s;
                 for (const auto& samp : charge_samples) {
-                    const double d_fec_sub = 0.5 * d_fec * ((samp.i_chg * dt_chg) / sum_q_chg);
-                    if (!(d_fec_sub > 0.)) continue;
+                    const double d_fec_sub =
+                        (d_fec > 0. && sum_q_chg > 1e-9) ? 0.5 * d_fec * ((samp.i_chg * dt_chg) / sum_q_chg) : 0.;
                     const double c_sub = samp.i_chg / q_ah_cell;
                     double p_sub = 0.;
                     soh_cyc = advance_cyclic_aging_decomposed(
                         c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown,
-                        d_fec_sub, samp.mid_temps_k[i], c_sub, samp.i_chg > 0.1, &p_sub);
+                        d_fec_sub, samp.mid_temps_k[i], c_sub, samp.i_chg > 0.1, &p_sub, &c.x_cal, dt_chg);
                     plating_step += p_sub;
                 }
                 if (!dis_mid_temps_k.empty()) {
-                    const double d_fec_dis_sub = (0.5 * d_fec) / double(dis_mid_temps_k.size());
+                    const double d_fec_dis_sub = (d_fec > 0.) ? (0.5 * d_fec) / double(dis_mid_temps_k.size()) : 0.;
                     for (const auto& mids : dis_mid_temps_k) {
                         double p_sub = 0.;
                         soh_cyc = advance_cyclic_aging_decomposed(
                             c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown,
-                            d_fec_dis_sub, mids[i], c_dis_rate > 0.05 ? c_dis_rate : c_rate, false, &p_sub);
+                            d_fec_dis_sub, mids[i], c_dis_rate > 0.05 ? c_dis_rate : c_rate, false, &p_sub, &c.x_cal,
+                            dt_rest);
                         plating_step += p_sub;
                     }
-                } else {
+                } else if (d_fec > 0.) {
                     double p_sub = 0.;
                     soh_cyc = advance_cyclic_aging_decomposed(
                         c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown,
                         0.5 * d_fec, t_eval_k, c_dis_rate > 0.05 ? c_dis_rate : c_rate, false, &p_sub);
                     plating_step += p_sub;
                 }
+                for (const auto& mids : rest_mid_temps_k) {
+                    soh_cyc = advance_calendar_aging_decomposed(
+                        c.conv.cyclic_aging, c.x_sei, c.x_knee, c.x_cal, c.breakdown, dt_rest, mids[i]);
+                }
             } else {
                 soh_cyc = advance_cyclic_aging_decomposed(
                     c.conv.cyclic_aging, c.x_sei, c.x_knee, c.breakdown, d_fec, t_eval_k, c_rate, avg_i_chg > 0.1,
-                    &plating_step);
+                    &plating_step, &c.x_cal, total_cycle_s);
             }
             if (d_th_step > 0.)
                 c.breakdown.electrolyte += d_th_step;

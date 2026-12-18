@@ -159,6 +159,7 @@ void model(const J& m) {
         const auto& ca = c.at("conversion").at("cyclic_aging");
         object(ca, "conversion/cyclic_aging",
                {"enabled", "sei_prefactor", "sei_exponent", "knee_cycles", "knee_exponent",
+                "calendar_prefactor", "calendar_exponent", "calendar_activation_j_per_mol",
                 "activation_energy_j_per_mol", "reference_temperature_k", "reference_c_rate",
                 "c_rate_exponent", "cold_plating_temp_k", "cold_plating_rate_per_c",
                 "cold_plating_activation_j_per_mol", "high_c_plating_onset_c_ref",

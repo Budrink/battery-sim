@@ -133,6 +133,62 @@ void analytical() {
                     "3C @ 25 C plating must produce non-monotonic U-shaped fast-charge SOH vs 45 C");
         }
 
+        // Continuous calendar aging (pure storage I = 0, T-monotonic, exact conservation & partition invariance)
+        {
+            CyclicAgingLaw cal = law;
+            cal.calendar_prefactor = 0.00050;
+            cal.calendar_exponent = 0.75;
+            cal.calendar_activation_j_per_mol = 30500.;
+
+            auto run_storage = [&](double temp_k, int steps) {
+                double xc = 0.;
+                DegradationBreakdown bd_cal{};
+                const double total_s = 309.0 * 86400.0;
+                const double dt_s = total_s / double(steps);
+                double soh = 1.0;
+                for (int k = 0; k < steps; ++k) {
+                    soh = advance_calendar_aging_decomposed(cal, 0., 0., xc, bd_cal, dt_s, temp_k);
+                }
+                close(bd_cal.total(), 1.0 - soh, 1e-12, "Calendar storage must conserve 1 - SOH");
+                close(bd_cal.plating, 0., 0., "Calendar storage must not produce lithium plating");
+                close(bd_cal.lam, 0., 0., "Calendar storage must not produce mechanical LAM");
+                require(bd_cal.sei > 0. && bd_cal.electrolyte > 0.,
+                        "Calendar storage must split across SEI and electrolyte channels");
+                return soh;
+            };
+            const double soh25_1 = run_storage(298.15, 1);
+            const double soh25_309 = run_storage(298.15, 309);
+            const double soh45 = run_storage(318.15, 309);
+            const double soh60 = run_storage(333.15, 309);
+            close(soh25_1, soh25_309, 1e-12, "Calendar aging must be exact under time-step partitioning");
+            require(soh60 < soh45 && soh45 < soh25_309 && soh25_309 < 0.99,
+                    "Calendar storage fade must increase monotonically with temperature");
+
+            // Combined cyclic + calendar aging must conserve breakdown identically and fade faster than cyclic-only
+            double xs_a = 0., xk_a = 0., xc_a = 0.;
+            double xs_b = 0., xk_b = 0.;
+            DegradationBreakdown bd_a{}, bd_b{};
+            double soh_a = 1., soh_b = 1.;
+            for (int k = 0; k < 500; ++k) {
+                soh_a = advance_cyclic_aging_decomposed(cal, xs_a, xk_a, bd_a, 1.0, 318.15, 1.0, true, nullptr, &xc_a, 7200.0);
+                soh_b = advance_cyclic_aging_decomposed(law, xs_b, xk_b, bd_b, 1.0, 318.15, 1.0, true);
+            }
+            close(bd_a.total(), 1.0 - soh_a, 1e-12, "Combined cyclic + calendar conservation");
+            require(soh_a < soh_b, "Adding positive calendar_prefactor must increase capacity loss");
+
+            // Calendar-only pre-aging dose inversion (sei_prefactor == 0, knee_cycles == 0)
+            CyclicAgingLaw cal_only{};
+            cal_only.enabled = true;
+            cal_only.calendar_prefactor = 0.00050;
+            cal_only.calendar_exponent = 0.75;
+            double xs0 = 1., xk0 = 1., xc0 = 0.;
+            initialize_cyclic_aging_dose(cal_only, 0.12, xs0, xk0, &xc0);
+            close(xs0, 0., 0., "Calendar-only init must leave x_sei == 0");
+            close(xk0, 0., 0., "Calendar-only init must leave x_knee == 0");
+            close(evaluate_cyclic_aging_soh(cal_only, xs0, xk0, xc0), 0.88, 1e-12,
+                  "Calendar-only init must exactly recover target SOH");
+        }
+
         // Electrolyte dry-out accelerates effective conductivity degradation consistently
         ConversionLaw conv;
         conv.cyclic_aging = law;
@@ -225,6 +281,23 @@ void replay() {
     auto bad=fixture();bad.cells[0].electrical.nominal_capacity_coulomb=0.;
     bool rejected=false;try{build_thermal_mesh(bad);}catch(const std::exception&){rejected=true;}
     require(rejected,"Missing nominal capacity accepted");
+    for (double bad_exp : {-1., 0., 0.1, 4.0, double(INFINITY)}) {
+        auto bcal = fixture();
+        bcal.cells[0].conversion.cyclic_aging.enabled = true;
+        bcal.cells[0].conversion.cyclic_aging.calendar_prefactor = 5e-4;
+        bcal.cells[0].conversion.cyclic_aging.calendar_exponent = bad_exp;
+        bool rej = false;
+        try { build_thermal_mesh(bcal); } catch (const std::exception&) { rej = true; }
+        require(rej, "Invalid cyclic_aging calendar_exponent accepted");
+    }
+    {
+        auto bcal = fixture();
+        bcal.cells[0].conversion.cyclic_aging.enabled = true;
+        bcal.cells[0].conversion.cyclic_aging.calendar_prefactor = -1e-4;
+        bool rej = false;
+        try { build_thermal_mesh(bcal); } catch (const std::exception&) { rej = true; }
+        require(rej, "Negative cyclic_aging calendar_prefactor accepted");
+    }
 }
 #endif
 int main() {

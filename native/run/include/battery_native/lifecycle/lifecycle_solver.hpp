@@ -139,6 +139,7 @@ struct LifecycleCellState {
     double d1 = 0.0;
     double x_sei = 0.0;
     double x_knee = 0.0;
+    double x_cal = 0.0;
     double d_th_cum = 0.0;
     DegradationBreakdown breakdown{};
     double busbar_ox_ohm = 0.0;
