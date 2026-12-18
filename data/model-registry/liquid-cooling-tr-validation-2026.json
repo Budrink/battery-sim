@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-18",
+  "immersion_cooling_channel_2026": {
+    "source": "data/experiments/immersion-cooling-channel-2026/source-manifest.json",
+    "steady_state_runs": 91,
+    "wetted_area_m2": 0.03,
+    "measured_h_w_m2_k": {
+      "open_2mm": {
+        "0.5_lpm": 306.0,
+        "1.0_lpm": 335.0,
+        "2.0_lpm": 418.0,
+        "median": 334.8
+      },
+      "open_6mm": {
+        "0.5_lpm": 135.0,
+        "1.0_lpm": 141.0,
+        "2.0_lpm": 186.0,
+        "median": 183.7
+      },
+      "open_10mm": {
+        "0.5_lpm": 109.0,
+        "1.0_lpm": 102.0,
+        "2.0_lpm": 142.0,
+        "median": 108.9
+      },
+      "guided_6mm_spiral": {
+        "range": [
+          179.3,
+          441.5
+        ],
+        "median": 329.6
+      },
+      "guided_6mm_vertical": {
+        "range": [
+          163.5,
+          422.0
+        ],
+        "median": 299.4
+      }
+    },
+    "tungar_model_comparison": "Tungar default SyntheticPAO forced h_ref=420 W/(m2*K) at 12 L/min pack flow (~1.5-2.0 L/min per 2-3 mm prismatic channel) matches measured Open-2mm (335-418 W/m2K) and Guided-6mm Spiral/Vertical (300-441 W/m2K). Wide open 6-10 mm channels drop to 102-186 W/m2K following laminar slot scaling Nu=8.235 * k / (2*gap)."
+  },
+  "liquid_cooled_tr_minimodule_2026": {
+    "source": "data/experiments/liquid-cooled-tr-minimodule-2026/source-manifest.json",
+    "experiment_metrics": {
+      "cell": "35 Ah NMC semi-solid-state pouch (11x87x187 mm, 410 g, Cp=1007, k=[0.9,28.3,28.3])",
+      "test1_nocooling": {
+        "c2_tr_time_s": 887.1,
+        "c2_peak_C": "436-1000+ (face/flame)",
+        "c1_iss_peak_C": 85.5,
+        "c1_tim_peak_C": 58.7,
+        "c3_tim_peak_C": 84.9,
+        "neighbor_propagation": false,
+        "chamber_120L_p_max_bar": 7.98
+      },
+      "test3_activecooling": {
+        "c2_tr_time_s": 1413.2,
+        "delay_vs_nocooling_s": 526.1,
+        "c2_peak_C": "491-1007",
+        "c1_iss_peak_C": 91.9,
+        "c3_tim_peak_C": 94.0,
+        "c2_coolplate_peak_C": 64.3,
+        "coolant_out_peak_C": 54.7,
+        "neighbor_propagation": false,
+        "chamber_120L_p_max_bar": 7.86
+      }
+    },
+    "tungar_3d_cuda_replay": {
+      "nocooling": {
+        "status": "completed",
+        "wall_s": 190.4,
+        "steps": 73039,
+        "runaway_order": [
+          "B_1"
+        ],
+        "t_runaway_s": {
+          "B_1": 969.2
+        },
+        "peak_T_C": {
+          "B": 127.3,
+          "B_1": 937.4,
+          "B_2": 127.2
+        },
+        "chemical_balance_residual_j": 2.421438694000244e-07,
+        "energy_balance_residual_j": -1.1594966053962708e-07
+      },
+      "activecooling": {
+        "status": "completed",
+        "wall_s": 180.9,
+        "steps": 72288,
+        "runaway_order": [],
+        "t_runaway_s": {},
+        "peak_T_C": {
+          "B": 32.2,
+          "B_1": 70.2,
+          "B_2": 32.2
+        },
+        "chemical_balance_residual_j": 2.644956111907959e-07,
+        "energy_balance_residual_j": 2.4374458007514477e-10
+      }
+    }
+  }
+}

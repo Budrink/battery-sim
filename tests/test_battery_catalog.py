@@ -49,6 +49,9 @@ class BatteryCatalogTests(unittest.TestCase):
             "nmc532-18650-2600mah",
             "nmc622-prismatic-50ah",
             "lco-18650-2600mah",
+            "morrow-104ah-prismatic-lfp",
+            "tempest-280ah-prismatic-lfp",
+            "calb-60ah-prismatic-nmc",
         }
         ids = {row["id"] for row in catalog["models"]}
         self.assertTrue(expected.issubset(ids))
@@ -145,6 +148,22 @@ class BatteryCatalogTests(unittest.TestCase):
                 self.assertIn("polarization_resistance_fraction", elec)
                 self.assertIn("polarization_tau_s", elec)
                 self.assertIn("soc_log_response", elec)
+            elif row["id"] in (
+                "morrow-104ah-prismatic-lfp",
+                "tempest-280ah-prismatic-lfp",
+                "calb-60ah-prismatic-nmc",
+            ):
+                self.assertTrue(model["revision"].startswith("preset-v1-"))
+                self.assertIn("polarization_resistance_fraction", elec)
+                self.assertIn("polarization_tau_s", elec)
+                self.assertIn("soc_log_response", elec)
+                ca = conv["cyclic_aging"]
+                self.assertTrue(ca.get("enabled", False))
+                self.assertGreater(ca.get("calendar_prefactor", 0.0), 0.0)
+                if row["id"] == "tempest-280ah-prismatic-lfp":
+                    self.assertEqual(len(elec.get("entropic_soc_response", [])), 5)
+                if row["id"] == "calb-60ah-prismatic-nmc":
+                    self.assertGreater(ca.get("cold_plating_rate_per_c", 0.0), 1.0)
             elif row["id"] == "kwak-inr21700-50e":
                 self.assertEqual(model["revision"].removesuffix("-stochastic-v1"), "preset-v1-r9")
                 self.assertIn("polarization_resistance_fraction", elec)

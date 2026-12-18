@@ -1,0 +1,203 @@
+{
+  "format": "battery-sim.battery",
+  "version": 1,
+  "id": "calb-60ah-prismatic-nmc",
+  "revision": "preset-v1-calb-nmc-5temp-aging",
+  "provenance": {
+    "status": "mixed",
+    "notes": "CALB 60 Ah EV prismatic NMC/Graphite cell (27 x 148 x 102 mm, ~0.98 kg, 3.75 V). Multi-temperature cycling & cold lithium-plating kinetics calibrated on 30 real cells from BatteryLife 2025 (-10, 0, 25, 35, 45 C up to 2,328 cycles / 386 days): blind 35 C temperature hold-out (14 cells) median RMSE 1.66 pp; 50/50 cell-split hold-out (15 cells) median RMSE 2.15 pp; captures severe 0 C lithium plating (T_onset=13.9 C, rate=5.51/C). Thermal runaway R1/R2 kinetics scaled from calibrated RWTH NMC622 prismatic family law.",
+    "sources": [
+      "data/experiments/calb-prismatic-lfp-batterylife-2025/source-manifest.json#sha256=6271a6477965ddc1ee77d8846a073147573653f9b5a8057f48ffbb2143878735"
+    ]
+  },
+  "geometry": {
+    "kind": "prismatic",
+    "dimensions_m": [
+      0.026,
+      0.147,
+      0.101
+    ]
+  },
+  "contents": {
+    "material_id": "calb-60ah-prismatic-nmc-core",
+    "thermal": {
+      "heat_capacity_j_per_k": 929.1,
+      "conductivity_w_per_m_k": [
+        1.2,
+        22.0,
+        22.0
+      ]
+    },
+    "conversion": {
+      "chemistry": "r1-r2-r3",
+      "mass_kg": 0.554,
+      "reactant_cp": 900.0,
+      "activated_cp": 900.0,
+      "residue_cp": 800.0,
+      "net_heat_j_per_kg": 1150000.0,
+      "degradation_rate_per_s": 0.00021354666960093742,
+      "degradation_reference_k": 430.0,
+      "degradation_activation_j_per_mol": 83557.67,
+      "reaction_rate_per_s": 0.014187621753440042,
+      "reaction_reference_k": 480.0,
+      "reaction_activation_j_per_mol": 112469.52,
+      "precursor_yield": 0.78,
+      "gas_yield": 0.19,
+      "gas_yield_max": 0.19,
+      "gas_chemical_fraction": 0.53,
+      "residue_conductivity": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "volatile_phase": {
+        "initial_mass_kg": 0.061,
+        "liquid_cp": 1800.0,
+        "density_kg_m3": 1200.0,
+        "latent_j_per_kg": 500000.0,
+        "boiling_temperature_k": 400.0,
+        "saturation_reference_pa": 101325.0,
+        "vapor_specific_r": 287.0,
+        "relaxation_per_s": 10.0,
+        "chemical_j_per_kg": 3500000.0
+      },
+      "full_charge_energy_j": 810000.0,
+      "cyclic_aging": {
+        "enabled": true,
+        "sei_prefactor": 0.000627,
+        "sei_exponent": 0.6829,
+        "knee_cycles": 4500.0,
+        "knee_exponent": 3.0,
+        "calendar_prefactor": 1e-05,
+        "calendar_exponent": 0.7123,
+        "calendar_activation_j_per_mol": 22763.6,
+        "activation_energy_j_per_mol": 10375.5,
+        "reference_temperature_k": 298.15,
+        "reference_c_rate": 0.5,
+        "c_rate_exponent": 0.25,
+        "cold_plating_temp_k": 287.1,
+        "cold_plating_rate_per_c": 5.5106,
+        "cold_plating_activation_j_per_mol": 38020.5,
+        "high_c_plating_onset_c_ref": 1.3,
+        "high_c_plating_activation_j_per_mol": 36000.0,
+        "high_c_plating_rate": 3.5,
+        "high_c_plating_exponent": 1.5,
+        "plating_knee_gain": 2.8,
+        "lam_base_fraction": 0.135,
+        "electrolyte_base_fraction": 0.08,
+        "electrolyte_activation_j_per_mol": 58000.0,
+        "knee_electrolyte_fraction": 0.619,
+        "plating_short_hazard_gain": 4.0,
+        "electrolyte_r_growth_multiplier": 2.2,
+        "source": "calibrated: CALB 60Ah Prismatic NMC (BatteryLife 2025, 30 cells, -10/0/25/35/45 C); blind 35C hold-out (14 cells) median RMSE 1.66 pp; 50/50 cell-split hold-out median RMSE 2.15 pp"
+      },
+      "charge_degradation_per_nominal_charge": 0.00024
+    },
+    "electrical": {
+      "resistance_ohm": 0.00125,
+      "polarization_resistance_fraction": 0.45,
+      "polarization_tau_s": 30.0,
+      "reference_temperature_k": 298.15,
+      "temperature_log_slope_per_k": -0.03,
+      "min_resistance_ohm": 0.00015,
+      "max_resistance_ohm": 0.05,
+      "soc_log_response": [
+        [
+          0.0,
+          0.45
+        ],
+        [
+          0.05,
+          0.3
+        ],
+        [
+          0.1,
+          0.18
+        ],
+        [
+          0.2,
+          0.06
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.8,
+          -0.03
+        ],
+        [
+          1.0,
+          0.02
+        ]
+      ],
+      "initial_soc_fraction": 1.0,
+      "nominal_capacity_coulomb": 216000.0,
+      "charge_acceptance_fraction": 0.0,
+      "product_conductivity_ratio": 0.18
+    }
+  },
+  "shell": {
+    "material_id": "aluminum-can-prismatic-prior",
+    "thickness_m": 0.0005,
+    "density_kg_m3": 2700.0,
+    "specific_heat_j_kg_k": 900.0,
+    "conductivity_w_per_m_k": [
+      160.0,
+      160.0,
+      160.0
+    ],
+    "contents_contact_h": 650.0,
+    "seam_contact_h": 1200.0,
+    "damage_onset_k": 850.0,
+    "damage_rate_per_s": 0.001,
+    "damage_scale_k": 40.0,
+    "destroyed_conductance_factor": 0.1,
+    "face_materials": {
+      "+z": {
+        "material_id": "prismatic-top-lid-proxy",
+        "conductivity_w_per_m_k": [
+          160.0,
+          160.0,
+          160.0
+        ],
+        "damage_onset_k": 500.0,
+        "damage_rate_per_s": 0.001,
+        "damage_scale_k": 40.0
+      }
+    }
+  },
+  "vents": [
+    {
+      "id": "top",
+      "port_suffix": "case:+z:outer",
+      "channel": {
+        "kind": "rupture",
+        "opening_pressure_pa": 700000.0,
+        "strength_reference_k": 298.15,
+        "strength_temperature_scale_k": 1000.0,
+        "discharge_coefficient": 0.7,
+        "damage_opening": {
+          "mode": "stochastic_plate",
+          "area_rate_per_s": 5.0,
+          "pressure_exponent": 1.0,
+          "max_damage_step": 0.005,
+          "fracture_energy_j_per_m2": 500.0,
+          "whole_plate": true,
+          "valve": {
+            "center_m": [
+              0.0,
+              0.0
+            ],
+            "radius_m": 0.00325,
+            "pressure_factor": 0.45
+          },
+          "neighbor_weakening": 0.5,
+          "front_fragment_fraction": 0.005,
+          "seed": 20261212
+        },
+        "area_m2": 0.0038219999999999994
+      }
+    }
+  ]
+}

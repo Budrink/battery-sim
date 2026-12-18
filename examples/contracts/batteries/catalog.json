@@ -247,6 +247,57 @@
       "qualification_summary": "Candidate (scalable LCO R1/R2 donor): RWTH LCO 50/50 holdout (n=108 TR, T1~116 C, T2~195 vs 188 C, Tmax~666 C, 0% SOC benign) + NREL Sanyo 18650-A calorimetry; 18650 1-RC scaffold.",
       "path": "examples/contracts/batteries/lco-18650-2600mah.json",
       "sha256": "8023847fa133b9a61f3f61b964f7591bd45c6b98863541713e22cdad3953649d"
+    },
+    {
+      "id": "morrow-104ah-prismatic-lfp",
+      "revision": "preset-v1-morrow-lfp-cal-cyc",
+      "label": "Morrow IFpP45-173-115-B (Prismatic, 104 Ah LFP)",
+      "chemistry_family": "LFP/C",
+      "geometry_kind": "prismatic",
+      "dimensions_m": [
+        0.044,
+        0.172,
+        0.114
+      ],
+      "nominal_capacity_ah": 104.0,
+      "nominal_voltage_v": 3.22,
+      "qualification_summary": "Calibrated 2026 cyclic + 309d calendar aging (train 2.08 pp, blind hold-out 10/25/45 C 1.32 pp) + LFP family R1/R2.",
+      "path": "examples/contracts/batteries/morrow-104ah-prismatic-lfp.json",
+      "sha256": "9b98055f1cc8db6d931f35b5aa76cc0d4c7ed16e03d2b9297bbb21542e990e31"
+    },
+    {
+      "id": "tempest-280ah-prismatic-lfp",
+      "revision": "preset-v1-tempest-lfp-hppc-aging",
+      "label": "TEMPEST LIC 280Ah (Prismatic, 280 Ah LFP)",
+      "chemistry_family": "LFP/C",
+      "geometry_kind": "prismatic",
+      "dimensions_m": [
+        0.0707,
+        0.1729,
+        0.2062
+      ],
+      "nominal_capacity_ah": 280.0,
+      "nominal_voltage_v": 3.25,
+      "qualification_summary": "Calibrated 50-pt HPPC 1-RC (15..35 C, 2.15% RMSE) + 5-pt Peltier dU/dT + 700-cyc aging (0.31 pp, hold-out 1.27 pp) + LFP family R1/R2.",
+      "path": "examples/contracts/batteries/tempest-280ah-prismatic-lfp.json",
+      "sha256": "3e2ffa4bd6b1a7b49ed31e7380e8940d4ab7d160fdb33e1fa12bb5346cbac313"
+    },
+    {
+      "id": "calb-60ah-prismatic-nmc",
+      "revision": "preset-v1-calb-nmc-5temp-aging",
+      "label": "CALB 60Ah Prismatic (Prismatic, 60 Ah NMC)",
+      "chemistry_family": "NMC/C",
+      "geometry_kind": "prismatic",
+      "dimensions_m": [
+        0.026,
+        0.147,
+        0.101
+      ],
+      "nominal_capacity_ah": 60.0,
+      "nominal_voltage_v": 3.75,
+      "qualification_summary": "Calibrated 30-cell -10..45 C cycling & cold Li-plating (blind 35 C hold-out 1.66 pp, cell-split 2.15 pp) + NMC622 family R1/R2.",
+      "path": "examples/contracts/batteries/calb-60ah-prismatic-nmc.json",
+      "sha256": "6e316b8fb2352824e2240a011fb8608e81ad4abc40ec6e50757f1ab31fde0d4a"
     }
   ]
 }
