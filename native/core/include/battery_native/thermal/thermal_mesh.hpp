@@ -18,6 +18,7 @@ struct GasThermalPatch {
     bool has_heat_exchange = false;
     double linear_heat_transfer_w_per_m2_k = 0.;
     double quartic_heat_transfer_w_per_m2_k4 = 0.;
+    double gas_radiation_emissivity = 0.;
 };
 // Numerical regions, NOT a claim about physical casing thickness or material.
 enum class ThermalRegion { Core, Shell };

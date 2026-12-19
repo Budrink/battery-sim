@@ -370,6 +370,7 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 c.solid_surface_connectivity = parse_surface(v.at("solid_surface_connectivity"));
             c.thermal_volume = v.value("thermal_volume", -1);
             c.surface_fraction = v.value("surface_fraction", 1.);
+            c.gas_radiation_emissivity = v.value("gas_radiation_emissivity", 0.);
             scenario.gas_contacts.push_back(c);
         }
         scenario.gas_surface_connectivity = parse_surface(net.value("surface_connectivity", json::object()));

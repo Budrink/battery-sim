@@ -558,17 +558,25 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                 }
             }
             const double clearance_m = std::clamp(enc.value("clearance_mm", 8.0), 2.0, 50.0) * 1e-3;
+            const std::string venting_mode = enc.value("venting_mode", std::string{});
+            const double headspace_m =
+                venting_mode == "open_top"
+                    ? std::clamp(enc.value("plume_headspace_mm", 80.0), 0.0, 250.0) * 1e-3
+                    : 0.0;
             std::array<double, 3> inside_size{}, center{};
             for (int a = 0; a < 3; ++a) {
                 inside_size[a] = (hi[a] - lo[a]) + 2.0 * clearance_m;
                 center[a] = 0.5 * (lo[a] + hi[a]);
+            }
+            if (headspace_m > 0.0) {
+                inside_size[2] += headspace_m;
+                center[2] += 0.5 * headspace_m;
             }
             const std::string enc_id = enc.value("material", "ABS");
             const json props = build_enclosure_properties(enc, inside_size, center, initial_temp_k);
             e = set_enclosure(e, enc_id, "cavity", props);
 
             // Optional one-click enclosure venting mode / opening size
-            const std::string venting_mode = enc.value("venting_mode", std::string{});
             const double custom_diam_mm = enc.value("opening_diameter_mm", 0.0);
             if (!venting_mode.empty() || custom_diam_mm > 0.0) {
                 json openings = json::array();
@@ -584,6 +592,25 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                                         {"center_m", {0.0, 0.0}},
                                         {"size_m", {sx, sy}},
                                         {"role", "passive_vent"}});
+                    // Side openings in the plume headspace above cell tops so ambient O2
+                    // entrains laterally into the vent plume for native 3D R3 combustion.
+                    const double z_band_lo = hi[2] + clearance_m + 0.005;
+                    const double z_band_hi = (center[2] + 0.5 * inside_size[2]) - 0.005;
+                    const double hz = z_band_hi - z_band_lo;
+                    if (hz >= 0.012) {
+                        const double cz_rel = 0.5 * (z_band_lo + z_band_hi) - center[2];
+                        const double wy = std::max(0.01, 0.80 * inside_size[1]);
+                        const double wx = std::max(0.01, 0.80 * inside_size[0]);
+                        // axis=0 (±x): (u,v)=(y,z); axis=1 (±y): (u,v)=(z,x)
+                        openings.push_back({{"id", "plume-plusx"}, {"face", "+x"}, {"shape", "rectangle"},
+                                            {"center_m", {0.0, cz_rel}}, {"size_m", {wy, hz}}, {"role", "passive_vent"}});
+                        openings.push_back({{"id", "plume-minusx"}, {"face", "-x"}, {"shape", "rectangle"},
+                                            {"center_m", {0.0, cz_rel}}, {"size_m", {wy, hz}}, {"role", "passive_vent"}});
+                        openings.push_back({{"id", "plume-plusy"}, {"face", "+y"}, {"shape", "rectangle"},
+                                            {"center_m", {cz_rel, 0.0}}, {"size_m", {hz, wx}}, {"role", "passive_vent"}});
+                        openings.push_back({{"id", "plume-minusy"}, {"face", "-y"}, {"shape", "rectangle"},
+                                            {"center_m", {cz_rel, 0.0}}, {"size_m", {hz, wx}}, {"role", "passive_vent"}});
+                    }
                 } else {
                     const double diam_m = custom_diam_mm > 0.0
                                               ? std::clamp(custom_diam_mm * 1e-3, 0.004, 0.90 * min_xy)

@@ -33,5 +33,17 @@ int main() { try {
             "Equal-temperature tangent");
     p.has_heat_exchange=false;
     require(gas_contact_conductance(p,300.,300.,0.)==100.,"Legacy default changed");
-    std::cout << "CPU linear/quartic cases="<<count<<" max relative flux error="<<worst<<'\n';
+    // Optically active combustion-gas / flame radiation on directed contacts:
+    // ~0 for ambient air (300 K), physical 50-100 kW/m2 flux at 1500 K, strictly passive & area-linear.
+    p.gas_radiation_emissivity = 0.25;
+    const double g_amb = gas_contact_conductance(p, 300., 300., 0.) - 100.;
+    require(g_amb >= 0. && g_amb / p.surface_area_m2 < 0.05, "Ambient air must not radiate significantly");
+    const double g_flame = gas_contact_conductance(p, 1500., 350., 0.) - 100.;
+    const double q_flux_w_m2 = g_flame * (1500. - 350.) / p.surface_area_m2;
+    require(q_flux_w_m2 > 60000. && q_flux_w_m2 < 85000., "Flame radiation flux outside physical 60-85 kW/m2 band at 1500 K");
+    auto half_flame = p; half_flame.surface_area_m2 *= .5;
+    const double g_flame_half = gas_contact_conductance(half_flame, 1500., 350., 0.) - 100.;
+    require(std::abs(2. * g_flame_half - g_flame) < 1e-12, "Flame radiation must scale linearly with area");
+    std::cout << "CPU linear/quartic cases="<<count<<" max relative flux error="<<worst
+              << " flame_1500K_flux_kW_m2=" << (q_flux_w_m2 * 1e-3) << '\n';
 } catch(const std::exception& e) { std::cerr<<e.what()<<'\n';return 1; } }

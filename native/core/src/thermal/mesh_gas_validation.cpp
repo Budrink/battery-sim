@@ -29,6 +29,7 @@ bool same_surface_connectivity(const SurfaceConnectivity& a, const SurfaceConnec
 bool patches_coalescable(const GasThermalPatch& a, const GasThermalPatch& b) {
     if (a.channel >= 0 || b.channel >= 0 || a.volume != b.volume || a.compartment != b.compartment ||
         a.geometry_axis != b.geometry_axis || a.has_heat_exchange != b.has_heat_exchange ||
+        a.gas_radiation_emissivity != b.gas_radiation_emissivity ||
         !same_vec3(a.solid_outward_normal, b.solid_outward_normal))
         return false;
     if (a.has_heat_exchange)
@@ -451,6 +452,9 @@ void validate_and_bind_gas_domain(const Scenario& s, ThermalMesh& m, const PortM
             if (!std::isfinite(contact.surface_fraction) || contact.surface_fraction <= 0. ||
                 contact.surface_fraction > 1. + 1e-12)
                 throw std::runtime_error("Gas contact surface_fraction must be in (0,1]");
+            if (!std::isfinite(contact.gas_radiation_emissivity) || contact.gas_radiation_emissivity < 0. ||
+                contact.gas_radiation_emissivity > 1.)
+                throw std::runtime_error("Gas contact radiation emissivity must be in [0,1]");
             if (contact.thermal_volume < -1)
                 throw std::runtime_error("Invalid gas contact thermal volume");
             for (const auto& patch : face_patches(s, m, p))
@@ -467,6 +471,7 @@ void validate_and_bind_gas_domain(const Scenario& s, ThermalMesh& m, const PortM
                     q.has_heat_exchange = contact.has_heat_exchange;
                     q.linear_heat_transfer_w_per_m2_k = contact.h_w_per_m2_k;
                     q.quartic_heat_transfer_w_per_m2_k4 = contact.quartic_heat_transfer_w_per_m2_k4;
+                    q.gas_radiation_emissivity = contact.gas_radiation_emissivity;
                     q.conductance_w_per_k =
                         gas_contact_conductance(q, law.endpoint_a.reference_temperature_k,
                                                 law.endpoint_b.reference_temperature_k, 0.);

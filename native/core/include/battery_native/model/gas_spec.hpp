@@ -178,6 +178,9 @@ struct GasContact {
     // No ray tracing, view factor, gas opacity, or new adjacency is implied.
     bool has_heat_exchange = false;
     double quartic_heat_transfer_w_per_m2_k4 = 0.;
+    // Optional optically active hot-gas / flame radiation emissivity [0..1] added to directed
+    // convective gas-to-solid conductance (smoothly activates above ~700 K; ~0 for ambient air).
+    double gas_radiation_emissivity = 0.;
 };
 
 } // namespace battery

@@ -1,5 +1,22 @@
 # Журнал модели и расчётов
 
+### 19 декабря, 19:02 CET — Излучение горящего газа (`gas_radiation_emissivity`) + воздушный колпак (`plume_headspace`) для `open_top`: слепой zero-shot **`30/30`** UL FSRI прямо из `PackBuilder`!
+
+1. **Излучение горящего/дымного газа на газовых контактах ([gas_spec.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/model/gas_spec.hpp), [thermal_mesh.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/thermal/thermal_mesh.hpp), [gas_thermal_contact.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/gas/mixing/gas_thermal_contact.hpp), [mesh_gas_validation.cpp](file:///home/konstantin/work/battery-sim/native/core/src/thermal/mesh_gas_validation.cpp), [gas_network.cpp](file:///home/konstantin/work/battery-sim/native/run/src/scenario/gas_network.cpp), [enclosure_gas_mesh.cpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/enclosure_gas_mesh.cpp)):**
+   - В `gas_contact_conductance` добавлен пассивный аддитивный радиационный член `flame_gas_radiation_conductance`:
+     $$G_{\text{rad}} = A \cdot \varepsilon_{\text{flame}}\,\sigma\!\left(\frac{T_g - 700\,\text{K}}{100\,\text{K}}\right)\sigma_{\text{SB}}\,(T_g + T_s)(T_g^2 + T_s^2)$$
+     Чистый воздух при `25–60 °C` оптически прозрачен (`h_rad < 0.05 Вт/(м²·К)`), а сажистое пламя `1500 K` при $\varepsilon_{\text{flame}} = 0.25$ даёт физический лучистый поток **`71.5 кВт/м²`**. Автоматически выставляется в `enclosure_gas_mesh.cpp` для всех газовых контактов (`!medium.is_liquid()`), `0` для жидкого масла.
+2. **Воздушный колпак (`plume_headspace_mm = 80 мм`) для `open_top` в [pack_builder.cpp](file:///home/konstantin/work/battery-sim/native/job/src/pack_builder.cpp):**
+   - Для открытого стенда (`venting_mode == "open_top"`) расчётная газовая сетка расширяется на `+80 мм` над крышками ячеек с 5 открытыми гранями (верх `+z` + 4 боковых проёма выше уровня банок). Горючий выхлоп сгорает штатным 3D R3-оператором прямо над банками (пик пламени `1605.9 °C`) и греет верхние крышки излучением.
+3. **Верификация (сборка `scripts/build_limited.sh`, CUDA через `scripts/performance/run_guarded.sh`):**
+   - `battery_sim_linear_quartic_test` (CPU): **PASS** (`108` кейсов, `max_rel_err = 1.35e-16`, `flame_1500K_flux = 71.53 кВт/м²`, площадь линейна, при `300 K` `< 0.05 Вт/(м²·К)`).
+   - `battery_sim_linear_quartic_replay` (guarded CUDA): **PASS** (`ledger <= 2.27e-12 J`).
+   - **Слепой zero-shot `30×18650` UL FSRI прямо из `--build-pack` (`panasonic-ncr18650b` с честной NREL-энтальпией `61.87 кДж`, `6×5`, `0.4 мм`, `open_top`, `+80 мм` колпак, `3 793` вокселей, `217` объектов, `out_fsri30_plume`):**
+     - **Полный каскад `30/30`** за **`171.3 с` (`2 мин 51 с`) на 1 GPU** (`50 931` шаг, `E_res = -3.13e-7 J`, `Chem_res = -2.87e-7 J`)!
+     - Инкубация 1-го прыжка: **`263.2 с`** (`B_12: 59.0 с` → `B_11: 322.2 с`), далее лавинообразное прогорание остальных 28 банок под факелом за **`268 с`** (`322 → 590.3 с`, полный каскад **`531 с`**).
+     - Пики ядер: **`1125–1174 °C`** (в реальном UL FSRI `915–1079 °C` на корпусах, медиана RWTH `1108 °C`), пик пламени в колпаке **`1605.9 °C`**.
+   - Обновлён `tungar-core:latest` (`SHA256 MATCH OK`, `21` модель). `examples/contracts/module-4x4.json` не тронут.
+
 ### 19 декабря, 18:07 CET — Термическая тяга Архимеда (обмен Эпштейна) на открытых отверстиях корпуса + режимы `open_top / vented / sealed` в `PackBuilder` + фикс контакта стенка–рулон в `lg-inr18650hg2`
 
 1. **Физика открытых отверстий ([gas_spec.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/model/gas_spec.hpp), [gas_ambient.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/gas/boundary/gas_ambient.hpp), [enclosure_gas_mesh.cpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/enclosure_gas_mesh.cpp), [uniform_gas_grid.hpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/uniform_gas_grid.hpp)):**

@@ -259,7 +259,10 @@ std::pair<int, double> connect_solids(J& out, const Scenario& scene, const std::
                     const auto law = !cell.shell_contents_id.empty() && !battery_surface_law.is_null()
                                          ? surface_law(battery_surface_law, area)
                                          : thermal_law((wall ? wall_h : h) * area);
-                    contacts.push_back({{"compartment", name(i)}, {"port_id", pid}, {"connectivity", law}});
+                    J contact = {{"compartment", name(i)}, {"port_id", pid}, {"connectivity", law}};
+                    if (!medium.is_liquid())
+                        contact["gas_radiation_emissivity"] = 0.25;
+                    contacts.push_back(std::move(contact));
                     area_sum += area;
                     if (medium.is_liquid() && !wall) {
                         wetted_ports.push_back({pid, area});
