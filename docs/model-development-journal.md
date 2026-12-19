@@ -12,7 +12,10 @@
 2. **Верификация:**
    - Guarded CUDA `battery_sim_directed_geometry_test`: **PASS** (`0.007188 -> 0.003590 K`, проверены монотонное насыщение, точное совпадение `evaluate_directed_geometry == clamped_contact_h * A`, ускорение теплопередачи на GPU и баланс энергии `< 1e-8 J`).
    - Сквозной `--build-pack` + `--validate-only`: `calb-60ah-prismatic-nmc` (`4×1`, `300 kPa` → 3 интерфейса, `z₀ = +0.5892`, `h_c = 1457.8 W/(m²·K)`, `valid`), `kwak-inr21700-50e` (`0` интерфейсов, `valid`).
-   - Guarded 3D CUDA на **Kwak 2026 M1 Fresh** при стендовой стяжке `300 kPa` (`out_m1_fresh_clamped300`, `E_res = 9.31e-9 J`): каскад `4/4` ускорился с `94.0 s` (`h = 300`) до **`74.0 s`** (`Δt = 19 / 25 / 30 s`, пики `994–1022 °C`).
+   - Guarded 3D CUDA на **Kwak 2026 M1 Fresh** при стендовой стяжке `300 kPa`:
+     - шаг 1 (`out_m1_fresh_clamped300`, только контакт `z₀ = +0.589`, `E_res = 9.31e-9 J`): каскад `4/4` ускорился с `94.0 s` до `74.0 s` (`Δt = 19 / 25 / 30 s`);
+     - шаг 2 (`out_m1_fresh_clamped300_6x2x2`, устранение ложного расслоения сжатой `0.15 mm` фольги `dcf = 1.0`, `h_int = 1500` + разрешение по толщине, `E_res = 1.11e-8 J`, `93.0 s` расчёта): интервалы **`11.0 / 14.0 / 18.0 s`**, полный проход **`43.0 s`** против лабораторных **`9.2 / 10.6 / 12.8 s` (`32.6 s`)** — ошибка первого прыжка `< 2 s`, пики `947–1002 °C` без подгонки химии.
+   - Интегрировано в [pack_builder.cpp](file:///home/konstantin/work/battery-sim/native/job/src/pack_builder.cpp) и [material_editing.cpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/editing/material_editing.cpp): автоматическое сохранение контакта сжатой фольги пауча (`contents_contact_h`, `destroyed_conductance_factor`), тонкая нечётная сетка `[5, 3, 3]` для тонких паучей с автоматической пересборкой локальных пор. Проверено `--build-pack` + `--validate-only` на 5 форматах (`lg-e66`, `kokam-slpb533459h4`, `turnigy-graphene-5000mah-65c`, `calb-60ah-prismatic-nmc`, `kwak-inr21700-50e`).
    - Обновлён `tungar-core:latest` (`SHA256 MATCH OK`). `examples/contracts/module-4x4.json` не тронут.
 
 ### 19 декабря, 14:25 CET — Физическая связка старения и металлического Li-plating со снижением термостабильности `T_onset` (1D `LifecycleSolver` + 3D CUDA `r1-r2-r3` + Cloud Escalate)

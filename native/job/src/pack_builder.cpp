@@ -311,6 +311,30 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
         if (e.contains("conditions") && e["conditions"].contains("source_drives"))
             e["conditions"]["source_drives"] = json::array();
 
+        const std::string geom_kind =
+            preset.contains("geometry") && preset.at("geometry").is_object()
+                ? preset.at("geometry").value("kind", "cylinder")
+                : "cylinder";
+        const double clamping_pressure_kpa =
+            std::clamp(spec.value("layout", json::object()).value("clamping_pressure_kpa", 0.0), 0.0, 2000.0);
+        const bool is_clamped_flat =
+            clamping_pressure_kpa > 0.0 && (geom_kind == "pouch" || geom_kind == "prismatic") &&
+            layout_res.xy_gap_m <= 0.55e-3;
+
+        // Under mechanical stack clamping, the laminate foil / casing stays pressed against the
+        // electrode stack (matching the directed_geometry clamping conductance) and thin pouches
+        // do not delaminate into an insulating air gap when softened above damage_onset_k.
+        if (is_clamped_flat && preset.contains("shell") && preset.at("shell").is_object()) {
+            auto& sh = preset["shell"];
+            const double h_clamp = clamped_contact_h_w_m2_k(clamping_pressure_kpa);
+            sh["contents_contact_h"] = std::max(sh.value("contents_contact_h", 700.0), h_clamp);
+            if (geom_kind == "pouch") {
+                const double orig_dcf = sh.value("destroyed_conductance_factor", 0.25);
+                const double clamp_frac = std::clamp(clamping_pressure_kpa / 150.0, 0.0, 1.0);
+                sh["destroyed_conductance_factor"] = std::max(orig_dcf, orig_dcf + (1.0 - orig_dcf) * clamp_frac);
+            }
+        }
+
         e = apply_battery_model_preset(e, preset, 0, "");
 
         // Temporarily park cell 0 far from pack bounds so duplicate_battery's default +40mm
@@ -416,14 +440,7 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
 
         // Optional stack clamping pressure for tightly stacked flat-face (pouch / prismatic) modules.
         // Expressed natively through the directed_geometry connectivity law via geometry_reference_logit z_0(P).
-        const std::string geom_kind =
-            preset.contains("geometry") && preset.at("geometry").is_object()
-                ? preset.at("geometry").value("kind", "cylinder")
-                : "cylinder";
-        const double clamping_pressure_kpa =
-            std::clamp(spec.value("layout", json::object()).value("clamping_pressure_kpa", 0.0), 0.0, 2000.0);
-        if (clamping_pressure_kpa > 0.0 && (geom_kind == "pouch" || geom_kind == "prismatic") &&
-            layout_res.xy_gap_m <= 0.55e-3) {
+        if (is_clamped_flat) {
             if (!e["assembly"].contains("interfaces") || !e["assembly"]["interfaces"].is_array())
                 e["assembly"]["interfaces"] = json::array();
             const double face_area_x = std::max(1e-6, footprint[1] * footprint[2]);

@@ -41,6 +41,15 @@ void sync_battery_instance_to_model(nlohmann::json& e, const std::string& bid,
                 {"reason", "Preset editor: equal-volume thermal prism; render uses true cylinder geometry."}};
     } else if (!cylinder) {
         mesh.erase("geometry_approximation");
+        // For thin flat pouches (thickness <= 35% of width/height), refine through-plane divisions to
+        // [5, 3, 3] (odd on all axes so centered safety vents never cross patch edges) to resolve
+        // the inter-cell cascade thermal front accurately.
+        if (new_model.at("geometry").at("kind") == "pouch" && box.size() == 3 &&
+            box[0] <= 0.35 * std::max(box[1], box[2])) {
+            const auto cur = mesh.at("divisions").get<std::vector<int>>();
+            if (cur.size() == 3 && cur[0] == 3 && cur[1] == 3 && cur[2] == 3)
+                mesh["divisions"] = {5, 3, 3};
+        }
     }
 
     if (old_box.size() == 3 && box.size() == 3) {
@@ -90,6 +99,34 @@ void sync_battery_instance_to_model(nlohmann::json& e, const std::string& bid,
     bool has_local_pores = false;
     std::map<std::string, int> pore_index_by_id;
     J seed_compartment;
+    int existing_pore_count = 0;
+    for (const auto& g : net["compartments"]) {
+        if (g.at("id") == primary_gas)
+            seed_compartment = g;
+        if (g.contains("local_equilibrium") && g.at("local_equilibrium").value("cell_id", "") == bid)
+            ++existing_pore_count;
+    }
+    if (existing_pore_count > 0 && existing_pore_count != n_vols) {
+        std::set<std::string> stale_pores;
+        for (const auto& g : net["compartments"])
+            if (g.contains("local_equilibrium") && g.at("local_equilibrium").value("cell_id", "") == bid)
+                stale_pores.insert(g.at("id").get<std::string>());
+        net["compartments"].erase(
+            std::remove_if(net["compartments"].begin(), net["compartments"].end(),
+                           [&](const J& g) { return stale_pores.count(g.at("id").get<std::string>()) > 0; }),
+            net["compartments"].end());
+        if (net.contains("channels") && net["channels"].is_array()) {
+            net["channels"].erase(
+                std::remove_if(net["channels"].begin(), net["channels"].end(),
+                               [&](const J& ch) {
+                                   return ch.value("kind", "") == "internal" &&
+                                          (stale_pores.count(ch.value("from", "")) > 0 ||
+                                           stale_pores.count(ch.value("to", "")) > 0);
+                               }),
+                net["channels"].end());
+        }
+        existing_pore_count = 0;
+    }
     for (auto& g : net["compartments"]) {
         if (g.at("id") == primary_gas)
             seed_compartment = g;
@@ -118,7 +155,7 @@ void sync_battery_instance_to_model(nlohmann::json& e, const std::string& bid,
         }
     }
 
-    if (!has_local_pores && liq_kg > 0.0) {
+    if (!has_local_pores && (liq_kg > 0.0 || !seed_compartment.is_null() && seed_compartment.contains("local_equilibrium"))) {
         // Synthesize conforming local-equilibrium pores when upgrading a simple single-reservoir battery
         // (such as laboratory-demo.json) to a preset with explicit volatile electrolyte inventory.
         if (seed_compartment.is_null())
