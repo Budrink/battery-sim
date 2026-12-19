@@ -5,7 +5,7 @@
   "revision": "preset-v6-stochastic-v1",
   "provenance": {
     "status": "mixed",
-    "notes": "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate, preset-v6). 1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation and 5-knot SOC-dependent reversible Peltier entropy: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC), dU_oc/dT(SOC) in +0.005..+0.222 mV/K from McMaster chamber shell response, verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.303 K overall 28-case RMSE, 0.244 K across 25 equilibrated fresh cases, 0.266 K across 20 dynamic drives; US06 25 C improved from 0.652 K to 0.411 K, US06 40 C from 0.476 K to 0.249 K, Cap_1C 25 C from 0.320 K to 0.192 K; <0.40 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. 2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), aged product conductivity ratio (0.05), room-temp calendar screen <2%/yr, and temperature-gated SEI branch (inert at 25-45 C). 3) Runaway chemistry layer (contents conversion, separate from fixture): IFPEN/INERIS HWS-ARC Stage 3 ~266 min, vent ~165 C, Stage 4 onset ~190 C at 48 C/min, Stage 4 burst ~28.5 s, adiabatic peak ~616 C; 50% SOC onset shifts higher (held-out direction). 4) Fixture/calorimetry: NREL BFD v2 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel (+1.74% vs held-out Run104). Valve 1.5 MPa gauge is mechanical fixture; gas routes are not universal material coefficients. Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight. Sole stochastic plate operator; mechanics migration requires fresh qualification. Datasheet heat capacity: 45.0 g * 960 J/(kg K) = 43.20 J/K total (40.78 J/K contents + 2.42 J/K can); replaced 4.0 MJ/(m3 K) fit-bound artifact (63.68 J/K).",
+    "notes": "LG INR18650HG2 3.0 Ah NMC811/SiOx-graphite 18650 unified multi-timescale preset (candidate, preset-v6). 1) Working electro-thermal (-20..+60 C) with 3D-CUDA-verified 1-RC relaxation and 5-knot SOC-dependent reversible Peltier entropy: R0 = 20.19 mOhm instantaneous + R1 = 25.86 mOhm relaxing (tau = 60.0 s from McMaster 10 s HPPC pulses; R0+R1 = 46.05 mOhm sustained DC), dU_oc/dT(SOC) in +0.005..+0.222 mV/K from McMaster chamber shell response, verified across 28 McMaster dynamic drive cycles (UDDS/HWFET/LA92/US06/Mixed/HPPC/1C) and KIT oil-bath traces on 3D CUDA (0.303 K overall 28-case RMSE, 0.244 K across 25 equilibrated fresh cases, 0.266 K across 20 dynamic drives; US06 25 C improved from 0.652 K to 0.411 K, US06 40 C from 0.476 K to 0.249 K, Cap_1C 25 C from 0.320 K to 0.192 K; <0.40 mK [2,8,2]->[4,16,4] 3D mesh discrepancy), 7-knot temperature log-response table, 63.7 J/K contents heat capacity and 648.7 W/(m^2 K) shell contact. 2) Cycling & calendar degradation: KIT lifetime (72-428 d) charge-throughput R1 hazard (8.88e-4 per 3 Ah), aged product conductivity ratio (0.05), room-temp calendar screen <2%/yr, and temperature-gated SEI branch (inert at 25-45 C). 3) Runaway chemistry layer (contents conversion, separate from fixture): IFPEN/INERIS HWS-ARC Stage 3 ~266 min, vent ~165 C, Stage 4 onset ~190 C at 48 C/min, Stage 4 burst ~28.5 s, adiabatic peak ~616 C; 50% SOC onset shifts higher (held-out direction). 4) Fixture/calorimetry: NREL BFD v2 150 um steel can without bottom vent, 64.44 kJ total net runaway+fuel (+1.74% vs held-out Run104). Valve 1.5 MPa gauge is mechanical fixture; gas routes are not universal material coefficients. Retains candidate status because non-ejecting solid mesh represents solid ejecta sensible heat in-cell rather than discrete particle flight. Sole stochastic plate operator; mechanics migration requires fresh qualification. Datasheet heat capacity: 45.0 g * 960 J/(kg K) = 43.20 J/K total (40.78 J/K contents + 2.42 J/K can); replaced 4.0 MJ/(m3 K) fit-bound artifact (63.68 J/K). Removed legacy contents_connectivity_per_m2 (z0=-5.609, 31.5 W/m2K artifact) so intact steel can uses its calibrated 648.7 W/(m^2 K) contents_contact_h consistently with the rest of the catalog.",
     "sources": [
       "examples/battery-models/lg-inr18650hg2-v1.json#sha256=4797d2da0e4b83f61f0f34f8b363e7386fd242aa979f28ec2e6617435a2e8b29",
       "examples/battery-models/lg-inr18650hg2-chamber-shell-response-v1.json#sha256=6aa4d8a0d2f057ef7cbf59e3bc2ed536d8fb160bcef7c21f4b80e4be35e88ab0",
@@ -217,20 +217,6 @@
         "damage_rate_per_s": 0.0,
         "damage_scale_k": 40.0
       }
-    },
-    "contents_connectivity_per_m2": {
-      "active_conductance_w_per_k": 8092.373382980898,
-      "background_conductance_w_per_k": 1.9462177448246507,
-      "damage_onset_k": 423.15,
-      "damage_rate_at_onset_per_s": 0.00010090290607050965,
-      "damage_temperature_scale_k": 100.0,
-      "destroyed_active_conductance_w_per_k": 0.0,
-      "destroyed_background_conductance_w_per_k": 58.90552374335943,
-      "destruction_damage": 1,
-      "endpoint_damage_weight": 0,
-      "geometry_reference_logit": -5.609052105851911,
-      "interface_damage_log_response": 21.16448001028808,
-      "kind": "directed_geometry"
     }
   },
   "vents": [

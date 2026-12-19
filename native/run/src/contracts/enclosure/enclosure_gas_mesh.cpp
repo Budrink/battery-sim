@@ -387,6 +387,8 @@ void connect_openings(J& out, const Scenario& scene, const std::vector<Box>& gri
         double p_sum = 0.;
         double t_sum = 0.;
         double o2_sum = 0.;
+        double buoy_sum = 0.;
+        double buoy_len_sum = 0.;
         double relief_pa = 0.;
         bool has_open = false;
     };
@@ -431,6 +433,9 @@ void connect_openings(J& out, const Scenario& scene, const std::vector<Box>& gri
             }
         }
 
+        const double hole_d_eq = std::sqrt(4.0 * std::max(0.0, hole.area()) / 3.14159265358979323846);
+        const double hole_buoy = (!medium.is_liquid() && hole_relief == 0.0) ? 0.14 : 0.0;
+
         double assigned = 0.;
         for (std::size_t i = 0; i < grid.size(); ++i) {
             if (std::abs((hole.sign > 0 ? grid[i].hi[axis] : grid[i].lo[axis]) - plane) > eps)
@@ -445,6 +450,8 @@ void connect_openings(J& out, const Scenario& scene, const std::vector<Box>& gri
             acc.p_sum += hole_p * a;
             acc.t_sum += hole_t * a;
             acc.o2_sum += hole_o2 * a;
+            acc.buoy_sum += hole_buoy * a;
+            acc.buoy_len_sum += hole_d_eq * a;
             if (hole_relief > 0.) {
                 if (!acc.has_open)
                     acc.relief_pa = acc.relief_pa > 0. ? std::min(acc.relief_pa, hole_relief) : hole_relief;
@@ -484,6 +491,10 @@ void connect_openings(J& out, const Scenario& scene, const std::vector<Box>& gri
                         {"renewal_flow_m3_s", 0.}};
                 if (b.relief_pa > 0.)
                     ab["relief_pressure_pa"] = b.relief_pa;
+                else if (b.buoy_sum > 0.) {
+                    ab["buoyancy_exchange_coefficient"] = b.buoy_sum / b.area;
+                    ab["buoyancy_length_m"] = b.buoy_len_sum / b.area;
+                }
                 node["ambient_boundary"] = std::move(ab);
             }
     for (auto& cell : out["cells"]) {

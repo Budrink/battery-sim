@@ -105,12 +105,33 @@ AMBIENT_HD inline void pressure_exchange(kg::Node& n, const GasAmbientBoundary& 
         transfer.gross_in += dm;
     }
 }
+// Buoyancy-driven bidirectional exchange through a single open aperture (Epstein 1988):
+// hot cavity gas rises out while cool ambient air (with fresh O2) enters through the same opening.
+// Strictly zero at thermal equilibrium (T_in == T_amb) and on closed pressure-relief valves.
+AMBIENT_HD inline double buoyancy_exchange_flow(const kg::Node& n, const GasAmbientBoundary& b,
+                                                const kg::Settings& s) {
+    if (!(b.buoyancy_exchange_coefficient > 0. && b.area_m2 > 0. && b.discharge_coefficient > 0. &&
+          b.relief_pressure_pa == 0.))
+        return 0.;
+    const double t_in = kg::temperature(n, s);
+    if (!(t_in > 0. && b.temperature_k > 0.))
+        return 0.;
+    const double dt_abs = fabs(t_in - b.temperature_k);
+    if (!(dt_abs > 0.))
+        return 0.;
+    const double d_eq =
+        b.buoyancy_length_m > 0. ? b.buoyancy_length_m : sqrt(4. * b.area_m2 / 3.14159265358979323846);
+    const double drho_over_rho = 2. * dt_abs / (t_in + b.temperature_k);
+    return b.buoyancy_exchange_coefficient * b.discharge_coefficient * b.area_m2 *
+           sqrt(9.80665 * d_eq * drho_over_rho);
+}
 // Throughflow/entrainment at an OPEN external surface, not a heat-only sink.
 // Equal mass enters/leaves; composition relaxes at mdot/m and sensible energy
 // at gamma*mdot/m because exhaust/inlet transport ENTHALPY, not cv*T packets.
 AMBIENT_HD inline void renew(kg::Node& n, const GasAmbientBoundary& b, const kg::Settings& s, double dt,
                              Transfer& transfer) {
-    const double mdot = b.renewal_flow_m3_s * b.pressure_pa / (s.R * b.temperature_k);
+    const double flow = b.renewal_flow_m3_s + buoyancy_exchange_flow(n, b, s);
+    const double mdot = flow * b.pressure_pa / (s.R * b.temperature_k);
     if (!(mdot > 0. && dt > 0.))
         return;
     const double turnover = mdot * dt / n.mass;

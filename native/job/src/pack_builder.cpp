@@ -1,6 +1,7 @@
 #include "battery_job/job.hpp"
 #include "artifacts.hpp"
 #include "battery_native/contracts/datasheet_builder.hpp"
+#include "battery_native/contracts/enclosure_openings.hpp"
 #include "battery_native/contracts/experiment_contract.hpp"
 #include "battery_native/contracts/experiment_editing.hpp"
 #include "battery_native/geometry/control_volume_geometry.hpp"
@@ -565,6 +566,37 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
             const std::string enc_id = enc.value("material", "ABS");
             const json props = build_enclosure_properties(enc, inside_size, center, initial_temp_k);
             e = set_enclosure(e, enc_id, "cavity", props);
+
+            // Optional one-click enclosure venting mode / opening size
+            const std::string venting_mode = enc.value("venting_mode", std::string{});
+            const double custom_diam_mm = enc.value("opening_diameter_mm", 0.0);
+            if (!venting_mode.empty() || custom_diam_mm > 0.0) {
+                json openings = json::array();
+                const double min_xy = std::min(inside_size[0], inside_size[1]);
+                if (venting_mode == "sealed") {
+                    openings = json::array();
+                } else if (venting_mode == "open_top") {
+                    const double sx = std::max(0.01, 0.85 * inside_size[0]);
+                    const double sy = std::max(0.01, 0.85 * inside_size[1]);
+                    openings.push_back({{"id", "top-open-rig"},
+                                        {"face", "+z"},
+                                        {"shape", "rectangle"},
+                                        {"center_m", {0.0, 0.0}},
+                                        {"size_m", {sx, sy}},
+                                        {"role", "passive_vent"}});
+                } else {
+                    const double diam_m = custom_diam_mm > 0.0
+                                              ? std::clamp(custom_diam_mm * 1e-3, 0.004, 0.90 * min_xy)
+                                              : std::clamp(0.45 * min_xy, 0.015, 0.90 * min_xy);
+                    openings.push_back({{"id", "top-opening"},
+                                        {"face", "+z"},
+                                        {"shape", "circle"},
+                                        {"center_m", {0.0, 0.0}},
+                                        {"size_m", {diam_m, diam_m}},
+                                        {"role", "passive_vent"}});
+                }
+                e = set_enclosure_openings(e, enc_id, openings);
+            }
 
             // Apply validated multi-cell gas-mesh solver & transport settings so 3D conformal
             // enclosure meshes step stably through high-flux venting and thermal runaway cascades.

@@ -168,6 +168,14 @@ void merge_uniform_gas(J& out, const UniformGasGrid& grid, const std::string& id
                             dst["relief_pressure_pa"] = std::min(r0, r1);
                         else if (r0 > 0. || r1 > 0.)
                             dst["relief_pressure_pa"] = 0.;
+                        const double b0 = dst.value("buoyancy_exchange_coefficient", 0.);
+                        const double b1 = src.value("buoyancy_exchange_coefficient", 0.);
+                        if (b0 > 0. || b1 > 0.) {
+                            dst["buoyancy_exchange_coefficient"] = (b0 * a0 + b1 * a1) / asum;
+                            const double l0 = dst.value("buoyancy_length_m", 0.);
+                            const double l1 = src.value("buoyancy_length_m", 0.);
+                            dst["buoyancy_length_m"] = (l0 * a0 + l1 * a1) / asum;
+                        }
                     }
                     dst["area_m2"] = asum;
                 }

@@ -1,5 +1,23 @@
 # Журнал модели и расчётов
 
+### 19 декабря, 18:07 CET — Термическая тяга Архимеда (обмен Эпштейна) на открытых отверстиях корпуса + режимы `open_top / vented / sealed` в `PackBuilder` + фикс контакта стенка–рулон в `lg-inr18650hg2`
+
+1. **Физика открытых отверстий ([gas_spec.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/model/gas_spec.hpp), [gas_ambient.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/gas/boundary/gas_ambient.hpp), [enclosure_gas_mesh.cpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/enclosure_gas_mesh.cpp), [uniform_gas_grid.hpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/uniform_gas_grid.hpp)):**
+   - Добавлен физический двусторонний воздухообмен за счёт термической тяги Архимеда через одиночное открытое отверстие (Epstein 1988):
+     $$\dot V_{\text{buoy}} = C_{\text{buoy}}\, C_d\, A\, \sqrt{g\, D_{\text{eq}}\, \frac{2\,|T_{\text{in}} - T_{\text{amb}}|}{T_{\text{in}} + T_{\text{amb}}}}$$
+     где $D_{\text{eq}} = \sqrt{4 A_{\text{hole}} / \pi}$ (`buoyancy_length_m`) задаётся по полной площади отверстия (строгая сеточная инвариантность при разбиении проёма на произвольное число ячеек), $C_{\text{buoy}} = 0.14$ на всех открытых отверстиях газовой среды (`!medium.is_liquid() && relief_pressure_pa == 0`).
+   - При $T_{\text{in}} = T_{\text{amb}}$ (в покое) и на закрытых клапанах сброса давления (`relief_pressure_pa > 0`) тяга тождественно равна `0` (`renewal_flow_m3_s == 0` сохранено, никакой выдуманной принудительной вентиляции).
+2. **Конструктор и UI ([pack_builder.cpp](file:///home/konstantin/work/battery-sim/native/job/src/pack_builder.cpp), `tungar-cloud/web/src/components/PackBuilderView.tsx`):**
+   - В `pack_builder.cpp` поддержаны `enclosure.venting_mode` (`"open_top"` — 85% грани `+z`, `"vented"`, `"sealed"`) и `enclosure.opening_diameter_mm`.
+   - В `PackBuilderView.tsx` добавлены кнопки в 1 клик `Open Top (Rig)` / `Vent Ø20 mm` / `Sealed` (вызывают `commitOpeningsViaWasm`, `tsc --noEmit` — **PASS**).
+3. **Исправление каталога ([lg-inr18650hg2.json](file:///home/konstantin/work/battery-sim/examples/contracts/batteries/lg-inr18650hg2.json), [catalog.json](file:///home/konstantin/work/battery-sim/examples/contracts/batteries/catalog.json)):**
+   - Удалён старый legacy-блок `contents_connectivity_per_m2` (`geometry_reference_logit = -5.609` → `31.5 Вт/(м²·К)`), изолировавший стальной корпус от рулона; теперь используется его же откалиброванный `contents_contact_h = 648.7 Вт/(м²·К)` (как у остальных моделей каталога). `tests/test_battery_catalog.py`: **`2/2 OK`**.
+4. **Верификация (сборка `scripts/build_limited.sh`, CUDA через `scripts/performance/run_guarded.sh`):**
+   - `battery_sim_gas_ambient_test` (**PASS**): 480 базовых кейсов + 4 новых теста термической тяги (ноль в покое, ноль на PRV, сеточная инвариантность по `buoyancy_length_m`, засасывание `O₂` при `P == P_amb`, GPU-балансы массы/тепла/O₂ `< 1e-13 / 1e-8`).
+   - Слепой прогон **`10×18650` `panasonic-ncr18650b`** (`0.4 мм`, `open_top`, собран в 2 клика через `--build-pack`, `out_fsri30_open`, `104.3 s` на GPU, `E_res = -6.99e-7 J`, `Chem_res = -1.15e-7 J`): **полный каскад `10/10`** (`B_9 → B_8 → B_3/B_7/B_4 → B_2/B_6 → B_1 → B_5/B` за `185 с`).
+   - Слепой прогон **`30×18650` `lg-inr18650hg2`** (`6×5`, `0.4 мм`, `open_top`, `--build-pack`, `3 553` вокселей, `out_hg2_30_open`, `103.6 s` на GPU, `E_res = 4.48e-9 J`): триггер `B_14 = 964.9 °C`, нагрев соседа `B_13` вырос с `112.9 °C` (закрытая коробка) до **`134.4 °C`** (`+21.5 °C`), честная граница Go/No-Go для `57 кДж` одиночного крайнего триггера.
+   - Обновлён `tungar-core:latest` (`SHA256 MATCH OK`, `21` модель). `examples/contracts/module-4x4.json` не тронут.
+
 ### 19 декабря, 17:35 CET — Полная карта границ применимости 3D CUDA-ядра (UPV 2026, Sheffield LFP, UL FSRI 30×18650 на реальном шаге 0.4 мм и 2.0 мм, NREL v2 365 взрывов + RWTH 2026 1 180 опытов)
 
 Завершена расширенная серия слепых валидаций и стресс-тестов (все прогоны через `scripts/performance/run_guarded.sh`, без подгонки химии; сводный отчёт [tr-applicability-boundary-report-2026.json](file:///home/konstantin/work/battery-sim/data/model-registry/tr-applicability-boundary-report-2026.json)):

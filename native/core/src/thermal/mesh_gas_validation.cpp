@@ -202,7 +202,8 @@ void validate_and_bind_gas_domain(const Scenario& s, ThermalMesh& m, const PortM
                 positive(b.pressure_pa, "ambient pressure");
                 positive(b.temperature_k, "ambient temperature");
                 for (double x : {b.area_m2, b.renewal_flow_m3_s, b.discharge_coefficient,
-                                 b.oxidizer_mass_fraction, b.relief_pressure_pa})
+                                 b.oxidizer_mass_fraction, b.relief_pressure_pa,
+                                 b.buoyancy_exchange_coefficient, b.buoyancy_length_m})
                     if (!std::isfinite(x) || x < 0.)
                         throw std::runtime_error("Invalid open gas boundary");
                 if (b.relief_pressure_pa > 0. && b.relief_pressure_pa < b.pressure_pa)

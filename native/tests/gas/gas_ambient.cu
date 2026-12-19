@@ -79,7 +79,7 @@ void analytical() {
 }
 void full_solver() {
     using namespace battery;
-    Scenario s;s.settings={1.,.01,.01,.4};s.settings.minimum_dt_s=.01;
+    Scenario s;s.settings={.duration_s=1.,.max_dt_s=.01,.output_interval_s=.01,.stability_factor=.4};s.settings.minimum_dt_s=.01;
     auto& m=s.gas_model;m.split_transport=m.cuda_kawasaki_transport=true;
     m.cuda_network_transport=m.averaged_network_transport=m.cuda_batched_transport=m.reactive_transit=true;
     m.coupled_gas_films=m.joint_gas_surface_mixing=m.implicit_network_mixing=true;
@@ -108,7 +108,7 @@ void full_solver() {
 // not merely the isolated exact CSTR formula. Never shrink the physical floor.
 std::vector<double> flowing_solver(double step) {
     using namespace battery;
-    Scenario s;s.settings={2.,step,step,.4};s.settings.minimum_dt_s=.01;
+    Scenario s;s.settings={.duration_s=2.,.max_dt_s=step,.output_interval_s=step,.stability_factor=.4};s.settings.minimum_dt_s=.01;
     auto& m=s.gas_model;m.split_transport=m.cuda_kawasaki_transport=true;
     m.cuda_network_transport=m.averaged_network_transport=m.cuda_batched_transport=m.reactive_transit=true;
     m.coupled_gas_films=m.joint_gas_surface_mixing=m.implicit_network_mixing=true;
@@ -131,8 +131,63 @@ std::vector<double> flowing_solver(double step) {
     close(d.oxidizer_residual_kg,0.,1e-13,"Open network oxygen balance");
     return {d.gas[0].temperature_k,d.gas[1].temperature_k,d.escaped_energy_j};
 }
+void buoyancy_exchange_checks() {
+    using namespace battery;
+    kg::Settings s; s.cv = 1000.; s.R = 287.;
+    // 1) Strictly zero at thermal equilibrium (no invented forced ventilation at rest).
+    Case eq; eq.dt = 10.;
+    eq.b.enabled = true; eq.b.area_m2 = 0.01; eq.b.buoyancy_exchange_coefficient = 0.14;
+    eq.b.buoyancy_length_m = 0.1128; eq.b.renewal_flow_m3_s = 0.;
+    const double m_eq = eq.b.pressure_pa * 0.002 / (s.R * eq.b.temperature_k);
+    eq.n = {m_eq, m_eq * s.cv * eq.b.temperature_k, 0.002, 0., 0., 0.};
+    const auto r_eq = evaluate(eq);
+    require(r_eq.ok, "Buoyancy equilibrium rejected");
+    close(r_eq.n.oxidizer, 0., 0., "Buoyancy invented flow at thermal equilibrium");
+    close(r_eq.q.gross_in, 0., 0., "Buoyancy gross_in non-zero at equilibrium");
+
+    // 2) Strictly zero on a closed pressure-relief valve even when hot inside.
+    Case prv = eq;
+    const double m_hot = prv.b.pressure_pa * 0.002 / (s.R * 900.);
+    prv.n = {m_hot, m_hot * s.cv * 900., 0.002, 0., 0., 0.};
+    prv.b.relief_pressure_pa = prv.b.pressure_pa + 5000.;
+    const auto r_prv = evaluate(prv);
+    require(r_prv.ok, "Buoyancy PRV rejected");
+    close(r_prv.n.oxidizer, 0., 0., "Buoyancy leaked through closed relief valve");
+
+    // 3) Hot O2-depleted cavity at matched ambient pressure draws fresh O2 through single open aperture,
+    //    and flow is strictly mesh-invariant when split across N cells sharing buoyancy_length_m.
+    Case hot = prv; hot.b.relief_pressure_pa = 0.; hot.dt = 1.0;
+    const double v_full = ga::buoyancy_exchange_flow(hot.n, hot.b, s);
+    Case half = hot; half.b.area_m2 = 0.5 * hot.b.area_m2;
+    const double v_half = ga::buoyancy_exchange_flow(half.n, half.b, s);
+    require(v_full > 5e-4, "Buoyancy flow unexpectedly tiny for 100 cm2 open aperture at 900 K");
+    close(2. * v_half, v_full, 1e-15, "Buoyancy exchange is not mesh-invariant under fixed buoyancy_length_m");
+    const auto r_hot = evaluate(hot);
+    require(r_hot.ok, "Hot buoyancy exchange rejected (positivity/entropy)");
+    require(r_hot.n.oxidizer > 0.05 * m_hot, "Open hot aperture did not draw fresh O2 at P == P_amb");
+    require(kg::temperature(r_hot.n, s) < 900., "Open hot aperture did not cool gas via exchange");
+
+    // 4) Full GPU solver check: balances + O2 intake strictly preserved.
+    Scenario sc; sc.settings = {.duration_s=2., .max_dt_s=.05, .output_interval_s=.05, .stability_factor=.4}; sc.settings.minimum_dt_s = .01;
+    auto& gm = sc.gas_model; gm.split_transport = gm.cuda_kawasaki_transport = true;
+    gm.cuda_network_transport = gm.averaged_network_transport = gm.cuda_batched_transport = gm.reactive_transit = true;
+    gm.coupled_gas_films = gm.joint_gas_surface_mixing = gm.implicit_network_mixing = true;
+    CellConfig holder; holder.id = "holder"; holder.is_battery = false; holder.dimensions_m = {.01,.01,.01};
+    holder.thermal_divisions = {1,1,1}; holder.heat_capacity_j_per_k = 1.; sc.cells.push_back(holder);
+    GasCompartment gas; gas.id = "hot-open"; gas.volume_m3 = .002; gas.initial_temperature_k = 900.;
+    gas.initial_mass_kg = 101325. * gas.volume_m3 / (287. * 900.); gas.initial_chemical_j = 0.;
+    gas.initial_oxidizer_mass_fraction = 0.; gas.reaction_rate_per_s = 0.;
+    gas.ambient.enabled = true; gas.ambient.area_m2 = .01; gas.ambient.renewal_flow_m3_s = 0.;
+    gas.ambient.buoyancy_exchange_coefficient = 0.14; gas.ambient.buoyancy_length_m = 0.1128;
+    sc.gas_compartments.push_back(gas);
+    Simulation sim(sc); sim.run_to_end(); const auto d = sim.process_diagnostics();
+    close(d.mass_residual_kg, 0., 1e-13, "Buoyancy GPU mass balance");
+    close(d.thermal_residual_j, 0., 1e-8, "Buoyancy GPU thermal balance");
+    close(d.oxidizer_residual_kg, 0., 1e-13, "Buoyancy GPU oxygen balance");
+    require(d.gas[0].ambient_gross_in_kg > 0. && d.gas[0].oxidizer_kg > 0., "Buoyancy GPU did not ingest O2");
+}
 int main() { try {
-    analytical();std::vector<Case> cases;
+    analytical(); buoyancy_exchange_checks(); std::vector<Case> cases;
     for(double pressure:{1000.,1e5,101325.,1e6,1e8})for(double t:{100.,298.15,700.,3000.})
     for(double dt:{.01,.1,1.,100.})for(double area:{0.,1e-6,.01})for(double flow:{0.,.01}) {
         Case c;c.b.enabled=true;c.b.area_m2=area;c.b.renewal_flow_m3_s=flow;c.dt=dt;

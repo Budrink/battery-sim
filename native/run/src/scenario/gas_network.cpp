@@ -188,7 +188,9 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                     if (item.key() != "pressure_pa" && item.key() != "temperature_k" &&
                         item.key() != "oxidizer_mass_fraction" && item.key() != "area_m2" &&
                         item.key() != "discharge_coefficient" && item.key() != "renewal_flow_m3_s" &&
-                        item.key() != "relief_pressure_pa")
+                        item.key() != "relief_pressure_pa" &&
+                        item.key() != "buoyancy_exchange_coefficient" &&
+                        item.key() != "buoyancy_length_m")
                         throw std::runtime_error("Unknown ambient boundary property: " + item.key());
                 b.pressure_pa = a.at("pressure_pa");
                 b.temperature_k = a.at("temperature_k");
@@ -197,6 +199,8 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 b.discharge_coefficient = a.value("discharge_coefficient", .7);
                 b.renewal_flow_m3_s = a.value("renewal_flow_m3_s", 0.);
                 b.relief_pressure_pa = a.value("relief_pressure_pa", 0.);
+                b.buoyancy_exchange_coefficient = a.value("buoyancy_exchange_coefficient", 0.);
+                b.buoyancy_length_m = a.value("buoyancy_length_m", 0.);
             }
             if (g.reaction_rate_per_s > 0. &&
                 (!r3.contains("reaction_reference_k") || !r3.contains("reaction_activation_j_per_mol")))

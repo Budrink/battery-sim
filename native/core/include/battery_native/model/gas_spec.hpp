@@ -107,6 +107,9 @@ struct GasAmbientBoundary {
     double area_m2 = 0., discharge_coefficient = .7, renewal_flow_m3_s = 0.;
     // Optional one-way pressure-relief cracking threshold [Pa] (0 = always-open passive/forced orifice).
     double relief_pressure_pa = 0.;
+    // Optional buoyancy-driven bidirectional exchange coefficient through an open aperture
+    // (Epstein 1988, zero at thermal equilibrium T_in == T_amb and zero on closed relief valves).
+    double buoyancy_exchange_coefficient = 0., buoyancy_length_m = 0.;
 };
 
 struct GasCompartment {
