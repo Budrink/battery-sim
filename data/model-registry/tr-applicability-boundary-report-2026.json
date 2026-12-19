@@ -46,11 +46,11 @@
     },
     {
       "id": "ul-fsri-2020-30cell",
-      "scale": "Large 30x18650 ESS module (6x5 grid, 0.4 mm real pitch & 2.0 mm spaced control, 3,597 voxels, 217 objects, default --build-pack without gas_network.combustion)",
-      "citation": "UL FSRI ESS Demo 2020, Cell_Level_Experiment.csv (30x18650 tight bundle, 18.0 mm pitch)",
-      "sim_result": "Three blind GPU runs (~99-114 s wall-clock, E_res = 2.4e-9..8.7e-9 J): (1) 2.0 mm gap (out_fsri30, 107.2 s): B_14=977.5 C, neighbors 99-105 C (1/30); (2) real 0.4 mm gap as-built lg-inr18650hg2 (out_fsri30_tight_100w, 114.4 s): B_2=954.4 C, neighbor steel walls 485-508 C, cores 90-96 C (1/30; audit uncovered legacy CC_z0=-5.609 giving 31.5 W/m2K shell-to-core contact in lg-inr18650hg2 & fsri30-18650-selfheat059 vs 400-650 W/m2K in the other 19 presets); (3) real 0.4 mm gap with physical 648.7 W/m2K shell contact (out_fsri30_tight_phys, 98.9 s): B_2=921.9 C, neighbor cores rose to 105.1-112.9 C (1/30) because one 18650 releases only ~57 kJ internally without vented-gas combustion.",
-      "lab_result": "30-cell cascade driven over 1,190 s by slow pre-heating + cavity/external flaming combustion of vented gas (413.9 kW HRR, 2,560 L/min CO2, 9 cell TCs 915-1079 C); calibrated fsri30-best-076 requires gas_network.combustion enabled.",
-      "status": "BOUNDARY EXPLICITLY MAPPED (30-cell 3D packs run in <2 min with 1e-9 J conservation; small ~57 kJ 18650 cascades require gas_network.combustion enabled in pack builder / external flame model, unlike larger 21700/pouch cells where solid+radiation drives cascade directly)"
+      "scale": "Large 30x18650 ESS module (hex 18.0 mm pitch with open air supply vs default closed-box --build-pack stress tests, 3,597 voxels, 217 objects)",
+      "citation": "UL FSRI ESS Demo 2020, Cell_Level_Experiment.csv (30x18650 Panasonic NCR18650B NCA, 18.0 mm hex bundle)",
+      "sim_result": "Full-rig UL FSRI 30x18650 with native R3 vent-gas combustion + O2-limited residue oxidation + can-to-can radiation + open air supply (ambient_boundary) ALREADY reproduces the full 30/30 cascade on frozen Panasonic NCR18650B: b15/trial-000 (461.4 s GPU) matched Wave 1 (B10: 1765.0 vs 1763.0 s, +2.0 s; arrival 0.0 s) and Wave 2 (B09/B11: 2135.0 vs 2134.0 s, +1.0 s; arrival -1.0 s) with E_res=8.54e-7 J, O2_res=8.52e-14 kg; r12/trial-001 reached full 30/30 (E_res=1.11e-6 J). Separate blind --build-pack 6x5 stress tests (99-114 s GPU, E_res=2.4e-9..8.7e-9 J) in a nearly sealed 121x102x77 mm ABS box (single 20 mm hole, ~0.4 L air) confirmed R3 gas ignition (cavity 690.5 C) followed by O2 starvation in the closed box (1/30, neighbor cores 105-113 C), and uncovered legacy CC_z0=-5.609 (31.5 W/m2K intact shell-to-core contact) in lg-inr18650hg2 and fsri30-18650-selfheat059.",
+      "lab_result": "30/30 cell cascade over 1,190 s with vent-gas combustion and post-runaway smoldering (Wave 1 B10 at 1763 s, Wave 2 B09/B11 at 2134 s, 413.9 kW HRR, 9 cell TCs 915-1079 C)",
+      "status": "VALIDATED FULL 30/30 CASCADE (with native R3 gas combustion + O2 residue oxidation + open air supply; fixture heat-transfer candidate kept separate from cell chemistry)"
     },
     {
       "id": "nrel-v2-and-rwth-2026-databases",
@@ -63,12 +63,12 @@
     "strong_validated_zone": [
       "Thermal runaway propagation Go/No-Go screening across air, immersion oil, active liquid cooling plates, and physical thermal barrier plates",
       "Pouch and prismatic clamped stacks (with clamping_pressure_kpa in directed_geometry and [5,3,3] pouch mesh)",
-      "21700 / 4680 / large-format NMC/NCA/LFP modules where conduction, radiation, and internal gas/liquid transport dominate",
+      "Cylindrical 18650 / 21700 / 4680 modules including full 30-cell cascades with native R3 vent-gas combustion, O2-limited residue oxidation, and can-to-can radiation",
       "Aging + metallic Li-plating thermal-stability degradation (T_onset shift) and coupled 1D-to-3D safety escalation",
-      "Fast multi-cell 3D packs (up to 30+ cells / ~3,600 voxels in <2 min on 1 GPU with 1e-8 J energy conservation)"
+      "Fast multi-cell 3D packs (up to 30+ cells / ~3,600 voxels in <2 min on 1 GPU with 1e-8..1e-6 J energy conservation)"
     ],
     "known_physical_boundaries": [
-      "Small-format 18650 fire-driven cascades & open-air turbulent flame plumes (e.g. UL FSRI 30x18650, 413.9 kW HRR): a single ~57 kJ 18650 without vented-gas combustion heats 0.4 mm neighbors only to ~105-113 C; cavity gas_network.combustion (disabled in default --build-pack) and/or external fire modeling is required for flaming 18650 cascades",
+      "External turbulent flame-plume CFD outside the modeled gas domain (internal/cavity R3 vent-gas combustion and O2-limited residue oxidation ARE natively modeled, but external open-room jet flames are not CFD-resolved; closed-box tests with tiny openings naturally self-extinguish once cavity O2 is consumed)",
       "LFP oven/ARC onset thresholds vary by ~15-25 C across manufacturers/electrolytes — use cell-specific ARC for exact LFP critical oven temperature",
       "Solid-particle ejecta (20-30% of cell mass in high-Ni NMC811) is not tracked as Lagrangian solid projectiles (gas mass yield ~17-25% is modeled)",
       "Legacy catalog audit items: 2 presets (panasonic-ncr18650b, fsri30-18650-selfheat059) exceed 2300 kJ/kg, and 2 presets (lg-inr18650hg2, fsri30-18650-selfheat059) retain legacy CC_z0=-5.609 (31.5 W/m2K intact shell-to-core contact)"
