@@ -37,7 +37,7 @@ void append_instances(const J& a, const J& n, const ModelCatalog& models, J& out
         object(
             state, "initial_state",
             {"temperature_k", "shell_temperature_k", "damage_fraction", "aging_fraction",
-             "precursor_fraction", "charged_fraction", "short_hazard_ratio"},
+             "precursor_fraction", "charged_fraction", "short_hazard_ratio", "plating_fraction"},
             {"temperature_k", "damage_fraction", "aging_fraction", "precursor_fraction", "charged_fraction"});
         number(state.at("temperature_k"), "temperature_k", 1e-12, 1e9);
         for (const auto* field :
@@ -45,6 +45,8 @@ void append_instances(const J& a, const J& n, const ModelCatalog& models, J& out
             number(state.at(field), field, 0, 1);
         if (state.contains("short_hazard_ratio"))
             number(state.at("short_hazard_ratio"), "short_hazard_ratio", 0, 1e6);
+        if (state.contains("plating_fraction"))
+            number(state.at("plating_fraction"), "plating_fraction", 0, 1);
         if (state.at("precursor_fraction").get<double>() + state.at("charged_fraction").get<double>() > 1.)
             fail(bid, "precursor + charged fractions exceed one");
         object(b.at("pose"), "pose", {"position_m", "orientation_xyzw"}, {"position_m", "orientation_xyzw"});
@@ -79,6 +81,8 @@ void append_instances(const J& a, const J& n, const ModelCatalog& models, J& out
                                     {"gas_compartment", text(b.at("gas_compartment"), "gas_compartment")}});
         if (state.contains("short_hazard_ratio"))
             cell["conversion"]["initial_short_hazard_ratio"] = state.at("short_hazard_ratio");
+        if (state.contains("plating_fraction"))
+            cell["conversion"]["initial_plating_fraction"] = state.at("plating_fraction");
         for (const auto* block : {"conversion", "electrical"})
             if (mesh.contains(block)) {
                 if (!cell.contains(block))

@@ -415,6 +415,11 @@ void parse_gas_network(const json& root, Scenario& scenario, const CellIndex& ce
                 p.initial_precursor_fraction = x.value("initial_precursor_fraction", 0.);
                 p.initial_charged_fraction = x.value("initial_charged_fraction", 0.);
                 p.initial_short_hazard_ratio = x.value("initial_short_hazard_ratio", 0.);
+                p.initial_plating_fraction = x.value("initial_plating_fraction", 0.);
+                p.thermal_onset_shift_k = x.value("thermal_onset_shift_k", 0.);
+                p.aging_onset_shift_k_per_unit = x.value("aging_onset_shift_k_per_unit", 40.);
+                p.plating_onset_shift_k_per_unit = x.value("plating_onset_shift_k_per_unit", 350.);
+                p.max_onset_shift_k = x.value("max_onset_shift_k", 65.);
                 p.charge_degradation_per_nominal_charge = x.value("charge_degradation_per_nominal_charge", 0.);
                 p.charge_conversion_per_nominal_charge = x.value("charge_conversion_per_nominal_charge", 0.);
                 p.precursor_yield = x.value("precursor_yield", 1.);

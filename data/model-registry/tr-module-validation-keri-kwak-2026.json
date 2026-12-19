@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "tr-module-validation-keri-kwak-2026",
+  "date": "2026-12-19",
+  "title": "Zero-shot 3D CUDA thermal runaway & propagation module validations: Kwak 2026 (NMC Pouch Fresh vs. Aged) and KERI 2024 (21700 Air vs. Passive Paraffin Oil)",
+  "build_id": "2f4af07d705b6dcd07a4c074f47e5c6339b93fc0a6d452fc2702aeced017aeed",
+  "policy": "Zero-shot blind 3D CUDA execution via scripts/performance/run_guarded.sh; no chemistry parameters tuned to module trajectories. Fixture-specific geometry/contact kept strictly separate from material chemistry.",
+  "validations": [
+    {
+      "id": "keri-2024-21700-air-vs-oil",
+      "dataset": {
+        "citation": "KERI 2024, Data in Brief, DOI: 10.1016/j.dib.2024.110304, PMC10951894",
+        "cell_spec": "LG Energy Solution 21700, 4.8 Ah, 100% SOC (represented zero-shot by catalog model kwak-inr21700-50e)",
+        "module_geometry": "3x3 21700 grid, 2.3 mm cell-to-cell gap, ABS enclosure with +z open vent",
+        "trigger": "Center cell B_4 external wrap heater, 150 W, cutoff at 500 C / 10 K/s",
+        "experimental_finding": "Thermal runaway propagates across the module in air; passive paraffin insulating oil (no forced circulation) prevents cell-to-cell thermal propagation."
+      },
+      "cases": {
+        "air_3x3": {
+          "job_path": "data/validation/keri-2024-21700-air-vs-oil/air_3x3_job.json",
+          "output_dir": "data/validation/keri-2024-21700-air-vs-oil/out_air_3x3",
+          "resource_log": "data/validation/keri-2024-21700-air-vs-oil/air_3x3_resource_r1.log",
+          "status": "completed",
+          "wall_s": 84.57,
+          "steps": 31132,
+          "duration_s": 400.0,
+          "runaway_count": 9,
+          "total_cells": 9,
+          "runaway_order": ["B_4", "B_3", "B_1", "B_5", "B_7", "B", "B_6", "B_2", "B_8"],
+          "trigger_cell_t_tr_300c_s": 83.8,
+          "trigger_cell_peak_c": 1170.9,
+          "cardinal_neighbors_t_tr_300c_s": [244.0, 250.0, 259.6, 260.8],
+          "corner_neighbors_t_tr_300c_s": [269.2, 274.0, 276.4, 280.0],
+          "neighbor_peak_range_c": [1099.1, 1150.7],
+          "cascade_span_s": 196.2,
+          "energy_balance_residual_j": -1.208973117172718e-07,
+          "chemical_balance_residual_j": -7.450580596923828e-09
+        },
+        "oil_3x3": {
+          "job_path": "data/validation/keri-2024-21700-air-vs-oil/oil_3x3_job.json",
+          "output_dir": "data/validation/keri-2024-21700-air-vs-oil/out_oil_3x3",
+          "resource_log": "data/validation/keri-2024-21700-air-vs-oil/oil_3x3_resource_r1.log",
+          "medium": "Passive dielectric liquid (synthetic_pao / KERI paraffin insulating oil, h_natural = 55 W/m2K, Q = 0)",
+          "status": "completed",
+          "wall_s": 67.25,
+          "steps": 26831,
+          "duration_s": 400.0,
+          "runaway_count": 1,
+          "total_cells": 9,
+          "runaway_order": ["B_4"],
+          "trigger_cell_t_tr_300c_s": 115.0,
+          "trigger_cell_peak_c": 1131.3,
+          "trigger_cell_end_c": 146.2,
+          "cardinal_neighbors_peak_c": [50.5, 50.6, 53.2, 54.7],
+          "corner_neighbors_peak_c": [36.1, 37.1, 37.3, 38.9],
+          "neighbor_runaway_count": 0,
+          "energy_balance_residual_j": -1.537409843876958e-08,
+          "chemical_balance_residual_j": 9.313225746154785e-09
+        }
+      },
+      "verdict": "PASS (zero-shot blind match: 9/9 full symmetric cascade in air vs. 1/9 complete propagation arrest in passive paraffin oil with all 8 neighbors <= 54.7 C)."
+    },
+    {
+      "id": "kwak-2026-nmc-pouch-module",
+      "dataset": {
+        "citation": "Kwak et al. 2026, Scientific Data, DOI: 10.1038/s41597-026-07857-1, PMC13396659",
+        "local_raw_dir": "data/experiments/kwak-tr-osf-c2hnq-2026/raw/Dataset_TR/Module/NMC pouch/",
+        "cell_spec": "CTS 10 Ah NMC Pouch, 12 x 60 x 60 mm, 3.7 V (133.2 kJ), ~100 g, 4 cells clamped in a row",
+        "fixture_assumptions": "Uncalibrated textbook clamped pouch-to-pouch contact h_contact = 300 W/m2K; exterior natural convection h_amb = 10 W/m2K; 1.0 m3 open chamber; proportional heating film ramp matching lab ramps (4.51 C/min M1 Fresh, 5.57 C/min M2 Aged).",
+        "experimental_metrics": {
+          "m1_fresh_100pct_soh": {
+            "pre_ramp_idle_s": 550.0,
+            "t_tr_s": [2607.6, 2616.8, 2627.4, 2640.2],
+            "dt_s": [9.2, 10.6, 12.8],
+            "cascade_span_s": 32.6,
+            "inter_cell_peak_range_c": [905.0, 958.0],
+            "outer_face_peak_range_c": [600.0, 713.0]
+          },
+          "m2_aged_76pct_soh": {
+            "pre_ramp_idle_s": 0.0,
+            "t_tr_s": [2579.6, 2587.4, 2597.4, 2610.8],
+            "dt_s": [7.8, 10.0, 13.4],
+            "cascade_span_s": 31.2,
+            "inter_cell_peak_range_c": [857.0, 945.0],
+            "outer_face_peak_range_c": [640.0, 717.0]
+          }
+        }
+      },
+      "cases": {
+        "m1_fresh": {
+          "job_path": "data/validation/kwak-2026-nmc-pouch-module/m1_fresh_job.json",
+          "output_dir": "data/validation/kwak-2026-nmc-pouch-module/out_m1_fresh",
+          "resource_log": "data/validation/kwak-2026-nmc-pouch-module/m1_fresh_resource_r5.log",
+          "status": "completed",
+          "wall_s": 138.83,
+          "steps": 88631,
+          "runaway_count": 4,
+          "total_cells": 4,
+          "runaway_order": ["B", "B_1", "B_2", "B_3"],
+          "t_tr_300c_s": [1941.0, 1964.0, 1997.0, 2035.0],
+          "dt_s": [23.0, 33.0, 38.0],
+          "cascade_span_s": 94.0,
+          "core_peak_range_c": [992.7, 1016.8],
+          "inter_cell_shell_peak_range_c": [908.8, 980.9],
+          "energy_balance_residual_j": -6.51925802230835e-08,
+          "chemical_balance_residual_j": 1.1175870895385742e-08
+        },
+        "m2_aged": {
+          "job_path": "data/validation/kwak-2026-nmc-pouch-module/m2_aged_job.json",
+          "output_dir": "data/validation/kwak-2026-nmc-pouch-module/out_m2_aged",
+          "resource_log": "data/validation/kwak-2026-nmc-pouch-module/m2_aged_resource_r1.log",
+          "status": "completed",
+          "wall_s": 151.53,
+          "steps": 89517,
+          "runaway_count": 4,
+          "total_cells": 4,
+          "runaway_order": ["B", "B_1", "B_2", "B_3"],
+          "t_tr_300c_s": [1618.0, 1648.0, 1691.0, 1743.0],
+          "dt_s": [30.0, 43.0, 52.0],
+          "cascade_span_s": 125.0,
+          "core_peak_range_c": [859.1, 886.3],
+          "inter_cell_shell_peak_range_c": [779.4, 878.8],
+          "energy_balance_residual_j": 8.09086486697197e-08,
+          "chemical_balance_residual_j": 3.5390257835388184e-08
+        }
+      },
+      "diagnostic_findings": [
+        "Full 4/4 cascade reproduced zero-shot in both Fresh and Aged modules with strict monotonic slowdown (dt12 < dt23 < dt34) matching lab pattern.",
+        "Peak inter-cell temperatures match lab closely (Fresh shell 909-981 C vs lab 905-958 C; Aged core/shell 859-886 / 779-879 C vs lab 857-945 C) and capture the Fresh > Aged peak temperature drop from 24% lower active energy.",
+        "Propagation span is ~2.9x slower than lab in Fresh (94 s vs 32.6 s), pointing primarily to the uncalibrated clamped pouch contact conductance assumption (300 W/m2K vs ~1000-1500 W/m2K under bolt preload).",
+        "Aged cascade slowed slightly vs Fresh in simulation (125 s vs 94 s) whereas lab Aged (31.2 s) was slightly faster than lab Fresh (32.6 s): lowering charged_fraction without lowering aged SEI/plating TR activation onset reduces enthalpy without capturing reduced thermal stability of aged electrodes.",
+        "Fixture note: heating_protocols on heater-B-minusx did not latch off permanently after cutoff_temperature_k once cell cooling began (post-cascade slow reheat from ~2100 s to 3000 s), which does not affect cascade timing (finished by 2035 / 1743 s) but should be checked for post-TR cooling replays."
+      ]
+    }
+  ],
+  "bonus_downloaded_for_next_step": {
+    "id": "ul-fsri-ess-demo-2020",
+    "local_dir": "data/experiments/ul-fsri-ess-demo-2020/raw/",
+    "summary": "30x18650 cascade (1763-2953 s), 9 cell TCs (915-1079 C), Peak HRR 413.87 kW @ 2949 s + H2/CO/CO2 gas flows."
+  }
+}

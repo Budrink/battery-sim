@@ -123,15 +123,20 @@ void validate_conversion(const CellConfig& c, const Scenario& s, std::size_t obj
                              p.gas_yield_reference_k, p.gas_yield_max})
                 positive(x, "R1/R2 parameter");
             for (double x : {p.degradation_activation_j_per_mol, p.initial_precursor_fraction,
-                             p.initial_charged_fraction, p.gas_yield_temperature_per_k,
-                             p.gas_yield_density_exponent, p.precursor_yield_temperature_per_k})
+                             p.initial_charged_fraction, p.initial_plating_fraction, p.thermal_onset_shift_k,
+                             p.aging_onset_shift_k_per_unit, p.plating_onset_shift_k_per_unit, p.max_onset_shift_k,
+                             p.gas_yield_temperature_per_k, p.gas_yield_density_exponent,
+                             p.precursor_yield_temperature_per_k})
                 if (!std::isfinite(x))
                     throw std::runtime_error("Nonfinite R1/R2 parameter");
             // Independent reactions: either activation energy may be steeper.
             // Their relative ordering is a calibration hypothesis, not an invariant.
             if (p.degradation_activation_j_per_mol < 0 || p.initial_precursor_fraction < 0 ||
                 p.initial_precursor_fraction > 1 || p.initial_charged_fraction < 0 ||
-                p.initial_charged_fraction > 1 ||
+                p.initial_charged_fraction > 1 || p.initial_plating_fraction < 0 ||
+                p.initial_plating_fraction > 1 || p.thermal_onset_shift_k < 0 ||
+                p.aging_onset_shift_k_per_unit < 0 || p.plating_onset_shift_k_per_unit < 0 ||
+                p.max_onset_shift_k < 0 ||
                 p.initial_precursor_fraction + p.initial_charged_fraction > 1 || p.gas_yield_max > 1 ||
                 p.gas_yield > p.gas_yield_max || !std::isfinite(p.precursor_yield) || p.precursor_yield < 0 ||
                 p.precursor_yield > 1 || p.precursor_temperature_ref_k <= 0)

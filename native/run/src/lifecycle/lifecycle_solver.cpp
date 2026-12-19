@@ -317,6 +317,11 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
             rt.breakdown = {};
             rt.breakdown.sei = init_age;
         }
+        if (rt.conv.enabled) {
+            rt.conv.initial_plating_fraction = std::clamp(rt.breakdown.plating, 0., 0.5);
+            rt.conv.thermal_onset_shift_k =
+                compute_thermal_onset_shift_k(rt.conv, rt.d1, rt.conv.initial_plating_fraction);
+        }
         rt.hazard = 0.;
         rt.hazard_threshold = std::max(
             0.15, internal_short_threshold(
@@ -536,9 +541,11 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
             const double du_dt = charging ? c.entropic_chg_v_k : c.entropic_dis_v_k;
             const double q_rev = -signed_i * c.temp_k * du_dt;
 
-            // Chemical R2 self-heating directly from native ConversionLaw
+            // Chemical R2 self-heating directly from native ConversionLaw (shifted by aging/plating thermal-onset depression)
+            const double onset_shift_k = c.conv.enabled ? effective_onset_shift_k(c.conv) : 0.;
+            const double onset_gate_k = std::max(318.15, 343.15 - onset_shift_k);
             double q_chem = 0.;
-            if (c.conv.enabled && c.conv.mass_kg > 0. && c.conv.net_heat_j_per_kg > 0. && c.temp_k > 343.15) {
+            if (c.conv.enabled && c.conv.mass_kg > 0. && c.conv.net_heat_j_per_kg > 0. && c.temp_k > onset_gate_k) {
                 const double k2 = completion_rate(c.conv, c.temp_k);
                 const double reactive_mass = c.conv.mass_kg * std::max(0.05, c.d1);
                 q_chem = k2 * reactive_mass * c.conv.net_heat_j_per_kg;
@@ -581,15 +588,16 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
                     t_fluid_local = fluid_bath_temp_k_;
             }
 
-            // Thermal runaway onset check using native R2 heat vs cooling margin
+            // Thermal runaway onset check using native R2 heat vs cooling margin (shifted down by aging/Li-plating)
             if (cfg.stop_on_runaway && !runaway_triggered_) {
                 const double q_cool_margin = g_fluid * std::max(15., next_t[idx] - t_fluid_local);
-                if (next_t[idx] >= 273.15 + 140.0 || (q_chem > q_cool_margin && q_chem > 40.0)) {
+                const double tr_thresh_k = std::max(273.15 + 75.0, 273.15 + 140.0 - onset_shift_k);
+                if (next_t[idx] >= tr_thresh_k || (q_chem > q_cool_margin && q_chem > 40.0)) {
                     runaway_triggered_ = true;
                     trigger_cycle_ = completed_cycles_ + 1;
                     trigger_cell_index_ = idx;
                     trigger_cell_id_ = c.id;
-                    trigger_reason_ = next_t[idx] >= 273.15 + 140.0 ? "thermal_runaway_onset" : "thermal_self_heat";
+                    trigger_reason_ = next_t[idx] >= tr_thresh_k ? "thermal_runaway_onset" : "thermal_self_heat";
                 }
             }
         }
@@ -716,10 +724,11 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
         const double d_fec = (avg_i_chg * t_charge_s) / std::max(1.0, c.q_nom_c);
         const double c_rate = avg_i_chg / std::max(0.1, c.q_nom_c / 3600.0);
 
-        // High-T R1 thermal decomposition from native ConversionLaw (>80 C abuse regime when cyclic_aging is active).
+        // High-T R1 thermal decomposition from native ConversionLaw (>80 C fresh, lowered by plating/aging onset shift).
         double r_th = 0.;
         double d_th_step = 0.;
-        if (c.conv.enabled && (!c.conv.cyclic_aging.enabled || t_eval_k > 353.15)) {
+        const double r1_gate_k = std::max(328.15, 353.15 - effective_onset_shift_k(c.conv));
+        if (c.conv.enabled && (!c.conv.cyclic_aging.enabled || t_eval_k > r1_gate_k)) {
             r_th = degradation_rate(c.conv, t_eval_k);
             const double d_th_prev = c.d_th_cum;
             c.d_th_cum = std::min(0.95, c.d_th_cum + (1.0 - c.d_th_cum) * (-std::expm1(-r_th * total_cycle_s)));
@@ -793,6 +802,11 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
             c.d1 = std::clamp(d_prev + d_inc, 0., 0.95);
             c.soh = std::max(0.05, 1.0 - c.d1);
             c.breakdown.sei += std::max(0., c.d1 - d_prev);
+        }
+        if (c.conv.enabled) {
+            c.conv.initial_plating_fraction = std::clamp(c.breakdown.plating, 0., 0.5);
+            c.conv.thermal_onset_shift_k =
+                compute_thermal_onset_shift_k(c.conv, c.d1, c.conv.initial_plating_fraction);
         }
 
         // Pack-level terminal / busbar oxidation growth (Layer 2 pure physics law)
@@ -928,6 +942,10 @@ void LifecycleSolver::apply_state_to_scenario(Scenario& scenario, bool open_cont
                 c.conversion.initial_charged_fraction = std::max(0., 1. - c.conversion.initial_precursor_fraction);
             const double h_ratio = std::clamp(st.hazard / std::max(1e-12, st.hazard_threshold), 0., 1.);
             c.conversion.initial_short_hazard_ratio = std::max(c.conversion.initial_short_hazard_ratio, h_ratio);
+            c.conversion.initial_plating_fraction =
+                std::max(c.conversion.initial_plating_fraction, std::clamp(st.breakdown.plating, 0., 0.5));
+            c.conversion.thermal_onset_shift_k = compute_thermal_onset_shift_k(
+                c.conversion, c.aging_fraction, c.conversion.initial_plating_fraction);
         }
         if (open_contactor && c.electrical.enabled) {
             c.electrical.current_a = 0.;

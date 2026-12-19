@@ -79,6 +79,9 @@ J experiment_from_native(const J& native) {
         const J short_hz = take(conversion, "initial_short_hazard_ratio", 0.);
         if (short_hz.is_number() && short_hz.get<double>() > 0.)
             state["short_hazard_ratio"] = short_hz;
+        const J plating = take(conversion, "initial_plating_fraction", 0.);
+        if (plating.is_number() && plating.get<double>() > 0.)
+            state["plating_fraction"] = plating;
         const J compartment = take(conversion, "gas_compartment", nullptr);
         for (const auto* block : {"conversion", "electrical"}) {
             if (!contents.contains(block))

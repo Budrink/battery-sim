@@ -54,10 +54,11 @@ void CudaSolver::reset() {
             s.precursor_charge_energy_j = s.healthy_charged_kg * charge_energy_per_kg(c.conversion);
             s.reactant_kg = mass - s.activated_kg;
             s.liquid_kg = c.conversion.volatile_phase.initial_mass_kg * fraction;
-            const double cap = conversion_capacity(c.conversion, s, v.capacity_j_per_k, fraction);
+            const ConversionLaw& conv = p.solid.reference_materials[v.object].conversion;
+            const double cap = conversion_capacity(conv, s, v.capacity_j_per_k, fraction);
             s.stored_energy_j = v.capacity_j_per_k * p.scenario.gas_model.reference_temperature_k +
                                 cap * (s.temperature_k - p.scenario.gas_model.reference_temperature_k);
-            refresh_conversion(c.conversion, s, v.capacity_j_per_k / c.heat_capacity_j_per_k, 1.);
+            refresh_conversion(conv, s, v.capacity_j_per_k / c.heat_capacity_j_per_k, 1.);
         }
         state.push_back(s);
     }

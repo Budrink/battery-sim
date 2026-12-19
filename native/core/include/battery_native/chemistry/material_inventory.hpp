@@ -44,9 +44,26 @@ BN_HD inline double conversion_min_capacity(const ConversionLaw& p, double cref,
            p.mass_kg * fraction *
                fmin(p.reactant_cp, fmin(p.activated_cp, (1 - maximum_gas_yield(p)) * p.residue_cp));
 }
+BN_HD inline double compute_thermal_onset_shift_k(const ConversionLaw& p, double aging_fraction,
+                                                  double plating_fraction) {
+    const double f_age = fmax(0., fmin(1., aging_fraction));
+    const double f_plt = fmax(0., fmin(f_age > 0. ? f_age : 1., plating_fraction));
+    const double f_other = fmax(0., f_age - f_plt);
+    const double raw = fmax(0., p.aging_onset_shift_k_per_unit) * f_other +
+                       fmax(0., p.plating_onset_shift_k_per_unit) * f_plt;
+    return p.max_onset_shift_k > 0. ? fmin(p.max_onset_shift_k, raw) : raw;
+}
+BN_HD inline double effective_onset_shift_k(const ConversionLaw& p) {
+    const double raw = fmax(0., p.thermal_onset_shift_k);
+    return p.max_onset_shift_k > 0. ? fmin(p.max_onset_shift_k, raw) : raw;
+}
+BN_HD inline double shifted_reference_k(double t_ref, double shift_k) {
+    return shift_k > 0. ? fmax(300., t_ref - shift_k) : t_ref;
+}
 BN_HD inline double degradation_rate(const ConversionLaw& p, double t) {
-    const double rate = arrhenius_rate(p.degradation_rate_per_s, p.degradation_activation_j_per_mol,
-                                       p.degradation_reference_k, t);
+    const double shift = effective_onset_shift_k(p);
+    const double t_ref = shifted_reference_k(p.degradation_reference_k, shift);
+    const double rate = arrhenius_rate(p.degradation_rate_per_s, p.degradation_activation_j_per_mol, t_ref, t);
     const double tau = p.degradation_access_time_s;
     if (tau == 0. || rate == 0.)
         return rate;
@@ -55,7 +72,9 @@ BN_HD inline double degradation_rate(const ConversionLaw& p, double t) {
     return tau * rate <= 1. ? rate / (1. + tau * rate) : 1. / (tau + 1. / rate);
 }
 BN_HD inline double completion_rate(const ConversionLaw& p, double t) {
-    return arrhenius_rate(p.reaction_rate_per_s, p.reaction_activation_j_per_mol, p.reaction_reference_k, t);
+    const double shift = effective_onset_shift_k(p);
+    const double t_ref = shifted_reference_k(p.reaction_reference_k, shift);
+    return arrhenius_rate(p.reaction_rate_per_s, p.reaction_activation_j_per_mol, t_ref, t);
 }
 BN_HD inline double conversion_chemical(const ConversionLaw& p, const ThermalState& s) {
     const double residue_ox =

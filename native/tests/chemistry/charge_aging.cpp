@@ -215,6 +215,38 @@ void analytical() {
         require(dielectric_viscosity_multiplier(dlaw, a_hot, true) > 1.0, "Liquid viscosity must rise with aging");
         close(dielectric_viscosity_multiplier(dlaw, a_hot, false), 1.0, 0., "Gas viscosity multiplier must stay 1.0");
         require(dielectric_breakdown_kv(dlaw, 65.0, a_hot) < 65.0, "Dielectric BDV must drop with aging");
+
+        // Aging + metallic Li-plating thermal-stability onset depression (Friesen 2016 / Kwak 2026)
+        ConversionLaw tr;
+        tr.enabled = true;
+        tr.degradation_rate_per_s = 2.13e-4;
+        tr.degradation_reference_k = 430.0;
+        tr.degradation_activation_j_per_mol = 83557.67;
+        tr.reaction_rate_per_s = 1.42e-2;
+        tr.reaction_reference_k = 480.0;
+        tr.reaction_activation_j_per_mol = 112469.52;
+        close(compute_thermal_onset_shift_k(tr, 0.0, 0.0), 0.0, 1e-12, "Fresh cell must have zero T_onset shift");
+        const double shift_sei = compute_thermal_onset_shift_k(tr, 0.24, 0.0);
+        close(shift_sei, 9.6, 1e-9, "24% non-plating aging must give 9.6 K onset shift");
+        const double shift_plt = compute_thermal_onset_shift_k(tr, 0.20, 0.12);
+        close(shift_plt, 45.2, 1e-9, "12% plating + 8% SEI must give 45.2 K onset shift");
+        const double shift_cap = compute_thermal_onset_shift_k(tr, 0.40, 0.30);
+        close(shift_cap, tr.max_onset_shift_k, 1e-9, "Extreme plating must cap smoothly at max_onset_shift_k");
+
+        ConversionLaw tr_aged = tr;
+        tr_aged.thermal_onset_shift_k = shift_sei;
+        ConversionLaw tr_plated = tr;
+        tr_plated.thermal_onset_shift_k = shift_plt;
+        const double t_probe = 390.0;
+        require(degradation_rate(tr_aged, t_probe) > degradation_rate(tr, t_probe),
+                "Aged cell must accelerate R1 decomposition at fixed T");
+        require(degradation_rate(tr_plated, t_probe) > degradation_rate(tr_aged, t_probe),
+                "Plated cell must accelerate R1 faster than non-plated aged cell");
+        require(completion_rate(tr_plated, t_probe) > completion_rate(tr_aged, t_probe) &&
+                    completion_rate(tr_aged, t_probe) > completion_rate(tr, t_probe),
+                "R2 completion rate must increase strictly Fresh < Aged < Plated");
+        // Reference-temperature floor guard (>= 300 K)
+        close(shifted_reference_k(320.0, 65.0), 300.0, 1e-12, "Shifted reference temperature must respect 300 K floor");
     }
 }
 #ifdef CHARGE_AGING_CUDA
@@ -272,6 +304,51 @@ void replay() {
         close(ledger.mass_residual_kg,0.,1e-11,"Aged ISC mass ledger");
         close(ledger.chemical_residual_j,0.,1e-8,"Aged ISC chemical ledger");
         close(ledger.thermal_residual_j,0.,1e-8,"Aged ISC thermal ledger");
+    }
+    // GPU CUDA regression: aging/plating thermal_onset_shift_k must accelerate R1/R2 onset
+    // strictly (fresh < aged < plated) while preserving all conservation ledgers.
+    {
+        auto make_hot = [&](double aging_f, double plating_f) {
+            auto sc = fixture(1);
+            sc.settings.duration_s = 10.;
+            sc.settings.max_dt_s = .1;
+            auto& cell = sc.cells[0];
+            cell.current_profile_a.clear();
+            cell.electrical.enabled = false;
+            cell.initial_temperature_k = 395.;
+            cell.aging_fraction = aging_f;
+            auto& c = cell.conversion;
+            c.charge_degradation_per_nominal_charge = 0.;
+            c.degradation_rate_per_s = 2.13e-4;
+            c.degradation_reference_k = 430.;
+            c.degradation_activation_j_per_mol = 83557.67;
+            c.reaction_rate_per_s = 1.42e-2;
+            c.reaction_reference_k = 480.;
+            c.reaction_activation_j_per_mol = 112469.52;
+            c.net_heat_j_per_kg = 1.0e6;
+            c.initial_precursor_fraction = 0.05;
+            c.initial_charged_fraction = 0.70;
+            c.initial_plating_fraction = plating_f;
+            sc.gas_compartments[0].initial_temperature_k = 395.;
+            return sc;
+        };
+        auto sc_fresh = make_hot(0.0, 0.0);
+        auto sc_aged = make_hot(0.24, 0.0);
+        auto sc_plated = make_hot(0.24, 0.12);
+        Simulation sim_f(sc_fresh), sim_a(sc_aged), sim_p(sc_plated);
+        sim_f.run_to_end();
+        sim_a.run_to_end();
+        sim_p.run_to_end();
+        const double tf = sim_f.thermal_states()[0].temperature_k;
+        const double ta = sim_a.thermal_states()[0].temperature_k;
+        const double tp = sim_p.thermal_states()[0].temperature_k;
+        require(ta > tf && tp > ta, "CUDA T_onset shift must heat Fresh < Aged < Plated at fixed hot T");
+        for (const auto& s : {&sim_f, &sim_a, &sim_p}) {
+            const auto d = s->process_diagnostics();
+            close(d.mass_residual_kg, 0., 1e-11, "Onset-shift CUDA mass ledger");
+            close(d.chemical_residual_j, 0., 1e-7, "Onset-shift CUDA chemical ledger");
+            close(d.thermal_residual_j, 0., 1e-7, "Onset-shift CUDA thermal ledger");
+        }
     }
     for(double invalid:{-1., double(INFINITY)}) {
         auto bad=fixture();bad.cells[0].conversion.charge_degradation_per_nominal_charge=invalid;

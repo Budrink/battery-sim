@@ -1,5 +1,37 @@
 # Журнал модели и расчётов
 
+### 19 декабря, 14:25 CET — Физическая связка старения и металлического Li-plating со снижением термостабильности `T_onset` (1D `LifecycleSolver` + 3D CUDA `r1-r2-r3` + Cloud Escalate)
+
+1. **Закон снижения порога термостабильности `T_onset` (`ConversionLaw` + `material_inventory.hpp`):**
+   - Добавлены поля состояния и чувствительности в `ConversionLaw` ([chemistry_spec.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/model/chemistry_spec.hpp)) и `__host__ __device__` хелперы `compute_thermal_onset_shift_k`, `effective_onset_shift_k`, `shifted_reference_k` ([material_inventory.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/chemistry/material_inventory.hpp)):
+     $$\Delta T_{\text{onset}} = \min\!\big(\Delta T_{\max},\; k_{\text{age}}\,(f_{\text{age}} - f_{\text{plt}}) + k_{\text{plt}}\,f_{\text{plt}}\big),\quad T_{\text{ref,eff}} = \max\!\big(300\,\text{K},\; T_{\text{ref}} - \Delta T_{\text{onset}}\big)$$
+     По умолчанию по данным ARC/TR (Friesen 2016, Fleischhammer 2015, Ren 2019, Kwak 2026): $k_{\text{age}} = 40\,\text{K}$, $k_{\text{plt}} = 350\,\text{K}$, $\Delta T_{\max} = 65\,\text{K}$. При $f_{\text{age}} = f_{\text{plt}} = 0$ кинетика свежих ячеек остаётся бит-в-бит неизменной; масса и энтальпия реакций сохраняются строго.
+   - Автоматический расчёт $\Delta T_{\text{onset}}$ в 3D CUDA ядре ([solver_storage.cuh](file:///home/konstantin/work/battery-sim/native/core/src/simulation/solver_storage.cuh), [initialization.cuh](file:///home/konstantin/work/battery-sim/native/core/src/simulation/lifecycle/initialization.cuh)), поддержка `initial_state.plating_fraction` в схеме контракта (`contract_assembly.cpp`, `contract_validation.cpp`, `native_import.cpp`, `gas_network.cpp`), динамическое обновление и передача в 3D в [lifecycle_solver.cpp](file:///home/konstantin/work/battery-sim/native/run/src/lifecycle/lifecycle_solver.cpp), а также проброс `plating_fraction` при ручной эскалации в `tungar-cloud/web/src/components/ReplayView.tsx`.
+2. **Верификация (аналитические регрессии + guarded 3D CUDA):**
+   - `battery_sim_charge_aging_test` (CPU) и guarded `battery_sim_charge_aging_cuda_test` (GPU): **PASS** (`Fresh < Aged < Plated` ускорение саморазогрева при сохранении балансов массы/химии/тепла `< 1e-8`).
+   - Guarded 3D CUDA на 4-ячеечном модуле **Kwak 2026 (`76% SOH`)**:
+     - `M2 Aged` без плейтинга (`ΔT_onset = -9.6 K`, `out_m2_aged_v2`, `E_res = -5.11e-8 J`): `t_TR1 = 1516 s` (`−102 s` vs прежние `1618 s`), проход `117.0 s` (vs `125.0 s`), пики строго сохранены `857–888 °C`.
+     - `M2 Plated` (`12%` металл. Li-plating из `24%` потери SOH, `ΔT_onset = -46.8 K`, `out_m2_plated`, `E_res = -8.79e-9 J`): `t_TR1 = 1106 s` (`−512 s` vs прежний Aged), **проход каскада `82.0 s` — быстрее свежего модуля (`94.0 s`) даже при на `24%` меньшей запасённой энергии** (пики `816–832 °C`).
+   - **Дифференциация по семействам химии в каталоге (`examples/contracts/batteries/`, `tests/test_battery_catalog.py` `2/2 OK`, `tungar-core:latest` обновлён):**
+     - **NMC / NCA / LCO** (графит + слоистый оксид): `40 / 350 / 65 K`.
+     - **LFP** (`a123-anr26650m1-b`, `ev-4680-lfp-15ah`, `morrow-104ah-prismatic-lfp`, `tempest-280ah-prismatic-lfp` — графит + оливин без выделения O₂): `10 / 160 / 30 K`.
+     - **LTO** (`lto-scib-23ah-prismatic`, титанат `1.55 V` vs Li/Li⁺, плейтинг невозможен): `0 / 0 / 0 K`.
+     - **Na-ion** (`na-ion-3200mah-26700`, твёрдый углерод): `20 / 180 / 35 K`.
+   - Фронтенд `tungar-cloud/web` (`tsc --noEmit`): **PASS**. `examples/contracts/module-4x4.json` не тронут.
+
+### 19 декабря, 14:00 CET — Слепые (zero-shot) модульные 3D CUDA-валидации теплового разгона: KERI 2024 (21700 воздух vs пассивное масло) и Kwak 2026 (4×10 Ah NMC Pouch Fresh vs Aged)
+
+Выполнены 4 последовательных guarded 3D CUDA прогона (`scripts/performance/run_guarded.sh`, сборка `2f4af07d705b...`, без подгонки химии под траектории модулей; отчёт [tr-module-validation-keri-kwak-2026.json](file:///home/konstantin/work/battery-sim/data/model-registry/tr-module-validation-keri-kwak-2026.json)):
+
+1. **KERI 2024 (`DOI: 10.1016/j.dib.2024.110304`, `PMC10951894`) — 3×3 модуль 21700, зазор `2.3 мм`, воздух vs пассивное парафиновое масло (`Q = 0`, единый `enclosure_gas_mesh`):**
+   - **Air 3×3 (`val-keri-air_3x3`, `84.6 с`, `31 132` шага, `E_res = -1.21e-7 J`, `Chem_res = -7.45e-9 J`):** триггер центра `B_4` (`t_TR = 83.8 с`, пик `1170.9 °C`) → **полный симметричный каскад 9/9 ячеек** (4 ближайших соседа `244–261 с`, 4 угловых `269–280 с`, пики соседей `1099–1151 °C`, длительность каскада `196.2 с`).
+   - **Passive Oil 3×3 (`val-keri-oil_3x3`, `67.3 с`, `26 831` шаг, `E_res = -1.54e-8 J`, `Chem_res = 9.31e-9 J`):** идентичная геометрия и нагреватель (`150 Вт`), сменена только среда на пассивное диэлектрическое масло (`h_nat = 55 Вт/(м²·К)`). Триггер `B_4` уходит в TR на `115.0 с` (пик `1131.3 °C`, охлаждение до `146.2 °C` к `400 с`), **распространение полностью остановлено (1/9 ячеек, 0/8 соседей в TR)**: ближайшие 4 соседа пикуют на **`50.5–54.7 °C`**, угловые — на **`36.1–38.9 °C`**. 100% zero-shot совпадение с выводом KERI 2024.
+2. **Kwak 2026 (`DOI: 10.1038/s41597-026-07857-1`, `PMC13396659`) — 4×10 Ah NMC Pouch (`12×60×60 мм`, стянутый ряд), Fresh (`100% SOH`) vs Aged (`76% SOH`):**
+   - **M1 Fresh (`val-m1_fresh`, `138.8 с`, `88 631` шаг, `E_res = -6.52e-8 J`, `Chem_res = 1.12e-8 J`):** полный каскад **4/4** (`B → B_1 → B_2 → B_3`), `t_TR = [1941, 1964, 1997, 2035] с` (с учётом паузы `550 с` в лаб. CSV до старта рампы: `2491` vs лаб. `2607.6 с`, `-4.5%`), интервалы `Δt = [23, 33, 38] с` (полный проход `94.0 с` vs лаб. `9.2 / 10.6 / 12.8 с`, проход `32.6 с`). Пики ядра `993–1017 °C`, межъячеечных стенок **`909–981 °C`** (лаб. термопары **`905–958 °C`**).
+   - **M2 Aged 76% SOH (`val-m2_aged`, `151.5 с`, `89 517` шагов, `E_res = 8.09e-8 J`, `Chem_res = 3.54e-8 J`):** полный каскад **4/4**, `t_TR = [1618, 1648, 1691, 1743] с`, `Δt = [30, 43, 52] с` (проход `125.0 с` vs лаб. `7.8 / 10.0 / 13.4 с`, `31.2 с`). Пики ядра `859–886 °C`, стенок `779–879 °C` (лаб. `857–945 °C`) — корректно воспроизведено падение пиковой температуры на состаренных ячейках.
+   - **Честные диагностические выводы (разделение фикстуры и химии):** (а) замедление каскада в ~2.9× относительно лаборатории связано прежде всего с неподогнанным табличным контактом `h_contact = 300 Вт/(м²·К)` вместо реального контакта под болтовой стяжкой паучей (`~1000–1500 Вт/(м²·К)`); (б) в текущей `r1-r2-r3` модели старение (`charged_fraction = 0.76`) снижает энтальпию (и пик `T`), но не понижает порог активации `T_onset` от деградировавшего SEI/плетинга — поэтому в модели Aged каскад идёт медленнее Fresh (`125 vs 94 с`), тогда как в опыте Kwak Aged (`31.2 с`) не медленнее Fresh (`32.6 с`).
+3. **Загружено для следующего шага:** UL FSRI ESS Demo 2020 (`data/experiments/ul-fsri-ess-demo-2020/raw/`, 30×18650 каскад + 9 термопар + HRR `413.9 кВт` + потоки H₂/CO/CO₂). `examples/contracts/module-4x4.json` не тронут.
+
 ### 19 декабря, 08:55 CET — Унификация щелевой иммерсионной корреляции `h(gap, Q)` между 1D `LifecycleSolver` и 3D CUDA `enclosure_gas_mesh`
 
 1. **Единый источник правды в `enclosure_medium`:**

@@ -140,6 +140,17 @@ struct ConversionLaw {
     // Pre-existing protected charged Bc (not available to R2 until R1), distinct from aged Bd. Fractions
     // refer to the original reactive mass and their sum must not exceed one.
     double initial_charged_fraction = 0.;
+    // Accumulated metallic lithium plating capacity-loss fraction [0..0.5] from cyclic aging.
+    double initial_plating_fraction = 0.;
+    // Thermal-stability onset temperature depression dT_onset >= 0 [K] applied to R1/R2 reference
+    // temperatures (T_ref_eff = max(300 K, T_ref - dT_onset)). Zero preserves exact fresh kinetics.
+    // Literature (Friesen 2016, Fleischhammer 2015, Ren 2019, Kwak 2026):
+    //   non-plating SEI/cyclic aging: ~40 K/unit (~8-10 K at 20-25% SOH loss)
+    //   metallic Li plating: ~350 K/unit (~35-52 K at 10-15% plating loss, capped at 65 K)
+    double thermal_onset_shift_k = 0.;
+    double aging_onset_shift_k_per_unit = 40.;
+    double plating_onset_shift_k_per_unit = 350.;
+    double max_onset_shift_k = 65.;
     // Charge-induced R1 hazard per nominal positive charge throughput. Zero disables it.
     // dH/dQ = -epsilon * H / Qnom; independent of thermal access time and runtime speed.
     double charge_degradation_per_nominal_charge = 0.;

@@ -139,6 +139,12 @@ struct CudaSolver::Impl {
         host.reserve(scenario.cells.size());
         int current_offset = 0, voltage_offset = 0;
         for (const auto& c : scenario.cells) {
+            ConversionLaw conv = c.conversion;
+            if (conv.enabled && conv.thermal_onset_shift_k == 0. &&
+                (c.aging_fraction > 0. || conv.initial_plating_fraction > 0.)) {
+                conv.thermal_onset_shift_k =
+                    compute_thermal_onset_shift_k(conv, c.aging_fraction, conv.initial_plating_fraction);
+            }
             host.push_back({c.heat_capacity_j_per_k,
                             c.runaway_energy_j,
                             c.runaway_duration_s,
@@ -154,7 +160,7 @@ struct CudaSolver::Impl {
                             c.reaction_kinetics,
                             c.reaction_structure,
                             c.energy_outlet,
-                            c.conversion,
+                            conv,
                             scenario.gas_model,
                             c.electrical,
                             {electrical.current_points->p ? electrical.current_points->p + current_offset
