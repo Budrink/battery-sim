@@ -5,6 +5,7 @@
 #include "battery_native/contracts/experiment_editing.hpp"
 #include "battery_native/geometry/control_volume_geometry.hpp"
 #include "battery_native/scenario_document.hpp"
+#include "battery_native/thermal/state_geometry.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -410,6 +411,82 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                                        {x_mid, pack_cy, layout_res.z_centers[l]},
                                        {pad_tx, pack_ly, footprint[2]}, divs);
                 }
+            }
+        }
+
+        // Optional stack clamping pressure for tightly stacked flat-face (pouch / prismatic) modules.
+        // Expressed natively through the directed_geometry connectivity law via geometry_reference_logit z_0(P).
+        const std::string geom_kind =
+            preset.contains("geometry") && preset.at("geometry").is_object()
+                ? preset.at("geometry").value("kind", "cylinder")
+                : "cylinder";
+        const double clamping_pressure_kpa =
+            std::clamp(spec.value("layout", json::object()).value("clamping_pressure_kpa", 0.0), 0.0, 2000.0);
+        if (clamping_pressure_kpa > 0.0 && (geom_kind == "pouch" || geom_kind == "prismatic") &&
+            layout_res.xy_gap_m <= 0.55e-3) {
+            if (!e["assembly"].contains("interfaces") || !e["assembly"]["interfaces"].is_array())
+                e["assembly"]["interfaces"] = json::array();
+            const double face_area_x = std::max(1e-6, footprint[1] * footprint[2]);
+            const double face_area_y = std::max(1e-6, footprint[0] * footprint[2]);
+            int clamp_iface_count = 0;
+            const auto add_clamped_pair = [&](const std::string& a_id, const std::string& b_id,
+                                              const char* face_a, const char* face_b, double area_m2) {
+                const auto law = clamped_face_directed_connectivity(area_m2, clamping_pressure_kpa);
+                e["assembly"]["interfaces"].push_back({
+                    {"id", "clamped-contact:" + a_id + "--" + b_id},
+                    {"port_a", a_id + ":case:" + face_a + ":outer"},
+                    {"port_b", b_id + ":case:" + face_b + ":outer"},
+                    {"law",
+                     {{"kind", "directed_geometry"},
+                      {"background_conductance_w_per_k", law.background_conductance_w_per_k},
+                      {"active_conductance_w_per_k", law.active_conductance_w_per_k},
+                      {"geometry_reference_logit", law.geometry_reference_logit},
+                      {"destroyed_background_conductance_w_per_k", law.destroyed_background_conductance_w_per_k},
+                      {"destroyed_active_conductance_w_per_k", law.destroyed_active_conductance_w_per_k},
+                      {"destroyed_geometry_reference_logit", law.destroyed_geometry_reference_logit},
+                      {"endpoint_damage_weight", law.endpoint_damage_weight}}},
+                });
+                ++clamp_iface_count;
+            };
+            const bool has_col_pad =
+                (layout_res.inter_column_pad == "insulation" || layout_res.inter_column_pad == "conductor");
+            for (std::size_t i = 0; i < positions.size(); ++i) {
+                for (std::size_t j = i + 1; j < positions.size(); ++j) {
+                    const double dx = positions[j][0] - positions[i][0];
+                    const double dy = positions[j][1] - positions[i][1];
+                    const double dz = positions[j][2] - positions[i][2];
+                    if (std::abs(dz) > 1e-4) continue;
+                    // Adjacent along X (face-to-face)
+                    if (!has_col_pad && std::abs(dy) <= 1e-4 &&
+                        std::abs(std::abs(dx) - (footprint[0] + layout_res.xy_gap_m)) <= 0.3e-3) {
+                        if (dx > 0.0)
+                            add_clamped_pair(battery_ids[i], battery_ids[j], "+x", "-x", face_area_x);
+                        else
+                            add_clamped_pair(battery_ids[j], battery_ids[i], "+x", "-x", face_area_x);
+                    }
+                    // Adjacent along Y (face-to-face)
+                    if (std::abs(dx) <= 1e-4 &&
+                        std::abs(std::abs(dy) - (footprint[1] + layout_res.xy_gap_m)) <= 0.3e-3) {
+                        if (dy > 0.0)
+                            add_clamped_pair(battery_ids[i], battery_ids[j], "+y", "-y", face_area_y);
+                        else
+                            add_clamped_pair(battery_ids[j], battery_ids[i], "+y", "-y", face_area_y);
+                    }
+                }
+            }
+            if (clamp_iface_count > 0) {
+                if (!e.contains("metadata") || !e["metadata"].is_object())
+                    e["metadata"] = json::object();
+                e["metadata"]["stack_clamping"] = {
+                    {"pressure_kpa", clamping_pressure_kpa},
+                    {"geometry_reference_logit", clamping_contact_logit(clamping_pressure_kpa)},
+                    {"effective_h_w_m2_k", clamped_contact_h_w_m2_k(clamping_pressure_kpa)},
+                    {"h_min_w_m2_k", 120.0},
+                    {"h_max_w_m2_k", 2200.0},
+                    {"p50_kpa", 150.0},
+                    {"exponent", 0.85},
+                    {"interface_count", clamp_iface_count},
+                };
             }
         }
 

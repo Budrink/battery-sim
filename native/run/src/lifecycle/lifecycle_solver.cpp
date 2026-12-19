@@ -3,6 +3,7 @@
 #include "battery_native/chemistry/internal_short.hpp"
 #include "battery_native/electrical/charge_aging.hpp"
 #include "battery_native/electrical/external_aging.hpp"
+#include "battery_native/thermal/state_geometry.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -408,8 +409,26 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         channel_geom_ = derive_immersion_channel_geometry(footprints, fdir, double(cfg.immersion_channel_gap_m));
     }
 
-    // Inter-cell conductive coupling across dielectric gap (only in 1D pack cooling mode)
+    // Inter-cell conductive coupling across dielectric gap + explicit directed_geometry contacts
+    // (e.g. clamped pouch/prismatic face-to-face interfaces built from stack clamping pressure).
     if (!(cfg.explicit_cell_conductance_w_k > 0.f)) {
+        std::vector<int> owner_bat(scenario.cells.size(), -1);
+        for (std::size_t bi = 0; bi < cells_.size(); ++bi) {
+            const int sc_idx = cells_[bi].scenario_index;
+            if (sc_idx >= 0 && sc_idx < int(owner_bat.size()))
+                owner_bat[static_cast<std::size_t>(sc_idx)] = static_cast<int>(bi);
+        }
+        for (std::size_t sc_i = 0; sc_i < scenario.cells.size(); ++sc_i) {
+            if (owner_bat[sc_i] >= 0 || scenario.cells[sc_i].shell_contents_id.empty())
+                continue;
+            for (std::size_t bi = 0; bi < cells_.size(); ++bi) {
+                if (cells_[bi].id == scenario.cells[sc_i].shell_contents_id) {
+                    owner_bat[sc_i] = static_cast<int>(bi);
+                    break;
+                }
+            }
+        }
+        std::vector<std::vector<double>> g_pair(cells_.size(), std::vector<double>(cells_.size(), 0.));
         for (std::size_t i = 0; i < cells_.size(); ++i) {
             for (std::size_t j = i + 1; j < cells_.size(); ++j) {
                 const double dist = std::hypot(cells_[i].x - cells_[j].x, cells_[i].y - cells_[j].y);
@@ -418,8 +437,33 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
                     const double g_ij = med.conductivity_w_m_k * 0.25 *
                                         std::min(cells_[i].wetted_area_m2, cells_[j].wetted_area_m2) /
                                         std::max(0.003, dist * 0.15);
-                    cells_[i].neighbors.push_back({static_cast<int>(j), g_ij});
-                    cells_[j].neighbors.push_back({static_cast<int>(i), g_ij});
+                    g_pair[i][j] = g_pair[j][i] = g_ij;
+                }
+            }
+        }
+        const double t_ref_k = 273.15 + double(cfg.inlet_temp_c);
+        for (const auto& iface : scenario.interfaces) {
+            if (iface.radiative || iface.lumped_heater || iface.law.kind != TransitionKind::DirectedGeometry)
+                continue;
+            if (iface.cell_a >= owner_bat.size() || iface.cell_b >= owner_bat.size())
+                continue;
+            const int bi = owner_bat[iface.cell_a];
+            const int bj = owner_bat[iface.cell_b];
+            if (bi < 0 || bj < 0 || bi == bj)
+                continue;
+            const double g_dir =
+                evaluate_directed_geometry(iface.law, {}, 0, t_ref_k, t_ref_k, 0., 0., 0., 1., 0.)
+                    .conductance_w_per_k;
+            if (g_dir > g_pair[static_cast<std::size_t>(bi)][static_cast<std::size_t>(bj)]) {
+                g_pair[static_cast<std::size_t>(bi)][static_cast<std::size_t>(bj)] = g_dir;
+                g_pair[static_cast<std::size_t>(bj)][static_cast<std::size_t>(bi)] = g_dir;
+            }
+        }
+        for (std::size_t i = 0; i < cells_.size(); ++i) {
+            for (std::size_t j = i + 1; j < cells_.size(); ++j) {
+                if (g_pair[i][j] > 0.) {
+                    cells_[i].neighbors.push_back({static_cast<int>(j), g_pair[i][j]});
+                    cells_[j].neighbors.push_back({static_cast<int>(i), g_pair[i][j]});
                 }
             }
         }

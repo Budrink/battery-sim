@@ -19,7 +19,7 @@ InterfaceState at(const ConnectivityLaw& l,double a,double b,int direction=0,int
     return evaluate_directed_geometry(l,history,axis,a,b,da,db,0,1,0,1,direction);
 }
 Scenario fixture() {
-    Scenario s;s.name="Directed geometry fixture";s.settings={2,.01,.1,.4};
+    Scenario s;s.name="Directed geometry fixture";s.settings={.duration_s=2.,.max_dt_s=.01,.output_interval_s=.1,.stability_factor=.4};
     CellConfig c;c.id="a";c.is_battery=false;c.dimensions_m={1,1,1};c.thermal_divisions={1,1,1};
     c.heat_capacity_j_per_k=100;c.isothermal=true;c.position_m={-.5,0,0};c.initial_temperature_k=400;
     c.surface_connectivity=law().endpoint_a;s.cells.push_back(c);
@@ -118,6 +118,33 @@ int main(){try {
     auto half=s;half.settings.max_dt_s*=.5;Simulation fine(half);fine.run_to_end();
     auto quarter=half;quarter.settings.max_dt_s*=.5;Simulation finest(quarter);finest.run_to_end();
     const double err=std::abs(sim.cells()[0].temperature_k-fine.cells()[0].temperature_k);
+
+    // Stack clamping pressure expressed natively as directed_geometry reference logit z_0(P).
+    {
+        const double area = 0.0036;
+        const double h0 = clamped_contact_h_w_m2_k(0.);
+        const double h50 = clamped_contact_h_w_m2_k(50.);
+        const double h150 = clamped_contact_h_w_m2_k(150.);
+        const double h300 = clamped_contact_h_w_m2_k(300.);
+        const double h500 = clamped_contact_h_w_m2_k(500.);
+        require(h0 < h50 && h50 < h150 && h150 < h300 && h300 < h500 && h500 < 2200.,
+                "Clamping contact conductance must increase monotonically and saturate below h_max");
+        close(h150, 0.5 * (120. + 2200.), "At P = P50 (150 kPa), z0 = 0 must hit exact midpoint");
+        const auto l300 = clamped_face_directed_connectivity(area, 300.);
+        close(evaluate_directed_geometry(l300, {}, 0, 350., 300., 0., 0., 0., 1., 0.).conductance_w_per_k,
+              h300 * area, "evaluate_directed_geometry must match clamped_contact_h * area");
+        // Real CUDA trajectory check: higher clamping pressure transfers more heat with strict energy conservation.
+        auto sc_lo = s, sc_hi = s;
+        sc_lo.interfaces[0].law = clamped_face_directed_connectivity(area, 20.);
+        sc_hi.interfaces[0].law = clamped_face_directed_connectivity(area, 300.);
+        Simulation sim_lo(sc_lo), sim_hi(sc_hi);
+        sim_lo.run_to_end(); sim_hi.run_to_end();
+        require(sim_hi.cells()[1].temperature_k > sim_lo.cells()[1].temperature_k,
+                "Higher clamping pressure logit must transfer more heat on GPU");
+        require(std::abs(sim_lo.energy_balance_residual_j()) < 1e-8 &&
+                    std::abs(sim_hi.energy_balance_residual_j()) < 1e-8,
+                "Clamped directed_geometry contact must conserve energy");
+    }
     const double err2=std::abs(fine.cells()[0].temperature_k-finest.cells()[0].temperature_k);
     require(err<.02 && err2<.55*err,"Directed timestep convergence failed");
     std::cout<<"Directed geometry: asymmetry, no averaging, gradient/storage reversal distinction, CPU/CUDA, boundary reversal, conservation, equilibrium, failure, timestep PASS ("<<err<<" -> "<<err2<<" K)\n";

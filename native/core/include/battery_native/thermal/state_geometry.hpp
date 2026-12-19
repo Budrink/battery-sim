@@ -24,6 +24,43 @@ BATTERY_GEOMETRY_HD inline ConnectivityLaw reference_directed_connectivity(doubl
     law.endpoint_damage_weight = 1.;
     return law;
 }
+// Stack clamping pressure P [kPa] expressed directly as the reference opening logit
+// z_0 = n * ln(P / P_50) of the directed_geometry connectivity law:
+//   sigma(z_0) = (P / P_50)^n / (1 + (P / P_50)^n)  (Cooper-Mikic-Yovanovich saturation).
+// Floor = loose face-to-face touch (h_min), ceiling = saturated pressed contact (h_max).
+BATTERY_GEOMETRY_HD inline double clamping_contact_logit(double pressure_kpa, double p50_kpa = 150.,
+                                                         double exponent = 0.85) {
+    if (!(pressure_kpa > 0.) || !(p50_kpa > 0.))
+        return -6.;
+    return fmax(-6., fmin(6., exponent * log(pressure_kpa / p50_kpa)));
+}
+BATTERY_GEOMETRY_HD inline double clamped_contact_h_w_m2_k(double pressure_kpa, double h_min_w_m2_k = 120.,
+                                                           double h_max_w_m2_k = 2200., double p50_kpa = 150.,
+                                                           double exponent = 0.85) {
+    const double h0 = fmax(0., h_min_w_m2_k);
+    const double hspan = fmax(0., h_max_w_m2_k - h0);
+    const double z0 = clamping_contact_logit(pressure_kpa, p50_kpa, exponent);
+    const double opening = exp(z0);
+    return h0 + hspan * (opening / (1. + opening));
+}
+BATTERY_GEOMETRY_HD inline ConnectivityLaw clamped_face_directed_connectivity(
+    double area_m2, double pressure_kpa, double h_min_w_m2_k = 120., double h_max_w_m2_k = 2200.,
+    double p50_kpa = 150., double exponent = 0.85) {
+    ConnectivityLaw law;
+    law.kind = TransitionKind::DirectedGeometry;
+    const double a = fmax(0., area_m2);
+    const double h0 = fmax(0., h_min_w_m2_k);
+    const double hspan = fmax(0., h_max_w_m2_k - h0);
+    const double z0 = clamping_contact_logit(pressure_kpa, p50_kpa, exponent);
+    law.background_conductance_w_per_k = h0 * a;
+    law.active_conductance_w_per_k = hspan * a;
+    law.geometry_reference_logit = z0;
+    law.destroyed_background_conductance_w_per_k = h0 * a;
+    law.destroyed_active_conductance_w_per_k = hspan * a;
+    law.destroyed_geometry_reference_logit = z0;
+    law.endpoint_damage_weight = 0.;
+    return law;
+}
 BATTERY_GEOMETRY_HD inline double geometry_component(Vec3 v, int axis) {
     return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
 }

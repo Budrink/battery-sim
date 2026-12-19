@@ -1,5 +1,20 @@
 # Журнал модели и расчётов
 
+### 19 декабря, 15:00 CET — Давление стягивания стека `clamping_pressure_kpa` нативно в законе связности `directed_geometry`
+
+1. **Интеграция в `directed_geometry` без модификации CUDA-кернелов:**
+   - В [state_geometry.hpp](file:///home/konstantin/work/battery-sim/native/core/include/battery_native/thermal/state_geometry.hpp) добавлены `__host__ __device__` хелперы `clamping_contact_logit(P)`, `clamped_contact_h_w_m2_k(P)` и `clamped_face_directed_connectivity(A, P)`: давление стяжки стека $P$ [кПа] задаёт опорный логит раскрытия контакта
+     $$z_0(P) = \operatorname{clamp}\!\big(0.85\cdot\ln(P / 150\,\text{кПа}),\, -6,\, +6\big) \implies \sigma(z_0) = \frac{(P/150)^{0.85}}{1+(P/150)^{0.85}}$$
+     между полом свободного касания $h_{\min} = 120$ и потолком сжатого контакта $h_{\max} = 2200\,\text{Вт/(м}^2\text{·К)}$ (насыщение Купера–Микича–Йовановича внутри штатной сигмоиды `evaluate_directed_geometry`, с аддитивной композицией температурного и damage-откликов).
+   - В [pack_builder.cpp](file:///home/konstantin/work/battery-sim/native/job/src/pack_builder.cpp) поддержан параметр `layout.clamping_pressure_kpa` для плоских форматов (`pouch`, `prismatic`) при плотном стеке (`gap_mm ≤ 0.5 mm`, без межколонных прокладок; цилиндры игнорируются): генерируются интерфейсы `clamped-contact:*` и диагностика `metadata.stack_clamping`.
+   - В [lifecycle_solver.cpp](file:///home/konstantin/work/battery-sim/native/run/src/lifecycle/lifecycle_solver.cpp) 1D-связь `c.neighbors` подхватывает те же явные межъячеечные интерфейсы `directed_geometry` из `scenario.interfaces`.
+   - В `tungar-cloud/web/src/components/PackBuilderView.tsx` добавлен слайдер `Stack Clamping (kPa)` с живым отображением $h_c(P)$ и $z_0$ (показывается только для `pouch` / `prismatic`, `tsc --noEmit` — **PASS**).
+2. **Верификация:**
+   - Guarded CUDA `battery_sim_directed_geometry_test`: **PASS** (`0.007188 -> 0.003590 K`, проверены монотонное насыщение, точное совпадение `evaluate_directed_geometry == clamped_contact_h * A`, ускорение теплопередачи на GPU и баланс энергии `< 1e-8 J`).
+   - Сквозной `--build-pack` + `--validate-only`: `calb-60ah-prismatic-nmc` (`4×1`, `300 kPa` → 3 интерфейса, `z₀ = +0.5892`, `h_c = 1457.8 W/(m²·K)`, `valid`), `kwak-inr21700-50e` (`0` интерфейсов, `valid`).
+   - Guarded 3D CUDA на **Kwak 2026 M1 Fresh** при стендовой стяжке `300 kPa` (`out_m1_fresh_clamped300`, `E_res = 9.31e-9 J`): каскад `4/4` ускорился с `94.0 s` (`h = 300`) до **`74.0 s`** (`Δt = 19 / 25 / 30 s`, пики `994–1022 °C`).
+   - Обновлён `tungar-core:latest` (`SHA256 MATCH OK`). `examples/contracts/module-4x4.json` не тронут.
+
 ### 19 декабря, 14:25 CET — Физическая связка старения и металлического Li-plating со снижением термостабильности `T_onset` (1D `LifecycleSolver` + 3D CUDA `r1-r2-r3` + Cloud Escalate)
 
 1. **Закон снижения порога термостабильности `T_onset` (`ConversionLaw` + `material_inventory.hpp`):**
