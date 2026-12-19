@@ -268,13 +268,39 @@ std::pair<int, double> connect_solids(J& out, const Scenario& scene, const std::
                 }
         }
     // Dielectric immersion cooling boundary in 3D CUDA: real convective rejection to the
-    // dielectric fluid bath / active radiator or chiller loop across every wetted solid port.
+    // dielectric fluid bath / active radiator or chiller loop across every wetted solid port,
+    // using the exact same calibrated Graetz-Leveque slot correlation as LifecycleSolver.
     if (medium.is_liquid() && total_wetted_area > 1e-12) {
         const double flow_l_min =
             flow_analysis.forced_active ? std::max(0., flow_analysis.effective_flow_l_min) : 0.;
-        const double h_liq =
-            medium.h_natural_w_m2_k +
-            (medium.h_forced_ref_w_m2_k - medium.h_natural_w_m2_k) * std::pow(flow_l_min / 12.0, 0.65);
+
+        // Build outer bounding footprints of every battery cell (including its shell walls)
+        // so the fluid channel gap matches the real outer-wall-to-outer-wall spacing.
+        std::vector<ImmersionCellFootprint> footprints;
+        for (const auto& cell : scene.cells) {
+            if (!cell.is_battery) continue;
+            Box outer = box(cell);
+            for (const auto& other : scene.cells) {
+                if (other.shell_contents_id == cell.id) {
+                    const auto sb = box(other);
+                    for (int d = 0; d < 3; ++d) {
+                        outer.lo[d] = std::min(outer.lo[d], sb.lo[d]);
+                        outer.hi[d] = std::max(outer.hi[d], sb.hi[d]);
+                    }
+                }
+            }
+            ImmersionCellFootprint fp;
+            fp.center_m = center(outer);
+            fp.extents_m = {std::max(0.002, outer.hi[0] - outer.lo[0]),
+                            std::max(0.002, outer.hi[1] - outer.lo[1]),
+                            std::max(0.002, outer.hi[2] - outer.lo[2])};
+            fp.is_cylinder = (cell.shape == ShapeKind::Cylinder);
+            footprints.push_back(fp);
+        }
+        const auto flow_dir =
+            flow_analysis.has_flow_direction ? flow_analysis.flow_dir : std::array<double, 3>{1., 0., 0.};
+        const auto channel_geom = derive_immersion_channel_geometry(footprints, flow_dir);
+        const double h_liq = compute_immersion_convection_h(medium, flow_l_min, channel_geom, 1.0);
         const double m_dot_cp = medium.density_kg_m3 * (flow_l_min / 60000.0) * medium.specific_heat_j_kg_k;
         double g_loop_total = 0.;
         if (flow_analysis.forced_active && m_dot_cp > 1e-6) {
@@ -310,6 +336,13 @@ std::pair<int, double> connect_solids(J& out, const Scenario& scene, const std::
                                              {"conductance_w_per_k", g_eff}});
             }
         }
+        out["metadata"]["immersion_channel"][id] = {
+            {"gap_m", channel_geom.gap_m},
+            {"channel_width_m", channel_geom.channel_width_m},
+            {"channel_length_m", channel_geom.channel_length_m},
+            {"parallel_channels", channel_geom.parallel_channels},
+            {"h_liq_w_m2_k", h_liq},
+            {"total_wetted_area_m2", total_wetted_area}};
     }
     return {surfaces, area_sum};
 }

@@ -117,6 +117,95 @@ bool opening_overlaps_any(const EnclosureOpening& cand, const std::vector<Enclos
 
 } // namespace
 
+ImmersionChannelGeometry derive_immersion_channel_geometry(
+    const std::vector<ImmersionCellFootprint>& cells,
+    const std::array<double, 3>& flow_dir,
+    double gap_override_m) {
+    ImmersionChannelGeometry geom{};
+    if (cells.empty()) {
+        if (gap_override_m > 0.)
+            geom.gap_m = std::clamp(gap_override_m, 0.001, 0.030);
+        return geom;
+    }
+
+    std::array<double, 3> fdir = flow_dir;
+    const double fn = std::sqrt(fdir[0] * fdir[0] + fdir[1] * fdir[1] + fdir[2] * fdir[2]);
+    if (fn > 1e-6) {
+        fdir[0] /= fn;
+        fdir[1] /= fn;
+        fdir[2] /= fn;
+    } else {
+        fdir = {1., 0., 0.};
+    }
+
+    const auto& ext0 = cells.front().extents_m;
+    const double cell_len_flow =
+        std::abs(fdir[0]) * ext0[0] + std::abs(fdir[1]) * ext0[1] + std::abs(fdir[2]) * ext0[2];
+    double span_perp = ext0[2];
+    if (std::abs(fdir[2]) > 0.7)
+        span_perp = std::max(ext0[0], ext0[1]);
+    geom.channel_width_m = std::clamp(span_perp, 0.02, 0.50);
+    geom.channel_length_m = std::clamp(std::max(cell_len_flow, 0.06), 0.06, 0.25);
+
+    if (cells.size() >= 2) {
+        std::vector<double> min_gaps;
+        min_gaps.reserve(cells.size());
+        for (std::size_t i = 0; i < cells.size(); ++i) {
+            const auto& ci = cells[i];
+            double best_gap = 1e9;
+            for (std::size_t j = 0; j < cells.size(); ++j) {
+                if (i == j) continue;
+                const auto& cj = cells[j];
+                const double dx = std::abs(ci.center_m[0] - cj.center_m[0]);
+                const double dy = std::abs(ci.center_m[1] - cj.center_m[1]);
+                const double dz = std::abs(ci.center_m[2] - cj.center_m[2]);
+                double g = 1e9;
+                if (ci.is_cylinder && cj.is_cylinder &&
+                    dz < 0.5 * std::min(ci.extents_m[2], cj.extents_m[2])) {
+                    const double ri = 0.5 * ci.extents_m[0], rj = 0.5 * cj.extents_m[0];
+                    g = std::hypot(dx, dy) - (ri + rj);
+                } else {
+                    const double gx = dx - 0.5 * (ci.extents_m[0] + cj.extents_m[0]);
+                    const double gy = dy - 0.5 * (ci.extents_m[1] + cj.extents_m[1]);
+                    const double gz = dz - 0.5 * (ci.extents_m[2] + cj.extents_m[2]);
+                    if (gy <= 0.005 && gz <= 0.005 && gx >= -0.002) g = std::min(g, std::max(0.0, gx));
+                    if (gx <= 0.005 && gz <= 0.005 && gy >= -0.002) g = std::min(g, std::max(0.0, gy));
+                    if (gx <= 0.005 && gy <= 0.005 && gz >= -0.002) g = std::min(g, std::max(0.0, gz));
+                }
+                if (g >= 0.0 && g < best_gap)
+                    best_gap = g;
+            }
+            if (best_gap < 0.10)
+                min_gaps.push_back(best_gap);
+        }
+        if (!min_gaps.empty()) {
+            std::nth_element(min_gaps.begin(), min_gaps.begin() + min_gaps.size() / 2, min_gaps.end());
+            geom.gap_m = std::clamp(min_gaps[min_gaps.size() / 2], 0.001, 0.030);
+        }
+
+        // Count distinct stream-wise layers along flow_dir to determine parallel flow lanes.
+        std::vector<double> projs;
+        projs.reserve(cells.size());
+        for (const auto& c : cells)
+            projs.push_back(c.center_m[0] * fdir[0] + c.center_m[1] * fdir[1] + c.center_m[2] * fdir[2]);
+        std::sort(projs.begin(), projs.end());
+        const double layer_tol = std::max(0.005, 0.45 * cell_len_flow);
+        int n_layers = 1;
+        double prev_p = projs.front();
+        for (std::size_t k = 1; k < projs.size(); ++k) {
+            if (projs[k] - prev_p > layer_tol) {
+                ++n_layers;
+                prev_p = projs[k];
+            }
+        }
+        geom.parallel_channels = std::max(1.0, double(cells.size()) / double(n_layers));
+    }
+
+    if (gap_override_m > 0.)
+        geom.gap_m = std::clamp(gap_override_m, 0.001, 0.030);
+    return geom;
+}
+
 double compute_immersion_convection_h(const CavityMediumSpec& medium, double pack_flow_l_min,
                                       const ImmersionChannelGeometry& geom, double viscosity_multiplier) {
     const double h_nat = std::max(0.5, medium.h_natural_w_m2_k);

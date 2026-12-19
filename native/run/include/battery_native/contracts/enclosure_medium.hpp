@@ -74,12 +74,26 @@ struct EnclosureFlowAnalysis {
     CirculationSpec circulation;
 };
 
+struct ImmersionCellFootprint {
+    std::array<double, 3> center_m{0., 0., 0.};
+    std::array<double, 3> extents_m{0.05, 0.10, 0.15};
+    bool is_cylinder = false;
+};
+
 struct ImmersionChannelGeometry {
     double gap_m = 0.0025;          // effective fluid gap between adjacent cells [m]
     double channel_width_m = 0.10;  // wetted span perpendicular to flow and gap [m]
     double channel_length_m = 0.15; // characteristic flow path length along cell [m]
     double parallel_channels = 8.0; // number of parallel flow lanes sharing pack flow
 };
+
+// Derive physical immersion slot geometry (median inter-cell gap, wetted span, path length,
+// parallel flow lanes) from 3D battery cell footprints and flow direction. Shared across
+// LifecycleSolver (1D aging) and enclosure_gas_mesh (3D CUDA immersion boundaries).
+ImmersionChannelGeometry derive_immersion_channel_geometry(
+    const std::vector<ImmersionCellFootprint>& cells,
+    const std::array<double, 3>& flow_dir,
+    double gap_override_m = 0.0);
 
 // Calibrated dimensionless Graetz-Leveque + Churchill-Usagi mixed convection law for
 // dielectric immersion cooling channels (calibrated on 43 steady-state open-slot runs

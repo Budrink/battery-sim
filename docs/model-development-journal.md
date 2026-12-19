@@ -1,5 +1,18 @@
 # Журнал модели и расчётов
 
+### 19 декабря, 08:55 CET — Унификация щелевой иммерсионной корреляции `h(gap, Q)` между 1D `LifecycleSolver` и 3D CUDA `enclosure_gas_mesh`
+
+1. **Единый источник правды в `enclosure_medium`:**
+   - Вынесен общий хелпер `derive_immersion_channel_geometry(...)` в [enclosure_medium.hpp](file:///home/konstantin/work/battery-sim/native/run/include/battery_native/contracts/enclosure_medium.hpp) / [enclosure_medium.cpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/enclosure_medium.cpp), убрано дублирование расчёта геометрии щелей из `lifecycle_solver.cpp`.
+   - Подключён `compute_immersion_convection_h(...)` в [enclosure_gas_mesh.cpp](file:///home/konstantin/work/battery-sim/native/run/src/contracts/enclosure/enclosure_gas_mesh.cpp) (с учётом внешних стенок `shell` при расчёте межъячеечного зазора и диагностикой `metadata.immersion_channel`).
+2. **Верификация (CPU + 3D компиляция + guarded CUDA):**
+   - `battery_sim_immersion_convection_test`: **PASS** (включая 4×4 цилиндрическую и призматическую геометрии).
+   - 3D компиляция 2-ячеечного призматического пака `calb-60ah-prismatic-nmc` (`SyntheticPAO`, `4 L/min`, `inlet -y` / `outlet +y`):
+     - `gap = 2.00 mm` → `h_liq = 495.9 Вт/(м²·К)`, 348 границ, `G_total = 31.56 Вт/К`.
+     - `gap = 10.00 mm` → `h_liq = 158.8 Вт/(м²·К)` (эксперимент `156.3 Вт/(м²·К)`), 348 границ, `G_total = 12.39 Вт/К`.
+   - Guarded 3D CUDA replay (`scripts/performance/run_guarded.sh`, 120 с): `narrow_2mm` (`completed`, `3600` шагов, `7.69 с`, `E_res = -2.50e-8 J`) и `wide_10mm` (`completed`, `3120` шагов, `6.18 с`, `E_res = -1.59e-8 J`).
+   - Обновлён `tungar-core:latest` (`SHA256 MATCH OK`, 21 модель), `examples/contracts/module-4x4.json` не тронут.
+
 ### 18 декабря, 14:15 CET — Волна 3: Щелевая корреляция иммерсионного охлаждения в `LifecycleSolver` + 4680 (NMC811 & LFP) + Molicel INR21700-P45B (21 модель в каталоге)
 
 1. **Интеграция безразмерной щелевой корреляции иммерсионного охлаждения $h(\text{gap}, Q, k, \mu)$ в `enclosure_medium` и `LifecycleSolver`:**

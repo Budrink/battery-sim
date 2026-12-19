@@ -135,7 +135,20 @@ int main() {
             "10 mm open gap must run noticeably hotter than 2 mm gap (narrow=" + std::to_string(t_narrow) +
                 "C, wide=" + std::to_string(t_wide) + "C)");
 
-    // 5. Backward compatibility: explicit 0D conductance ignores gap geometry.
+    // 5. Shared geometry helper check on 4x4 cylindrical module (4 mm gap -> 4 parallel lanes).
+    {
+        std::vector<ImmersionCellFootprint> cyls;
+        const double d = 0.018;
+        const double pitch = d + 0.004;
+        for (int ix = 0; ix < 4; ++ix)
+            for (int iy = 0; iy < 4; ++iy)
+                cyls.push_back({{ix * pitch, iy * pitch, 0.0}, {d, d, 0.065}, true});
+        const auto g_cyl = derive_immersion_channel_geometry(cyls, {1.0, 0.0, 0.0});
+        require(std::abs(g_cyl.gap_m - 0.004) < 1e-4, "4x4 cylinder median gap must be 4 mm");
+        require(std::abs(g_cyl.parallel_channels - 4.0) < 1e-6, "4x4 cylinder module must have 4 parallel lanes");
+    }
+
+    // 6. Backward compatibility: explicit 0D conductance ignores gap geometry.
     auto cfg_0d = cfg;
     cfg_0d.explicit_cell_conductance_w_k = 12.0f;
     LifecycleSolver s_0d_a, s_0d_b;

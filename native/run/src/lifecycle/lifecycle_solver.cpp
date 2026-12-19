@@ -381,88 +381,26 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
         c.flow_pos = (pmax > pmin + 1e-6) ? std::clamp((proj(c) - pmin) / (pmax - pmin), 0., 1.) : 0.5;
 
     // Derive physical immersion cooling slot geometry (gap, wetted span, path length, parallel lanes)
-    // directly from 3D cell dimensions and neighbor spacing. Single-cell benchmarks retain the
-    // 2.5 mm / 8-channel reference baseline for backward compatibility.
-    channel_geom_ = ImmersionChannelGeometry{};
+    // using the shared enclosure_medium helper (identical to 3D CUDA immersion boundaries).
     {
-        auto cell_extents = [&](int cell_idx) -> std::array<double, 3> {
-            const auto& sc = scenario.cells[static_cast<std::size_t>(cells_[cell_idx].scenario_index)];
+        std::vector<ImmersionCellFootprint> footprints;
+        footprints.reserve(cells_.size());
+        for (const auto& cell : cells_) {
+            const auto& sc = scenario.cells[static_cast<std::size_t>(cell.scenario_index)];
+            ImmersionCellFootprint fp;
+            fp.center_m = {cell.x, cell.y, cell.z};
+            fp.is_cylinder = (sc.shape == ShapeKind::Cylinder);
             if (sc.shape == ShapeKind::Cylinder && sc.dimensions_m.size() >= 2) {
                 const double d = 2.0 * std::max(0.002, sc.dimensions_m[0]);
                 const double h = std::max(0.01, sc.dimensions_m[1]);
-                return {d, d, h};
+                fp.extents_m = {d, d, h};
+            } else if (sc.dimensions_m.size() >= 3) {
+                fp.extents_m = {std::max(0.002, sc.dimensions_m[0]), std::max(0.002, sc.dimensions_m[1]),
+                                std::max(0.002, sc.dimensions_m[2])};
             }
-            if (sc.dimensions_m.size() >= 3) {
-                return {std::max(0.002, sc.dimensions_m[0]), std::max(0.002, sc.dimensions_m[1]),
-                        std::max(0.002, sc.dimensions_m[2])};
-            }
-            return {0.05, 0.10, 0.15};
-        };
-
-        const auto ext0 = cell_extents(0);
-        const double cell_len_flow =
-            std::abs(fdir[0]) * ext0[0] + std::abs(fdir[1]) * ext0[1] + std::abs(fdir[2]) * ext0[2];
-        // Characteristic wetted span perpendicular to flow (typically cell height Z or lateral width)
-        double span_perp = ext0[2];
-        if (std::abs(fdir[2]) > 0.7)
-            span_perp = std::max(ext0[0], ext0[1]);
-        channel_geom_.channel_width_m = std::clamp(span_perp, 0.02, 0.50);
-        channel_geom_.channel_length_m = std::clamp(std::max(cell_len_flow, 0.06), 0.06, 0.25);
-
-        if (cells_.size() >= 2) {
-            std::vector<double> min_gaps;
-            min_gaps.reserve(cells_.size());
-            for (std::size_t i = 0; i < cells_.size(); ++i) {
-                const auto& sci = scenario.cells[static_cast<std::size_t>(cells_[i].scenario_index)];
-                const auto ei = cell_extents(static_cast<int>(i));
-                double best_gap = 1e9;
-                for (std::size_t j = 0; j < cells_.size(); ++j) {
-                    if (i == j) continue;
-                    const auto& scj = scenario.cells[static_cast<std::size_t>(cells_[j].scenario_index)];
-                    const auto ej = cell_extents(static_cast<int>(j));
-                    const double dx = std::abs(cells_[i].x - cells_[j].x);
-                    const double dy = std::abs(cells_[i].y - cells_[j].y);
-                    const double dz = std::abs(cells_[i].z - cells_[j].z);
-                    double g = 1e9;
-                    if (sci.shape == ShapeKind::Cylinder && scj.shape == ShapeKind::Cylinder &&
-                        dz < 0.5 * std::min(ei[2], ej[2])) {
-                        const double ri = 0.5 * ei[0], rj = 0.5 * ej[0];
-                        g = std::hypot(dx, dy) - (ri + rj);
-                    } else {
-                        const double gx = dx - 0.5 * (ei[0] + ej[0]);
-                        const double gy = dy - 0.5 * (ei[1] + ej[1]);
-                        const double gz = dz - 0.5 * (ei[2] + ej[2]);
-                        // Adjacent across one face when overlapping (within 5 mm) on the other two axes
-                        if (gy <= 0.005 && gz <= 0.005 && gx >= -0.002) g = std::min(g, std::max(0.0, gx));
-                        if (gx <= 0.005 && gz <= 0.005 && gy >= -0.002) g = std::min(g, std::max(0.0, gy));
-                        if (gx <= 0.005 && gy <= 0.005 && gz >= -0.002) g = std::min(g, std::max(0.0, gz));
-                    }
-                    if (g >= 0.0 && g < best_gap)
-                        best_gap = g;
-                }
-                if (best_gap < 0.10)
-                    min_gaps.push_back(best_gap);
-            }
-            if (!min_gaps.empty()) {
-                std::nth_element(min_gaps.begin(), min_gaps.begin() + min_gaps.size() / 2, min_gaps.end());
-                channel_geom_.gap_m = std::clamp(min_gaps[min_gaps.size() / 2], 0.001, 0.030);
-            }
-
-            // Count distinct stream-wise layers along flow_dir to determine parallel flow lanes.
-            const double layer_tol = std::max(0.005, 0.45 * cell_len_flow);
-            int n_layers = 1;
-            double prev_p = proj(cells_[flow_order_.front()]);
-            for (std::size_t k = 1; k < flow_order_.size(); ++k) {
-                const double p = proj(cells_[flow_order_[k]]);
-                if (p - prev_p > layer_tol) {
-                    ++n_layers;
-                    prev_p = p;
-                }
-            }
-            channel_geom_.parallel_channels = std::max(1.0, double(cells_.size()) / double(n_layers));
+            footprints.push_back(fp);
         }
-        if (cfg.immersion_channel_gap_m > 0.f)
-            channel_geom_.gap_m = std::clamp(double(cfg.immersion_channel_gap_m), 0.001, 0.030);
+        channel_geom_ = derive_immersion_channel_geometry(footprints, fdir, double(cfg.immersion_channel_gap_m));
     }
 
     // Inter-cell conductive coupling across dielectric gap (only in 1D pack cooling mode)
