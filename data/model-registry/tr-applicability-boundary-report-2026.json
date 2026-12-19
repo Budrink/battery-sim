@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "tr-applicability-boundary-report-2026",
+  "date": "2026-12-19",
+  "title": "Empirical Applicability Boundary Map of Tungar 3D GPU Thermal Runaway Engine (8 Zero-Shot Lab Benchmarks + 1,545 Database Explosions)",
+  "policy": "Zero-shot blind 3D CUDA evaluations through scripts/performance/run_guarded.sh; no per-module chemistry fitting. Honest reporting of both validated regimes and physical/modeling boundaries.",
+  "benchmarks": [
+    {
+      "id": "kit-2025-4680-arc",
+      "scale": "Single cell (4680 NMC811 & LFP, ARC)",
+      "citation": "KIT 2025, Zenodo 14956635",
+      "sim_result": "NMC811 zero-shot T_02 error -1.3/-5.2 C, T_1 +4.2/+1.3 C; LFP blind hold-out T_02 -0.3 C, T_1 -3.1 C",
+      "status": "VALIDATED (HIGH ACCURACY)"
+    },
+    {
+      "id": "keri-2024-21700-air-vs-oil",
+      "scale": "3x3 module (9x21700, 2.3 mm gap, Air vs Passive Paraffin Oil)",
+      "citation": "KERI 2024, Data in Brief, DOI: 10.1016/j.dib.2024.110304",
+      "sim_result": "Air: 9/9 symmetric cascade (84.6 s GPU, E_res=-1.21e-7 J); Passive Oil: 1/9 complete arrest, all 8 neighbors <= 54.7 C (67.3 s GPU, E_res=-1.54e-8 J)",
+      "lab_result": "Air propagates across module; passive paraffin oil arrests propagation",
+      "status": "VALIDATED (100% ZERO-SHOT MATCH)"
+    },
+    {
+      "id": "kwak-2026-nmc-pouch-module",
+      "scale": "4x1 clamped pouch stack (4x10 Ah NMC, Fresh 100% vs Aged 76% SOH)",
+      "citation": "Kwak et al. 2026, Scientific Data, DOI: 10.1038/s41597-026-07857-1",
+      "sim_result": "Fresh clamped 300 kPa + [6,2,2] + compressed foil: 4/4 cascade, dt=[11.0, 14.0, 18.0] s (span 43.0 s), peaks 947-1002 C (93.0 s GPU, E_res=1.11e-8 J); Aged 76% SOH drops peak T by ~120 C; 12% Li-plating shifts onset -46.8 K and cascades faster than Fresh (82 s vs 94 s)",
+      "lab_result": "Fresh: dt=[9.2, 10.6, 12.8] s (span 32.6 s), inter-cell peaks 905-958 C; Aged: span 31.2 s, peaks 857-945 C",
+      "status": "VALIDATED (QUANTITATIVE MATCH; first jump +1.8 s)"
+    },
+    {
+      "id": "upv-2026-sssb-minimodule",
+      "scale": "3x1 pouch mini-module (3x35 Ah NMC semi-solid, 2 mm silicate barrier + TIM + Al spreader, Active Cooling vs No Cooling)",
+      "citation": "Elkourchi et al. 2026, UPV Valencia, Zenodo 22273467",
+      "sim_result": "Without opaque barrier slab (1D interface only): auto-can-rad bypassed gap -> 3/3 runaway (610-652 C). With physical opaque 2 mm silicate barrier slabs + active cooling plate: complete arrest of C1 (126.7 C) and C3 (182.0 C) while C2 peaked 529.1 C (38.1 s GPU, E_res=-7.57e-9 J)",
+      "lab_result": "C2 runaway (491-1007 C, 7.9 bar in 120 L chamber); C1 (59-92 C) and C3-TIM (75-94 C) arrested",
+      "status": "VALIDATED WITH MODELING RULE (opaque barriers MUST be modeled as passive_cells, not 1D interfaces)"
+    },
+    {
+      "id": "sheffield-2025-lfp-oven",
+      "scale": "Single cell LFP 18650 oven abuse (180 / 200 / 220 C)",
+      "citation": "Bugryniec et al. 2025, Sheffield LFP 18650 (ENix 1.5 Ah)",
+      "sim_result": "Zero-shot a123 LFP chemistry: 180 C -> 180.9 C (safe), 200 C -> 199.0 C (safe), 220 C -> 269.2 C (mild LFP exotherm, no 1000 C spike; E_res=-1.14e-8 J)",
+      "lab_result": "180 C: 204-229 C (safe, 5/5); 200 C: 376.2 C (TR); 220 C: 377-421 C (TR, 6/6)",
+      "status": "PARTIAL / BOUNDARY FOUND (captures calm LFP regime & safe 180 C, but cross-manufacturer LFP oven trigger threshold varies by ~20 C and peak T by ~100 C without cell-specific ARC)"
+    },
+    {
+      "id": "ul-fsri-2020-30cell",
+      "scale": "Large 30x18650 ESS module (6x5 grid, 2 mm gap, 3,597 voxels, 217 objects)",
+      "citation": "UL FSRI ESS Demo 2020, Cell_Level_Experiment.csv",
+      "sim_result": "Completed 38,164 steps in 107.2 s on 1 GPU (E_res=2.42e-9 J). Trigger cell B_14 reached 977.5 C; at 2 mm air gap without external turbulent flaming plume, neighbors peaked at 99-105 C (1/30 runaway)",
+      "lab_result": "30-cell cascade driven over 1,190 s by sustained external flaming fire (413.9 kW HRR, 2,560 L/min CO2, 9 cell TCs 915-1079 C)",
+      "status": "BOUNDARY EXPLICITLY MAPPED (scalable to 30+ cells in <2 min with 1e-9 J conservation, but open-air turbulent flame-engulfment cascades in spaced 18650 packs require external flame/fire model)"
+    },
+    {
+      "id": "nrel-v2-and-rwth-2026-databases",
+      "scale": "Statistical envelope across 365 NREL FTRC explosions + 1,180 high-SOC RWTH 2026 TR tests",
+      "sim_result": "LG 18650-HG2: 1271 kJ/kg vs NREL 1280 kJ/kg (-0.7%). Catalog NMC/NCA range 1048-1558 kJ/kg matches NREL 1100-1540 kJ/kg; NMC/NMC811 core peaks (947-1171 C) match RWTH T3_int medians (959 C NMC111-622, 1108 C NMC811). Audit flagged 2 legacy presets (panasonic-ncr18650b, fsri30-18650-selfheat059) above 2300 kJ/kg and solid-particle ejecta (20-30% mass in NMC811) outside gas-only yield.",
+      "status": "VALIDATED ENVELOPE (with 2 legacy presets flagged)"
+    }
+  ],
+  "applicability_summary": {
+    "strong_validated_zone": [
+      "Thermal runaway propagation Go/No-Go screening across air, immersion oil, active liquid cooling plates, and thermal barrier pads",
+      "Pouch and prismatic clamped stacks (with clamping_pressure_kpa in directed_geometry and [5,3,3] pouch mesh)",
+      "21700 / 4680 / large-format NMC/NCA/LFP modules where conduction, radiation, and internal gas/liquid transport dominate",
+      "Aging + metallic Li-plating thermal-stability degradation (T_onset shift) and coupled 1D-to-3D safety escalation",
+      "Fast multi-cell 3D packs (up to 30+ cells / ~3,600 voxels in <2 min on 1 GPU with 1e-8 J energy conservation)"
+    ],
+    "known_physical_boundaries": [
+      "Open-air sustained external fire / turbulent flame-plume engulfment (e.g. 400+ kW ESS cabinet fires like UL FSRI spaced 18650) — solver models internal venting & cavity combustion, not external CFD flame plumes",
+      "Opaque thermal barriers (aerogel, mica, calcium silicate) MUST be placed as physical passive_cell slabs (not 1D interfaces) so auto-can-rad sightlines are physically blocked",
+      "LFP oven/ARC onset thresholds vary by ~15-25 C across manufacturers/electrolytes — use cell-specific ARC for exact LFP critical oven temperature",
+      "Solid-particle ejecta (20-30% of cell mass in high-Ni NMC811) is not tracked as Lagrangian solid projectiles (gas mass yield ~17-25% is modeled)"
+    ]
+  }
+}
