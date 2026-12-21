@@ -629,8 +629,8 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
     glActiveTexture(GL_TEXTURE0);
     glUseProgram(impl_->program);
 
-    // Precompute per-battery maximum shell opening fraction so top terminals pop off / step back
-    // during venting and never occlude the fracture/rupture animation on the cell top cap.
+    // Precompute per-battery top-cap (+Z) rupture opening fraction so top terminals stay visible
+    // on all intact cells and only pop off on cells whose top cap actually ruptures.
     std::vector<float> battery_rupture(scenario.cells.size(), 0.0f);
     if (!state.process.channels.empty() || !state.process.fracture_pixels.empty()) {
         std::unordered_map<std::string, std::size_t> battery_index_by_id;
@@ -639,30 +639,34 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
             if (scenario.cells[i].is_battery)
                 battery_index_by_id.emplace(scenario.cells[i].id, i);
         }
-        auto record_shell_opening = [&](int shell_obj, float frac) {
+        auto record_top_shell_opening = [&](int shell_obj, float frac) {
             if (frac <= 0.0f || shell_obj < 0 || shell_obj >= int(scenario.cells.size()))
                 return;
             const auto& sh = scenario.cells[shell_obj];
-            if (sh.is_battery) {
-                battery_rupture[shell_obj] = std::max(battery_rupture[shell_obj], frac);
+            // Only real casing shells (never internal battery pore channels).
+            if (sh.is_battery || sh.shell_contents_id.empty())
                 return;
-            }
-            if (!sh.shell_contents_id.empty()) {
-                auto it = battery_index_by_id.find(sh.shell_contents_id);
-                if (it != battery_index_by_id.end())
-                    battery_rupture[it->second] = std::max(battery_rupture[it->second], frac);
-            }
+            const bool is_top_cap =
+                sh.control_volumes ||
+                (sh.id.size() >= 2 && sh.id.compare(sh.id.size() - 2, 2, "+z") == 0);
+            if (!is_top_cap)
+                return;
+            auto it = battery_index_by_id.find(sh.shell_contents_id);
+            if (it != battery_index_by_id.end())
+                battery_rupture[it->second] = std::max(battery_rupture[it->second], frac);
         };
         for (std::size_t k = 0; k < scenario.gas_channels.size() && k < state.process.channels.size(); ++k) {
             const auto& ch = scenario.gas_channels[k];
-            const float f = static_cast<float>(state.process.channels[k].opening_fraction);
-            if (ch.shell_object >= 0 && f > 0.0f)
-                record_shell_opening(ch.shell_object, f);
+            if (ch.internal || ch.passage || !ch.rupture || ch.shell_object < 0 || ch.shell_thermal_volume < 0)
+                continue;
+            const auto& ap = state.process.channels[k];
+            if (ap.effective_area_m2 > 0.0 && ap.opening_fraction > 0.0)
+                record_top_shell_opening(ch.shell_object, static_cast<float>(ap.opening_fraction));
         }
         for (const auto& px : state.process.fracture_pixels) {
             const float f = static_cast<float>(px.opening_fraction);
             if (px.object >= 0 && f > 0.0f)
-                record_shell_opening(px.object, f);
+                record_top_shell_opening(px.object, f);
         }
     }
 
@@ -796,15 +800,15 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                                 static_cast<float>(q[3]), static_cast<float>(q[0]),
                                 static_cast<float>(q[1]), static_cast<float>(q[2]))));
                             const float z_top = height_m * 0.5f;
-                            const float cap_h = std::clamp(height_m * 0.022f, 0.0010f, 0.0024f);
+                            const float cap_h = std::clamp(height_m * 0.025f, 0.0012f, 0.0026f);
                             const glm::vec3 cap_col = glm::mix(
-                                glm::vec3{0.82f, 0.85f, 0.89f}, glm::vec3{0.22f, 0.20f, 0.20f}, scorch);
+                                glm::vec3{0.84f, 0.87f, 0.91f}, glm::vec3{0.22f, 0.20f, 0.20f}, scorch);
                             const float cap_alpha = damage_view ? 0.55f : 0.96f;
-                            // Compact positive (+) nickel-plated button cap only (leaves 88% of top cap clear)
+                            // Compact positive (+) nickel-plated button cap only (leaves ~85% of top cap clear)
                             impl_->draw(impl_->cylinder,
-                                        glm::scale(glm::translate(cframe, {0.0f, 0.0f, z_top + cap_h * 0.50f}),
-                                                   {dia_m * 0.34f, dia_m * 0.34f, cap_h}),
-                                        view_projection, {cap_col, cap_alpha}, eye, .30f, .58f);
+                                        glm::scale(glm::translate(cframe, {0.0f, 0.0f, z_top + cap_h * 0.55f}),
+                                                   {dia_m * 0.38f, dia_m * 0.38f, cap_h}),
+                                        view_projection, {cap_col, cap_alpha}, eye, .32f, .60f);
                         }
                     } else if (cell.shape == ShapeKind::Prismatic) {
                         // Edge-only + / - terminal posts (NO full lid plate or central vent plate,
