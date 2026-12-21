@@ -734,6 +734,74 @@ unsigned int SceneRenderer::render(int width, int height, const Scenario& scenar
                             {to_glm_rgb(surface_color), pad ? settings.pad_opacity * .65f : settings.battery_surface_opacity},
                             eye, pad ? .65f : .22f, pad ? .12f : .35f);
                 glUniform1i(su.field_surface, 0);
+                // Visual-only cell terminals on cylindrical and prismatic battery cells (no impact on physics geometry).
+                if (cell.is_battery && settings.battery_surface_opacity > 0.25f) {
+                    if (cell.shape == ShapeKind::Cylinder) {
+                        const float dia_m = static_cast<float>(cell.dimensions_m[0] * 2.0);
+                        const float height_m = static_cast<float>(cell.dimensions_m[1]);
+                        const auto& q = cell.orientation_xyzw;
+                        glm::mat4 cframe = glm::translate(glm::mat4(1.0f), to_glm(cell.position_m));
+                        cframe *= glm::toMat4(glm::normalize(glm::quat(
+                            static_cast<float>(q[3]), static_cast<float>(q[0]),
+                            static_cast<float>(q[1]), static_cast<float>(q[2]))));
+                        const float z_top = height_m * 0.5f;
+                        const float gasket_h = std::clamp(height_m * 0.011f, 0.0004f, 0.0014f);
+                        const float vent_h = std::clamp(height_m * 0.015f, 0.0006f, 0.0018f);
+                        const float cap_h = std::clamp(height_m * 0.026f, 0.0011f, 0.0028f);
+                        // Outer polymer crimp gasket ring
+                        impl_->draw(impl_->cylinder,
+                                    glm::scale(glm::translate(cframe, {0.0f, 0.0f, z_top + gasket_h * 0.35f}),
+                                               {dia_m * 0.86f, dia_m * 0.86f, gasket_h}),
+                                    view_projection, {glm::vec3{0.15f, 0.17f, 0.20f}, 0.98f}, eye, .24f, .22f);
+                        // Recessed steel CID / vent collar
+                        impl_->draw(impl_->cylinder,
+                                    glm::scale(glm::translate(cframe, {0.0f, 0.0f, z_top + vent_h * 0.45f}),
+                                               {dia_m * 0.60f, dia_m * 0.60f, vent_h}),
+                                    view_projection, {glm::vec3{0.42f, 0.46f, 0.52f}, 0.98f}, eye, .26f, .48f);
+                        // Positive (+) nickel-plated button terminal
+                        impl_->draw(impl_->cylinder,
+                                    glm::scale(glm::translate(cframe, {0.0f, 0.0f, z_top + cap_h * 0.55f}),
+                                               {dia_m * 0.40f, dia_m * 0.40f, cap_h}),
+                                    view_projection, {glm::vec3{0.84f, 0.87f, 0.91f}, 0.98f}, eye, .32f, .62f);
+                    } else if (cell.shape == ShapeKind::Prismatic) {
+                        float thin_m = 0.03f, wide_m = 0.14f, height_m = 0.10f;
+                        const glm::mat4 bframe = pouch_local_frame(cell, thin_m, wide_m, height_m);
+                        const float z_top = height_m * 0.5f;
+                        const float lid_h = std::clamp(height_m * 0.014f, 0.0008f, 0.0026f);
+                        const float collar_h = std::clamp(height_m * 0.018f, 0.0010f, 0.0032f);
+                        const float post_h = std::clamp(height_m * 0.036f, 0.0020f, 0.0068f);
+                        const float post_d = std::clamp(std::min(thin_m * 0.46f, wide_m * 0.14f), 0.0030f, 0.0180f);
+                        const float post_y = wide_m * 0.30f;
+                        // Top aluminum lid plate
+                        impl_->draw(impl_->cube,
+                                    glm::scale(glm::translate(bframe, {0.0f, 0.0f, z_top + lid_h * 0.35f}),
+                                               {thin_m * 0.985f, wide_m * 0.985f, lid_h}),
+                                    view_projection, {glm::vec3{0.72f, 0.76f, 0.81f}, 0.98f}, eye, .28f, .52f);
+                        // Central safety burst vent disc
+                        impl_->draw(impl_->cube,
+                                    glm::scale(glm::translate(bframe, {0.0f, 0.0f, z_top + lid_h * 0.60f}),
+                                               {thin_m * 0.28f, wide_m * 0.14f, lid_h * 0.9f}),
+                                    view_projection, {glm::vec3{0.25f, 0.28f, 0.33f}, 0.98f}, eye, .22f, .35f);
+                        // Positive (+) insulator collar (red) & aluminum terminal post
+                        impl_->draw(impl_->cube,
+                                    glm::scale(glm::translate(bframe, {0.0f, -post_y, z_top + lid_h * 0.6f + collar_h * 0.5f}),
+                                               {post_d * 1.42f, post_d * 1.42f, collar_h}),
+                                    view_projection, {glm::vec3{0.84f, 0.24f, 0.24f}, 0.98f}, eye, .32f, .24f);
+                        impl_->draw(impl_->cylinder,
+                                    glm::scale(glm::translate(bframe, {0.0f, -post_y, z_top + lid_h * 0.6f + post_h * 0.55f}),
+                                               {post_d, post_d, post_h}),
+                                    view_projection, {glm::vec3{0.86f, 0.89f, 0.93f}, 0.98f}, eye, .32f, .62f);
+                        // Negative (-) insulator collar (charcoal) & copper-nickel terminal post
+                        impl_->draw(impl_->cube,
+                                    glm::scale(glm::translate(bframe, {0.0f, post_y, z_top + lid_h * 0.6f + collar_h * 0.5f}),
+                                               {post_d * 1.42f, post_d * 1.42f, collar_h}),
+                                    view_projection, {glm::vec3{0.18f, 0.20f, 0.25f}, 0.98f}, eye, .22f, .24f);
+                        impl_->draw(impl_->cylinder,
+                                    glm::scale(glm::translate(bframe, {0.0f, post_y, z_top + lid_h * 0.6f + post_h * 0.55f}),
+                                               {post_d, post_d, post_h}),
+                                    view_projection, {glm::vec3{0.82f, 0.56f, 0.36f}, 0.98f}, eye, .32f, .60f);
+                    }
+                }
             }
             glDepthMask(GL_FALSE);
             glDisable(GL_CULL_FACE);

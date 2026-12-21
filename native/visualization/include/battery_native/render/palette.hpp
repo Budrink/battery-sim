@@ -9,19 +9,21 @@ namespace battery {
 enum class FieldLayer { Temperature, Degradation };
 using Rgb = std::array<float, 3>;
 
-// Purple remains distinct from the blue/yellow/red temperature scale.
-inline constexpr Rgb destroyed_rgb{.38f, .015f, .48f};
+// Neutral charcoal-violet remains distinct from the metallic-grey -> amber -> crimson temperature scale.
+inline constexpr Rgb destroyed_rgb{.28f, .10f, .24f};
 struct PaletteStop {
     float position;
     Rgb color;
 };
+// Onsager / Tungar mockup thermal scale: metallic zinc-grey (#909099 -> #a1a1aa) at ambient,
+// rising through warm amber (#f59e0b) to Onsager crimson (#e63946 -> #ff4d5a) at runaway.
 inline constexpr std::array<PaletteStop, 6> temperature_stops = {{
-    {0.00f, {.025f, .12f, .55f}},
-    {0.22f, {.025f, .40f, .90f}},
-    {0.40f, {.36f, .72f, .86f}},
-    {0.60f, {1.f, .90f, .06f}},
-    {0.80f, {1.f, .34f, .015f}},
-    {1.00f, {.94f, .015f, .025f}},
+    {0.00f, {.565f, .565f, .600f}},
+    {0.18f, {.631f, .631f, .667f}},
+    {0.38f, {.831f, .635f, .341f}},
+    {0.58f, {.961f, .620f, .043f}},
+    {0.80f, {.902f, .224f, .275f}},
+    {1.00f, {1.00f, .302f, .353f}},
 }};
 inline constexpr auto thermal_lut = [] {
     std::array<Rgb, 256> result{};
@@ -54,11 +56,11 @@ inline Rgb temperature_rgb(float normalized) {
 }
 
 inline constexpr std::array<PaletteStop, 5> degradation_stops = {{
-    {0.00f, {0.035f, 0.48f, 0.16f}},
-    {0.35f, {0.30f, 0.72f, 0.10f}},
-    {0.58f, {0.92f, 0.78f, 0.06f}},
-    {0.78f, {0.96f, 0.32f, 0.035f}},
-    {1.00f, {0.72f, 0.015f, 0.025f}},
+    {0.00f, {0.54f, 0.55f, 0.58f}},
+    {0.35f, {0.63f, 0.63f, 0.67f}},
+    {0.60f, {0.83f, 0.64f, 0.34f}},
+    {0.82f, {0.90f, 0.28f, 0.26f}},
+    {1.00f, {0.90f, 0.14f, 0.20f}},
 }};
 inline Rgb degradation_rgb(float normalized) {
     const auto& stops = degradation_stops;
