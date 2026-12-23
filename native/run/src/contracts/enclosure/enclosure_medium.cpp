@@ -385,7 +385,8 @@ J circulation_to_json(const CirculationSpec& c) {
             {"inlet_temperature_k", c.inlet_temperature_k},
             {"ambient_temperature_k", c.ambient_temperature_k},
             {"radiator_g_w_k", c.radiator_g_w_k},
-            {"chiller_max_power_w", c.chiller_max_power_w}};
+            {"chiller_max_power_w", c.chiller_max_power_w},
+            {"chiller_charge_only", c.chiller_charge_only}};
 }
 
 CirculationSpec circulation_from_json(const J& j, double fallback_ambient_k) {
@@ -414,6 +415,8 @@ CirculationSpec circulation_from_json(const J& j, double fallback_ambient_k) {
                                            c.ambient_temperature_k);
     c.radiator_g_w_k = clamp_finite(j.value("radiator_g_w_k", 180.), 0., 50000., 180.);
     c.chiller_max_power_w = clamp_finite(j.value("chiller_max_power_w", 5000.), 0., 200000., 5000.);
+    c.chiller_charge_only = j.value("chiller_charge_only", false) ||
+                            j.value("chiller_schedule", std::string("always")) == "charge_only";
     return c;
 }
 

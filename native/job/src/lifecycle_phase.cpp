@@ -192,6 +192,30 @@ LifecycleSolverConfig build_solver_config(LifecycleSolver& solver, const Scenari
             lc.heat_transfer_w_per_k > 0. ? float(lc.heat_transfer_w_per_k) : 0.05f;
     }
 
+    // Apply optional external cold plate contract stored in experiment metadata
+    {
+        const auto& exp_doc = (scenario_json.contains("experiment") && scenario_json.at("experiment").is_object())
+                                  ? scenario_json.at("experiment")
+                                  : scenario_json;
+        const auto meta = exp_doc.value("metadata", nlohmann::json::object());
+        if (meta.contains("external_cooling") && meta.at("external_cooling").is_object()) {
+            const auto& cp = meta.at("external_cooling");
+            if (cp.value("enabled", false)) {
+                const double h_eff = std::clamp(cp.value("h_eff_w_m2k", 1200.0), 10.0, 20000.0);
+                const double tim_m = std::clamp(cp.value("tim_thickness_mm", 1.5), 0.0, 20.0) * 1e-3;
+                const double tim_k = std::clamp(cp.value("tim_k_w_mk", 2.0), 0.05, 50.0);
+                const double plate_m = std::clamp(cp.value("plate_thickness_mm", 8.0), 1.0, 40.0) * 1e-3;
+                const double r_series = (tim_m / tim_k) + (plate_m / 167.0) + (1.0 / h_eff);
+                cfg.cold_plate_enabled = true;
+                cfg.cold_plate_mount = cp.value("mount", std::string("bottom"));
+                cfg.cold_plate_temp_c = float(std::clamp(cp.value("coolant_temp_c", 25.0), -30.0, 80.0));
+                cfg.cold_plate_h_comb_w_m2k = float(1.0 / std::max(1e-6, r_series));
+                cfg.cold_plate_charge_only =
+                    cp.value("charge_only", false) || cp.value("schedule", std::string("always")) == "charge_only";
+            }
+        }
+    }
+
     double max_init_age = 0.;
     for (const auto& c : scenario.cells)
         if (c.is_battery)

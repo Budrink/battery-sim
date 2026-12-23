@@ -42,6 +42,7 @@ struct CirculationSpec {
     double ambient_temperature_k = 298.15;
     double radiator_g_w_k = 180.;
     double chiller_max_power_w = 5000.;
+    bool chiller_charge_only = false;       // true = active chiller on during charging only; passive on road/discharge
 
     bool is_forced() const { return mode == "forced"; }
 };

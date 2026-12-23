@@ -184,6 +184,7 @@ void LifecycleSolver::apply_enclosure_flow(const EnclosureFlowAnalysis& flow, Li
     cfg.inlet_temp_c = float(flow.inlet_temperature_k - 273.15);
     cfg.radiator_g_w_k = float(flow.circulation.radiator_g_w_k);
     cfg.chiller_max_power_w = float(flow.circulation.chiller_max_power_w);
+    cfg.chiller_charge_only = flow.circulation.chiller_charge_only;
     cfg.has_flow_direction = flow.has_flow_direction;
     cfg.flow_dir = flow.has_flow_direction ? flow.flow_dir : std::array<double, 3>{1., 0., 0.};
     cfg.flow_axis_label = flow.has_flow_direction ? flow.flow_axis_label : "Passive";
@@ -407,6 +408,43 @@ void LifecycleSolver::reset(const Scenario& scenario, const LifecycleSolverConfi
             footprints.push_back(fp);
         }
         channel_geom_ = derive_immersion_channel_geometry(footprints, fdir, double(cfg.immersion_channel_gap_m));
+
+        // Compute per-cell contact area with optional external cold plate(s)
+        if (cfg.cold_plate_enabled && cfg.cold_plate_h_comb_w_m2k > 0.f && !footprints.empty()) {
+            double z_min = 1e9, z_max = -1e9, x_lo = 1e9, x_hi = -1e9, y_lo = 1e9, y_hi = -1e9;
+            for (const auto& fp : footprints) {
+                z_min = std::min(z_min, fp.center_m[2] - 0.5 * fp.extents_m[2]);
+                z_max = std::max(z_max, fp.center_m[2] + 0.5 * fp.extents_m[2]);
+                x_lo = std::min(x_lo, fp.center_m[0] - 0.5 * fp.extents_m[0]);
+                x_hi = std::max(x_hi, fp.center_m[0] + 0.5 * fp.extents_m[0]);
+                y_lo = std::min(y_lo, fp.center_m[1] - 0.5 * fp.extents_m[1]);
+                y_hi = std::max(y_hi, fp.center_m[1] + 0.5 * fp.extents_m[1]);
+            }
+            const double tol = 4e-3;
+            for (std::size_t i = 0; i < cells_.size(); ++i) {
+                const auto& fp = footprints[i];
+                double a_cp = 0.0;
+                const double base_a = fp.is_cylinder
+                                          ? (3.14159265358979323846 * 0.25 * fp.extents_m[0] * fp.extents_m[0])
+                                          : (fp.extents_m[0] * fp.extents_m[1]);
+                if (cfg.cold_plate_mount == "bottom" || cfg.cold_plate_mount == "top_bottom") {
+                    if (fp.center_m[2] - 0.5 * fp.extents_m[2] <= z_min + tol)
+                        a_cp += base_a;
+                    if (cfg.cold_plate_mount == "top_bottom" &&
+                        fp.center_m[2] + 0.5 * fp.extents_m[2] >= z_max - tol)
+                        a_cp += base_a;
+                } else if (cfg.cold_plate_mount == "sides_x") {
+                    const double side_a = fp.extents_m[1] * fp.extents_m[2] * (fp.is_cylinder ? 0.5 : 1.0);
+                    if (fp.center_m[0] - 0.5 * fp.extents_m[0] <= x_lo + tol) a_cp += side_a;
+                    if (fp.center_m[0] + 0.5 * fp.extents_m[0] >= x_hi - tol) a_cp += side_a;
+                } else if (cfg.cold_plate_mount == "sides_y") {
+                    const double side_a = fp.extents_m[0] * fp.extents_m[2] * (fp.is_cylinder ? 0.5 : 1.0);
+                    if (fp.center_m[1] - 0.5 * fp.extents_m[1] <= y_lo + tol) a_cp += side_a;
+                    if (fp.center_m[1] + 0.5 * fp.extents_m[1] >= y_hi - tol) a_cp += side_a;
+                }
+                cells_[i].cold_plate_area_m2 = a_cp;
+            }
+        }
     }
 
     // Inter-cell conductive coupling across dielectric gap + explicit directed_geometry contacts
@@ -553,9 +591,15 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
     };
 
     double peak_fluid_in_k = t_inlet_k;
+    const double t_cp_k = 273.15 + double(cfg.cold_plate_temp_c);
     auto advance_thermal_substep = [&](double dt, double current_a, bool charging) {
         const bool is_open_ambient = (cfg.loop_type == "open_ambient");
-        const bool is_closed_radiator = (cfg.loop_type == "closed_radiator");
+        const bool is_chiller_active =
+            (cfg.loop_type == "active_chiller") && (!cfg.chiller_charge_only || charging);
+        const bool is_closed_radiator = (cfg.loop_type == "closed_radiator") ||
+                                        (cfg.loop_type == "active_chiller" && !is_chiller_active);
+        const bool cp_active_now = cfg.cold_plate_enabled && cfg.cold_plate_h_comb_w_m2k > 0.f &&
+                                   (!cfg.cold_plate_charge_only || charging);
         const double loop_effectiveness = flow_l_min > 0.05 ? (flow_l_min / (flow_l_min + 1.5)) : 0.0;
         double t_fluid_start_k = t_amb_k;
         if (!use_explicit_0d) {
@@ -615,9 +659,10 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
                 g_nb_t += g_ij * cells_[nb].temp_k;
             }
 
-            const double g_tot = g_fluid + g_nb_sum;
+            const double g_cp = cp_active_now ? (double(cfg.cold_plate_h_comb_w_m2k) * c.cold_plate_area_m2) : 0.0;
+            const double g_tot = g_fluid + g_cp + g_nb_sum;
             const double q_in = q_joule + q_rev + q_chem;
-            const double t_eq = (g_fluid * t_fluid_local + g_nb_t + q_in) / std::max(1e-6, g_tot);
+            const double t_eq = (g_fluid * t_fluid_local + g_cp * t_cp_k + g_nb_t + q_in) / std::max(1e-6, g_tot);
             const double tau = c.capacity_j_k / std::max(1e-6, g_tot);
             const double t_new = t_eq + (c.temp_k - t_eq) * std::exp(-dt / std::max(0.5, tau));
             next_t[idx] = std::clamp(t_new, 240., 1600.);
@@ -634,7 +679,8 @@ bool LifecycleSolver::step_cycle(const LifecycleSolverConfig& cfg) {
 
             // Thermal runaway onset check using native R2 heat vs cooling margin (shifted down by aging/Li-plating)
             if (cfg.stop_on_runaway && !runaway_triggered_) {
-                const double q_cool_margin = g_fluid * std::max(15., next_t[idx] - t_fluid_local);
+                const double q_cool_margin =
+                    g_fluid * std::max(15., next_t[idx] - t_fluid_local) + g_cp * std::max(15., next_t[idx] - t_cp_k);
                 const double tr_thresh_k = std::max(273.15 + 75.0, 273.15 + 140.0 - onset_shift_k);
                 if (next_t[idx] >= tr_thresh_k || (q_chem > q_cool_margin && q_chem > 40.0)) {
                     runaway_triggered_ = true;

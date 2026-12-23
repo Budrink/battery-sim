@@ -55,9 +55,16 @@ struct LifecycleSolverConfig {
     float ambient_temp_c = 32.f;
     float radiator_g_w_k = 180.f;
     float chiller_max_power_w = 5000.f;
+    bool chiller_charge_only = false; // true = chiller active only during charge phase
     bool has_flow_direction = true;
     std::array<double, 3> flow_dir{1., 0., 0.}; // unit vector inlet -> outlet from actual case openings
     std::string flow_axis_label = "+X";
+    // Optional external cold plate / heat sink coupled to module face(s) via TIM
+    bool cold_plate_enabled = false;
+    std::string cold_plate_mount = "bottom"; // "bottom" | "top_bottom" | "sides_x" | "sides_y"
+    float cold_plate_temp_c = 25.f;
+    float cold_plate_h_comb_w_m2k = 0.f; // series TIM + Al plate + coolant film h [W/(m^2*K)]
+    bool cold_plate_charge_only = false;
     // Optional explicit per-cell ambient conductance override [W/K] (> 0 uses 0D fixed-conductance mode
     // matching legacy cloud LifecycleConfig::heat_transfer_w_per_k).
     float explicit_cell_conductance_w_k = 0.f;
@@ -151,6 +158,7 @@ struct LifecycleCellState {
     double entropic_chg_v_k = 0.0;
     double entropic_dis_v_k = 0.0;
     double explicit_g_amb_w_k = 0.0;
+    double cold_plate_area_m2 = 0.0;
     ConversionLaw conv;
     ElectricalLaw elec;
     std::vector<std::pair<int, double>> neighbors;

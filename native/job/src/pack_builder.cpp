@@ -131,6 +131,8 @@ struct LayoutResult {
     int rows = 1;
     int layers = 1;
     double xy_gap_m = 0.0;
+    double gap_x_m = 0.0;
+    double gap_y_m = 0.0;
     double layer_gap_m = 0.0;
 };
 
@@ -142,7 +144,9 @@ LayoutResult compute_layout(const json& layout, const std::array<double, 3>& foo
     res.inter_layer_spec = parse_pad_spec(layout, "inter_layer_pad_spec", res.inter_layer_pad);
     res.inter_column_spec = parse_pad_spec(layout, "inter_column_pad_spec", res.inter_column_pad);
     res.layers = std::clamp(layout.value("layers", 1), 1, 8);
-    double gap_m = std::max(0.0, layout.value("gap_mm", 0.5)) * 1e-3;
+    const double base_gap_mm = std::max(0.0, layout.value("gap_mm", 0.5));
+    double gap_x_m = std::max(0.0, layout.value("gap_x_mm", base_gap_mm)) * 1e-3;
+    double gap_y_m = std::max(0.0, layout.value("gap_y_mm", base_gap_mm)) * 1e-3;
     double layer_gap_m = std::clamp(layout.value("layer_gap_mm", 4.0), 0.0, 50.0) * 1e-3;
 
     if (res.layers > 1 && layer_gap_m < 1.5e-3)
@@ -155,9 +159,11 @@ LayoutResult compute_layout(const json& layout, const std::array<double, 3>& foo
     if (res.kind == "grid" && res.inter_column_pad != "none") {
         const double min_gap =
             res.inter_column_spec.thickness_m > 0.0 ? (res.inter_column_spec.thickness_m + 0.8e-3) : 2.5e-3;
-        gap_m = std::max(gap_m, min_gap);
+        gap_x_m = std::max(gap_x_m, min_gap);
     }
-    res.xy_gap_m = gap_m;
+    res.gap_x_m = gap_x_m;
+    res.gap_y_m = gap_y_m;
+    res.xy_gap_m = gap_x_m;
     res.layer_gap_m = layer_gap_m;
 
     std::vector<std::array<double, 3>> base_xy;
@@ -184,10 +190,10 @@ LayoutResult compute_layout(const json& layout, const std::array<double, 3>& foo
         res.rows = rows_per_col.empty() ? 1 : *std::max_element(rows_per_col.begin(), rows_per_col.end());
         const double pitch_y = layout.contains("pitch_y_mm")
                                    ? layout.at("pitch_y_mm").get<double>() * 1e-3
-                                   : (footprint[1] + gap_m);
+                                   : (footprint[1] + gap_y_m);
         const double pitch_x = layout.contains("pitch_x_mm")
                                    ? layout.at("pitch_x_mm").get<double>() * 1e-3
-                                   : (pitch_y * 0.8660254037844386);
+                                   : ((footprint[0] + gap_x_m) * 0.8660254037844386);
         const double x_center = 0.5 * static_cast<double>(rows_per_col.size() - 1) * pitch_x;
         double min_y = 1e9, max_y = -1e9;
         for (std::size_t col = 0; col < rows_per_col.size(); ++col) {
@@ -211,10 +217,10 @@ LayoutResult compute_layout(const json& layout, const std::array<double, 3>& foo
         res.rows = rows;
         const double pitch_x = layout.contains("pitch_x_mm")
                                    ? layout.at("pitch_x_mm").get<double>() * 1e-3
-                                   : (footprint[0] + gap_m);
+                                   : (footprint[0] + gap_x_m);
         const double pitch_y = layout.contains("pitch_y_mm")
                                    ? layout.at("pitch_y_mm").get<double>() * 1e-3
-                                   : (footprint[1] + gap_m);
+                                   : (footprint[1] + gap_y_m);
         const double x_center = 0.5 * static_cast<double>(cols - 1) * pitch_x;
         const double y_center = 0.5 * static_cast<double>(rows - 1) * pitch_y;
         res.col_x.reserve(static_cast<std::size_t>(cols));
@@ -476,7 +482,7 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                     if (std::abs(dz) > 1e-4) continue;
                     // Adjacent along X (face-to-face)
                     if (!has_col_pad && std::abs(dy) <= 1e-4 &&
-                        std::abs(std::abs(dx) - (footprint[0] + layout_res.xy_gap_m)) <= 0.3e-3) {
+                        std::abs(std::abs(dx) - (footprint[0] + layout_res.gap_x_m)) <= 0.3e-3) {
                         if (dx > 0.0)
                             add_clamped_pair(battery_ids[i], battery_ids[j], "+x", "-x", face_area_x);
                         else
@@ -484,7 +490,7 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                     }
                     // Adjacent along Y (face-to-face)
                     if (std::abs(dx) <= 1e-4 &&
-                        std::abs(std::abs(dy) - (footprint[1] + layout_res.xy_gap_m)) <= 0.3e-3) {
+                        std::abs(std::abs(dy) - (footprint[1] + layout_res.gap_y_m)) <= 0.3e-3) {
                         if (dy > 0.0)
                             add_clamped_pair(battery_ids[i], battery_ids[j], "+y", "-y", face_area_y);
                         else
@@ -683,6 +689,171 @@ int build_pack(const std::filesystem::path& pack_path, std::ostream& out) {
                         {"pressure_pa", 101325.0},
                         {"temperature_k", initial_temp_k},
                         {"oxidizer_mass_fraction", 0.0}};
+                }
+            }
+        }
+
+        // Optional external cold plate / heat sink (works both with enclosure and on open rack)
+        const json* ext_cp_ptr = nullptr;
+        if (spec.contains("external_cooling") && spec.at("external_cooling").is_object())
+            ext_cp_ptr = &spec.at("external_cooling");
+        else if (spec.contains("enclosure") && spec.at("enclosure").is_object() &&
+                 spec.at("enclosure").contains("external_cooling") &&
+                 spec.at("enclosure").at("external_cooling").is_object())
+            ext_cp_ptr = &spec.at("enclosure").at("external_cooling");
+
+        if (ext_cp_ptr && ext_cp_ptr->value("enabled", false)) {
+            const auto& cp = *ext_cp_ptr;
+            const std::string mount = cp.value("mount", std::string("bottom"));
+            const double coolant_c = std::clamp(cp.value("coolant_temp_c", 25.0), -30.0, 80.0);
+            const double coolant_k = coolant_c + 273.15;
+            const double h_eff = std::clamp(cp.value("h_eff_w_m2k", 1200.0), 10.0, 20000.0);
+            const double tim_mm = std::clamp(cp.value("tim_thickness_mm", 1.5), 0.0, 20.0);
+            const double tim_k = std::clamp(cp.value("tim_k_w_mk", 2.0), 0.05, 50.0);
+            const double plate_mm = std::clamp(cp.value("plate_thickness_mm", 8.0), 1.0, 40.0);
+            const bool charge_only =
+                cp.value("charge_only", false) || cp.value("schedule", std::string("always")) == "charge_only";
+            const double tim_m = tim_mm * 1e-3;
+            const double plate_m = plate_mm * 1e-3;
+            const double h_series = 1.0 / std::max(1e-6, (tim_m / tim_k) + (plate_m / 167.0) + (1.0 / h_eff));
+
+            if (!e.contains("metadata") || !e["metadata"].is_object())
+                e["metadata"] = json::object();
+            e["metadata"]["external_cooling"] = {
+                {"enabled", true},
+                {"mount", mount},
+                {"coolant_temp_c", coolant_c},
+                {"h_eff_w_m2k", h_eff},
+                {"tim_thickness_mm", tim_mm},
+                {"tim_k_w_mk", tim_k},
+                {"plate_thickness_mm", plate_mm},
+                {"h_combined_w_m2k", h_series},
+                {"schedule", charge_only ? "charge_only" : "always"},
+                {"charge_only", charge_only},
+            };
+
+            std::vector<std::string> mount_faces;
+            if (mount == "bottom") mount_faces = {"-z"};
+            else if (mount == "top_bottom") mount_faces = {"-z", "+z"};
+            else if (mount == "sides_x") mount_faces = {"-x", "+x"};
+            else if (mount == "sides_y") mount_faces = {"-y", "+y"};
+            else mount_faces = {"-z"};
+
+            const auto contact_law = [](double g) -> json {
+                return {{"kind", "directed_geometry"},
+                        {"background_conductance_w_per_k", 0.01 * g},
+                        {"active_conductance_w_per_k", 1.98 * g}};
+            };
+
+            const bool has_encl = e.contains("metadata") && e["metadata"].contains("editor_enclosures") &&
+                                  e["metadata"]["editor_enclosures"].is_object() &&
+                                  !e["metadata"]["editor_enclosures"].empty();
+            if (has_encl) {
+                const auto& reg = e["metadata"]["editor_enclosures"];
+                const std::string enc_id = reg.begin().key();
+                const auto& ep = reg.at(enc_id).at("properties");
+                const auto esize = ep.at("inside_dimensions_m").get<std::array<double, 3>>();
+                const auto ecen = ep.at("position_m").get<std::array<double, 3>>();
+                const double wt = ep.at("thickness_m").get<double>();
+                if (!e["conditions"].contains("boundaries") || !e["conditions"]["boundaries"].is_array())
+                    e["conditions"]["boundaries"] = json::array();
+                for (const auto& f : mount_faces) {
+                    const std::string wid = enc_id + "-" + (f[0] == '+' ? "plus" : "minus") + f[1];
+                    const std::string pid = wid + ":outer";
+                    const int axis = (f[1] == 'x') ? 0 : (f[1] == 'y' ? 1 : 2);
+                    const int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                    const double sign = (f[0] == '+') ? 1.0 : -1.0;
+                    const double area = (esize[u] + 2.0 * wt) * (esize[v] + 2.0 * wt);
+                    const double g_cp = h_series * area;
+                    // Upgrade outer convective boundary on the mounted wall face to the cold plate sink
+                    auto& bnds = e["conditions"]["boundaries"];
+                    bnds.erase(std::remove_if(bnds.begin(), bnds.end(),
+                                              [&](const json& b) { return b.value("port_id", std::string{}) == pid; }),
+                               bnds.end());
+                    bnds.push_back({{"id", pid + "-coldplate"},
+                                    {"port_id", pid},
+                                    {"temperature_k", coolant_k},
+                                    {"conductance_w_per_k", g_cp},
+                                    {"connectivity", contact_law(g_cp)}});
+                    // Add physical aluminum cold plate solid outside the enclosure wall for 3D rendering
+                    std::array<double, 3> pdims = {esize[0] + 2.0 * wt, esize[1] + 2.0 * wt, esize[2] + 2.0 * wt};
+                    std::array<double, 3> ppos = ecen;
+                    pdims[axis] = plate_m;
+                    ppos[axis] = ecen[axis] + sign * (0.5 * esize[axis] + wt + std::max(0.5e-3, tim_m) + 0.5 * plate_m);
+                    PadThermalSpec al_spec;
+                    al_spec.conductivity_w_per_m_k = 167.0;
+                    al_spec.density_kg_m3 = 2700.0;
+                    al_spec.specific_heat_j_kg_k = 900.0;
+                    al_spec.thickness_m = plate_m;
+                    append_thermal_pad("cold-plate-" + std::string(f[0] == '+' ? "plus" : "minus") + f[1],
+                                       "conductor", al_spec, ppos, pdims, {1, 1, 1});
+                }
+            } else {
+                // Open rack: place physical aluminum cold plate solid + coolant boundary + TIM contact to outer cells
+                const double z_lo = layout_res.z_centers.front() - 0.5 * footprint[2];
+                const double z_hi = layout_res.z_centers.back() + 0.5 * footprint[2];
+                const double pack_lz = std::max(0.005, z_hi - z_lo);
+                const double pack_cz = 0.5 * (z_lo + z_hi);
+                if (!e["assembly"].contains("ports") || !e["assembly"]["ports"].is_array())
+                    e["assembly"]["ports"] = json::array();
+                if (!e["assembly"].contains("interfaces") || !e["assembly"]["interfaces"].is_array())
+                    e["assembly"]["interfaces"] = json::array();
+                if (!e["conditions"].contains("boundaries") || !e["conditions"]["boundaries"].is_array())
+                    e["conditions"]["boundaries"] = json::array();
+                for (const auto& f : mount_faces) {
+                    const int axis = (f[1] == 'x') ? 0 : (f[1] == 'y' ? 1 : 2);
+                    const int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                    const double sign = (f[0] == '+') ? 1.0 : -1.0;
+                    const std::string cid = "cold-plate-" + std::string(f[0] == '+' ? "plus" : "minus") + f[1];
+                    std::array<double, 3> pdims = {pack_lx, pack_ly, pack_lz};
+                    std::array<double, 3> ppos = {pack_cx, pack_cy, pack_cz};
+                    const double pack_half = 0.5 * pdims[axis];
+                    pdims[axis] = plate_m;
+                    ppos[axis] = ppos[axis] + sign * (pack_half + std::max(0.5e-3, tim_m) + 0.5 * plate_m);
+                    PadThermalSpec al_spec;
+                    al_spec.conductivity_w_per_m_k = 167.0;
+                    al_spec.density_kg_m3 = 2700.0;
+                    al_spec.specific_heat_j_kg_k = 900.0;
+                    al_spec.thickness_m = plate_m;
+                    append_thermal_pad(cid, "conductor", al_spec, ppos, pdims, {1, 1, 1});
+                    const double p_area = pdims[u] * pdims[v];
+                    std::array<double, 3> n_out{0.0, 0.0, 0.0}, pt_out{0.0, 0.0, 0.0};
+                    n_out[axis] = sign;
+                    pt_out[axis] = sign * 0.5 * plate_m;
+                    const std::string out_pid = cid + ":outer";
+                    const std::string in_pid = cid + ":inner";
+                    e["assembly"]["ports"].push_back({{"id", out_pid}, {"cell_id", cid}, {"frame", "local"},
+                                                      {"surface", f}, {"centroid_m", pt_out}, {"normal", n_out},
+                                                      {"area_m2", p_area}, {"rectangle_m", {pdims[u], pdims[v]}}});
+                    e["assembly"]["ports"].push_back({{"id", in_pid}, {"cell_id", cid}, {"frame", "local"},
+                                                      {"surface", std::string(sign > 0 ? "-" : "+") + f[1]},
+                                                      {"centroid_m", {-pt_out[0], -pt_out[1], -pt_out[2]}},
+                                                      {"normal", {-n_out[0], -n_out[1], -n_out[2]}},
+                                                      {"area_m2", p_area}, {"rectangle_m", {pdims[u], pdims[v]}}});
+                    e["conditions"]["boundaries"].push_back({{"id", out_pid + "-coolant"},
+                                                             {"port_id", out_pid},
+                                                             {"temperature_k", coolant_k},
+                                                             {"conductance_w_per_k", h_eff * p_area},
+                                                             {"connectivity", contact_law(h_eff * p_area)}});
+                    const double h_tim = tim_k / std::max(2e-4, tim_m);
+                    const bool is_cyl = (geom_kind == "cylinder");
+                    for (std::size_t i = 0; i < positions.size(); ++i) {
+                        const double edge = positions[i][axis] + sign * 0.5 * footprint[axis];
+                        const double target_edge = (axis == 0 ? (sign > 0 ? xy_hi[0] : xy_lo[0])
+                                                  : axis == 1 ? (sign > 0 ? xy_hi[1] : xy_lo[1])
+                                                              : (sign > 0 ? z_hi : z_lo));
+                        if (std::abs(edge - target_edge) > 3e-3) continue;
+                        const std::string cell_face = (is_cyl && axis != 2) ? std::string("side") : f;
+                        const double c_area = (is_cyl && axis == 2)
+                                                  ? (3.14159265358979323846 * 0.25 * footprint[0] * footprint[0])
+                                                  : (footprint[u] * footprint[v] * (is_cyl ? 0.5 : 1.0));
+                        e["assembly"]["interfaces"].push_back({
+                            {"id", "tim:" + cid + "--" + battery_ids[i]},
+                            {"port_a", in_pid},
+                            {"port_b", battery_ids[i] + ":case:" + cell_face + ":outer"},
+                            {"law", contact_law(h_tim * c_area)},
+                        });
+                    }
                 }
             }
         }
